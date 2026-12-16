@@ -46,6 +46,8 @@ async function buildPortablePackage({ outDir, zip = true } = {}) {
     copyFile(path.join(ROOT, 'packaging', 'portable', 'portable.example.json'), path.join(output, 'packaging', 'portable', 'portable.example.json'));
     copyFile(path.join(ROOT, 'packaging', 'resource-replacements.json'), path.join(output, 'packaging', 'resource-replacements.json'));
     for (const file of ['start-dahuang.cmd', 'stop-dahuang.cmd']) copyFile(path.join(ROOT, file), path.join(output, file));
+    // MIT 要求许可声明随副本分发，便携包必须自带 LICENSE
+    copyFile(path.join(ROOT, 'LICENSE'), path.join(output, 'LICENSE'));
     for (const file of ['index.html', 'world-entrance.html', 'settings.html', 'customizable-game.html', 'game-editor.html', 'user-settings.html', 'login.html', 'world-guide.html', 'galgame_framework.html', 'dialogue-bead-observatory.html', 'map-window.html', 'qianlong-editor.html', 'scene-editor.html', 'experience-editor.html', 'user-character.html', 'world-anchor-editor.html']) {
       if (fs.existsSync(path.join(ROOT, file))) copyFile(path.join(ROOT, file), path.join(output, file));
     }

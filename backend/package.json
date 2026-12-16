@@ -2,6 +2,7 @@
   "name": "galgame-backend",
   "version": "2.2.0",
   "description": "GalGame AI 对话后端",
+  "license": "MIT",
   "main": "server.js",
   "scripts": {
     "start": "node --report-on-fatalerror --report-on-signal --report-filename=logs/crashes/report.json server.js",
