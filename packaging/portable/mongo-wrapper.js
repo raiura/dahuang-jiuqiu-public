@@ -31,7 +31,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (req.url === '/stop' && req.method === 'POST') {
-    res.writeHead(200, { 'Content-Type: ' : 'application/json' });
+    res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true }));
     stopChild();
     return;
