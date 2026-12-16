@@ -18,6 +18,10 @@ async function main() {
     const result = await stopPortable({ root });
     launcherLog('stop', result);
     console.log(JSON.stringify({ ...result, ready: false }));
+    if (result.stopped !== true) {
+      console.error('[Portable] 停止未完成：仍有进程未停止或端口未释放，请查看 logs/launcher.log');
+      process.exitCode = 1;
+    }
     return;
   }
   const result = await startPortable({ root, port: arg('--port', null), mongoPort: arg('--mongo-port', null), mongo: process.argv.includes('--mongo'), noBrowser: process.argv.includes('--no-browser') });

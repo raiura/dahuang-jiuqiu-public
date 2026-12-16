@@ -189,15 +189,58 @@ async function stopMongoViaControl(record, layout) {
   if (!control) return false;
   const response = await mongoControlRequest(control, '/stop', 'POST', record.token);
   if (response.status !== 200) return false;
-  await waitForExit(record.pid).catch(() => { stopPid(record.pid, 'SIGKILL'); });
-  if (control.childPid && isPidAlive(control.childPid)) { stopPid(control.childPid, 'SIGKILL'); await waitForExit(control.childPid); }
+  try { await waitForExit(record.pid); } catch (_) { return false; }
+  if (control.childPid) {
+    if (isPidAlive(control.childPid)) stopPid(control.childPid, 'SIGKILL');
+    try { await waitForExit(control.childPid); } catch (_) { return false; }
+  }
   return true;
+}
+function normalizeProcessPath(value) {
+  return String(value || '').replace(/\//g, '\\').replace(/^"+|"+$/g, '').toLowerCase();
+}
+async function isBackendCommandLine(record, layout) {
+  const info = await getProcessInfo(record.pid);
+  if (!info) return false;
+  const commandLine = String(info.CommandLine || info.cmd || '');
+  if (!commandLine) return false;
+  if (process.platform === 'win32') {
+    const executable = info.ExecutablePath ? normalizeProcessPath(info.ExecutablePath) : '';
+    if (executable && executable !== normalizeProcessPath(layout.nodePath)) return false;
+    return normalizeProcessPath(commandLine).includes(normalizeProcessPath(layout.backendEntry));
+  }
+  if (info.ExecutablePath && path.resolve(info.ExecutablePath) !== path.resolve(layout.nodePath)) return false;
+  return commandLine.includes(layout.backendEntry);
+}
+async function inspectBackendProcess(record, layout) {
+  if (!record || !record.pid || record.root !== layout.root || !record.token || !isPidAlive(record.pid)) return { owned: false, healthy: false };
+  const port = Number(record.port || layout.config.port);
+  try {
+    if (await waitForHealth({ port, token: record.token, expectedPid: record.pid, timeoutMs: 1500, isAlive: () => isPidAlive(record.pid) })) return { owned: true, healthy: true };
+  } catch (_) { /* 健康检查不可达时用进程身份兜底 */ }
+  const ownedByProcess = await isBackendCommandLine(record, layout);
+  return { owned: ownedByProcess, healthy: false };
 }
 async function verifyOwnedProcess(record, layout) {
   if (!record || !record.pid || record.root !== layout.root || !record.token) return false;
   if (!isPidAlive(record.pid)) return false;
   if (record.kind === 'mongo') return verifyMongoProcess(record, layout);
-  try { return await waitForHealth({ port: layout.config.port, token: record.token, expectedPid: record.pid, timeoutMs: 700, isAlive: () => isPidAlive(record.pid) }); } catch (_) { return false; }
+  return (await inspectBackendProcess(record, layout)).owned;
+}
+function isPortListening(port, timeoutMs = 400) {
+  return new Promise(resolve => {
+    const socket = net.connect({ host: '127.0.0.1', port: Number(port) }, () => { socket.destroy(); resolve(true); });
+    socket.setTimeout(timeoutMs, () => { socket.destroy(); resolve(false); });
+    socket.on('error', () => resolve(false));
+  });
+}
+async function waitForPortClosed(port, timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!(await isPortListening(port))) return true;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return !(await isPortListening(port));
 }
 async function waitForMongo({ port, timeoutMs = 15000, isAlive = () => true }) {
   const deadline = Date.now() + timeoutMs;
@@ -243,9 +286,14 @@ async function startPortable({ root = process.cwd(), port, noBrowser = false, mo
   const oldRecord = readPidRecord(pidFile);
   const oldPid = oldRecord?.pid || null;
   if (oldPid && isPidAlive(oldPid)) {
-    if (await verifyOwnedProcess(oldRecord, layout)) return { alreadyRunning: true, pid: oldPid, port: layout.config.port };
-    removePid(pidFile);
+    const backendState = await inspectBackendProcess(oldRecord, layout);
+    if (backendState.owned) {
+      if (!backendState.healthy) throw new Error(`已有后端进程 pid=${oldPid} 但健康检查未通过，请先执行 stop 后重试`);
+      return { alreadyRunning: true, pid: oldPid, port: oldRecord.port || layout.config.port };
+    }
+    // 存活但未证实归属：保留记录，由端口检查决定能否继续。
   } else if (oldPid) removePid(pidFile);
+  if (await isPortListening(layout.config.port)) throw new Error(`启动端口已被占用: ${layout.config.port}（请先运行 stop 或关闭占用该端口的程序）`);
   let mongoChild = null;
   const instanceToken = crypto.randomUUID();
   ensureLocalSecrets(layout);
@@ -260,7 +308,7 @@ async function startPortable({ root = process.cwd(), port, noBrowser = false, mo
       const mongoFd = fs.openSync(path.join(layout.logDir, 'mongo.log'), 'a');
       mongoChild = spawn(plan.mongo.command, plan.mongo.args, { cwd: plan.mongo.cwd, env: plan.mongo.env, detached: true, stdio: ['ignore', mongoFd, mongoFd] });
       fs.closeSync(mongoFd);
-      writePid(mongoPidFile, mongoChild.pid, { root: layout.root, token: instanceToken, kind: 'mongo', dbpath: layout.mongoDataDir });
+      writePid(mongoPidFile, mongoChild.pid, { root: layout.root, token: instanceToken, kind: 'mongo', dbpath: layout.mongoDataDir, mongoPort: layout.config.mongoPort });
       mongoChild.unref();
       await waitForMongo({ port: layout.config.mongoPort, isAlive: () => isPidAlive(mongoChild.pid) });
     }
@@ -275,7 +323,7 @@ async function startPortable({ root = process.cwd(), port, noBrowser = false, mo
   let exited = false;
   child.once('exit', () => { exited = true; });
   child.once('error', () => { exited = true; });
-  writePid(pidFile, child.pid, { root: layout.root, token: instanceToken, kind: 'backend' });
+  writePid(pidFile, child.pid, { root: layout.root, token: instanceToken, kind: 'backend', port: layout.config.port });
   child.unref();
   try {
     await waitForHealth({ port: layout.config.port, token: instanceToken, expectedPid: child.pid, timeoutMs: layout.config.healthTimeoutMs, isAlive: () => !exited && isPidAlive(child.pid) });
@@ -295,18 +343,42 @@ async function stopPortable({ root = process.cwd() } = {}) {
   const layout = resolvePortableLayout(root);
   const stopped = [];
   const unverified = [];
+  const ports = {};
   for (const name of ['backend', 'mongod']) {
     const file = path.join(layout.runDir, `${name}.pid`);
     const record = readPidRecord(file);
     const pid = record?.pid || null;
-    if (pid && await verifyOwnedProcess(record, layout)) {
-      if (record.kind === 'mongo') await stopMongoViaControl(record, layout);
-      else { stopPid(pid); await waitForExit(pid); }
-      stopped.push(pid);
+    if (!pid) { if (fs.existsSync(file)) removePid(file); continue; }
+    if (!isPidAlive(pid)) { removePid(file); continue; }
+    if (!(await verifyOwnedProcess(record, layout))) { unverified.push(pid); continue; }
+    let exited = false;
+    if (record.kind === 'mongo') {
+      const byControl = await stopMongoViaControl(record, layout);
+      if (!byControl) {
+        if (isPidAlive(pid)) { stopPid(pid); try { await waitForExit(pid); } catch (_) { /* 由下面的存活判断定性 */ } }
+        const control = readMongoControl(layout);
+        const childPid = control && control.childPid;
+        if (childPid && isPidAlive(childPid)) {
+          stopPid(childPid, 'SIGKILL');
+          try { await waitForExit(childPid); } catch (_) { /* 由端口检查定性 */ }
+        }
+      }
+      exited = !isPidAlive(pid);
+    } else {
+      stopPid(pid);
+      try { await waitForExit(pid); } catch (_) { /* 由下面的存活判断定性 */ }
+      exited = !isPidAlive(pid);
     }
-    else if (pid) unverified.push(pid);
+    if (!exited) { unverified.push(pid); continue; }
+    const port = record.kind === 'mongo' ? Number(record.mongoPort || layout.config.mongoPort) : Number(record.port || layout.config.port);
+    if (port) {
+      const freed = await waitForPortClosed(port);
+      ports[record.kind === 'mongo' ? 'mongo' : 'backend'] = { port, listening: !freed };
+    }
     removePid(file);
+    stopped.push(pid);
   }
-  return { stopped: true, pids: stopped, unverified };
+  const portListening = Object.values(ports).some(item => item.listening);
+  return { stopped: unverified.length === 0 && !portListening, pids: stopped, unverified, ports };
 }
-module.exports = { resolvePortableLayout, buildBackendEnv, buildStartPlan, writePid, readPid, readPidRecord, removePid, isPidAlive, waitForHealth, startPortable, stopPortable, assertPortablePort, verifyOwnedProcess, readLocalEnv, ensureLocalSecrets, importConfiguredStory };
+module.exports = { resolvePortableLayout, buildBackendEnv, buildStartPlan, writePid, readPid, readPidRecord, removePid, isPidAlive, waitForHealth, startPortable, stopPortable, assertPortablePort, verifyOwnedProcess, readLocalEnv, ensureLocalSecrets, importConfiguredStory, isPortListening };
