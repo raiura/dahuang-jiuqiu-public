@@ -45,12 +45,15 @@ function readLocalEnv(root) {
 function ensureLocalSecrets(layout) {
   const file = path.join(layout.root, 'config', 'local.env');
   const existing = readLocalEnv(layout.root);
-  if (existing.JWT_SECRET && existing.JWT_SECRET.length >= 32) return { created: false, file };
-  const secret = crypto.randomBytes(48).toString('hex');
+  const jwtValid = existing.JWT_SECRET && existing.JWT_SECRET.length >= 32;
+  const encryptionValid = existing.AI_KEY_ENCRYPTION_SECRET && existing.AI_KEY_ENCRYPTION_SECRET.length >= 32;
+  if (jwtValid && encryptionValid) return { created: false, file };
+  const jwtSecret = jwtValid ? existing.JWT_SECRET : crypto.randomBytes(48).toString('hex');
+  const encryptionSecret = encryptionValid ? existing.AI_KEY_ENCRYPTION_SECRET : crypto.randomBytes(48).toString('hex');
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const kept = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(line => line.trim() && !/^\s*JWT_SECRET\s*=/.test(line)) : [];
-  fs.writeFileSync(file, [...kept, `JWT_SECRET=${secret}`].join('\n') + '\n', 'utf8');
-  return { created: true, file };
+  const kept = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(line => line.trim() && !/^\s*(?:JWT_SECRET|AI_KEY_ENCRYPTION_SECRET)\s*=/.test(line)) : [];
+  fs.writeFileSync(file, [...kept, `JWT_SECRET=${jwtSecret}`, `AI_KEY_ENCRYPTION_SECRET=${encryptionSecret}`].join('\n') + '\n', 'utf8');
+  return { created: true, file, createdFields: [...(jwtValid ? [] : ['JWT_SECRET']), ...(encryptionValid ? [] : ['AI_KEY_ENCRYPTION_SECRET'])] };
 }
 function buildBackendEnv(layout, extra = {}) {
   return {

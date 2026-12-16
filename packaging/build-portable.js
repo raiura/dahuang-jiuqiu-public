@@ -35,6 +35,9 @@ async function buildPortablePackage({ outDir, zip = true } = {}) {
   try {
     fs.mkdirSync(output, { recursive: true });
     copyTree(path.join(ROOT, 'backend'), path.join(output, 'backend'), backendFilter(path.join(ROOT, 'backend')));
+    if (fs.existsSync(path.join(ROOT, 'backend', 'data', 'default-games.json'))) {
+      copyFile(path.join(ROOT, 'backend', 'data', 'default-games.json'), path.join(output, 'backend', 'data', 'default-games.json'));
+    }
     copyTree(path.join(ROOT, 'public'), path.join(output, 'public'));
     for (const dir of ['js', 'assets', 'images', 'fonts']) {
       if (fs.existsSync(path.join(ROOT, dir))) copyTree(path.join(ROOT, dir), path.join(output, dir));
