@@ -1,0 +1,136 @@
+{
+  "entity": "worldbookentries",
+  "_schemaVersion": 1,
+  "source": "docs/运志/WATCH-20260929-GAMES_games与同型集合的模板覆盖问题.md §三·乙 + §四.2 第 4 行（`worldbookentries` 6/6 档全中）",
+  "_meta": {
+    "model": "backend/models/worldbook.js",
+    "collection": "worldbookentries",
+    "created": "2026-09-29",
+    "created_by": "小地道（TD-20260929-WBENTRY P2）",
+    "purpose": "给 `worldbookentries` 补上从未被表述过的**写侧 authority**：A 类世界书内容（模板权威 ⇒ 可随世界包分发）与 B 类档内运行时统计（永不覆盖）在此分列。承重消费点 = `backend/scripts/import-world-data.js` 的 `getTemplateTopFields('worldbookentries')`（只取 authority:'template' 的顶层字段）⇒ 无 registry 时那句「全量 $set」把 A/B 一锅端。",
+    "why_now": "`worldbookentries` 是 WATCH §四.2 点名的**第 2 个无保护同型集合**，且是**最硬的一个**：今日干跑 6/6 档全中（`usageCount` 2/15/23/26/26/1 ⇢ 模板 0/2/3/8/3/0 全部回退 · `lastTriggered` 6 档 `Date` ⇢ `null`/字符串 · `updatedAt` 6 档 `Date` ⇢ 占位字符串）——负责人 2026-09-29 批「按你的推荐来」⇒ 走乙案（字段级 authority），理由即**这是当日成立的运行态数据损失通路**。",
+    "authority_judgement": "分类判据一律是**生产者/消费者 file:line**，不按字段名猜（判例 ③-7）。★运行动态写口**不自动等于** runtime —— 照 `registry-game.json` 的成法：`status`/`visibility`/`cover`/`background` 都有不走编辑白名单的运行时写口，但仍判 `template`（世界定义；默认不写 ⇒ 只有显式 `--force-template` 才推）。**只有「混装顶层键」（同一顶层键内 template 叶与 runtime 叶并存）才整键改判 runtime**（甲案·游戏那批的 `chatUIConfig`）。★本集合**逐键核过：无混装键**（A 类 12 键的叶全在 A 类，B 类 5 键的叶全在 B 类）⇒ 不存在必须牺牲的那一侧。",
+    "granularity_limit": "★**写决策的单位是「顶层键」，不是叶**（import-world-data.js:418 遍历 `Object.keys(doc)` · :423 顶层 `deepEqual` · :433 `templateTopFields.has(field)`（field=顶层名）· :427/:435 `patches[field] = tmplVal`（**整个顶层值**）· :446-449 一次 `$set: patches`）⇒ 一旦某键内混装，就是全有或全无。本集合今日无此形态；若将来给某键加一个 runtime 叶（例：`depth` 键改成对象），该键须整键改判 runtime（甲案），登记在案。",
+    "runtime_write_ports": "★5 组**运行时写口**（不走「编辑器白名单」的档内写路径，逐条已写进对应叶的 description）：①`usageCount`/`lastTriggered` ← `services/worldbookService.js:80-86`（`$set:{lastTriggered:new Date()}` + `$inc:{usageCount:1}`）②`enabled` ← `routes/worldbook.js:268-285`（`POST /api/worldbook/:id/toggle` 无条件取反）③`updatedAt` ← `routes/worldbook.js:217` / `routes/games.js:998`（每次写带 `new Date()`）+ `models/worldbook.js:112-113` `{timestamps:true}` ④`name`/`keys`/`content`/`priority`/`group`/`comment`/`matchType`/`caseSensitive`/`insertPosition`/`depth` ← `routes/games.js:986-1013`（`PUT /api/games/:id/worldbook` **整档透传** + 删除不在列表中的条目）⑤`name` 去重 ← `routes/games.js:764-781`（`initDefaultWorldbookEntries` 按 name 去重后 `insertMany`，**只建新档**）。",
+    "isolation_note": "本文件**只声明契约**，不写库、不带副作用；`getFieldsMap('worldbookentries')` 是纯 JSON 读取（backend/schemas/index.js:74-77）。",
+    "framework_paths_note": "★**`createdAt`/`updatedAt` 有意不登记**（照 `registry-game.json` A5 成法）——它们的保护**不来自登记**，而来自「**不在 `getTemplateTopFields` 里**」：`getTemplateTopFields` 的判据是 `meta.authority !== 'template'`（import-world-data.js:188）⇒ **任何没登记的键都落 runtime 侧**（永不覆盖）⇒ 这两个框架键**本来就受保护**。★**为什么不能登记**（本批实测·不是推理）：`scripts/registry-diff.js` 的 `FRAMEWORK_PATHS` 白名单（`:71`）**只在模型侧剔除**（`:78-90` 的 `modelPaths`（剔除在 `:81`）/`:110-200` 的 `expandModelPaths`（剔除在 `:164`）），**registry 侧不过滤**（`:251` 直接 `Object.keys(fields)`）⇒ 一旦登记，`diffEntity` 必报两条 **REGISTRY_ONLY** ⇒ `--strict` exit 1（闸门变红）。★所以此处**不登记**，并把这条『保护来自缺省侧』的语义写在这里（③-7：缺省行为必须写在案，不许靠读者猜）。★**行号已于 2026-09-29 P2 收尾按实读回正**（原文引 `:54`/`:63-67`/`:146-151`/`:234` —— 那是 `registry-diff.js` **加 `worldbookentries` 条目之前**的旧号；P2 加条目 ⇒ **+8**，本次 P2 收尾 S-1 又给同一处注释加 9 行 ⇒ **再 +9**；**现号 = `:71`/`:78-90`/`:110-200`/`:251`**·逐条 `grep` 核过，且本次改动**行数中性**（改字不改行 ⇒ 回正后行号仍成立）。",
+    "shape_note": "★判例 **⑥-8（同概念两名）自查**（本批实读·三方逐名核对）：模型 `models/worldbook.js:16-111` 的 16 个领域路径 · 模板 `data/world/worldbookentries.json` 的 18 个顶层键（含 `_id`/`createdAt`/`updatedAt` 三个框架键）· 真库 7 档的键 **三方一一同名同形状**（唯一差异 = 真库第 7 档 `6aa812f617be3afc10a0af09` 多一个 `__v`，那是 mongoose 版本键 ⇒ 导出侧 `export-world-data.js:47-53` 主动删掉它，**不是同概念两名**）。⇒ **无形状偏差**，本批不停手。"
+  },
+  "fields": {
+    "_id": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "世界书条目标识。★**声明口径 = 与模型一致**（甲案·2026-09-29 P2 收尾）：模型 `models/worldbook.js:17` `_id:{type:String}`，本项 `type:\"string\"` 与之一致（小写 `\"string\"` 是 registry 家族既有写法，见 `registry-game.json:28` 的 `_id`）⇒ 声明**不背**真库的数据异常。★**真库实际类型分布**（四要素：库 `galgame` · 集合 `worldbookentries` · 取样 `find({})` 全 7 档 · 命令 = 只读探针，仅 `require('mongodb')` 本体·判例 ④-40）：**string 6 档 · ObjectId 1 档** —— 模板那 6 个 `69f20e5c…` 是 string，**第 7 档 `6aa812f617be3afc10a0af09` 是 ObjectId**（且带 `__v:0`）。★**该 ObjectId 档单列为登记项（不属于本 registry 该背的契约）**：它是**来路未证的运行时新档**（不经 `WorldbookEntry.create`；那条路会走 `models/worldbook.js:236-241` 生成 `mem_…` 字符串），不在模板、导入脚本从不访问它；其后果是 **`WorldbookEntry.findById('6aa812f6…')` 不命中**（string cast 查一个 ObjectId `_id`）——★这是**读码推断·未跑端点**（推断者 P3，本批复核同意）。★由导入脚本 `handleDoc` 单独跳过（import-world-data.js:419 `if (field === '_id') continue`）⇒ 本项 authority 取值**不进任何判定**（零行为影响）；判 runtime 只为与 `registry-game.json` 的 `_id` 同形。★**原文不抹**（判例 ④-22）：本 description 原写「真库 7 档**全是字符串**」——**该句与实读不符**（第 7 档是 ObjectId，P2 §1.1 自己就记过），已按实读回正。"
+    },
+    "entryType": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "enum": ["normal", "timeline", "setting"],
+      "description": "★A（作者配的世界书条目类型）：enum = 模型 `models/worldbook.js:19-23`（`EntryType` NORMAL/TIMELINE/SETTING，与 verify-data-integrity.js:401-403 自陈的 `gameId=null` 设计意图同源）。生产写口：`routes/worldbook.js:64` / `:169`（新建档默认 `normal`）· 运行时新建的 `timeline` 走 `models/worldbook.js:195-234`（`updateTimelineArchive`/`getTimelineArchive`，**只对已存在档改 `content`**，不改本键）；读口：`WorldbookService.getMatchingEntries`（`services/worldbookService.js:56-70` 按 `enabled`+`depth` 取、`matches()` 过滤）· `getFormattedContent`（`models/worldbook.js:179-188`）。模板 6 档全 `normal`。"
+    },
+    "name": {
+      "type": "string",
+      "authority": "template",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "★A（条目名·作者内容）：模型 `models/worldbook.js:26-30`（`required`）；写口 `routes/worldbook.js:64`/`:226-230`（`PUT /api/worldbook/:id`）· `routes/games.js:986-1013`（`PUT /api/games/:id/worldbook` 整档透传）；读口 `models/worldbook.js:187`（`getFormattedContent` 前缀）· `routes/games.js:764-766`（**按 name 去重**：`initDefaultWorldbookEntries` 只建不存在的默认条目 ⇒ 名改了会被当成新条目再插一份）· `services/dialogueContextBuilder.js:276-280`（序章既定事实按 name 定点取条）。"
+    },
+    "gameId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "★B（**档作用域·运行时归属**，不是世界内容）：写口**只在运行时发生**——`routes/games.js:986-991`（`entryData` 强制 `gameId: game._id.toString()`，用户保存世界书时改写归属）· `routes/games.js:770-774`（`initDefaultWorldbookEntries` 强制 `gameId:null`）· `routes/worldbook.js:64-76`（该端点**不传 gameId** ⇒ 走模型默认 `null`）；读口 `routes/games.js:924`（`$or:[{gameId},{gameId:null},{$exists:false}]` 作用域筛选）· `services/dialogueContextBuilder.js:279`。★模板侧 6 档全 `null`（全局共享条目），真库 7 档全 `null`（今日无分歧）。★判 runtime 的方向：模板的静态 `null` 若当权威，会把**已绑定到某个世界的条目推回全局**（作用域被放开 ⇒ 别的世界也能读到）⇒ fail-safe。"
+    },
+    "keys": {
+      "type": "array",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "★A（触发关键词·作者内容）：模型 `models/worldbook.js:39-42`；写口 `routes/worldbook.js:64-66`/`:220-224`（数组归一）· `routes/games.js:986-1013`；读口 `models/worldbook.js:126-163`（`matches()`：exact/contains/prefix/suffix/regex 五种匹配）· `WorldbookService.getMatchingEntries`（`services/worldbookService.js:70`）· 索引 `models/worldbook.js:117`（`{keys:1}`）。"
+    },
+    "content": {
+      "type": "string",
+      "authority": "template",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "★A（条目正文·作者内容·**世界书分发的本体**）：模型 `models/worldbook.js:45-48`（`required`）；写口 `routes/worldbook.js:64`/`:226-230` · `routes/games.js:986-1013` · `models/worldbook.js:216-219`（`updateTimelineArchive` 只对**已存在档**改 content）；读口 `models/worldbook.js:179-188` + `services/worldbookService.js:109-121`（`formatContent` → `【相关知识】` 段）· `services/dialogueContextBuilder.js:281-289`（序章既定事实**按 content 去重**）。"
+    },
+    "enabled": {
+      "type": "boolean",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "★A（作者停用声明）—— **判据按 `registry-game.json` 的成法**，不因『有专用运行写口』就改判 runtime：①**有专用运行写口**（S-3①同型登记）：`POST /api/worldbook/:id/toggle` `routes/worldbook.js:268-285` **无条件取反**（`newEnabled = !entry.enabled`）；另 `routes/worldbook.js:226-230`（PUT 透传）· `routes/games.js:986-1013`；②**读口** `services/worldbookService.js:56-59`（`find({enabled:true})`）· `models/worldbook.js:127`（`matches()` 前置闸门）· `routes/games.js:924` 不筛它；③**模板侧该键是实打实的作者声明**（6 档全写 `enabled: true`，逐条在 `data/world/worldbookentries.json` 里）——与 games 那批的 `chatUIConfig`（模板侧是 `{html:'',css:'',js:''}` **空壳**）**形态相反**；④四条件全不满足『混装顶层键』（本键只有 `enabled` 一个叶）⇒ **不改判**。★代价（登记）：一次 `--force-template` 会把库内被 toggle 关掉的条目推回 `true`（属既定语义：默认不写，只有显式 force 才推）。"
+    },
+    "priority": {
+      "type": "number",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "★A（作者配的注入优先级·数字越大越优先）：模型 `models/worldbook.js:56-60`；写口 `routes/worldbook.js:64-76`/`:226-230` · `routes/games.js:986-1013`；读口 `services/worldbookService.js:61-67`（`sort({priority:-1})`）· `services/dialogueContextBuilder.js:280`（序章既定事实 `sort({priority:-1,_id:1})` 取定）· 索引 `models/worldbook.js:118`（`{enabled:1,priority:-1}`）。★它是**排序权威** ⇒ 被模板回退会静默改变注入顺序。"
+    },
+    "matchType": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "enum": ["exact", "contains", "regex", "prefix", "suffix"],
+      "description": "★A（作者配的关键词匹配方式）：enum = 模型 `models/worldbook.js:63-67`；写口 `routes/worldbook.js:64-76`/`:226-230` · `routes/games.js:986-1013`；读口 `models/worldbook.js:138-159`（`matches()` 的 switch）。★**API 校验面比模型窄**（`validators/index.js:602` `valid('contains','exact','regex')` 缺 `prefix`/`suffix`）⇒ 经 API 建不出的两种值只能由脚本/DB 写；**登记不修**（API 边界，与 import 通路无关）。"
+    },
+    "caseSensitive": {
+      "type": "boolean",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "★A（作者配的大小写敏感）：模型 `models/worldbook.js:70-73`；写口 `routes/worldbook.js:64-76`/`:226-230` · `routes/games.js:986-1013`；读口 `models/worldbook.js:131`/`:136`/`:153`。"
+    },
+    "insertPosition": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "enum": ["system", "character", "user", "after_user"],
+      "description": "★A（作者配的注入位置）：enum = 模型 `models/worldbook.js:76-80`；写口 `routes/worldbook.js:64-76`/`:226-230` · `routes/games.js:986-1013`；读口今日只有 `models/worldbook.js` 的声明（内容统一进 `【相关知识】` 段，见 `services/worldbookService.js:114`）。★**API 校验面与模型 enum 不一致**（`validators/index.js:604` 写 `valid('system','user','assistant')`：多了 `assistant`、缺 `character`/`after_user`）⇒ **登记不修**（另一件：API 边界口径，本批不动 `validators/`）。"
+    },
+    "depth": {
+      "type": "number",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "★A（作者配的生效深度）：模型 `models/worldbook.js:83-86`；写口 `routes/worldbook.js:64-76`/`:226-230` · `routes/games.js:986-1013`；读口 `services/worldbookService.js:56-59`（`find({depth:{$lte:depth}})`）。"
+    },
+    "group": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "★A（作者配的分组）：模型 `models/worldbook.js:89-93`；写口 `routes/worldbook.js:64-76`/`:226-230` · `routes/games.js:986-1013`；读口 `routes/worldbook.js:12-22`（按 group 筛选）· `routes/worldbook.js:90-97`（`distinct('group')`）· 索引 `models/worldbook.js:119`。"
+    },
+    "comment": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "★A（作者备注）：模型 `models/worldbook.js:96-99`；写口 `routes/worldbook.js:64-76`/`:226-230` · `routes/games.js:986-1013`；读口：随条目一起返回（`routes/worldbook.js:20`/`:198`），不进 `formatContent` 正文。"
+    },
+    "usageCount": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "★★**B（档内运行时统计·只增）**：唯一写口 = `services/worldbookService.js:80-86`（`$inc:{usageCount:1}`，每次关键词命中+1；调用链 `routes/dialogue.js:96` → `services/dialogueService.js:270-272` → `worldbookService.js:44-92`，另一条 `services/dialogueService.js:1283-1284`）。★★**今日真实损失**（只读探针逐档读数）：真库 **2/15/23/26/26/1** ⇢ 模板 **0/2/3/8/3/0** ⇒ 一次 `--force` 6 档全被回退（-2/-13/-20/-18/-23/-1 ＝ **-77 次**）。★模型虽声明 `models/worldbook.js:102-105`（`default:0`），但**没有任何 API 白名单写它**（`validators/index.js:610-625` 无、`routes/worldbook.js:87-100` 无）⇒ 运行时值是**真库独有事实**。"
+    },
+    "lastTriggered": {
+      "type": "Date",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "★**B（档内运行时时刻）**：唯一写口 = `services/worldbookService.js:83`（`$set:{lastTriggered:new Date()}`，与 `usageCount` 同一句 `updateOne`）。★★**今日真实损失（含类型损坏）**：真库 6 档是 BSON `Date`（如 `Date(2026-09-06T10:46:32.260Z)`／`Date(2026-09-28T15:14:23.941Z)`）⇢ 模板侧是 `null`（2 档）或字符串（4 档，形如 2026-07-27T11:34:52.423Z 的串）⇒ `$set` 会把 `Date` 写成 `null`/字符串（**类型损坏**，与 games 的 `updatedAt` 同型）。"
+    }
+  }
+}

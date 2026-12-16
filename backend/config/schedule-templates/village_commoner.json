@@ -1,0 +1,24 @@
+{
+  "templateId": "village_commoner",
+  "name": "村镇凡人",
+  "description": "适用于普通村民、镇民：劳作、家务、市集、休息",
+  "tags": ["commoner", "village", "town", "daily"],
+  "version": "1.0.0",
+  "author": "system",
+  "baseSchedule": {
+    "0": { "location": "village/home", "activity": "休息", "interactable": false, "dialogueContext": "在家中安睡" },
+    "1": { "location": "village/home", "activity": "休息", "interactable": false, "dialogueContext": "在家中安睡" },
+    "2": { "location": "village/home", "activity": "休息", "interactable": false, "dialogueContext": "在家中安睡" },
+    "3": { "location": "village/home", "activity": "休息", "interactable": false, "dialogueContext": "在家中安睡" },
+    "4": { "location": "village/home", "activity": "准备", "interactable": true, "dialogueContext": "正在准备今日劳作" },
+    "5": { "location": "village/field", "activity": "劳作", "interactable": true, "dialogueContext": "在田间劳作" },
+    "6": { "location": "village/field", "activity": "劳作", "interactable": true, "dialogueContext": "在田间劳作" },
+    "7": { "location": "village/field", "activity": "劳作", "interactable": true, "dialogueContext": "在田间劳作" },
+    "8": { "location": "village/home", "activity": "用膳", "interactable": true, "dialogueContext": "在家中用早膳" },
+    "9": { "location": "town/market", "activity": "赶集", "interactable": true, "dialogueContext": "在集市上贩卖货物" },
+    "10": { "location": "village/home", "activity": "家务", "interactable": true, "dialogueContext": "在家中处理杂务" },
+    "11": { "location": "village/home", "activity": "休息", "interactable": true, "dialogueContext": "在家中休息" }
+  },
+  "specialSchedules": [],
+  "relationshipModifiers": {}
+}

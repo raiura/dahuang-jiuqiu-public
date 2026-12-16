@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>潜龙珠编辑器 · 她的来时之路</title>
+    <style>
+        /* TD-B V1·B8：三栏壳内联样式（自包含薄壳·免新 css 文件；照 map-window 薄壳+scene-editor 模块化先例） */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #0f0f1e; color: #d8d4e8; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        .qe-topbar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #16162a; border-bottom: 1px solid #2a2a44; flex-shrink: 0; }
+        .qe-topbar h1 { font-size: 16px; color: #e8c97a; white-space: nowrap; }
+        .qe-topbar .meta { font-size: 13px; color: #8a86a8; }
+        .qe-topbar .spacer { flex: 1; }
+        .qe-btn { padding: 6px 14px; border: 1px solid #3a3a5c; border-radius: 6px; background: #1e1e38; color: #d8d4e8; cursor: pointer; font-size: 13px; }
+        .qe-btn:hover { background: #2a2a50; border-color: #e8c97a; }
+        .qe-btn.warn { border-color: #a86a5a; color: #e8a88a; }
+        .qe-main { flex: 1; display: flex; min-height: 0; }
+        .qe-left { width: 420px; border-right: 1px solid #2a2a44; overflow: auto; padding: 8px; flex-shrink: 0; }
+        .qe-center { flex: 1; overflow: auto; padding: 12px; }
+        .qe-right { width: 320px; border-left: 1px solid #2a2a44; overflow: auto; padding: 10px; flex-shrink: 0; }
+        .qe-ev-link { display: block; cursor: pointer; color: #c8a0e8; padding: 1px 4px; border-radius: 3px; }
+        .qe-ev-link:hover { background: #2a2a50; }
+        /* 2026-09-03 雷定音：有事件珠的框架世/年标 ◆ 高亮（不需展开即可知哪有事件）*/
+        .qe-has-evts { background: rgba(200,160,232,.08); }
+        .qe-has-evts .tag.fw { background: #4a3a50; color: #c8a0e8; }
+        .qe-node { padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+        .qe-node:hover { background: #1e1e38; }
+        .qe-node.selected { background: #2a2a50; outline: 1px solid #e8c97a; }
+        .qe-node .tag { font-size: 11px; padding: 1px 6px; border-radius: 3px; flex-shrink: 0; }
+        .qe-node .tag.fw { background: #26304a; color: #7a9ac8; }            /* 框架珠=骨架 */
+        .qe-node .tag.evt { background: #3a3050; color: #c8a0e8; }           /* 事件珠 */
+        .qe-node .tag.cur { background: #4a3a20; color: #e8c97a; animation: pulse 2s infinite; } /* 进行中脉动 */
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+        .qe-card { border: 1px solid #2a2a44; border-radius: 8px; padding: 10px; margin-bottom: 10px; background: #16162a; }
+        .qe-card.pristine { border-style: dashed; opacity: .68; }             /* pristine 骨架=虚线半透明（定音③只读） */
+        .qe-card.fleshed { border-style: dashed; }                            /* 填肉框架=虚线实底 */
+        .qe-card.event { border-color: #4a3a5c; }                             /* 事件珠=实心 */
+        .qe-card .row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+        .qe-card input, .qe-card select, .qe-card textarea { background: #0f0f1e; border: 1px solid #3a3a5c; color: #d8d4e8; border-radius: 4px; padding: 4px 8px; font-size: 13px; }
+        .qe-card textarea { width: 100%; min-height: 54px; resize: vertical; }
+        .qe-card label { font-size: 12px; color: #8a86a8; flex-shrink: 0; }
+        .qe-badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #3a3050; color: #c8a0e8; }
+        .qe-badge.rel { background: #26404a; color: #7ac8c0; }
+        .qe-badge.unlocated { background: #4a2a2a; color: #e88a8a; }
+        .qe-section-title { font-size: 13px; color: #e8c97a; margin: 8px 0 6px; border-bottom: 1px dashed #2a2a44; padding-bottom: 4px; }
+        .qe-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #2a2a50; border: 1px solid #e8c97a; color: #e8c97a; padding: 10px 20px; border-radius: 8px; font-size: 13px; z-index: 99; display: none; max-width: 70vw; }
+        .qe-empty { color: #6a6688; font-size: 13px; padding: 16px; text-align: center; }
+        .qe-drill-seg { display: inline-block; padding: 3px 10px; margin: 3px; border: 1px solid #3a3a5c; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .qe-drill-seg:hover { border-color: #e8c97a; color: #e8c97a; }
+        /* TD-B2·B2-15：顶栏模式徽记两态（template=正源金 / readonly=对照蓝） */
+        .qe-badge-mode { font-size: 12px; padding: 3px 10px; border-radius: 10px; white-space: nowrap; }
+        .qe-badge-mode.template { background: rgba(232,201,122,.12); border: 1px solid #e8c97a; color: #e8c97a; }
+        .qe-badge-mode.readonly { background: rgba(122,154,200,.12); border: 1px solid #7a9ac8; color: #7a9ac8; }
+        /* TD-B2 实测补强（2026-09-02 雷定音）：常驻结果条——关键操作成败有据·不自动消失·手动关闭 */
+        .qe-resultbar { display: none; align-items: center; gap: 10px; padding: 8px 16px; font-size: 13px; border-bottom: 1px solid #2a2a44; flex-shrink: 0; }
+        .qe-resultbar.ok { display: flex; background: #14261c; color: #9ad8b0; border-bottom-color: #2a5c44; }
+        .qe-resultbar.err { display: flex; background: #2a1616; color: #e8a88a; border-bottom-color: #5c2a2a; }
+        .qe-resultbar .qe-result-close { margin-left: auto; background: none; border: none; color: inherit; cursor: pointer; font-size: 14px; }
+        .qe-cal { font-size: 10px; color: #6a86a8; margin-left: auto; white-space: nowrap; }   /* 历法年号小标（轩辕历N年·tooltip 三标全量） */
+        .qe-evt-node { padding-left: 18px; font-size: 12px; opacity: .92; }                     /* 嵌套事件珠（2026-09-02：缩进+小字） */
+        .qe-evt-node > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; display: inline-block; }
+        .qe-node { min-width: 0; }
+        .qe-node > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        /* P1（2026-09-03 雷定音 G3 层级链）：嵌套树 —— 平铺缩进（fix：父 div 不再包裹子区·子行各自可点）*/
+        .qe-depth-0 { margin-left: 0; }
+        .qe-depth-1 { margin-left: 16px; border-left: 1px dashed #2a2a44; padding-left: 6px; }
+        .qe-depth-2 { margin-left: 32px; border-left: 1px dashed #2a2a44; padding-left: 6px; }
+        .qe-depth-3 { margin-left: 48px; border-left: 1px dashed #2a2a44; padding-left: 6px; }
+        .qe-depth-4 { margin-left: 64px; border-left: 1px dashed #2a2a44; padding-left: 6px; }
+        .qe-depth-5 { margin-left: 80px; border-left: 1px dashed #2a2a44; padding-left: 6px; }
+        /* ★TL-4 补修（2026-09-19 雷 B 案「高层补全+折叠」）：折叠/展开把手（追加行尾·不触发行选中） */
+        .qe-fold { cursor: pointer; margin-left: 6px; color: #8888aa; font-size: 10px; user-select: none; flex-shrink: 0; }
+        .qe-fold:hover { color: #d4a574; }
+        .qe-hier-child .qe-node > span:first-child { font-size: 12px; }
+        .qe-drill-nav { display: flex; flex-direction: column; gap: 4px; }
+        .qe-drill-crumb { font-size: 11px; color: #c8a0e8; margin: 4px 0; }
+        /* 2026-09-03 雷定音（方案A/B·编年时间轴）：中栏横向年轴——治"又宽又空" */
+        .qe-axis { position: relative; height: 64px; margin: 8px 2px; overflow: visible; }
+        .qe-axis-line { position: absolute; left: 6px; right: 6px; top: 34px; height: 2px; background: #3a3a5c; }
+        .qe-axis-stem { position: absolute; left: 0; right: 0; top: 34px; height: 2px; background: transparent; }
+        .qe-axis-band { position: absolute; top: 22px; height: 26px; border-radius: 4px; background: rgba(122,154,200,.14); border: 1px solid rgba(122,154,200,.35); }
+        .qe-axis-band.top { background: rgba(200,160,232,.16); border-color: rgba(200,160,232,.45); }
+        .qe-axis-dot { position: absolute; top: 24px; font-size: 15px; line-height: 1; color: #e8c97a; cursor: pointer; transform: translateX(-50%); z-index: 2; text-shadow: 0 0 4px rgba(0,0,0,.6); }
+        .qe-axis-dot:hover { color: #fff; transform: translateX(-50%) scale(1.3); }
+        .qe-axis-dot.cur { color: #7ac8c0; animation: pulse 2s infinite; }
+        .qe-axis-tick { position: absolute; top: 34px; width: 1px; height: 7px; background: #3a3a5c; }
+        .qe-axis-ticklabel { position: absolute; top: 43px; font-size: 10px; color: #6a86a8; transform: translateX(-50%); white-space: nowrap; }
+        .qe-axis-legend { display: flex; gap: 18px; font-size: 11px; color: #8a86a8; margin-top: 8px; align-items: center; flex-wrap: wrap; }
+        .qe-axis-legend span { display: inline-flex; align-items: center; gap: 4px; }
+        .qe-axis-legend .lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #e8c97a; }
+        .qe-axis-legend .lg-band { display: inline-block; width: 14px; height: 8px; border-radius: 2px; background: rgba(122,154,200,.35); }
+        .qe-legend-hint { cursor: pointer; color: #e8c97a; text-decoration: underline; margin-left: auto; }
+        .qe-fwaxis { margin: 6px 0; }
+        .qe-fwaxis-head { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #9ad8b0; margin-bottom: 2px; }
+        .qe-fwaxis-hit { font-size: 11px; color: #c8a0e8; }
+        .qe-fwaxis-sub { font-size: 11px; color: #6a6688; margin-top: 2px; }
+        .qe-axis-fwit { height: 60px; }
+        /* TD-QIANLONG-YAOFACE-A（2026-09-05 雷定音·边改边测）：六爻图示条——治"哪一爻触动难观察" */
+        /* 现实依据：js/observatory/beads-yao.js:42-65（普通珠子六爻图形 yao-yang/yao-yin/yao-moving·对齐视觉）*/
+        .qe-yao-bar { display: flex; gap: 3px; align-items: center; margin-top: 4px; }
+        .qe-yao-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+        .qe-yao-cell .yao-label { font-size: 10px; color: #8a86a8; }
+        .qe-yao-line { display: flex; flex-direction: column-reverse; gap: 1px; padding: 3px 5px; border: 1px solid #2a2a44; border-radius: 4px; background: #0f0f1e; }
+        .qe-yao-line.on { border-color: #c084fc; background: rgba(192,132,252,.14); }
+        .qe-yao-line.yao-moving { border-color: #e8c97a; }
+        .qe-yao-line .y-line { display: block; height: 4px; border-radius: 1px; }
+        .qe-yao-line .y-yang { width: 18px; background: #d8d4e8; }
+        .qe-yao-line .y-yin { width: 18px; background: #5a5680; }
+        .qe-yao-line .y-yin::after { content: ''; display: inline-block; width: 18px; height: 4px; background: #5a5680; }
+        .qe-yao-dot { width: 8px; height: 8px; border-radius: 50%; background: #c084fc; display: none; }
+        .qe-yao-cell.on .qe-yao-dot { display: inline-block; }
+    </style>
+</head>
+<body>
+    <div class="qe-topbar">
+        <h1>🐉 潜龙珠编辑器</h1>
+        <span class="qe-badge-mode template" id="qeModeBadge">📜 模板层 · 角色过去正源</span>
+        <select class="qe-btn" id="qeSaveSelect" style="display:none" title="选择要编辑的存档（势力潜龙珠按存档隔离·写哪档落哪档）"></select>
+        <span class="meta" id="qeCharMeta">加载中…</span>
+        <span class="meta" id="qeDepthMeta"></span>
+        <span class="spacer"></span>
+        <!-- ★2026-09-28 雷定音（「同步到当前存档」做成下拉框）：模板态**同步目标**选择器——
+             与左上的 `#qeSaveSelect`（选择"我在编辑哪个档"·带参重载）**语义不同**：
+             本控件选的是"把这颗模板珠推到哪个档"，不改变正在编辑的档。
+             默认 = 既有隐式目标（NPC 侧 localStorage 当前档 / 玩家侧 &syncTarget=）⇒ 一键行为不变；
+             末项「🌐 全部档（N 个）」= 逐档下发（一次编写·多档下发）。 -->
+        <select class="qe-btn" id="qeSyncTarget" style="display:none" title="选择同步目标存档（默认=当前活动档；可选「全部档」逐档下发）"></select>
+        <button class="qe-btn" id="qeSyncBtn" style="display:none">⤴ 同步到当前档</button>
+        <button class="qe-btn" id="qeRegenBtn">↻ 确保框架齐备</button>
+        <button class="qe-btn warn" id="qeRegenForceBtn">↻↻ 强制重建骨架</button>
+        <button class="qe-btn" onclick="window.close()">✕ 关闭</button>
+    </div>
+    <div class="qe-resultbar" id="qeResultBar"><span id="qeResultText"></span><button class="qe-result-close" id="qeResultClose">✕</button></div>
+    <div class="qe-main">
+        <div class="qe-left" id="qeTree"><div class="qe-empty">载入中…</div></div>
+        <div class="qe-center" id="qeCenter"><div class="qe-empty">从左栏选择一个节点</div></div>
+        <div class="qe-right" id="qeTags"><div class="qe-empty">载入中…</div></div>
+    </div>
+    <div class="qe-toast" id="qeToast"></div>
+
+    <!-- TD-B2 实测补强：模块装配 v=26（PG2 P2-8：api.js 前缀/ownerType 参数化 + main.js owner 参数 + tags-panel 补记标·坑册#5 内容改动必 bump） -->
+    <!-- ★TD-DEADBUCKET-3（2026-09-13·D-1 统一两轴）：`axis.js` = **时间轴/层表唯一入口**，
+         必须**排在 `tree-renderer.js` 之前**（判例⑯：接线了≠接在生产链上——只建模块不加载 = 生产断链）。
+         同批内容有改动的模块（tree-renderer/bead-editor/drill/timeline）一并 bump 到 v=28 破浏览器缓存。 -->
+    <!-- ★TD-DEADBUCKET-4（2026-09-13·D4-1/D4-3 辰口径钳制 + 注释订正）：**再次 bump 到 v=29**。
+         ★为什么必须 bump（P3 反核指出·本批自己的判例㉑ 明禁"只改一侧"）：
+           本条改的是 **前后端同式的哨兵归零**（`Math.max(0, time.hour||0)`）——
+           后端 `config/time-hierarchy.js` 与下方这 4 个前端模块**必须同版本生效**。
+           若浏览器仍持 v=28 的旧副本（无钳制）而后端已钳制 ⇒ **前后端轴位相差 1 辰**（`-1/4320` 年）
+           = 正是"只改一侧"。⇒ 内容有改动的 4 个模块 bump v=29。 -->
+    <!-- ★TD-FACTIONREL-TL3（2026-09-18 小地道·令 §九 增-⑤）：势力潜龙珠编辑面——
+         本批内容改动件（api/main/tags-panel/bead-editor）bump 至 **v=30**（坑册#5「内容改动必 bump」·非全量同号）；
+         未改件（state/axis/tree-renderer/drill/regenerate/timeline）不动。 -->
+    <!-- ★TL-3 补修（2026-09-18 雷实测抓获「存档被定死了一个，不能选其他的」）：
+         api.js 加 loadSaves（档位选择器数据源）+ main.js 加 faction-save 换档器 ⇒ 两件 bump 至 **v=31**。 -->
+    <!-- ★TL-3 视觉补修（2026-09-18 雷实测抓获「会下直接跟世·运下又挂世」= 世珠双渲）：
+         tree-renderer.js 改逐级归巢单链（元→会→运→世→年）⇒ bump **v=30**；
+         同件 CSS 补 qe-depth-4/5（深层链缩进·R-2 登记面收口）。 -->
+    <!-- ★TD-FACTIONREL-TL4（2026-09-18 小地道·令 §九 增-④）：天下大势编辑面——
+         本批内容改动件（api/main/tags-panel/bead-editor）bump 至 **v=32**（坑册#5「内容改动必 bump」·非全量同号）；
+         未改件（state/axis/tree-renderer/drill/regenerate/timeline）不动。 -->
+    <!-- ★TL-4 补修（2026-09-19 雷 B 案定音「高层补全+折叠」）：
+         tree-renderer.js 加折叠/展开（平铺 DFS 段显隐·world 域会组默认收起·态按珠键跨重渲）⇒ bump **v=31**；
+         同件 CSS 补 .qe-fold 把手样式。高层补全（元/会全造）在后端 WORLD_FRAMEWORK_CAPS·非前端。 -->
+    <!-- ★TD-FACTIONREL-TL6（2026-09-19 小地道·雷六门定音「模板层与入档物化」）：
+         本批内容改动件（api/main）bump 至 **v=33**（坑册#5「内容改动必 bump」·非全量同号）：
+         api.js=templateGameQuery 扩 world/faction 书号支（W6）·main.js=faction/world 无档放行进模板态
+         + 徽记「🏛️ 势力正源」/「🌐 天下正源」（W6·复用 .qe-badge-mode.template 正源金色系·零新增 CSS）；
+         未改件（state/axis/tree-renderer/bead-editor/tags-panel/drill/regenerate/timeline）不动。 -->
+    <!-- ★TL-6 后补修（2026-09-24 雷实测抓获「世的数字排序又乱了」）：
+         tree-renderer.js 渲染前按唯一轴（QEAxis.totalOf）自排序——后端 `spacetime.year` 排序键
+         对分层坐标珠失效（层内恒值）+ 归并同毫秒 createdAt ⇒ Mongo 并列序不确定 ⇒ 树乱序。
+         ⇒ bump **v=32**。 -->
+    <!-- ★2026-10-18（TD-20261018-EVENTSCENE ①c）：api.js 加 `loadScenes`（场景列表数据源）⇒ bump **v=33 → v=34**；
+         bead-editor.js 加 world/faction 事件珠「发生地」场景选择（F-8 按丘分组·单入口 `buildSceneOptionsGrouped`）
+         ⇒ bump **v=35 → v=36**（坑册#5：内容改动必 bump）。
+         未改件（state/axis/tree-renderer/tags-panel/drill/regenerate/timeline/main）一律不动。 -->
+    <script src="public/js/qianlong-editor/state.js?v=27"></script>
+    <!-- ★2026-11-17（TD-20261117-ENTITYREF 件A/件B）：api.js 加 `loadPlayerCharacters`（对象下拉「👤 玩家角色」数据源）
+         ⇒ bump **v=34 → v=35**；bead-editor.js 对象下拉改两组 + 保存校验改「成对或都空」（纯事件珠放行）
+         ⇒ bump **v=36 → v=37**（坑册#5：内容改动必 bump·不 bump 就吃旧 JS）。
+         未改件（state/axis/tree-renderer/tags-panel/drill/regenerate/timeline/main）一律不动。 -->
+    <script src="public/js/qianlong-editor/api.js?v=35"></script>
+    <script src="public/js/qianlong-editor/axis.js?v=29"></script>
+    <script src="public/js/qianlong-editor/tree-renderer.js?v=32"></script>
+    <!-- ★2026-09-28（TD-20260928-ACTORS N-2d）：bead-editor.js 内容改动（世界事件珠「涉及人物」勾选列表
+         + world 侧复用 loadCharacters）⇒ bump **v=34 → v=35**（坑册#5：内容改动必 bump）。
+         未改件（state/api/axis/tree-renderer/tags-panel/drill/regenerate/timeline/main）一律不动。 -->
+    <script src="public/js/qianlong-editor/bead-editor.js?v=37"></script>
+    <script src="public/js/qianlong-editor/tags-panel.js?v=32"></script>
+    <script src="public/js/qianlong-editor/drill.js?v=28"></script>
+    <script src="public/js/qianlong-editor/regenerate.js?v=27"></script>
+    <script src="public/js/qianlong-editor/timeline.js?v=29"></script>
+    <script src="public/js/qianlong-editor/main.js?v=34"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "templateId": "sect_elder",
+  "name": "宗门长老日常",
+  "description": "适用于宗门长老、执事：议事、授徒、修炼、巡视",
+  "tags": ["sect", "elder", "management", "cultivation"],
+  "version": "1.0.0",
+  "author": "system",
+  "baseSchedule": {
+    "0": { "location": "sect/private_residence", "activity": "休息", "interactable": false, "dialogueContext": "在私邸静修安睡" },
+    "1": { "location": "sect/private_residence", "activity": "休息", "interactable": false, "dialogueContext": "在私邸静修安睡" },
+    "2": { "location": "sect/private_residence", "activity": "休息", "interactable": false, "dialogueContext": "在私邸静修安睡" },
+    "3": { "location": "sect/private_residence", "activity": "入定", "interactable": false, "dialogueContext": "在静室中入定" },
+    "4": { "location": "sect/private_residence", "activity": "入定", "interactable": false, "dialogueContext": "在静室中入定" },
+    "5": { "location": "sect/private_residence", "activity": "晨起", "interactable": true, "dialogueContext": "正在晨起梳洗" },
+    "6": { "location": "sect/main_hall", "activity": "早议", "interactable": true, "dialogueContext": "在主殿参与宗门早议" },
+    "7": { "location": "sect/teaching_pavilion", "activity": "授徒", "interactable": true, "dialogueContext": "在传功阁指点弟子" },
+    "8": { "location": "sect/dining_hall", "activity": "用膳", "interactable": true, "dialogueContext": "在膳堂用早膳" },
+    "9": { "location": "sect/library", "activity": "阅典", "interactable": true, "dialogueContext": "在藏经阁查阅古籍" },
+    "10": { "location": "sect/cultivation_room", "activity": "修炼", "interactable": true, "dialogueContext": "在静室闭关修炼" },
+    "11": { "location": "sect/patrol_path", "activity": "巡视", "interactable": true, "dialogueContext": "在宗门内巡视" }
+  },
+  "specialSchedules": [],
+  "relationshipModifiers": {}
+}

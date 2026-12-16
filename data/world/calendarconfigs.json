@@ -1,0 +1,454 @@
+{
+  "timestamp": "2026-10-18T15:56:43.139Z",
+  "collection": "calendarconfigs",
+  "count": 2,
+  "docs": [
+    {
+      "_id": "cal_1777507689911_3988",
+      "calendarName": "大荒历",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "description": "",
+      "gameId": "dahuang-jiuqiu-v3",
+      "startTime": {
+        "year": 1270000,
+        "month": 1,
+        "day": 1,
+        "hour": 0,
+        "display": "大荒历 1270000年 1月 1日 子时（空劫初段·第10元第10会）"
+      },
+      "timeUnits": {
+        "year": {
+          "name": "年",
+          "symbol": "年"
+        },
+        "month": {
+          "name": "月",
+          "symbol": "月",
+          "daysPerMonth": 30,
+          "months": [
+            {
+              "index": 1,
+              "name": "春正月",
+              "season": "春",
+              "atmosphere": "寒气未消，天地初醒。冻土下的灵脉开始微弱脉动，劫灰随风而起，像细碎的灰雪落在残破的屋檐上。",
+              "_id": "69f29d69be1800fabe2c10e2"
+            },
+            {
+              "index": 2,
+              "name": "春二月",
+              "season": "春",
+              "atmosphere": "冻土松动，野草穿破残雪。灵气回升，却夹杂着劫灰的苦涩，山道上的泥泞里混着去年的枯叶。",
+              "_id": "69f29d69be1800fabe2c10e3"
+            },
+            {
+              "index": 3,
+              "name": "春三月",
+              "season": "春",
+              "atmosphere": "山花零星开放，风中带着微甜的灵雾。修行者趁此季采气，溪边的野菜与劫灰一同被卷入湍流。",
+              "_id": "69f29d69be1800fabe2c10e4"
+            },
+            {
+              "index": 4,
+              "name": "夏四月",
+              "season": "夏",
+              "atmosphere": "烈日灼烧浮陆边缘，劫灰在高温中翻涌。灵脉躁动，连井水都带着一丝温热与硫磺气息。",
+              "_id": "69f29d69be1800fabe2c10e5"
+            },
+            {
+              "index": 5,
+              "name": "夏五月",
+              "season": "夏",
+              "atmosphere": "雷雨频繁，虚空裂隙偶尔可见。天地灵气浓度达到峰值，闪电劈落时会把劫灰照成金红色。",
+              "_id": "69f29d69be1800fabe2c10e6"
+            },
+            {
+              "index": 6,
+              "name": "夏六月",
+              "season": "夏",
+              "atmosphere": "酷暑难耐，浮陆四周的弱水蒸腾成雾。劫灰悬浮如沙暴，白日里也显得天光昏黄。",
+              "_id": "69f29d69be1800fabe2c10e7"
+            },
+            {
+              "index": 7,
+              "name": "秋七月",
+              "season": "秋",
+              "atmosphere": "凉风初至，灵脉归于平稳。是炼丹和突破的最佳季节，夜露里已有淡淡的肃杀之意。",
+              "_id": "69f29d69be1800fabe2c10e8"
+            },
+            {
+              "index": 8,
+              "name": "秋八月",
+              "season": "秋",
+              "atmosphere": "劫灰渐落，天地澄明。剑修多于此时出关试剑，山巅的剑气在秋阳下格外清冽。",
+              "_id": "69f29d69be1800fabe2c10e9"
+            },
+            {
+              "index": 9,
+              "name": "秋九月",
+              "season": "秋",
+              "atmosphere": "秋风肃杀，落叶覆盖古道。灵兽开始为冬眠储备灵气，林中偶尔传来低沉的呜咽。",
+              "_id": "69f29d69be1800fabe2c10ea"
+            },
+            {
+              "index": 10,
+              "name": "冬十月",
+              "season": "冬",
+              "atmosphere": "初雪降临，灵气收缩入地脉深处。修行艰难，屋檐下的冰凌日渐增长，街道上人迹稀少。",
+              "_id": "69f29d69be1800fabe2c10eb"
+            },
+            {
+              "index": 11,
+              "name": "冬十一月",
+              "season": "冬",
+              "atmosphere": "暴风雪封锁山道，劫灰与雪混杂成黑色泥泞。世界寂静如死，唯有炉火与低语可驱寒意。",
+              "_id": "69f29d69be1800fabe2c10ec"
+            },
+            {
+              "index": 12,
+              "name": "冬十二月",
+              "season": "冬",
+              "atmosphere": "岁末极寒，灵脉几乎停滞。是参悟和闭关的最佳时机，窗外风雪如刀，室内炭火噼啪。",
+              "_id": "69f29d69be1800fabe2c10ed"
+            }
+          ]
+        },
+        "day": {
+          "name": "日",
+          "symbol": "日"
+        },
+        "hour": {
+          "name": "时辰",
+          "symbol": "时",
+          "hoursPerDay": 12,
+          "hours": [
+            {
+              "index": 0,
+              "name": "子时",
+              "startHour": 0,
+              "endHour": 2,
+              "atmosphere": "夜深人静，万籁俱寂",
+              "_id": "69f29d69be1800fabe2c10ee"
+            },
+            {
+              "index": 1,
+              "name": "丑时",
+              "startHour": 2,
+              "endHour": 4,
+              "atmosphere": "夜色深沉，寒露凝结",
+              "_id": "69f29d69be1800fabe2c10ef"
+            },
+            {
+              "index": 2,
+              "name": "寅时",
+              "startHour": 4,
+              "endHour": 6,
+              "atmosphere": "东方既白，晨雾弥漫",
+              "_id": "69f29d69be1800fabe2c10f0"
+            },
+            {
+              "index": 3,
+              "name": "卯时",
+              "startHour": 6,
+              "endHour": 8,
+              "atmosphere": "旭日东升，霞光万道",
+              "_id": "69f29d69be1800fabe2c10f1"
+            },
+            {
+              "index": 4,
+              "name": "辰时",
+              "startHour": 8,
+              "endHour": 10,
+              "atmosphere": "晨光熹微，露珠未晞",
+              "_id": "69f29d69be1800fabe2c10f2"
+            },
+            {
+              "index": 5,
+              "name": "巳时",
+              "startHour": 10,
+              "endHour": 12,
+              "atmosphere": "日上三竿，暖意渐浓",
+              "_id": "69f29d69be1800fabe2c10f3"
+            },
+            {
+              "index": 6,
+              "name": "午时",
+              "startHour": 12,
+              "endHour": 14,
+              "atmosphere": "日正当中，骄阳似火",
+              "_id": "69f29d69be1800fabe2c10f4"
+            },
+            {
+              "index": 7,
+              "name": "未时",
+              "startHour": 14,
+              "endHour": 16,
+              "atmosphere": "午后慵懒，茶香四溢",
+              "_id": "69f29d69be1800fabe2c10f5"
+            },
+            {
+              "index": 8,
+              "name": "申时",
+              "startHour": 16,
+              "endHour": 18,
+              "atmosphere": "夕阳西下，倦鸟归巢",
+              "_id": "69f29d69be1800fabe2c10f6"
+            },
+            {
+              "index": 9,
+              "name": "酉时",
+              "startHour": 18,
+              "endHour": 20,
+              "atmosphere": "暮色四合，华灯初上",
+              "_id": "69f29d69be1800fabe2c10f7"
+            },
+            {
+              "index": 10,
+              "name": "戌时",
+              "startHour": 20,
+              "endHour": 22,
+              "atmosphere": "夜色渐浓，星月初现",
+              "_id": "69f29d69be1800fabe2c10f8"
+            },
+            {
+              "index": 11,
+              "name": "亥时",
+              "startHour": 22,
+              "endHour": 24,
+              "atmosphere": "夜深人静，烛火阑珊",
+              "_id": "69f29d69be1800fabe2c10f9"
+            }
+          ]
+        }
+      },
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "cal_1778287795336_7728",
+      "anchorTime": {
+        "origin": 1,
+        "epoch": 2,
+        "cycle": 3,
+        "era": 12
+      },
+      "calendarName": "大荒轩辕历",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "description": "轩辕神朝的历法计数｜年号区间（雷 2026-09-02 历法模型）：轩辕历起于大荒历 1234967 年",
+      "gameId": "dahuang-jiuqiu-v3",
+      "startTime": {
+        "year": 15,
+        "month": 3,
+        "day": 23,
+        "hour": 4,
+        "display": "大荒轩辕历 15年 3月 23日 辰时"
+      },
+      "timeUnits": {
+        "year": {
+          "name": "年",
+          "symbol": "年"
+        },
+        "month": {
+          "name": "月",
+          "symbol": "月",
+          "daysPerMonth": 30,
+          "months": [
+            {
+              "index": 1,
+              "name": "春正月",
+              "season": "春",
+              "atmosphere": "寒气未消，天地初醒。冻土下的灵脉开始微弱脉动，劫灰随风而起，像细碎的灰雪落在残破的屋檐上。",
+              "_id": "6a05e3186fb6aad79fd5365c"
+            },
+            {
+              "index": 2,
+              "name": "春二月",
+              "season": "春",
+              "atmosphere": "冻土松动，野草穿破残雪。灵气回升，却夹杂着劫灰的苦涩，山道上的泥泞里混着去年的枯叶。",
+              "_id": "6a05e3186fb6aad79fd5365d"
+            },
+            {
+              "index": 3,
+              "name": "春三月",
+              "season": "春",
+              "atmosphere": "山花零星开放，风中带着微甜的灵雾。修行者趁此季采气，溪边的野菜与劫灰一同被卷入湍流。",
+              "_id": "6a05e3186fb6aad79fd5365e"
+            },
+            {
+              "index": 4,
+              "name": "夏四月",
+              "season": "夏",
+              "atmosphere": "烈日灼烧浮陆边缘，劫灰在高温中翻涌。灵脉躁动，连井水都带着一丝温热与硫磺气息。",
+              "_id": "6a05e3186fb6aad79fd5365f"
+            },
+            {
+              "index": 5,
+              "name": "夏五月",
+              "season": "夏",
+              "atmosphere": "雷雨频繁，虚空裂隙偶尔可见。天地灵气浓度达到峰值，闪电劈落时会把劫灰照成金红色。",
+              "_id": "6a05e3186fb6aad79fd53660"
+            },
+            {
+              "index": 6,
+              "name": "夏六月",
+              "season": "夏",
+              "atmosphere": "酷暑难耐，浮陆四周的弱水蒸腾成雾。劫灰悬浮如沙暴，白日里也显得天光昏黄。",
+              "_id": "6a05e3186fb6aad79fd53661"
+            },
+            {
+              "index": 7,
+              "name": "秋七月",
+              "season": "秋",
+              "atmosphere": "凉风初至，灵脉归于平稳。是炼丹和突破的最佳季节，夜露里已有淡淡的肃杀之意。",
+              "_id": "6a05e3186fb6aad79fd53662"
+            },
+            {
+              "index": 8,
+              "name": "秋八月",
+              "season": "秋",
+              "atmosphere": "劫灰渐落，天地澄明。剑修多于此时出关试剑，山巅的剑气在秋阳下格外清冽。",
+              "_id": "6a05e3186fb6aad79fd53663"
+            },
+            {
+              "index": 9,
+              "name": "秋九月",
+              "season": "秋",
+              "atmosphere": "秋风肃杀，落叶覆盖古道。灵兽开始为冬眠储备灵气，林中偶尔传来低沉的呜咽。",
+              "_id": "6a05e3186fb6aad79fd53664"
+            },
+            {
+              "index": 10,
+              "name": "冬十月",
+              "season": "冬",
+              "atmosphere": "初雪降临，灵气收缩入地脉深处。修行艰难，屋檐下的冰凌日渐增长，街道上人迹稀少。",
+              "_id": "6a05e3186fb6aad79fd53665"
+            },
+            {
+              "index": 11,
+              "name": "冬十一月",
+              "season": "冬",
+              "atmosphere": "暴风雪封锁山道，劫灰与雪混杂成黑色泥泞。世界寂静如死，唯有炉火与低语可驱寒意。",
+              "_id": "6a05e3186fb6aad79fd53666"
+            },
+            {
+              "index": 12,
+              "name": "冬十二月",
+              "season": "冬",
+              "atmosphere": "岁末极寒，灵脉几乎停滞。是参悟和闭关的最佳时机，窗外风雪如刀，室内炭火噼啪。",
+              "_id": "6a05e3186fb6aad79fd53667"
+            }
+          ]
+        },
+        "day": {
+          "name": "日",
+          "symbol": "日"
+        },
+        "hour": {
+          "name": "时辰",
+          "symbol": "时",
+          "hoursPerDay": 12,
+          "hours": [
+            {
+              "index": 0,
+              "name": "子时",
+              "startHour": 0,
+              "endHour": 2,
+              "atmosphere": "夜深人静，万籁俱寂",
+              "_id": "6a05e3186fb6aad79fd53650"
+            },
+            {
+              "index": 1,
+              "name": "丑时",
+              "startHour": 2,
+              "endHour": 4,
+              "atmosphere": "夜色深沉，寒露凝结",
+              "_id": "6a05e3186fb6aad79fd53651"
+            },
+            {
+              "index": 2,
+              "name": "寅时",
+              "startHour": 4,
+              "endHour": 6,
+              "atmosphere": "东方既白，晨雾弥漫",
+              "_id": "6a05e3186fb6aad79fd53652"
+            },
+            {
+              "index": 3,
+              "name": "卯时",
+              "startHour": 6,
+              "endHour": 8,
+              "atmosphere": "旭日东升，霞光万道",
+              "_id": "6a05e3186fb6aad79fd53653"
+            },
+            {
+              "index": 4,
+              "name": "辰时",
+              "startHour": 8,
+              "endHour": 10,
+              "atmosphere": "晨光熹微，露珠未晞",
+              "_id": "6a05e3186fb6aad79fd53654"
+            },
+            {
+              "index": 5,
+              "name": "巳时",
+              "startHour": 10,
+              "endHour": 12,
+              "atmosphere": "日上三竿，暖意渐浓",
+              "_id": "6a05e3186fb6aad79fd53655"
+            },
+            {
+              "index": 6,
+              "name": "午时",
+              "startHour": 12,
+              "endHour": 14,
+              "atmosphere": "日正当中，骄阳似火",
+              "_id": "6a05e3186fb6aad79fd53656"
+            },
+            {
+              "index": 7,
+              "name": "未时",
+              "startHour": 14,
+              "endHour": 16,
+              "atmosphere": "午后慵懒，茶香四溢",
+              "_id": "6a05e3186fb6aad79fd53657"
+            },
+            {
+              "index": 8,
+              "name": "申时",
+              "startHour": 16,
+              "endHour": 18,
+              "atmosphere": "夕阳西下，倦鸟归巢",
+              "_id": "6a05e3186fb6aad79fd53658"
+            },
+            {
+              "index": 9,
+              "name": "酉时",
+              "startHour": 18,
+              "endHour": 20,
+              "atmosphere": "暮色四合，华灯初上",
+              "_id": "6a05e3186fb6aad79fd53659"
+            },
+            {
+              "index": 10,
+              "name": "戌时",
+              "startHour": 20,
+              "endHour": 22,
+              "atmosphere": "夜色渐浓，星月初现",
+              "_id": "6a05e3186fb6aad79fd5365a"
+            },
+            {
+              "index": 11,
+              "name": "亥时",
+              "startHour": 22,
+              "endHour": 24,
+              "atmosphere": "夜深人静，烛火阑珊",
+              "_id": "6a05e3186fb6aad79fd5365b"
+            }
+          ]
+        }
+      },
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "rangeStart": {
+        "year": 1234967
+      }
+    }
+  ]
+}

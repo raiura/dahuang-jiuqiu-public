@@ -1,0 +1,1057 @@
+{
+  "timestamp": "2026-10-18T15:56:43.145Z",
+  "collection": "gallery-v2",
+  "count": 75,
+  "docs": [
+    {
+      "_id": "bg_dahuang",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang",
+        "source": "scene_background"
+      },
+      "name": "大荒世界",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/01_b7d39615689035ee.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/01_b7d39615689035ee.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu",
+        "source": "scene_background"
+      },
+      "name": "九丘",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/02_dca5507d6d28c100.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/02_dca5507d6d28c100.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing",
+        "source": "scene_background"
+      },
+      "name": "落星剑宗",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/L2__seed55555ec22d5269210fa29.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/L2__seed55555ec22d5269210fa29.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_shanmen",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/shanmen",
+        "source": "scene_background"
+      },
+      "name": "山门",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/0278d0a13e567a78a6.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/0278d0a13e567a78a6.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_dian",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/dian",
+        "source": "scene_background"
+      },
+      "name": "主殿",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v16fedee2feacf0671.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v16fedee2feacf0671.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_fangshi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
+        "source": "scene_background"
+      },
+      "name": "星落镇",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/debb5b452ee90e6f78e99c33c6c43d10b419144baeec4682.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/debb5b452ee90e6f78e99c33c6c43d10b419144baeec4682.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_tianyin",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/tianyin",
+        "source": "scene_background"
+      },
+      "name": "天音阁",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/08_b527a401a8e99863.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/08_b527a401a8e99863.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_xuanqiu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/xuanqiu",
+        "source": "scene_background"
+      },
+      "name": "玄丘",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/03_0d53eccd5b109759.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/03_0d53eccd5b109759.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_xuanqiu_xuanming",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/xuanqiu/xuanming",
+        "source": "scene_background"
+      },
+      "name": "玄冥宗",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/07_5a40bf72bc666a64.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/07_5a40bf72bc666a64.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_youqiu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/youqiu",
+        "source": "scene_background"
+      },
+      "name": "幽丘",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/09_45c77699432ac608.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/09_45c77699432ac608.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_donghai",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/donghai",
+        "source": "scene_background"
+      },
+      "name": "东海散仙丘",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/06_1dbe9a885a61c658.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/06_1dbe9a885a61c658.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_fangshi_chasi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/chasi",
+        "source": "scene_background"
+      },
+      "name": "茶肆",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/XLZ_ChaSi_00001_d327329cca31688f.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/XLZ_ChaSi_00001_d327329cca31688f.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_fangshi_lianxiange",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange",
+        "source": "scene_background"
+      },
+      "name": "怜香阁",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/XLZ_LianXiangGe_00001_5cff15c03318b71c.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/XLZ_LianXiangGe_00001_5cff15c03318b71c.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_fangshi_nianmodaji",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/nianmodaji",
+        "source": "scene_background"
+      },
+      "name": "年末大集",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/XLZ_NianMoDaJi_00001_deda7c2512f58f5b.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/XLZ_NianMoDaJi_00001_deda7c2512f58f5b.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_fangshi_wenxiangshilou",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou",
+        "source": "scene_background"
+      },
+      "name": "闻香识味楼",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/XLZ_WXSWL_00001_0ef9019560b71781.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/XLZ_WXSWL_00001_0ef9019560b71781.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_fangshi_xiaohunshigulou",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou",
+        "source": "scene_background"
+      },
+      "name": "销魂蚀骨楼",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/XLZ_XHSGL_00001_348165185ed36c69.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/XLZ_XHSGL_00001_348165185ed36c69.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_fangshi_yizhan",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan",
+        "source": "scene_background"
+      },
+      "name": "驿站",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/XLZ_YiZhan_00001_95fe96113af44330.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/XLZ_YiZhan_00001_95fe96113af44330.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_fangshi_zhanggongzhuxingyuan",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan",
+        "source": "scene_background"
+      },
+      "name": "长公主临时行辕",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/XLZ_ZGZXY_00001_5bd35ada78e4782b.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/XLZ_ZGZXY_00001_5bd35ada78e4782b.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_fangshi_zhenshoufu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu",
+        "source": "scene_background"
+      },
+      "name": "镇守府",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/XLZ_ZhenShouFu_00001_9ab4e0d7c1dd1b7d.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/XLZ_ZhenShouFu_00001_9ab4e0d7c1dd1b7d.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_fangshi_zhenshoushifuya",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoushifuya",
+        "source": "scene_background"
+      },
+      "name": "镇守使府衙",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/XLZ_ZSSFY_00001_8613cf17941bb334.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/XLZ_ZSSFY_00001_8613cf17941bb334.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_fangshi_yeweixuan",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+        "source": "scene_background"
+      },
+      "name": "野味轩",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/XLZ_YeWeiXuan_00001_c0fe6f322378ba7d.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/XLZ_YeWeiXuan_00001_c0fe6f322378ba7d.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_nanhuang",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/nanhuang",
+        "source": "scene_background"
+      },
+      "name": "南荒妖灵丘",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/04_6b5c1aead64f9614.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/04_6b5c1aead64f9614.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_xibei",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "sourceSceneId": "dahuang/jiuqiu/xibei",
+        "source": "scene_background"
+      },
+      "name": "西北天池丘",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/05_9826a9561a919dd2.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/05_9826a9561a919dd2.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian"
+      },
+      "name": "中天轩辕丘",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/02_dca5507d6d28c100.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/02_dca5507d6d28c100.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_xinan",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/xinan"
+      },
+      "name": "西南瘴疠丘",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/07_5a40bf72bc666a64.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/07_5a40bf72bc666a64.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_xiji",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/xiji"
+      },
+      "name": "西极极乐丘",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/03_0d53eccd5b109759.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/03_0d53eccd5b109759.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_dongnan",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/dongnan"
+      },
+      "name": "东南隐灵丘",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/08_b527a401a8e99863.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/08_b527a401a8e99863.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_dongbei",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/dongbei"
+      },
+      "name": "东北寂灭丘",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/09_45c77699432ac608.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/09_45c77699432ac608.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu"
+      },
+      "name": "北寒落星丘",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/01_b7d39615689035ee.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/01_b7d39615689035ee.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_zongmendadian",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian"
+      },
+      "name": "宗门大殿",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v16fedee2feacf0671.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v16fedee2feacf0671.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_xuanyuantian",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/xuanyuantian"
+      },
+      "name": "轩辕天都",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/L2__seed55555147fb883d57ac897.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/L2__seed55555147fb883d57ac897.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_xuanyuanhuanggong",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/xuanyuanhuanggong"
+      },
+      "name": "轩辕皇宫",
+      "thumbnail": "https://origin.picgo.net/2026/07/04/L2__seed55555a6a0095abd93d4ea.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/04/L2__seed55555a6a0095abd93d4ea.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_zongmen",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmen"
+      },
+      "name": "宗门广场",
+      "thumbnail": "https://origin.picgo.net/2026/09/02/dahuang_jiuqiu_zongmen_guangchangb94c0e152da6e6ce.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/09/02/dahuang_jiuqiu_zongmen_guangchangb94c0e152da6e6ce.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_fangshi_zhushijie",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhushijie"
+      },
+      "name": "坊市主街",
+      "thumbnail": "https://origin.picgo.net/2026/07/07/XLZ_FangShi_00001_66b737e209c415ac.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/07/XLZ_FangShi_00001_66b737e209c415ac.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_donggong",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/donggong"
+      },
+      "name": "东宫",
+      "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1aa6837d9dabf5b2c.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/08/_L3_v1aa6837d9dabf5b2c.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_liejinwangfu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/liejinwangfu"
+      },
+      "name": "烈金王府",
+      "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v18c52e28febc9cacc.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/08/_L3_v18c52e28febc9cacc.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_nishangyuan",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/nishangyuan"
+      },
+      "name": "霓裳苑",
+      "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v18cf1188ba307d305.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/08/_L3_v18cf1188ba307d305.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_suqinwangfu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/suqinwangfu"
+      },
+      "name": "肃亲王府",
+      "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v193b86275d1c339d1.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/08/_L3_v193b86275d1c339d1.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_sanhuangzi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/sanhuangzi"
+      },
+      "name": "三皇子府邸",
+      "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1d720fb3da563dc3a.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/08/_L3_v1d720fb3da563dc3a.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_taiyidian",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/taiyidian"
+      },
+      "name": "太医殿",
+      "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v117b77c2036959c3e.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/08/_L3_v117b77c2036959c3e.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_zongzhengfu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/zongzhengfu"
+      },
+      "name": "宗正府",
+      "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1e86f9e735616cfda.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/08/_L3_v1e86f9e735616cfda.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_libu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/libu"
+      },
+      "name": "礼部",
+      "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1e513e32c3d51536b.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/08/_L3_v1e513e32c3d51536b.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_qintianjian",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/qintianjian"
+      },
+      "name": "钦天监",
+      "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1ec9666e8ea9660ce.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/08/_L3_v1ec9666e8ea9660ce.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_neiwusi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/neiwusi"
+      },
+      "name": "内务司",
+      "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1013aae4b992d14a4.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/08/_L3_v1013aae4b992d14a4.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_bingbu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/bingbu"
+      },
+      "name": "兵部",
+      "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v14d1a5bfc594ed8ce.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/08/_L3_v14d1a5bfc594ed8ce.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_dongchengzhaimi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/dongchengzhaimi"
+      },
+      "name": "东城区隐秘宅邸",
+      "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1884f2593ad11d52d.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/08/_L3_v1884f2593ad11d52d.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_guxueya",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/guxueya"
+      },
+      "name": "孤雪崖",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v115fbd9a9b898098c.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v115fbd9a9b898098c.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_hanqinggong",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong"
+      },
+      "name": "寒清宫",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v12eadd82809c0f97e.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v12eadd82809c0f97e.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_shantang",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/shantang"
+      },
+      "name": "膳堂",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v26d19c2e0823fefd4.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v26d19c2e0823fefd4.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_tingxuelu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/tingxuelu"
+      },
+      "name": "听雪庐",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v19df75faa9e825332.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v19df75faa9e825332.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_xijianchi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/xijianchi"
+      },
+      "name": "洗剑池",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v1da961b7aa2526860.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v1da961b7aa2526860.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_siguoya",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/siguoya"
+      },
+      "name": "思过崖",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v155ba78e3225c2f14.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v155ba78e3225c2f14.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_hanqinggong_qindian",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong/qindian"
+      },
+      "name": "寝殿",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v1f07d7918b5703aaa.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v1f07d7918b5703aaa.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_hanqinggong_zhengdian",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong/zhengdian"
+      },
+      "name": "正殿",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v1a7e73052e67f9fd3.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v1a7e73052e67f9fd3.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_hanqinggong_piandian",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong/piandian"
+      },
+      "name": "偏殿",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v1a7d202345e16310b.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v1a7d202345e16310b.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_shantang_chufang",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/shantang/chufang"
+      },
+      "name": "厨房",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v16c8ce776a4d122dc.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v16c8ce776a4d122dc.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_shantang_houyuan",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/shantang/houyuan"
+      },
+      "name": "后院",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v10a4763b805c0faa1.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v10a4763b805c0faa1.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_tingxuelu_liwu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/tingxuelu/liwu"
+      },
+      "name": "里屋",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v1ae38be35b4baf35b.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v1ae38be35b4baf35b.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_tingxuelu_waiwu",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/tingxuelu/waiwu"
+      },
+      "name": "外屋",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v183bfa44dac0e9d28.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v183bfa44dac0e9d28.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_tingxuelu_houshanhantan",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/tingxuelu/houshanhantan"
+      },
+      "name": "后山寒潭",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v1e0a86f272d34f988.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v1e0a86f272d34f988.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_zongmen_lianjianping",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmen/lianjianping"
+      },
+      "name": "练剑坪",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/luoxing__v1d5c2cc439c75d193.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/luoxing__v1d5c2cc439c75d193.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_zongmendadian_zongzhudadian",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/zongzhudadian"
+      },
+      "name": "宗主大殿",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/__1859dd5ea7d3b972.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/__1859dd5ea7d3b972.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_zongmendadian_zongzhushufang",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/zongzhushufang"
+      },
+      "name": "宗主书房",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/__c82a87ca51e6f2b9.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/__c82a87ca51e6f2b9.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_zongmendadian_houdianjingshi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/houdianjingshi"
+      },
+      "name": "后殿静室",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/__860b61ee1df6bd68.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/__860b61ee1df6bd68.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_qingqiu_luoxing_zongmendadian_yingkedian",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/yingkedian"
+      },
+      "name": "迎客殿",
+      "thumbnail": "https://origin.picgo.net/2026/07/06/__2a7715e658c37f9e.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/07/06/__2a7715e658c37f9e.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_donggong_mishi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/donggong/mishi"
+      },
+      "name": "太子寝殿偏殿地下密室",
+      "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v1196d06f484715c79.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/08/19/_L4_v1196d06f484715c79.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_liejinwangfu_mishi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/liejinwangfu/mishi"
+      },
+      "name": "密室（烈金王府）",
+      "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v1e503e3192c62ad7c.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/08/19/_L4_v1e503e3192c62ad7c.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_liejinwangfu_dilao",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/liejinwangfu/dilao"
+      },
+      "name": "地牢（烈金王府）",
+      "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v1860d0caf37e73f05.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/08/19/_L4_v1860d0caf37e73f05.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_nishangyuan_mishi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/nishangyuan/mishi"
+      },
+      "name": "密室（霓裳苑）",
+      "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v101f76ac2872162e3.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/08/19/_L4_v101f76ac2872162e3.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_suqinwangfu_yishiting",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/suqinwangfu/yishiting"
+      },
+      "name": "议事厅（肃亲王府）",
+      "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v1dcac4ebe1cb6268a.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/08/19/_L4_v1dcac4ebe1cb6268a.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_sanhuangzi_dixiaanshi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/sanhuangzi/dixiaanshi"
+      },
+      "name": "地下暗室（三皇子府邸）",
+      "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v1279c3a6acfc174fd.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/08/19/_L4_v1279c3a6acfc174fd.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_dongchengzhaimi_yinmizhaidi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/dongchengzhaimi/yinmizhaidi"
+      },
+      "name": "隐秘宅邸（东城区）",
+      "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v1b85a975c5adeb48c.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/08/19/_L4_v1b85a975c5adeb48c.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_xuanyuanhuanggong_dadian",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/xuanyuanhuanggong/dadian"
+      },
+      "name": "轩辕大殿",
+      "thumbnail": "https://origin.picgo.net/2026/08/31/_L4_v17f2f96aa69532e9e.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/08/31/_L4_v17f2f96aa69532e9e.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_xuanyuanhuanggong_yuhuayuan",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/xuanyuanhuanggong/yuhuayuan"
+      },
+      "name": "御花园",
+      "thumbnail": "https://origin.picgo.net/2026/08/31/_L4_v1ab82f78fa42fffe1.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/08/31/_L4_v1ab82f78fa42fffe1.png"
+    },
+    {
+      "_id": "bg_dahuang_jiuqiu_zhongtian_xuanyuanhuanggong_qinzhengpianmishi",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "gameId": "dahuang-jiuqiu-v3",
+      "metadata": {
+        "source": "scene_background",
+        "sourceSceneId": "dahuang/jiuqiu/zhongtian/xuanyuanhuanggong/qinzhengpianmishi"
+      },
+      "name": "勤政殿偏殿密室",
+      "thumbnail": "https://origin.picgo.net/2026/08/31/_L4_v1bd6e438a97a222db.png",
+      "type": "background",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "url": "https://origin.picgo.net/2026/08/31/_L4_v1bd6e438a97a222db.png"
+    }
+  ]
+}

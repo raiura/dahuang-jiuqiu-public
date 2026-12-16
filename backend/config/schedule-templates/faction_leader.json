@@ -1,0 +1,24 @@
+{
+  "templateId": "faction_leader",
+  "name": "势力首领",
+  "description": "适用于门派掌门、族长：议事、决断、接见、修炼",
+  "tags": ["faction", "leader", "management", "cultivation"],
+  "version": "1.0.0",
+  "author": "system",
+  "baseSchedule": {
+    "0": { "location": "faction/leader_quarters", "activity": "休息", "interactable": false, "dialogueContext": "在掌门静室安睡" },
+    "1": { "location": "faction/leader_quarters", "activity": "休息", "interactable": false, "dialogueContext": "在掌门静室安睡" },
+    "2": { "location": "faction/leader_quarters", "activity": "休息", "interactable": false, "dialogueContext": "在掌门静室安睡" },
+    "3": { "location": "faction/leader_quarters", "activity": "入定", "interactable": false, "dialogueContext": "在静室中入定养神" },
+    "4": { "location": "faction/leader_quarters", "activity": "入定", "interactable": false, "dialogueContext": "在静室中入定养神" },
+    "5": { "location": "faction/leader_quarters", "activity": "晨起", "interactable": true, "dialogueContext": "正在晨起处理事务" },
+    "6": { "location": "faction/main_hall", "activity": "早朝", "interactable": true, "dialogueContext": "在主殿主持宗门早朝" },
+    "7": { "location": "faction/council_room", "activity": "议事", "interactable": true, "dialogueContext": "在议事厅与长老商议大事" },
+    "8": { "location": "faction/dining_hall", "activity": "用膳", "interactable": true, "dialogueContext": "在膳堂用早膳" },
+    "9": { "location": "faction/reception_hall", "activity": "接见", "interactable": true, "dialogueContext": "在会客厅接见访客" },
+    "10": { "location": "faction/cultivation_room", "activity": "修炼", "interactable": true, "dialogueContext": "在静室修炼以镇宗门" },
+    "11": { "location": "faction/main_hall", "activity": "决断", "interactable": true, "dialogueContext": "在主殿处理宗门事务" }
+  },
+  "specialSchedules": [],
+  "relationshipModifiers": {}
+}

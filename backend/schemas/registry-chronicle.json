@@ -1,0 +1,81 @@
+{
+  "_meta": {
+    "entity": "ChronicleV2",
+    "description": "Chronicle V2.0 珠子（爻象珠串叙事引擎）",
+    "model": "backend/models/chronicle-v2.js",
+    "schema": "backend/models/schemas/chronicle-v2.js",
+    "created": "2026-07-26",
+    "created_by": "小地道",
+    "purpose": "为 ChronicleV2 顶层字段及 yaoProfile 子文档提供 Registry 契约注册，支持字段 diff 检查和消费端引用"
+  },
+  "fields": {
+    "entryId": { "type": "String", "authority": "runtime", "required": true, "description": "珠子唯一标识" },
+    "gameId": { "type": "String", "authority": "runtime", "required": true },
+    "saveId": { "type": "String", "authority": "runtime", "required": true },
+    "layer": { "type": "Number", "authority": "runtime", "required": true, "description": "皇极层级 1辰/2日/3月/4年" },
+    "layerType": { "type": "String", "authority": "runtime", "required": true, "enum": ["hour","day","month","year"] },
+    "ownerType": { "type": "String", "authority": "runtime", "required": true, "enum": ["player","character","playerCharacter","scene","object","world","faction"], "description": "★契约对齐（TD-20261002-YWRISK P2）：enum 与运行时权威 models/chronicle-v2.js 的 ownerType 同源——playerCharacter 是 TD-PLAYERGUARD2 P2-1（D1 定音 2026-09-11/12）新增的「玩家自定义角色的过去」槽（ownerId=UserCharacter._id），登记副本此前滞后未补登；authority=runtime ⇒ 本键无模板副本，TD-015 分叉坑前提不成立" },
+    "ownerId": { "type": "String", "authority": "runtime", "required": true },
+    "spacetime": { "type": "object", "authority": "runtime", "required": true, "description": "时空坐标" },
+    "eventType": { "type": "String", "authority": "runtime", "required": true, "description": "事件类型（★本键**无模板副本**·authority=runtime；顶层 enum 权威 = 运行时 `backend/models/chronicle-v2.js` 的 `eventType.enum`）。★P3 补登（TD-20261106-ACTION-DOMAIN-P3 §三 P3-7·雷 2026-11-06 定音）：**action = 行动珠**——1 条行动的终局（她到了 / 她未能成行）落 1 颗珠，`metadata={actionId,kind,target,arrivedSceneId?,phase:'P3'}`；★不进凝练/经历白名单（P4 事）" },
+    "summary": { "type": "String", "authority": "runtime", "required": false },
+    "beadType": { "type": "String", "authority": "runtime", "required": false },
+    "flesh": { "type": "String", "authority": "runtime", "required": false },
+    "narrativeDensity": { "type": "String", "authority": "computed", "required": false, "enum": ["skeleton","flesh","aura"] },
+    "source": { "type": "String", "authority": "runtime", "required": false, "enum": ["author","ai","system","player","character","fallback","qianlong_framework","qianlong_api","first_meeting","renown_auto"], "description": "★契约对齐补登（TD-20261015-PROVENANCE 顺带补现存缺口·会典91 判2「有口与有内容必须成对声明」）：本键此前**完全未入册**（registry 只在 metadata 描述里提过 metadata.source）⇒ 违判2。语义＝「**谁产出的**」（非「有无出处」——后者见会典91 判10 `provenance`）。enum 与运行时权威 models/chronicle-v2.js:288 **逐字同源**；★enum 已四次漏补（qianlong_framework/api 08-31 → first_meeting 09-24 → renown_auto 10-15）⇒ 加固锚 tests/chronicle-source-enum.test.js（真跑 validate·不 mock）。真库填充：100122/100122（2026-10-15 实取）★TD-20261125-GUANWAI-G1C2A-REWORK 点⑤：补登 `character`（她先开口·`openDialogue({initiator:'character'})` 唯一写口）——锚同批钉 registry+模型两处" },
+    "provenance": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "shape": { "kinds": "[String]", "refs": "[{kind:String,id:String,mode:String}]", "scenes": "[String]", "digest": "String", "at": "Date" },
+      "description": "★★本轮给了她什么（会典91 判10·2026-10-15 负责人批·TD-20261015-PROVENANCE）。★与 `source` **不同轴**：`source`=谁产出的；`provenance`=本轮素材。`kinds` **不设 enum**（自由字符串 + 注册表校验 `chronicleService.PROVENANCE_KINDS`·留白注释位）——理由=避免第5次『新写口忘补 enum』（source 已四次）。`digest`=sha1(canonical({system,user}))·**轮级**弱引用（同轮多珠共享 ⇒ 按 digest 反查须去重）；素材全文在 backend/logs/thought-prompts.log 的 fullPrompt（★珠里不存第二份=会典85 形态①）。★天花板：只到『本轮给了哪些材料』，到不了『这一句细节来自哪一段』（补最后一跳的是判11 检测器 ⇒ metadata.unsourcedDetail）。★本批实填=kinds:['generated']+digest+at；refs/scenes **留白**。运行时权威 models/chronicle-v2.js（source 之后）"
+    },
+    "metadata": {
+    "type": "Mixed",
+    "authority": "runtime",
+    "required": false,
+    "description": "扩展元数据（Mixed 自由对象）。SPRINT-32-COLLAPSE 约定键（2026-08-02 雷定音，DEBT-25 后续提升顶级 Schema 字段）：offstage:Boolean 观外标记（EvolutionEngine 产出写入 true，潜龙之态）；coupledWith:String[] 观外 NPC×NPC 耦合对象 ID；collapsedAt:Date 坍缩时间（SharedContextBuilder._buildCollapseLayer 读取后异步回写，null=潜龙未显）；source:String 产出来源。SPRINT-GUANWAI-P1 约定键（2026-08-17 雷定音 GW-D4+XS-1~4，58号会典 §11.2）：activityMeta:Object 活动珠元数据 { activity:String 日程活动描述, location:String 活动发生场景 sceneId（偏离日不携带——她未在日程地从事日程活动）, dialogueContext:String 日程对话上下文, source:String 日程来源(base/special/relationship/creator_lock), judgmentTendency:String? 象数判定行为倾向（妻财=经营掌控/官鬼=制约戒备/兄弟=切磋平辈/子孙=助益生养/父母=庇护教导，场景卦象缺失时缺省）, judgmentRelation:String? 六亲关系（NPC↔场景）, judgmentStance:String? 时辰旺衰姿态(主动/平和/被动) }——由 rule-activity 与 rule-move（遵循日程时）写入，坍缩层解压为 offstageHints.activities，召回/观测台按此过滤（过滤实现属后续前端批次）。SPRINT-GUANWAI-P2 约定键（2026-08-18 雷定音 XS-4 扩展）：socialMeta:Object 交互珠元数据 { relatedNPC:String 对方 entityId, distance:String 共位距离(same_scene/adjacent), sentiment:String 倾向(positive/negative/neutral/judgmented——P2 新增象数路径枚举值), sceneId:String 共位场景, relationshipEvent:String, suggestedFlags:String[]（⚠️ 无消费端，P1 遗留 dead 字段）, judgmentTendency:String? NPC×NPC 六亲行为倾向（⚠️ 与 activityMeta.judgmentTendency 同名不同指：此处为 NPC↔NPC，activityMeta 为 NPC↔场景）, judgmentRelation:String? A视B 六亲, judgmentRelationReverse:String? B视A 六亲, judgmentSceneRelation:String? A视场景六亲（素材透传）, judgmentStance:String? 发起方旺衰姿态 }——由 rule-spatialAffinity 写入，坍缩层解压为 offstageHints.couplings（judgmentTendency 前缀拼接），消费端：SharedContextBuilder→ScriptwriterAgent【角色生活】缘遇行（生产）；其余四字段为 XS-1 B+C 素材透传（planned，留观内叙事化消费）"
+  },
+  "subjective": { "type": "object", "authority": "runtime", "required": false, "description": "千目凝珠 Phase 0 主观珠子（TD-P1）：仅 eventType=subjective_sensing 时填充，{ reasoning: 角色独白, resonance: 四层共振快照, drillMemories: 冷层下钻原始帧快照(TD-P6C), drillTrigger: 下钻触发原因(TD-P6C) }" },
+  "objective": { "type": "object", "authority": "runtime", "required": false, "description": "千目凝珠 Phase 3 客观版本（TD-P3P0，2026-08-10 雷定音）：导演统筹的客观版本，权威来源=dialogueBeadService 共享珠(hour)+consolidationEngine 日珠(day)，{ scene, time, participants, summary }；顶层 summary/participants 双写+标 legacy 读兼容" },
+  "subjectiveVersions": { "type": "Map", "authority": "runtime", "required": false, "description": "千目凝珠 Phase 3 主观版本 Map（TD-P3P0）：Map key=characterId（契约 R3），of { viewpoint(她眼中的版本，原perspective), emotion(主导情绪，原dominantEmotion), memoryTriggered(想起的旧珠子), hexagramShift(卦象偏移), moodDelta(情绪变化), memory(封珠即凝 TD-P39P0 2026-08-12：{ summary(AI凝练记忆摘要·她视角), sourceBeadId(对话共享珠entryId), gameDate(YYYY-MM-DD零填充), gameHour(0-11时辰索引·封珠推进前辰位), layer(chen=辰珠记忆) }，viewpoint=此刻的内心/memory=凝出的她曾如此, yaoVerdict(TD-YAOENGINE-E1 2026-08-21：封珠即凝时点判定 { touched:Boolean, yaoPosition:0-5|null, driftDirection:'yang'|'yin'|null, driftAmount:0-1|null, rationale:String, postManifest:String|null }，只落珠不写状态，非法降级 touched=false) }；既有 subjective 保留整珠专义不并入（契约 R1 字段分离）；【截断登记 P3-20260810】viewpoint=reasoning 摘要500字" },
+  "versionHistory": { "type": "object", "authority": "runtime", "required": false, "description": "信息更新记录（TD-YAOCHAIN-P1 粒度对齐）：{ updateCount:Number, updates:[{timestamp,previousVersion,currentVersion,triggerEncounter,shiftDirection,condensedSummary,impactScore}], currentVersion:String, condensedSummary:String }——同辰同角色同爻位经历珠追加合并（append-only 永不改写历史版本）；旧孤珠存量不合并" }
+  },
+  "subdocuments": {
+    "yaoProfile": {
+      "description": "爻象侧写 — 珠子在卦象体系中的位置",
+      "fields": {
+        "hexagram": { "type": "String", "authority": "computed", "required": false, "description": "卦名" },
+        "yaoArray": { "type": "Array<Number>", "authority": "computed", "required": false, "description": "六爻数值 [0阴/1阳]" },
+        "yaoOffsets": { "type": "Array<Number>", "authority": "computed", "required": false, "description": "动爻偏移位置" },
+        "trajectory": { "type": "Array<Object>", "authority": "computed", "required": false, "description": "变爻轨迹" },
+        "wuxing": { "type": "Object", "authority": "computed", "required": false, "description": "五行场 (baseElement + lines[6])" },
+        "nayia": { "type": "Object", "authority": "computed", "required": false, "description": "纳甲系统 (mapId + lines[6])" },
+        "contextHint": { "type": "String", "authority": "computed", "required": false, "enum": ["character","scene","object","world","faction","generic"] },
+        "prophecyHint": { "type": "String", "authority": "computed", "required": false },
+        "karmicWeight": { "type": "Number", "authority": "computed", "required": false },
+        "narrativeArc": { "type": "String", "authority": "computed", "required": false, "description": "P2: 爻位演化弧文本" },
+        "shiftDirection": { "type": "String", "authority": "computed", "required": false, "enum": ["趋于完整","趋于破碎","未变","振荡",""], "description": "P2: 演化方向" },
+        "preManifest": { "type": "String", "authority": "computed", "required": false, "description": "P2: 凝练前象态描述" },
+        "postManifest": { "type": "String", "authority": "computed", "required": false, "description": "P2: 凝练后象态描述" },
+        "fieldHexagram": { "type": "Object", "authority": "computed", "required": false, "description": "P2-5: 场域卦象四层" }
+      }
+    },
+    "beadManifest": {
+      "description": "珠子三态侧写 (flesh/form/aura/celestial)",
+      "fields": {
+        "flesh": { "type": "Object", "authority": "runtime", "required": false, "description": "血肉态 — rawText/checksum/recallToken/layerStatus" },
+        "form": { "type": "Object", "authority": "computed", "required": false, "description": "形相态 — 5W1H实体提取 (who/what/where/when/how)" },
+        "aura": { "type": "Object", "authority": "computed", "required": false, "description": "气场态 — hexagram/hostLine/guestLine/yaoStates/elementProfile" },
+        "celestial": { "type": "Object", "authority": "computed", "required": false, "description": "天象聚合 — dominantHexagram/dominantWeather/分布" }
+      }
+    }
+  },
+  "governance": {
+    "planned_deprecations": [],
+    "known_gaps": [
+      "DEBT-03: fieldHexagram.spatial 同步实现依赖 fromBeads() async 升级",
+      "DEBT-02: P4同卦共振已升级为 composite 优先，旧珠子无此字段时 fallback hexagram"
+    ]
+  }
+}

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大荒九丘 - 用户设置</title>
+    <link rel="stylesheet" href="public/css/core/core.css">
+    <link rel="stylesheet" href="public/css/settings-components.css">
+    <link rel="stylesheet" href="public/css/user-settings.css">
+</head>
+<body>
+    <div class="bg-animation"></div>
+
+    <div class="user-settings-page">
+        <!-- 返回导航 -->
+        <!-- ★G-4a：返回目标改为书店首页（原先 href=settings.html 无 id ⇒ 落到「创建新世界」，V1 遗留） -->
+        <a href="index.html" class="back-link">← 返回首页</a>
+
+        <!-- ========== 页面 Hero 头部 ========== -->
+        <div class="page-hero">
+            <div class="page-header" style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">
+                <div>
+                    <h1 class="page-title">
+                        <span class="page-title-icon">⚙</span>
+                        用户设置
+                    </h1>
+                    <p class="page-subtitle">管理个人账户、AI 模型与向量检索配置，定制属于你的大荒体验。</p>
+                </div>
+                <div class="page-actions">
+                    <button class="btn btn-secondary" data-action="testUserAIConnection">🔌 测试 AI 连接</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 账户信息 + 个人提示词 + 连接测试 ========== -->
+        <div class="content-grid">
+            <div class="card card--gold">
+                <div class="card-header">
+                    <h3 class="card-title"><span class="card-icon">👤</span> 账户信息</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-input" id="userSettingsUsername" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">角色</label>
+                        <input type="text" class="form-input" id="userSettingsRole" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card--purple">
+                <div class="card-header">
+                    <h3 class="card-title"><span class="card-icon">✨</span> 个人提示词</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label class="form-label">世界书背景补充</label>
+                        <textarea class="form-textarea" id="userPersonalBackground" rows="3" placeholder="输入会附加到世界书背景的个性化内容..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">前置提示词</label>
+                        <textarea class="form-textarea" id="userPrePrompt" rows="3" placeholder="输入会在每轮对话前注入的前置提示词..."></textarea>
+                    </div>
+                    <button class="btn btn-primary" data-action="saveUserPrompt">💾 保存个人提示词</button>
+                </div>
+            </div>
+
+            <div class="card card--blue">
+                <div class="card-header">
+                    <h3 class="card-title"><span class="card-icon">🔌</span> AI 连接测试</h3>
+                </div>
+                <div class="card-body">
+                    <p class="page-subtitle" style="margin-bottom: var(--v3-space-md);">使用当前用户 AI 配置测试后端连通性，验证对话模型是否可用。</p>
+                    <button class="btn btn-secondary" data-action="testUserAIConnection">🔌 测试连接</button>
+                </div>
+            </div>
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- ========== AI 配置编辑器 ========== -->
+        <div class="section-header">
+            <div>
+                <h2 class="section-title"><span class="card-icon" style="background: rgba(118, 75, 162, 0.2); border-color: rgba(118, 75, 162, 0.3);">🤖</span> AI 配置</h2>
+                <p class="section-desc">配置对话模型、生成参数与记忆策略。</p>
+            </div>
+            <div class="page-actions">
+                <button class="btn btn-primary" data-action="saveUserAIConfig">💾 保存配置</button>
+            </div>
+        </div>
+        <div class="ai-config-panel">
+            <div id="aiConfigContainer">
+                <!-- AI配置编辑器将在这里初始化 -->
+            </div>
+        </div>
+
+        <!-- ★G4（TD-20261024-AICFG-G4 事4·L3 高级区折叠）：向量（Embedding）卡与语音（Voice）卡
+             归 L3 专业深度面（总纲 D8 定音），收进「⚙️ 高级设置」折叠区，默认收起（details 无 open）。
+             ★纯 DOM 层级——卡内所有输入格 id 不变、仍在 DOM，settings-user.js 的读写/回填链零变化。
+             折叠复用全仓既有 details/summary 先例（settings.html:813、user-character.html:2976）。 -->
+        <details class="l3-advanced-fold" id="l3AdvancedFold" style="margin-top: 24px;">
+            <summary style="cursor: pointer; padding: 14px 18px; border: 1px solid rgba(138,109,59,0.25); border-radius: 10px; background: rgba(138,109,59,0.08); font-weight: 600;">
+                ⚙️ 高级设置 <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary); margin-left: 8px;">L3 专业深度面：向量模型配置 · 语音配置（默认收起，点开仍可正常填写/保存/测试）</span>
+            </summary>
+
+        <!-- ========== 向量模型配置（Embedding）========== -->
+        <div class="card card--green" style="margin-top: 24px;">
+            <div class="card-header">
+                <h3 class="card-title"><span class="card-icon">🔢</span> 向量模型配置</h3>
+                <span class="badge badge--gold">记忆检索用 · 独立配置</span>
+            </div>
+            <div class="card-body">
+                <div class="info-tip info-tip--compact">
+                    💡 <strong>用途说明：</strong>向量模型用于将文本转换为数字向量，实现「经历匹配」「记忆检索」「场域感应」等功能。对话模型负责生成文字，向量模型负责理解语义相似度，两者可来自不同提供商。
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">提供商</label>
+                        <select id="embProvider" class="form-control">
+                            <option value="siliconflow">硅基流动 (SiliconFlow)</option>
+                            <option value="openai">OpenAI</option>
+                            <option value="custom">自定义</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">模型名称</label>
+                        <select id="embModel" class="form-control">
+                            <option value="BAAI/bge-large-zh-v1.5">BAAI/bge-large-zh-v1.5 (768维，中文最优)</option>
+                            <option value="BAAI/bge-m3">BAAI/bge-m3 (1024维，多语言)</option>
+                            <option value="text-embedding-3-small">OpenAI text-embedding-3-small (1536维)</option>
+                            <option value="text-embedding-3-large">OpenAI text-embedding-3-large (3072维)</option>
+                            <option value="custom">✏️ 自定义输入...</option>
+                        </select>
+                        <input type="text" id="embModelCustom" class="form-control" style="margin-top: 8px; display: none;" placeholder="输入自定义模型名称">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">API Base URL</label>
+                        <input type="text" id="embApiUrl" class="form-control" value="https://api.siliconflow.cn/v1/embeddings" placeholder="https://api.siliconflow.cn/v1/embeddings">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">API 密钥</label>
+                        <input type="password" id="embApiKey" class="form-control" placeholder="«redacted:sk-…»">
+                        <small>密钥将加密保存到服务器（本机 localStorage 另存一份便于回填）</small>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group" style="max-width: 200px;">
+                        <label class="form-label">向量维度</label>
+                        <input type="number" id="embDimensions" class="form-control" value="768" min="128" max="4096">
+                        <small>必须与所选模型的实际维度一致</small>
+                    </div>
+
+                    <div class="form-group" style="display: flex; align-items: flex-end;">
+                        <label class="form-check" style="margin-bottom: 12px;">
+                            <input type="checkbox" id="embEnabled" checked>
+                            <span>启用向量检索（关闭后系统将退化为纯关键词匹配）</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-top: 8px;">
+                    <button class="btn btn-secondary" data-action="testEmbeddingConnection">🔌 测试连接</button>
+                    <button class="btn btn-primary" data-action="saveEmbeddingConfig">💾 保存向量配置</button>
+                </div>
+
+                <div id="embTestResult"></div>
+            </div>
+        </div>
+
+        <!-- ========== 语音配置（TTS · AIVOICE）========== -->
+        <div class="card card--green" style="margin-top: 24px;">
+            <div class="card-header">
+                <h3 class="card-title"><span class="card-icon">🎙️</span> 语音配置</h3>
+                <span class="badge badge--gold">TTS 配音 · 角色出声</span>
+            </div>
+            <div class="card-body">
+                <div class="info-tip info-tip--compact">
+                    💡 <strong>用途说明：</strong>语音配置把对话文本转成角色配音：角色段用角色专属音色、旁白段用默认叙述音色。推荐 MiMo（OpenAI 兼容·雷定音主标杆）。密钥由服务器端加密保存，前端不落明文。
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">提供商</label>
+                        <select id="voiceProvider" class="form-control">
+                            <option value="mimo">小米 MiMo TTS（推荐）</option>
+                            <option value="minimax">MiniMax Speech（预留适配）</option>
+                            <option value="native">浏览器原生（零配置兜底）</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">模型</label>
+                        <select id="voiceModel" class="form-control">
+                            <option value="mimo-v2.5-tts">mimo-v2.5-tts（预置音色）</option>
+                            <option value="mimo-v2.5-tts-voicedesign">mimo-v2.5-tts-voicedesign（文本描述定制·P1）</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">API Base URL</label>
+                        <input type="text" id="voiceApiUrl" class="form-control" value="https://api.xiaomimimo.com/v1" placeholder="https://api.xiaomimimo.com/v1">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">API 密钥</label>
+                        <input type="password" id="voiceApiKey" class="form-control" placeholder="«redacted:sk-…»">
+                        <small>密钥由服务器端加密保存，前端不落明文</small>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">默认音色（旁白/兜底）</label>
+                        <select id="voiceDefaultVoice" class="form-control">
+                            <option value="mimo_default">系统默认</option>
+                            <option value="冰糖">冰糖（中文女 · 御姐）</option>
+                            <option value="茉莉">茉莉（中文女 · 少女）</option>
+                            <option value="苏打">苏打（中文男 · 少年）</option>
+                            <option value="白桦">白桦（中文男 · 沉稳）</option>
+                            <option value="Mia">Mia（英文女）</option>
+                            <option value="Chloe">Chloe（英文女）</option>
+                            <option value="Milo">Milo（英文男）</option>
+                            <option value="Dean">Dean（英文男）</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="display: flex; align-items: flex-end;">
+                        <label class="form-check" style="margin-bottom: 12px;">
+                            <input type="checkbox" id="voiceEnabled">
+                            <span>启用语音配音（关闭后仅走文本）</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-top: 8px;">
+                    <button class="btn btn-secondary" data-action="testVoiceConnection">🔌 试听/测试连接</button>
+                    <button class="btn btn-primary" data-action="saveVoiceConfig">💾 保存语音配置</button>
+                </div>
+
+                <div id="voiceTestResult"></div>
+            </div>
+        </div>
+        </details><!-- /#l3AdvancedFold（G4 L3 折叠区完） -->
+
+        <!-- ========== 退出登录 ========== -->
+        <div class="logout-section">
+            <div class="logout-hint">退出后需要重新登录才能继续使用大荒九丘。</div>
+            <button class="btn-logout" data-action="logout">🚪 退出登录</button>
+        </div>
+    </div>
+
+    <!-- Toast 容器 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ==================== JS 加载（最小化依赖链） ==================== -->
+    <!-- 第1层：基础设施 -->
+    <script src="public/js/core/config.js"></script>
+    <script src="public/js/core/api.js"></script>
+
+    <!-- 第2层：数据标准 -->
+    <script src="public/js/core/ai-config-standard.js"></script>
+
+    <!-- 第3层：后端同步服务 -->
+    <script src="public/js/settings/modules/user-settings-service.js"></script>
+
+    <!-- 第4层：AI 配置编辑器（主类必须先加载，子模块通过 prototype 扩展注入） -->
+    <script src="public/js/settings/ai-config-editor/ai-config-editor.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-utils.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-data.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-preset-manager.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-connection.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-generation.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-module.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-presets.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-import-export.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-test.js"></script>
+
+    <!-- 第5层：用户设置 UI 逻辑 -->
+    <script src="public/js/settings/modules/settings-user.js"></script>
+
+    <!-- 第6层：认证 -->
+    <!-- 2026-08-24 修复：auth-helpers.js 是 ES module（main-window import 依赖），普通 script 加载=export SyntaxError → 改 module 类型；
+     module 延迟执行，页面 checkAuth 有 typeof 守卫回退 token，安全 -->
+    <script type="module" src="public/js/main-window/auth-helpers.js"></script>
+
+    <!-- ==================== 页面初始化 ==================== -->
+    <script>
+    (function() {
+        'use strict';
+
+        // 认证检查（复用 auth-helpers 的 checkAuth）
+        function checkAuth() {
+            if (typeof window.AuthHelpers !== 'undefined' && typeof window.AuthHelpers.isAuthenticated === 'function') {
+                if (!window.AuthHelpers.isAuthenticated()) {
+                    window.location.href = 'index.html';
+                    return false;
+                }
+            }
+            // 回退：检查 token
+            var token = localStorage.getItem('galgame_token');
+            if (!token) {
+                window.location.href = 'index.html';
+                return false;
+            }
+            return true;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!checkAuth()) return;
+
+            // TD-2026-0725: 独立页面需自行从 localStorage 恢复当前用户信息
+            //（settings.html 由 settings-config.js 负责，user-settings.html 未加载该模块）
+            try {
+                var userStr = localStorage.getItem('galgame_user');
+                if (userStr) {
+                    window.currentUser = JSON.parse(userStr);
+                }
+            } catch (e) {
+                console.warn('[user-settings] 解析当前用户信息失败:', e);
+            }
+
+            // 1. 回填账户信息
+            if (typeof initUserSettingsPage === 'function') {
+                initUserSettingsPage();
+            }
+
+            // 2. 初始化 AI 配置编辑器
+            // TD-2026-0725: 独立页面需自行创建编辑器实例（settings.html 由 settings-main.js 创建）
+            if (typeof initAIConfigEditor === 'function' && !aiConfigEditor) {
+                window.aiConfigEditor = initAIConfigEditor({
+                    containerId: 'aiConfigContainer',
+                    onChange: function() {},
+                    onSave: function() {}
+                });
+            } else if (typeof window.aiConfigEditor !== 'undefined' && window.aiConfigEditor.init) {
+                var container = document.getElementById('aiConfigContainer');
+                if (container) {
+                    window.aiConfigEditor.init(container);
+                }
+            }
+
+            // 3. 加载已保存的 AI 配置
+            if (typeof loadUserAIConfig === 'function') {
+                loadUserAIConfig();
+            }
+
+            // 4. 加载 Embedding 配置
+            try {
+                var embSaved = localStorage.getItem('galgame_embedding_config');
+                if (embSaved && typeof loadEmbeddingConfigUI === 'function') {
+                    loadEmbeddingConfigUI(JSON.parse(embSaved));
+                }
+            } catch(e) {}
+
+            // 5. 绑定事件（settings-user.js 的 DOMContentLoaded 也会绑定，这里是双保险）
+            if (typeof bindUserActionButtons === 'function') {
+                bindUserActionButtons();
+            }
+        });
+    })();
+    </script>
+</body>
+</html>

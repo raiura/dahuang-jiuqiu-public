@@ -1,0 +1,24 @@
+{
+  "templateId": "hermit",
+  "name": "隐士独居",
+  "description": "适用于隐居山林的修士：采药、闭关、煮茶、观星",
+  "tags": ["hermit", "seclusion", "nature", "cultivation"],
+  "version": "1.0.0",
+  "author": "system",
+  "baseSchedule": {
+    "0": { "location": "hermitage/bedroom", "activity": "休息", "interactable": false, "dialogueContext": "在草庐中安睡" },
+    "1": { "location": "hermitage/bedroom", "activity": "休息", "interactable": false, "dialogueContext": "在草庐中安睡" },
+    "2": { "location": "hermitage/bedroom", "activity": "休息", "interactable": false, "dialogueContext": "在草庐中安睡" },
+    "3": { "location": "hermitage/bedroom", "activity": "休息", "interactable": false, "dialogueContext": "在草庐中安睡" },
+    "4": { "location": "hermitage/courtyard", "activity": "观星", "interactable": true, "dialogueContext": "在庭院中观星吐纳" },
+    "5": { "location": "hermitage/kitchen", "activity": "煮茶", "interactable": true, "dialogueContext": "正在山泉边煮茶" },
+    "6": { "location": "mountain/herb_path", "activity": "采药", "interactable": true, "dialogueContext": "在山间采药" },
+    "7": { "location": "mountain/herb_path", "activity": "采药", "interactable": true, "dialogueContext": "在山间采药" },
+    "8": { "location": "hermitage/kitchen", "activity": "用膳", "interactable": true, "dialogueContext": "在茅屋中用简单的早膳" },
+    "9": { "location": "hermitage/study", "activity": "抄经", "interactable": true, "dialogueContext": "在书案前抄录古经" },
+    "10": { "location": "hermitage/seclusion_cave", "activity": "闭关", "interactable": false, "dialogueContext": "在洞府中闭关修炼" },
+    "11": { "location": "hermitage/courtyard", "activity": "打坐", "interactable": true, "dialogueContext": "在庭院中打坐调息" }
+  },
+  "specialSchedules": [],
+  "relationshipModifiers": {}
+}

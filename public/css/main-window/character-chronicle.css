@@ -1,0 +1,470 @@
+/* 角色志 · 居中弹窗（character-chronicle.css）
+ *
+ * 依据：DESIGN-20260915-CHARCHRONICLE §三.2 / MASTER-20260915-CHARCHRONICLE 批一
+ * 范围：只负责**弹窗本体**（遮罩/居中/页签/滚动）与**概要链入口按钮**；
+ *       变爻/经历条目内部样式沿用既有 panels.css（.manifestations-list/.chronicle-item/
+ *       .acquired-hexagram-display/.houtian-drift 等），不在此重复定义。
+ * 层级：9000 —— 低于序章遮罩（prologue.js z-index 10000），高于面板层与舞台。
+ */
+
+/* ===== 角色面板内的概要链入口（唯一入口） ===== */
+.char-chron-entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 4px 0 10px;
+    padding: 9px 12px;
+    background: rgba(138, 109, 59, 0.10);
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: var(--radius-button, 10px);
+    color: var(--text-primary, #e8e0d0);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.char-chron-entry:hover {
+    background: rgba(212, 165, 116, 0.16);
+    border-color: rgba(212, 165, 116, 0.55);
+}
+
+.char-chron-entry:focus-visible {
+    outline: 1px solid var(--gold-primary, #d4a574);
+    outline-offset: 1px;
+}
+
+.char-chron-entry-title {
+    color: var(--gold-primary, #d4a574);
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.char-chron-entry-counts {
+    flex: 1;
+    text-align: right;
+    color: var(--text-secondary, #b0a080);
+    font-size: 11px;
+}
+
+.char-chron-entry-arrow {
+    color: var(--gold-primary, #d4a574);
+    font-size: 14px;
+    line-height: 1;
+}
+
+/* ===== 遮罩 ===== */
+.char-chron-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(5, 5, 15, 0.72);
+    backdrop-filter: blur(2px);
+    animation: charChronFadeIn 0.18s ease-out;
+}
+
+/* ===== 弹窗本体（居中） ===== */
+.char-chron-modal {
+    display: flex;
+    flex-direction: column;
+    width: min(680px, 100%);
+    max-height: min(80vh, 760px);
+    background: linear-gradient(180deg, rgba(26, 26, 62, 0.98), rgba(10, 10, 30, 0.98));
+    border: 1px solid rgba(138, 109, 59, 0.45);
+    border-radius: var(--radius-panel, 16px);
+    box-shadow: var(--shadow-panel, 0 8px 32px rgba(0, 0, 0, 0.4));
+    animation: charChronRise 0.22s ease-out;
+    overflow: hidden;
+}
+
+.char-chron-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid rgba(138, 109, 59, 0.22);
+}
+
+.char-chron-head-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.char-chron-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--gold-primary, #d4a574);
+    letter-spacing: 2px;
+}
+
+.char-chron-sub {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--text-secondary, #b0a080);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.char-chron-close {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: var(--radius-badge, 50%);
+    color: var(--text-secondary, #b0a080);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.char-chron-close:hover {
+    color: var(--gold-primary, #d4a574);
+    border-color: rgba(212, 165, 116, 0.6);
+}
+
+/* ===== 页签 ===== */
+.char-chron-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 10px 18px 0;
+}
+
+.char-chron-tab {
+    padding: 6px 14px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted, #706850);
+    font-size: 12px;
+    font-family: inherit;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.char-chron-tab:hover {
+    color: var(--text-secondary, #b0a080);
+}
+
+.char-chron-tab.active {
+    color: var(--gold-primary, #d4a574);
+    border-bottom-color: var(--gold-primary, #d4a574);
+}
+
+/* ===== 内容区（弹窗内滚动，长文不撑破） ===== */
+.char-chron-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 18px 18px;
+}
+
+.char-chron-pane[hidden] {
+    display: none;
+}
+
+.char-chron-block {
+    margin-bottom: 16px;
+}
+
+.char-chron-block:last-child {
+    margin-bottom: 0;
+}
+
+.char-chron-block .section-label {
+    margin-bottom: 6px;
+}
+
+.char-chron-empty {
+    padding: 10px 12px;
+    border-left: 2px solid rgba(138, 109, 59, 0.25);
+    font-size: 11px;
+    color: var(--text-muted, #706850);
+    font-style: italic;
+    line-height: 1.6;
+}
+
+/* ===== 变爻史（批一新样式；其余条目样式沿用 panels.css） ===== */
+.yao-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.yao-history-item {
+    padding: 8px 10px;
+    background: rgba(126, 87, 194, 0.08);
+    border-left: 3px solid rgba(126, 87, 194, 0.45);
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.yao-history-change {
+    color: #cfb8e8;
+    font-weight: 600;
+}
+
+.yao-history-meta {
+    margin-top: 2px;
+    font-size: 10px;
+    color: var(--text-muted, #706850);
+}
+
+/* ===== 独白（批二：封珠后方可见；冷蓝与变爻的紫区分开） ===== */
+.monologue-item {
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: rgba(90, 138, 202, 0.07);
+    border-left: 3px solid rgba(90, 138, 202, 0.45);
+    border-radius: 4px;
+}
+
+.monologue-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+
+.monologue-time {
+    font-size: 10px;
+    color: var(--text-secondary, #b0a080);
+    opacity: 0.8;
+}
+
+.monologue-meta {
+    font-size: 10px;
+    color: rgba(138, 180, 255, 0.75);
+}
+
+.monologue-text {
+    font-size: 12px;
+    line-height: 1.75;
+    color: #cbd8e8;
+    white-space: pre-wrap;
+}
+
+.monologue-hint {
+    color: var(--text-muted, #706850);
+    font-style: italic;
+}
+
+.monologue-drill {
+    margin-top: 6px;
+    font-size: 10px;
+    color: #7dd3fc;
+}
+
+/* ===== 页签内辅助（批二） ===== */
+.char-chron-loading {
+    padding: 12px;
+    font-size: 12px;
+    color: var(--text-muted, #706850);
+}
+
+.char-chron-note {
+    margin-bottom: 8px;
+    font-size: 10px;
+    color: var(--text-muted, #706850);
+    font-style: italic;
+}
+
+/* ===== 长文折叠（2026-09-15 雷目检后追加）=====
+ * 机制：3 行 line-clamp 折叠 + class 切换。**不截断字符串**——全文始终在 DOM 中，
+ * 因此可选中复制、可 Ctrl+F 搜索、展开无需重渲染。
+ * 默认态（雷定音 A 案）：首条展开（最新），其余折叠；仅 >120 字（约 3 行）的条目出按钮。 */
+.char-chron-fold-body {
+    font-size: 12px;
+    line-height: 1.75;
+    color: var(--text-secondary, #b0a080);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.char-chron-fold.is-collapsed .char-chron-fold-body {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.char-chron-fold.is-expanded .char-chron-fold-body {
+    display: block;
+    overflow: visible;
+}
+
+.char-chron-toggle {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 1px 8px;
+    background: transparent;
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: 999px;
+    color: var(--gold-primary, #d4a574);
+    font-size: 10px;
+    font-family: inherit;
+    line-height: 1.6;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.char-chron-toggle:hover {
+    background: rgba(212, 165, 116, 0.14);
+    border-color: rgba(212, 165, 116, 0.6);
+}
+
+.char-chron-toggle:focus-visible {
+    outline: 1px solid var(--gold-primary, #d4a574);
+    outline-offset: 1px;
+}
+
+/* 显影爻辞条目内的折叠正文（原 .manifestation-text 的观感） */
+.manifestation-item .char-chron-fold-body {
+    display: inline;
+    color: #cfb8e8;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.manifestation-item .char-chron-fold.is-collapsed .char-chron-fold-body {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* 独白正文（折叠体内的引文观感） */
+.monologue-item .char-chron-fold-body {
+    color: #cbd8e8;
+}
+
+/* ===== 触动提示卡（批三：封珠后「刚才的话，触动了她」）=====
+ * 位置：右下、**抬高到对话框之上**（bottom = 对话层高 + 24px）⇒ 永不挡输入框；
+ * 层级 8900 < 角色志弹窗 9000 ⇒ 弹窗开着时不抢层；多卡向上堆叠（最新在最下·贴近刚发生的事）。 */
+.char-chron-touch-root {
+    position: fixed;
+    right: 24px;
+    bottom: calc(var(--dialogue-height, 180px) + 24px);
+    z-index: 8900;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;   /* 容器不挡舞台；卡片自身恢复可点 */
+}
+
+.touch-card {
+    pointer-events: auto;
+    width: 236px;
+    padding: 10px 12px;
+    background: linear-gradient(180deg, rgba(26, 26, 62, 0.96), rgba(10, 10, 30, 0.96));
+    border: 1px solid rgba(212, 165, 116, 0.45);
+    border-left: 3px solid var(--gold-primary, #d4a574);
+    border-radius: var(--radius-card, 12px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    animation: touchCardIn 0.24s ease-out;
+}
+
+.touch-card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gold-primary, #d4a574);
+    letter-spacing: 1px;
+}
+
+.touch-card-facts {
+    margin-top: 3px;
+    font-size: 11px;
+    color: #b98ce0;
+}
+
+.touch-card-sub {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-secondary, #b0a080);
+    line-height: 1.5;
+}
+
+.touch-card-view {
+    margin-top: 7px;
+    padding: 2px 10px;
+    background: transparent;
+    border: 1px solid rgba(212, 165, 116, 0.5);
+    border-radius: 999px;
+    color: var(--gold-primary, #d4a574);
+    font-size: 10px;
+    font-family: inherit;
+    line-height: 1.7;
+    cursor: pointer;
+    transition: background 0.16s ease;
+}
+
+.touch-card-view:hover {
+    background: rgba(212, 165, 116, 0.16);
+}
+
+@keyframes touchCardIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .touch-card { animation: none; }
+}
+
+/* ===== 未读小点（A 案：错过的兜底 · 挂在底部导航「角色」图标右上角）=====
+ * 卡片是"瞬间"，小点是"落点"：错过卡片后，底部导航仍留一个小金点；打开角色志即清除。 */
+#nav-character {
+    position: relative;
+}
+
+#nav-character.has-touch-unread .nav-icon::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    right: 10px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold-primary, #d4a574);
+    box-shadow: 0 0 6px rgba(212, 165, 116, 0.9);
+    animation: touchUnreadPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes touchUnreadPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.55; transform: scale(0.82); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #nav-character.has-touch-unread .nav-icon::after { animation: none; }
+}
+
+/* ===== 动效（v0 纯 CSS；特效升级走 open({ transition }) 接口位，本批不做） ===== */
+@keyframes charChronFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes charChronRise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .char-chron-overlay,
+    .char-chron-modal {
+        animation: none;
+    }
+}

@@ -1,0 +1,52 @@
+/* 主窗口设计原型 - CSS 变量 */
+
+:root {
+    /* 背景 */
+    --bg-primary: #0a0a1e;
+    --bg-secondary: #12122e;
+    --bg-elevated: #1a1a3e;
+
+    /* 文字 */
+    --text-primary: #e8e0d0;
+    --text-secondary: #b0a080;
+    --text-muted: #706850;
+
+    /* 象数金 */
+    --gold-primary: #d4a574;
+    --gold-secondary: #8a6d3b;
+    --gold-glow: rgba(212, 165, 116, 0.3);
+
+    /* 五行色 */
+    --element-wood: #4a9b5e;
+    --element-fire: #c94a4a;
+    --element-earth: #b8963e;
+    --element-metal: #8a9bb0;
+    --element-water: #4a7ab0;
+
+    /* 状态 */
+    --status-success: #4caf50;
+    --status-warning: #ff9800;
+    --status-danger: #f44336;
+
+    /* 对话框 */
+    --dialogue-bg-base: 5, 5, 15;
+    --dialogue-bg-opacity: 0.72;
+    --dialogue-bg: rgba(var(--dialogue-bg-base), var(--dialogue-bg-opacity));
+    --dialogue-border: rgba(138, 109, 59, 0.25);
+
+    /* 圆角 */
+    --radius-panel: 16px;
+    --radius-button: 10px;
+    --radius-card: 12px;
+    --radius-badge: 50%;
+
+    /* 阴影 */
+    --shadow-panel: 0 8px 32px rgba(0, 0, 0, 0.4);
+    --shadow-button: 0 2px 8px rgba(0, 0, 0, 0.2);
+
+    /* 尺寸 */
+    --hud-height: 44px;
+    --dialogue-height: 180px;
+    --bottom-nav-height: 64px;
+    --action-bar-height: 56px;
+}

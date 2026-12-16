@@ -1,0 +1,14 @@
+{
+  "timestamp": "2026-10-18T15:56:43.138Z",
+  "collection": "settings",
+  "count": 1,
+  "docs": [
+    {
+      "_id": "mem_1777471113211_9988",
+      "apiKey": "",
+      "apiUrl": "https://api.deepseek.com/v1/chat/completions",
+      "model": "deepseek-flash",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ]
+}

@@ -1,0 +1,317 @@
+/* 主窗口设计原型 - HUD、底部导航、右侧浮动按钮 */
+
+/* 顶部 HUD */
+#top-hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--hud-height);
+    background: rgba(10, 10, 30, 0.75);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(138, 109, 59, 0.2);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+    font-size: 13px;
+    z-index: 100;
+}
+
+.hud-menu-btn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.2s;
+}
+
+.hud-menu-btn:hover {
+    background: rgba(212, 165, 116, 0.15);
+}
+
+.hud-menu-btn span {
+    display: block;
+    width: 16px;
+    height: 2px;
+    background: var(--gold-primary);
+    border-radius: 1px;
+}
+
+.hud-divider {
+    width: 1px;
+    height: 20px;
+    background: rgba(138, 109, 59, 0.3);
+}
+
+.hud-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.2s;
+}
+
+.hud-item:hover {
+    background: rgba(212, 165, 116, 0.1);
+}
+
+.hud-text {
+    color: var(--gold-primary);
+    font-weight: 500;
+}
+
+.hud-text-secondary {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.hexagram-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(74, 155, 94, 0.2);
+    border: 1px solid rgba(74, 155, 94, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.aura-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 8px;
+    background: rgba(212, 165, 116, 0.1);
+    border-radius: 12px;
+    font-size: 11px;
+    margin-left: auto;
+}
+
+.aura-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold-primary);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+}
+
+.hud-aura-bar {
+    display: inline-block;
+    width: 60px;
+    height: 4px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 2px;
+    overflow: hidden;
+    vertical-align: middle;
+    margin-left: 4px;
+}
+
+.hud-aura-fill {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--element-wood, #4a9c6d), var(--element-water, #4a7ca8));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+}
+
+/* 底部导航：可折叠，默认收起在左侧，避免遮挡对话框 */
+#bottom-nav {
+    position: absolute;
+    /* ★TD-20261211-FRONTEND-B1 批1·D7 甲案（雷 2026-12-11 定音）：导航改为贴底独占 64px 轨道，
+       与对话层（bottom: var(--bottom-nav-height)，见 dialogue.css）上下分层、几何恒不相交。
+       原 bottom: var(--dialogue-height) 取 180px 常量 ⇒ 导航浮在对话层内部、压住正文。 */
+    bottom: 0;
+    left: 0;
+    height: var(--bottom-nav-height);
+    background: rgba(10, 10, 30, 0.65);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(138, 109, 59, 0.15);
+    border-right: 1px solid rgba(138, 109, 59, 0.15);
+    border-top-right-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 8px;
+    z-index: 60;
+    transition: all 0.3s ease;
+}
+
+#bottom-nav .nav-toggle {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 8px;
+    font-size: 16px;
+    color: rgba(176, 160, 128, 0.5);
+    transition: all 0.2s;
+    user-select: none;
+}
+
+#bottom-nav .nav-toggle:hover {
+    background: rgba(212, 165, 116, 0.15);
+    color: var(--gold-primary);
+}
+
+#bottom-nav.expanded {
+    gap: 36px;
+    padding: 0 20px;
+    border-right: none;
+    border-top-right-radius: 0;
+}
+
+#bottom-nav.expanded .nav-toggle {
+    border-right: 1px solid rgba(138, 109, 59, 0.2);
+    border-radius: 0 6px 6px 0;
+    margin-right: 4px;
+}
+
+#bottom-nav .nav-label {
+    display: none;
+}
+
+#bottom-nav.expanded .nav-label {
+    display: block;
+}
+
+.nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 8px 10px;
+    border-radius: 12px;
+    transition: all 0.2s;
+    position: relative;
+}
+
+.nav-item[hidden] {
+    display: none;
+}
+
+.nav-item:hover {
+    background: rgba(212, 165, 116, 0.1);
+}
+
+.nav-icon {
+    font-size: 22px;
+    color: rgba(176, 160, 128, 0.6);
+    transition: all 0.2s;
+}
+
+.nav-item:hover .nav-icon,
+.nav-item.active .nav-icon {
+    color: var(--gold-primary);
+}
+
+.nav-label {
+    font-size: 11px;
+    color: rgba(176, 160, 128, 0.5);
+    transition: all 0.2s;
+}
+
+.nav-item:hover .nav-label,
+.nav-item.active .nav-label {
+    color: var(--text-secondary);
+}
+
+.nav-badge {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--status-danger);
+    box-shadow: 0 0 6px rgba(244, 67, 54, 0.5);
+}
+
+/* 右侧浮动系统按钮 */
+#right-floaters {
+    position: fixed;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-40%);
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.floater-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    background: rgba(10, 10, 30, 0.55);
+    backdrop-filter: blur(10px);
+    color: var(--gold-primary);
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    opacity: 0.65;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.floater-btn:hover {
+    opacity: 1;
+    background: rgba(212, 165, 116, 0.18);
+    border-color: rgba(212, 165, 116, 0.5);
+    transform: scale(1.1);
+}
+
+.floater-btn.active {
+    background: rgba(212, 165, 116, 0.25);
+    border-color: rgba(212, 165, 116, 0.6);
+    opacity: 1;
+}
+
+/* ═══ 天气色调层：与地图窗口共用 WeatherRenderer ═══ */
+#weather-tone-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    transition: background 0.5s ease;
+}
+
+#weather-tone-layer.weather-rain-tint {
+    background: rgba(80, 110, 150, 0.18);
+    mix-blend-mode: multiply;
+}
+
+#weather-tone-layer.weather-snow-tint {
+    background: rgba(200, 220, 240, 0.12);
+    mix-blend-mode: screen;
+}
+
+#weather-tone-layer.weather-storm-flash {
+    animation: stormLightning 5s infinite;
+}
+
+@keyframes stormLightning {
+    0%, 92%, 94%, 96%, 100% { background: rgba(80, 110, 150, 0.18); }
+    93%, 95% { background: rgba(200, 220, 255, 0.35); }
+}

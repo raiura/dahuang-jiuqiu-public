@@ -1,0 +1,500 @@
+/* 主窗口设计原型 - 角色层 */
+
+#character-layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 0;
+    pointer-events: none;
+}
+
+/* 角色本身可点击，所以恢复 pointer-events */
+/* [PROTOTYPE-v2.0] 从 bottom:0 改为 top:50% + translateY(-50%) 实现垂直居中 */
+.character-slot {
+    position: absolute;
+    top: 50%;                          /* 原型参数：角色中心对齐舞台中线 */
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: auto;
+    cursor: pointer;
+    transform-origin: center center;   /* 原型参数：居中缩放 */
+    transition: left 0.5s ease, transform 0.5s ease, opacity 0.5s ease, filter 0.4s ease;
+}
+
+/* 登场动画：淡入上浮 */
+.character-slot.stage-entering {
+    opacity: 0;
+    transform: translateX(-50%) translateY(40px) scale(0.85);
+    animation: stageEnter 0.5s ease forwards;
+}
+
+/* 退场动画：淡出上飘 */
+.character-slot.stage-exiting {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-30px) scale(0.7);
+    animation: stageExit 0.4s ease forwards;
+    pointer-events: none;
+}
+
+/* 正常状态 */
+.character-slot.stage-idle {
+    opacity: 1;
+}
+
+@keyframes stageEnter {
+    0% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-50%) translateY(40px) scale(0.85);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(-50%) scale(var(--slot-base-scale, 1));
+    }
+}
+
+@keyframes stageExit {
+    0% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(-50%) scale(var(--slot-base-scale, 1));
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-50%) translateY(-30px) scale(0.7);
+    }
+}
+
+/* 聚焦：发言者 */
+.character-slot.stage-focused {
+    z-index: 20 !important;
+}
+
+.character-slot.stage-focused .character-figure {
+    filter: drop-shadow(0 0 32px rgba(212, 165, 116, 0.7));
+}
+
+/* 聚焦：非发言者降暗 */
+.character-slot.stage-dimmed {
+    opacity: 0.35;
+    filter: grayscale(0.7);
+}
+
+/* [PROTOTYPE-v2.0] CG 尺寸从 22vw/320px 放大到 min(45vw, 1000px)，解决裁切与层次问题 */
+.character-figure {
+    width: min(45vw, 1000px);
+    height: 78vh;
+    max-height: 720px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: visible;
+    position: relative;
+    transition: filter 0.4s ease;
+}
+
+.character-figure img {
+    height: 100%;
+    width: auto;
+    object-fit: contain;
+    object-position: bottom center;
+}
+
+/* 缘相光晕 — [PROTOTYPE-v2.0] 改用 drop-shadow 轮廓光，无背景无边框，透明 */
+.character-figure.aura-friend {
+    filter: drop-shadow(0 0 18px rgba(90, 138, 106, 0.55)) drop-shadow(0 0 42px rgba(90, 138, 106, 0.2));
+    animation: auraBreathe 2s ease-in-out infinite;
+}
+
+.character-figure.aura-neutral {
+    filter: drop-shadow(0 0 12px rgba(154, 154, 138, 0.45)) drop-shadow(0 0 30px rgba(154, 154, 138, 0.15));
+}
+
+.character-figure.aura-hostile {
+    filter: drop-shadow(0 0 16px rgba(184, 74, 58, 0.55)) drop-shadow(0 0 38px rgba(184, 74, 58, 0.2));
+    animation: auraBreatheHostile 2s ease-in-out infinite;
+}
+
+@keyframes auraBreathe {
+    0%, 100% { filter: drop-shadow(0 0 14px rgba(90, 138, 106, 0.35)) drop-shadow(0 0 30px rgba(90, 138, 106, 0.12)); }
+    50% { filter: drop-shadow(0 0 24px rgba(90, 138, 106, 0.55)) drop-shadow(0 0 50px rgba(90, 138, 106, 0.22)); }
+}
+
+@keyframes auraBreatheHostile {
+    0%, 100% { filter: drop-shadow(0 0 12px rgba(184, 74, 58, 0.25)) drop-shadow(0 0 28px rgba(184, 74, 58, 0.10)); }
+    50% { filter: drop-shadow(0 0 22px rgba(184, 74, 58, 0.45)) drop-shadow(0 0 42px rgba(184, 74, 58, 0.20)); }
+}
+
+/* 角色名标签 */
+.character-name-label {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--gold-primary);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    white-space: nowrap;
+    padding: 2px 10px;
+    border-radius: 10px;
+    background: rgba(10, 10, 30, 0.45);
+    z-index: 3;
+}
+
+/* 卦象角标 */
+.hex-badge {
+    position: absolute;
+    top: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    z-index: 5;
+    cursor: help;
+}
+
+.hex-badge span {
+    font-size: 12px;
+    color: var(--gold-primary);
+    background: rgba(10, 10, 30, 0.75);
+    padding: 2px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(138, 109, 59, 0.3);
+    white-space: nowrap;
+}
+
+.hex-badge .hex-tooltip {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 6px;
+    min-width: 140px;
+    padding: 8px 12px;
+    background: rgba(10, 10, 30, 0.92);
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: 8px;
+    font-size: 12px;
+    color: #e8e0d0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s, visibility 0.2s;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.hex-badge:hover .hex-tooltip {
+    opacity: 1;
+    visibility: visible;
+}
+
+.hex-badge .tooltip-title {
+    color: var(--gold-primary);
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+.hex-badge .tooltip-yao {
+    color: rgba(200, 190, 170, 0.8);
+    line-height: 1.4;
+}
+
+/* 五行配色 */
+.hex-badge.element-wood span { border-color: rgba(74, 155, 94, 0.6); color: #7bc98e; }
+.hex-badge.element-fire span { border-color: rgba(201, 74, 74, 0.6); color: #e08e8e; }
+.hex-badge.element-earth span { border-color: rgba(184, 150, 62, 0.6); color: #d4c48a; }
+.hex-badge.element-metal span { border-color: rgba(138, 155, 176, 0.6); color: #b8c8d8; }
+.hex-badge.element-water span { border-color: rgba(74, 122, 176, 0.6); color: #8ab4e0; }
+.hex-badge.element-default span { border-color: rgba(138, 109, 59, 0.3); color: var(--gold-primary); }
+
+/* 缘相指示器 */
+.resonance-dots {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.resonance-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(212, 165, 116, 0.2);
+    border: 1px solid rgba(212, 165, 116, 0.3);
+}
+
+.resonance-dot.active {
+    background: var(--gold-primary);
+    box-shadow: 0 0 6px var(--gold-glow);
+}
+
+/* 情绪图标 */
+.emotion-icon {
+    position: absolute;
+    top: 30px;
+    font-size: 28px;
+    z-index: 6;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+    animation: emotionBounce 1.2s ease-in-out infinite;
+}
+
+/* DESIGN-20260922-TOUCHMOOD 批1：心境徽记定位补齐。
+   原 .emotion-icon 只有 top、无 left（契约暗卫点出的缺口）⇒ 位置依赖 abspos-static 的浏览器行为。
+   ★不用 transform 居中：.emotion-icon 的 emotionBounce 动画占用 transform，写了会被覆盖。 */
+.emotion-mood-tag {
+    /* ★2026-09-22 雷实测反馈：原 `top:30px` + 居中 ⇒ **正好贴在角色脸上**，伤界面清爽感。
+       处置两条：①**移出面部**——改锚立绘框**右上角**（角色立绘为透明底人物图，右上通常为空）
+                ②**默认近乎透明**——从「常驻 HUD」改为「**按需读数**」 */
+    /* ★位置（Playwright 两轮实测逼出来的唯一可行位）：
+       ① 原 `top:30px` 居中 ⇒ **落在她脸上**（雷实测·伤清爽）；
+       ② 改右上角 ⇒ 被**相邻 slot 的立绘拦击**——每槽宽 `min(45vw,1000px)`，而相邻中心距仅 37.5vw
+          ⇒ **左右各重叠约 48px**，右上角正落进邻居槽内（故截图上只看得见 2 枚徽记）；
+       ③ ⇒ 现锚**立绘框上方居中**（`top:-20px`）：**不在脸上**，且**位于所有槽之上** ⇒ 无遮挡、可点。 */
+    top: -20px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    /* ★不继承 `.emotion-icon` 的 `emotionBounce` 无限弹跳（Playwright 实测 `element is not stable`）：
+       常驻跳动既**吵**（伤清爽），又使它**永远不可点**（作为聚焦入口必须静止）。 */
+    animation: none;
+    pointer-events: auto;   /* 丙案：徽记亦是**聚焦切换**入口（与名字标签同义） */
+    cursor: pointer;
+    /* ★★默认**不显示**（雷 2026-09-22：「常驻显示…虽然变淡了也很影响画面」）
+       —— 只在**观画模式（= 收起对话框）**、悬停、或触碰该角色时亮出。 */
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+/* ★观画模式（= 收起对话框）才亮出徽记 —— 雷定音「只有关闭对话框，才会显示这些」 */
+body.dialogue-collapsed .emotion-mood-tag {
+    opacity: 0.35;
+}
+
+/* 按需读数：触碰/点击该角色 ⇒ 全亮 */
+.character-slot.mood-shown .emotion-mood-tag {
+    opacity: 1;
+}
+
+/* ★徽记同时是**聚焦切换**入口（丙案）：默认不显示会让它变得"找不到"
+   ⇒ **悬停该角色时抬到 0.6**（既不常驻，又能被发现）。 */
+.character-slot:hover .emotion-mood-tag {
+    opacity: 0.6;
+}
+
+/* ★假骨骼六爻**横向分带**（DESIGN-20260922-TOUCHMOOD §十五 · Playwright 实测修正）：
+   旧版 = 「六个小圆点 + 半径 0.07」，判定挂在 `.character-figure`（**45vw 大矩形**）上 —— 实测两个毛病：
+     ① 触达面只有正中 **±38px 窄柱**（点她的肩 / 手臂 / 两侧**全无反应**）；
+     ② 相邻矩形重叠 **61px**（实测：帧宽 541px vs 相邻中心距 480px）⇒ 重叠区被邻居「吞」成**死区**。
+   ⇒ 现改三件：
+     ① `.character-figure` 大矩形 **`pointer-events:none`**（不再是判定框 ⇒ 根除"互吞"）；
+     ② 新立**居中身体带**承接点击，宽 `55%` / `max 18vw`（**小于相邻中心距** ⇒ 与邻居零重叠）；
+     ③ 带内**按 y 就近归爻**（全高无死区）⇒ 她的**整个身宽**都能点。 */
+.character-figure {
+    pointer-events: none;   /* ★★大矩形退出判定——这一条就是"矩形挡住别人"的正解 */
+}
+
+.character-bodyband {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 55%;
+    max-width: 18vw;        /* ★封顶：保证多人场景下仍小于相邻中心距（3 人实测 480px） */
+    transform: translateX(-50%);
+    z-index: 5;
+    pointer-events: auto;   /* ★唯一承接"点到身体"的元素 */
+    cursor: pointer;
+    background: transparent;
+}
+
+/* 六爻标记 = **小圆**（仅可视提示；命中判定走 `touch-points.js` 的 `hitTestTouchBand`，按 y 归爻）
+   ★外貌（雷 2026-09-22）：「矩形一个长条**不是很好看**」⇒ 长条改回**小圆**（居中·六枚·一一对应六爻）。
+     ★口径提示：圆是**提示**，命中区仍是**整条身体带**（点圆之间也有效）——所见略宽于所点，属**宽容**而非错。
+   ★显示（雷 2026-09-22）：「常驻显示…虽然变淡了也很影响画面」⇒ **默认不显示**，只在**观画模式**亮出。 */
+.character-touchpoint {
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(212, 165, 116, 0.85);
+    background: rgba(212, 165, 116, 0.18);
+    box-shadow: 0 0 10px rgba(212, 165, 116, 0.3), inset 0 0 8px rgba(212, 165, 116, 0.15);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;    /* 不承接事件——命中判定走函数 */
+}
+
+/* ★观画模式（= 收起对话框）才亮出触发框 —— 雷定音「只有关闭对话框，才会显示这些」 */
+body.dialogue-collapsed .character-touchpoint {
+    opacity: 0.5;
+}
+
+/* 指向身体带 ⇒ 全亮（可发现性） */
+.character-bodyband:hover .character-touchpoint {
+    opacity: 0.95;
+}
+
+/* 丙案：名字标签 / 徽记 = **聚焦切换**（身体归触碰、名字归"看她"） */
+.character-name-label {
+    cursor: pointer;
+}
+
+@keyframes emotionBounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-6px) scale(1.1); }
+}
+
+/* 爻变闪烁 */
+.hex-badge.yao-changed span {
+    animation: yaoBlink 1s ease-in-out;
+}
+
+@keyframes yaoBlink {
+    0%, 100% { box-shadow: 0 0 0 transparent; }
+    50% { box-shadow: 0 0 12px var(--gold-glow); }
+}
+
+/* ═══ TD-TOUCHMOOD §十四（雷 2026-09-22）：收起/展开对话框 ═══
+   ★为何要它：`#dialogue-layer`（`min-height:160px / max-height:320px`）覆盖屏幕下部
+     ⇒ **立绘下半身（初=足/踵、二=小腿/膝）与名字标签都被它接走点击**；收起后二者**同时解锁**。
+   ★为何样式放这里而非 dialogue.css：`dialogue.css` 的版本串 `?v=18` 被工程登记为
+     「**历史值不动·另有批**」（`movement-ui-wiring` V5b 硬钉）⇒ 本批**不混批**动它。
+     `#dialogue-layer.collapsed`（id+class）特异性高于 `#dialogue-layer`（id）
+     ⇒ **必然生效，与两份 CSS 的加载顺序无关**。
+     ★登记：待 dialogue.css 版本串解锁后，本段**应迁回** dialogue.css。 */
+.dialogue-collapse-btn {
+    position: absolute;
+    top: 6px;
+    right: 14px;
+    z-index: 7;
+    width: 28px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--dialogue-border);
+    border-radius: 6px;
+    background: rgba(20, 20, 35, 0.55);
+    color: var(--gold-primary);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.dialogue-collapse-btn:hover {
+    background: rgba(20, 20, 35, 0.9);
+}
+
+/* 收起态：本层缩为一条细条 ⇒ **立绘下半身与名字标签重见** */
+#dialogue-layer.collapsed {
+    min-height: 34px;
+    max-height: 34px;
+    padding: 6px 40px 6px 100px;
+}
+
+#dialogue-layer.collapsed .dialogue-box,
+#dialogue-layer.collapsed .time-axis {
+    display: none;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   V-24 P2（TD-20261214-V24-P2 W-3）：快捷动作条 + 类别提示
+   ★为什么不写进 dialogue.css / p1-enhancements.css：那两份样式表的版本串属**历史冻结族**
+     （`movement-ui-wiring` V5b 硬钉其原值）⇒ 写进去会被浏览器旧缓存挡住（同理，本注释**不写字面量**）。
+   ★两者都在 `.dialogue-box` 内 ⇒ 收起对话框时随 `.dialogue-box` 一起隐（上方收起态规则），
+     不会出现"收起看立绘、下面还露一条动作条"。
+   ★都是**一行**（flex wrap 兜底）：`.dialogue-text` 是 flex:1，新增行会挤正文 ⇒ 行高/间距从严。
+   ══════════════════════════════════════════════════════════════════════════ */
+.quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+    justify-content: center;
+}
+
+.quick-action-btn {
+    padding: 4px 12px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: 6px;
+    color: rgba(232, 214, 176, 0.92);
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.2;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.quick-action-btn:hover {
+    background: rgba(20, 20, 35, 0.85);
+    border-color: var(--gold-primary, #d4af37);
+}
+
+/* 类别提示：只说"类别"，不解释（黑体小字；点击只填输入框） */
+.category-hints {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+    justify-content: center;
+    align-items: center;
+    color: rgba(200, 184, 148, 0.78);
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+.category-hint {
+    padding: 0 2px;
+    background: none;
+    border: none;
+    border-bottom: 1px dotted rgba(200, 184, 148, 0.6);
+    color: rgba(220, 200, 160, 0.92);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.category-hint:hover {
+    color: var(--gold-primary, #d4af37);
+}
+
+/* ★移动模式：动作条/类别提示属于"对话模式"——移动模式整条藏
+     （JS 侧 `quick-actions.shouldHideQuickActions()` 同一判据；CSS 这层兜"样式没加载/脚本未跑"） */
+#dialogue-layer[data-mode="movement"] #quick-actions,
+#dialogue-layer[data-mode="movement"] #category-hints {
+    display: none;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   V-25 P2b（R-V25-1 · TD-20261214-V25-INVITEFIX W-1）：独立「邀她同行」入口按钮
+   ★为何放这里而非 dialogue.css：与 V-24 同成法——`dialogue.css` 属**历史冻结族**
+     （版本串被 `movement-ui-wiring` V5b 硬钉）⇒ 写进去会被浏览器旧缓存挡住；
+     本注释不写冻结版本串字面量，避免被历史串钉误计。
+   ★沿用 `#dialogue-close` 同一色板/尺寸；移动模式由 hud.js 隐藏、sealing/在途由
+     `#dialogue-invite:disabled` 压暗（`updateHUD` / `applySealingLock`，同判据）。
+   ══════════════════════════════════════════════════════════════════════════ */
+#dialogue-invite {
+    padding: 8px 14px;
+    background: rgba(138, 109, 59, 0.25);
+    border: 1px solid rgba(138, 109, 59, 0.4);
+    border-radius: 8px;
+    color: var(--gold-primary);
+    cursor: pointer;
+    font-size: 14px;
+    white-space: nowrap;
+    transition: all 0.2s;
+}
+
+#dialogue-invite:hover {
+    background: rgba(138, 109, 59, 0.4);
+}
+
+#dialogue-invite:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

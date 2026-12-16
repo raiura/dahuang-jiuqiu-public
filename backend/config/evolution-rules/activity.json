@@ -1,0 +1,20 @@
+{
+  "ruleId": "activity",
+  "rule": {
+    "enabled": true
+  },
+  "ignoreActivities": ["休息", "放松", "睡眠"],
+  "_templatesNote": "生产日程活动为自足短语（如「坊市问诊」「崖上独酌」），模板默认不拼 {locationName} 防「在坊市坊市问诊」冗余（消费暗卫 F4）；locationName 变量保留供未来模板使用",
+  "templates": {
+    "妻财": "{npcName}{activity}，诸事顺手，颇得主位",
+    "官鬼": "{npcName}{activity}，心存戒备，行事收敛",
+    "兄弟": "{npcName}{activity}，往来切磋，自在随心",
+    "子孙": "{npcName}{activity}，助人利物，生机渐长",
+    "父母": "{npcName}{activity}，如受庇护，安然从教",
+    "default": "{npcName}{activity}"
+  },
+  "outputs": {
+    "eventType": "state_change",
+    "narrativeDensity": "flesh"
+  }
+}

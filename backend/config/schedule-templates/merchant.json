@@ -1,0 +1,24 @@
+{
+  "templateId": "merchant",
+  "name": "商人行商",
+  "description": "适用于坊市商人、行脚商：开市、盘点、交易、赶路",
+  "tags": ["merchant", "trade", "town", "travel"],
+  "version": "1.0.0",
+  "author": "system",
+  "baseSchedule": {
+    "0": { "location": "town/shop", "activity": "打烊", "interactable": false, "dialogueContext": "在店铺后堂歇息" },
+    "1": { "location": "town/shop", "activity": "休息", "interactable": false, "dialogueContext": "在店铺后堂歇息" },
+    "2": { "location": "town/shop", "activity": "休息", "interactable": false, "dialogueContext": "在店铺后堂歇息" },
+    "3": { "location": "town/shop", "activity": "休息", "interactable": false, "dialogueContext": "在店铺后堂歇息" },
+    "4": { "location": "town/warehouse", "activity": "备货", "interactable": true, "dialogueContext": "在仓库清点货物" },
+    "5": { "location": "town/market", "activity": "出摊", "interactable": true, "dialogueContext": "在市场摊位摆货" },
+    "6": { "location": "town/market", "activity": "开市", "interactable": true, "dialogueContext": "正在招呼早市客人" },
+    "7": { "location": "town/market", "activity": "交易", "interactable": true, "dialogueContext": "正在与客人讨价还价" },
+    "8": { "location": "town/market", "activity": "交易", "interactable": true, "dialogueContext": "正在与客人讨价还价" },
+    "9": { "location": "town/market", "activity": "盘点", "interactable": true, "dialogueContext": "正在盘点今日营收" },
+    "10": { "location": "town/inn", "activity": "交际", "interactable": true, "dialogueContext": "在客栈与客商互通消息" },
+    "11": { "location": "town/shop", "activity": "闭店", "interactable": true, "dialogueContext": "正在关店门准备休息" }
+  },
+  "specialSchedules": [],
+  "relationshipModifiers": {}
+}

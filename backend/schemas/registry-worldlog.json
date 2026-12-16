@@ -1,0 +1,21 @@
+{
+  "_meta": {
+    "entity": "WorldLog",
+    "description": "世界志（game 级轻量记档·皇极V2 决策点④案A）",
+    "model": "backend/models/worldLog.js",
+    "created": "2026-08-28",
+    "created_by": "小地道",
+    "purpose": "编辑器易帜→game 级世界志最小契约（不占 save 珠·71 清单 §四锚+§7.3 同批件）；唯一写口=WorldLogService.recordFactionChange；玩法易帜（W-D 起）→save 珠不落本集合"
+  },
+  "fields": {
+    "_id": { "type": "ObjectId", "authority": "runtime", "required": false, "degradation": "SILENT", "description": "根标识（Mongoose 默认 ObjectId·框架管理·registry-scene.json :83 先例同登）" },
+    "entryId": { "type": "String", "authority": "runtime", "required": true, "description": "世界志条目唯一标识（wlog_ 前缀）" },
+    "gameId": { "type": "String", "authority": "runtime", "required": true, "description": "所属世界（game 层记档·无 saveId——saveId 归属档语义随决策点④消亡）" },
+    "sceneId": { "type": "String", "authority": "runtime", "required": true, "description": "易帜场景（sceneId 权威·与归属行/染色同源）" },
+    "from": { "type": "Mixed", "authority": "runtime", "required": false, "description": "易帜前归属 {factionId, factionName}（null=无主·与 diffOwnershipChange from 同形状）" },
+    "to": { "type": "Mixed", "authority": "runtime", "required": false, "description": "易帜后归属 {factionId, factionName}（null=无主）" },
+    "trigger": { "type": "String", "authority": "runtime", "required": false, "description": "触发口径（territory_change=领地生变）" },
+    "source": { "type": "String", "authority": "runtime", "required": false, "description": "来源（editor=编辑器易帜；W-D 玩法易帜届时扩值）" },
+    "affected": { "type": "Number", "authority": "runtime", "required": false, "description": "per-PUT 受影响节点数（diff 计数·可真知）" }
+  }
+}

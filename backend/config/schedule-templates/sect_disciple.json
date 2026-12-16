@@ -1,0 +1,35 @@
+{
+  "templateId": "sect_disciple",
+  "name": "宗门弟子日常",
+  "description": "适用于宗门普通弟子的十二时辰基础日程：早课、修炼、用膳、巡逻、休息",
+  "tags": ["sect", "disciple", "common", "cultivation"],
+  "version": "1.0.0",
+  "author": "system",
+  "baseSchedule": {
+    "0": { "location": "sect/dormitory", "activity": "休息", "interactable": false, "dialogueContext": "在弟子房安睡" },
+    "1": { "location": "sect/dormitory", "activity": "休息", "interactable": false, "dialogueContext": "在弟子房安睡" },
+    "2": { "location": "sect/dormitory", "activity": "休息", "interactable": false, "dialogueContext": "在弟子房安睡" },
+    "3": { "location": "sect/dormitory", "activity": "休息", "interactable": false, "dialogueContext": "在弟子房安睡" },
+    "4": { "location": "sect/dormitory", "activity": "休息", "interactable": false, "dialogueContext": "在弟子房安睡" },
+    "5": { "location": "sect/dormitory", "activity": "晨起", "interactable": true, "dialogueContext": "正在起床洗漱" },
+    "6": { "location": "sect/training_ground", "activity": "早课", "interactable": true, "dialogueContext": "在演武场练习基础剑法" },
+    "7": { "location": "sect/training_ground", "activity": "早课", "interactable": true, "dialogueContext": "在演武场练习基础剑法" },
+    "8": { "location": "sect/dining_hall", "activity": "用膳", "interactable": true, "dialogueContext": "在膳堂用早膳" },
+    "9": { "location": "sect/library", "activity": "读经", "interactable": true, "dialogueContext": "在藏经阁翻阅典籍" },
+    "10": { "location": "sect/library", "activity": "读经", "interactable": true, "dialogueContext": "在藏经阁翻阅典籍" },
+    "11": { "location": "sect/cultivation_room", "activity": "修炼", "interactable": true, "dialogueContext": "在静室打坐炼气" }
+  },
+  "specialSchedules": [
+    {
+      "scheduleId": "sect_disciple_catastrophe_gather",
+      "name": "天灾集结",
+      "condition": { "mainEventId": "catastrophe:qi_rampage" },
+      "priority": 90,
+      "override": {
+        "0": { "location": "sect/main_hall", "activity": "避难", "interactable": true, "dialogueContext": "灵气暴走，弟子齐聚主殿避险" },
+        "6": { "location": "sect/main_hall", "activity": "避难", "interactable": true, "dialogueContext": "灵气暴走，弟子齐聚主殿避险" }
+      }
+    }
+  ],
+  "relationshipModifiers": {}
+}

@@ -1,0 +1,121 @@
+{
+  "entity": "worldstate",
+  "_schemaVersion": 1,
+  "source": "docs/会典/66-世界数据治理层/06-Schema Registry规范.md §八",
+  "note": "UserSave.data.worldState 当前为 Mixed 类型，本注册表是结构化目标形态（Phase 4 替换前的校验基准）",
+  "fields": {
+    "gameTime": {
+      "type": "object",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "游戏时间（year/month/day/hour/elapsedHours...），由 TimeEngine.advance() 维护"
+    },
+    "currentLocation": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "当前位置 sceneId，由移动 API 写入（与 currentSceneId 双轨合并中，保留 currentLocation）"
+    },
+    "celestial.composite": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "WARN",
+      "description": "当前天象合成描述"
+    },
+    "celestial.composite.hexagram": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "WARN",
+      "description": "天象卦名"
+    },
+    "celestial.composite.weather": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "天象天气（中文描述）"
+    },
+    "celestial.composite.weatherCode": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "天象天气 code"
+    },
+    "celestial.layers": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "天象层级分解（day/hour/season）"
+    },
+    "weather": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "WARN",
+      "deprecated": true,
+      "description": "天气中文描述，celestial.layers.day.weather 副本；待废弃，消费端改读 currentWeather"
+    },
+    "currentWeather": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "WARN",
+      "description": "天气 code，celestial.layers.day.weatherCode 副本（双轨合并后唯一保留）"
+    },
+    "qiField": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "灵气场状态"
+    },
+    "catastropheState": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "天灾状态"
+    },
+    "atmosphere": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "场景氛围描述"
+    },
+    "region": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "由 currentLocation 派生的地区路径（缓存，供心跳检测器读取）"
+    },
+    "locationHistory": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "位置历史"
+    },
+    "triggeredMainEvents": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "主线事件触发记录"
+    },
+    "currentChapter": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "当前章节"
+    }
+  }
+}

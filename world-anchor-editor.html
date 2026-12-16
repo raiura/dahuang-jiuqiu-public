@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大荒九丘 · 世界锚标点（D-7B）</title>
+    <style>
+        :root { --bg:#0f1117; --panel:#171a23; --line:#2a2f3a; --text:#e6e1d6; --muted:#8f96a3; --gold:#c8a96e; }
+        * { box-sizing: border-box; }
+        html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family: "Microsoft YaHei", system-ui, sans-serif; }
+        body { display:flex; flex-direction:column; }
+        header { height:52px; display:flex; align-items:center; gap:12px; padding:0 14px; border-bottom:1px solid var(--line); background:var(--panel); flex:0 0 auto; }
+        header h1 { font-size:15px; margin:0; font-weight:600; }
+        header .sub { color:var(--muted); font-size:12px; }
+        header .spacer { flex:1; }
+        button { background:#232836; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 10px; font-size:12px; cursor:pointer; }
+        button:hover { border-color:var(--gold); }
+        button.primary { background:#3a2d1d; border-color:var(--gold); color:#f3e2c4; }
+        #status { color:var(--muted); font-size:12px; max-width:48vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        main { flex:1; display:flex; min-height:0; }
+        aside { width:230px; flex:0 0 auto; background:var(--panel); border-right:1px solid var(--line); padding:10px; overflow:auto; }
+        aside.right { border-right:0; border-left:1px solid var(--line); width:240px; font-size:12px; color:var(--muted); line-height:1.7; }
+        aside h2 { font-size:12px; color:var(--gold); margin:10px 0 6px; font-weight:600; }
+        aside h2:first-child { margin-top:0; }
+        .item { padding:6px 8px; border:1px solid var(--line); border-radius:5px; margin-bottom:4px; cursor:pointer; font-size:12px; display:flex; justify-content:space-between; gap:6px; }
+        .item:hover { border-color:var(--gold); }
+        .item.unplaced { border-style:dashed; color:#c9bda6; }
+        .item .tag { color:var(--muted); font-size:11px; }
+        #stageWrap { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; padding:14px; overflow:hidden; background:radial-gradient(circle at 50% 40%, #1a1e29 0, #0f1117 70%); }
+        #stage { position:relative; overflow:hidden; border:1px solid var(--line); border-radius:4px; background:#090b10; box-shadow:0 8px 30px rgba(0,0,0,.35); }
+        #bg { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; user-select:none; pointer-events:none; }
+        #nodeLayer { position:absolute; inset:0; }
+        .wnode { position:absolute; transform:translate(-50%,-50%); padding:3px 7px; border-radius:5px; background:rgba(10,12,18,.78); border:1px solid #6b5a3a; color:#f0e3c8; font-size:11px; cursor:grab; user-select:none; white-space:nowrap; }
+        .wnode.d1 { border-color:#c8a96e; font-weight:700; }
+        .wnode.d2 { border-color:#9a8c6a; }
+        .wnode.d3 { border-color:#7f8a6a; }
+        .wnode.d4 { border-color:#7d6a86; }
+        .wnode.selected { outline:2px solid #e7c87a; }
+        .wnode.dragging { cursor:grabbing; opacity:.9; }
+        .wnode .dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:#e7c87a; margin-right:5px; vertical-align:1px; }
+        #placeholder { color:var(--muted); font-size:13px; }
+        .hint { color:var(--muted); font-size:11px; }
+        .badge { color:#e7c87a; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🌐 世界锚标点</h1>
+        <span class="sub">d1 世界 / d2 九丘 / d3 丘 / d4 宗门·城镇·关（d5/d6 不标）</span>
+        <span id="status">加载中…</span>
+        <span class="spacer"></span>
+        <button id="reloadBtn">重载</button>
+        <button id="saveAllBtn" class="primary">保存全部</button>
+        <button onclick="window.close()">关闭</button>
+    </header>
+    <main>
+        <aside id="leftPanel">
+            <h2>待放置（d4 手工）</h2>
+            <div id="unplacedList"><div class="hint">加载中…</div></div>
+            <h2>全部 d1–d4</h2>
+            <div id="allList"></div>
+            <div class="hint" style="margin-top:10px;">点待放置项 → 再点地图落点；已放置可直接拖。</div>
+        </aside>
+        <section id="stageWrap">
+            <div id="stage">
+                <img id="bg" alt="">
+                <div id="nodeLayer"></div>
+            </div>
+            <div id="placeholder" style="display:none;">未找到世界底图</div>
+        </section>
+        <aside class="right">
+            <h2>这是做什么</h2>
+            <div>给 30 个 d1–d4 场景在「大荒世界图」上标位置（0–1），只写 <code>worldAnchor</code>。</div>
+            <h2>不会做什么</h2>
+            <div>不改 <code>x/y</code>、不改距离/边、不改 NPC 认知；d5/d6 不进世界图。</div>
+            <h2>初值说明</h2>
+            <div>d1 给中心；d2/d3 用现有局部坐标归一作<b>初值</b>（不一定准，请拖）；d4 必须手工放 19 个。</div>
+            <h2>留痕</h2>
+            <div>每次保存写后端 <code>D7B-世界锚-写</code> 探针；页面状态栏显示结果。</div>
+        </aside>
+    </main>
+    <script src="/public/js/core/config.js"></script>
+    <script src="/public/js/core/api.js"></script>
+    <script src="/public/js/scene-editor/state.js"></script>
+    <script src="/public/js/scene-editor/api.js"></script>
+    <script src="/public/js/world-anchor-editor/core.js"></script>
+    <script src="/public/js/world-anchor-editor/editor.js"></script>
+</body>
+</html>

@@ -1,0 +1,302 @@
+/**
+ * ★传音窗样式（`TD-20261026-VOICE-NAV` · 雷红线「CSS 别写成巨石」）
+ *
+ * ★本件收录 `message-window.js` 里**全部内联样式**（30 处 ⇒ 此处）。
+ * ★**小件**（与 `movement-dialog.css` / `character-chronicle.css` 同构）——
+ *   ★**不往巨石塞**（`game.css` 已 1510 行/31 KB），★**也不新造大文件**。
+ * ★值与内联样式**逐条一致**（★不改观感，只搬家）。
+ */
+
+/* ── 会话列表 ─────────────────────────────────────────────── */
+.msg-conv {
+    padding: 10px;
+    margin-bottom: 6px;
+    border: 1px solid rgba(138, 109, 59, 0.28);
+    border-radius: 6px;
+    background: rgba(20, 20, 35, 0.35);
+    cursor: pointer;
+}
+
+.msg-conv:hover {
+    background: rgba(138, 109, 59, 0.22);
+}
+
+.msg-conv-name {
+    color: #f5f2eb;
+    font-size: 14px;
+}
+
+.msg-conv-unread {
+    background: #8a2b2b;
+    color: #fff;
+    border-radius: 9px;
+    padding: 0 7px;
+    font-size: 11px;
+}
+
+.msg-conv-preview {
+    margin-top: 3px;
+    color: #9a8c6a;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ── 可给号的人段 ─────────────────────────────────────────── */
+.msg-give {
+    margin-top: 10px;
+}
+
+.msg-give-row {
+    padding: 8px;
+    margin-bottom: 6px;
+    border: 1px dashed rgba(138, 109, 59, 0.35);
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.msg-give-name {
+    color: #cdbf9a;
+    font-size: 13px;
+}
+
+.msg-give-btn {
+    background: rgba(138, 109, 59, 0.35);
+    color: #f5f2eb;
+    border: 1px solid rgba(138, 109, 59, 0.55);
+    border-radius: 4px;
+    padding: 3px 9px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+/* ── 会话详情 ─────────────────────────────────────────────── */
+.msg-thread {
+    margin: 8px 0;
+}
+
+/* ── 动作栏（返回 + 传音号按钮同排）──────────────────────────── */
+.msg-action-bar {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    margin-bottom: 8px;
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.msg-action-bar .game-menu-back {
+    margin-bottom: 0;
+    box-sizing: border-box;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 45%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.msg-token-action {
+    box-sizing: border-box;
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.5px;
+    color: #fff;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.msg-token-action.give {
+    background: #3f6b3a;
+    border: 1px solid #6fae63;
+}
+
+.msg-token-action.revoke {
+    background: #7a2b2b;
+    border: 1px solid #c05a5a;
+}
+
+/* ── 作者口 ───────────────────────────────────────────────── */
+.msg-author-box {
+    margin: 10px 0;
+    padding: 8px;
+    border: 1px dashed rgba(138, 109, 59, 0.4);
+    border-radius: 6px;
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+/* ── 玩家输入框（★TD-20261104-VOICE-B1 · 玩家主动发）────────────── */
+.msg-player-box {
+    margin: 10px 0;
+    padding: 8px;
+    border: 1px solid rgba(138, 109, 59, 0.5);
+    border-radius: 6px;
+    box-sizing: border-box;
+    max-width: 100%;
+    background: rgba(138, 109, 59, 0.08);
+}
+
+/* ── 输入中指示器（★TD-20261104-VOICE-B2 · 视觉反馈）────────────── */
+.msg-typing {
+    margin: 6px 0;
+    padding: 6px 10px;
+    color: #c8b98a;
+    font-size: 12px;
+    font-style: italic;
+    opacity: 0.8;
+    animation: msg-typing-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes msg-typing-pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+}
+
+.msg-player-hint {
+    margin-bottom: 4px;
+    color: #c8b98a;
+    font-size: 12px;
+}
+
+.msg-player-input {
+    width: 100%;
+    box-sizing: border-box;
+    background: rgba(20, 20, 35, 0.6);
+    color: #f5f2eb;
+    border: 1px solid rgba(138, 109, 59, 0.45);
+    border-radius: 4px;
+    padding: 6px;
+    font-size: 13px;
+    resize: vertical;
+}
+
+.msg-player-send {
+    margin-top: 6px;
+    background: #3f6b3a;
+    color: #fff;
+    border: 1px solid #6fae63;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.msg-author-hint {
+    margin-bottom: 4px;
+}
+
+.msg-author-input {
+    width: 100%;
+    box-sizing: border-box;
+    background: rgba(20, 20, 35, 0.6);
+    color: #f5f2eb;
+    border: 1px solid rgba(138, 109, 59, 0.45);
+    border-radius: 4px;
+    padding: 6px;
+    font-size: 13px;
+    resize: vertical;
+}
+
+.msg-author-send {
+    margin-top: 6px;
+    background: #4a4a7a;
+    color: #fff;
+    border: 1px solid #7b7bb5;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* ── 导航角标（来信提示）───────────────────────────────────── */
+.nav-badge {
+    position: absolute;
+    top: -4px;
+    right: -8px;
+    background: #c0392b;
+    color: #fff;
+    border-radius: 50%;
+    min-width: 16px;
+    height: 16px;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+    padding: 0 3px;
+    font-weight: 700;
+}
+
+/* ★角标宿主：传音导航图标需要 relative 定位才能挂角标 */
+#nav-messages .nav-icon {
+    position: relative;
+}
+
+/* ── 气泡（会话详情·`buildMessagesHtml` 的输出）────────────── */
+.msg-bubble-tag {
+    margin-right: 6px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: rgba(138, 109, 59, 0.35);
+    color: #f5f2eb;
+    font-size: 11px;
+}
+
+.msg-bubble-summary {
+    font-size: 11px;
+    color: #c8b98a;
+    margin-top: 3px;
+}
+
+.msg-bubble-meta {
+    font-size: 11px;
+    color: #8a7a5a;
+    margin-bottom: 2px;
+}
+
+.msg-bubble {
+    display: inline-block;
+    max-width: 86%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(138, 109, 59, 0.18);
+    border: 1px solid rgba(138, 109, 59, 0.28);
+    color: #f5f2eb;
+    font-size: 13px;
+    line-height: 1.6;
+    word-break: break-word;
+}
+
+.msg-bubble-wrap {
+    margin-bottom: 8px;
+}
+
+/* ── 双向会话：玩家自己发出的（右侧·★2026-11-05 雷实机反馈「发出的字没显示」）── */
+.msg-bubble-wrap--out {
+    text-align: right;
+}
+
+.msg-bubble--out {
+    background: rgba(78, 132, 106, 0.24);
+    border-color: rgba(108, 178, 142, 0.45);
+}
+
+.msg-bubble-wrap--out .msg-bubble-meta {
+    text-align: right;
+}
+
+/* ── 未识名（编号回退时的样式）────────────────────────────── */
+.msg-name-unknown {
+    color: #9a8c6a;
+}

@@ -1,0 +1,1061 @@
+{
+  "entity": "character",
+  "_schemaVersion": 3,
+  "source": "docs/会典/66-世界数据治理层/06-Schema Registry规范.md §五",
+  "fields": {
+    "congenital.hexagram.name": {
+      "type": "string",
+      "authority": "template",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "六十四卦全名，如'坎为水'"
+    },
+    "congenital.hexagram.symbol": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "卦符，如'☵☵'"
+    },
+    "congenital.hexagram.upperTrigram": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "上卦"
+    },
+    "congenital.hexagram.lowerTrigram": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "下卦"
+    },
+    "congenital.hexagram.primordialNumber": {
+      "type": "number",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "先天数"
+    },
+    "congenital.hexagram.shaoYongPosition": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "邵雍方位"
+    },
+    "congenital.fiveElements": {
+      "type": "object",
+      "authority": "computed",
+      "required": false,
+      "degradation": "INFO",
+      "description": "五行旺衰分布（由 deriveFiveElements() 运行时推导，未持久化，模型暂无此路径）",
+      "planned": true
+    },
+    "congenital.hexagramText.original": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "卦辞原文"
+    },
+    "congenital.hexagramText.translation": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "白话译文（相译）"
+    },
+    "congenital.hexagramText.qiAnchor": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "气相锚点"
+    },
+    "congenital.hexagramText.xinAnchor": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "心相锚点"
+    },
+    "congenital.hexagramText.xingAnchor": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "形相锚点"
+    },
+    "congenital.sixYao": {
+      "type": "array",
+      "authority": "template",
+      "required": true,
+      "degradation": "ERROR",
+      "minItems": 6,
+      "description": "六爻数据，每爻含 position/bodyCoordinate/physicalDetail 等"
+    },
+    "congenital.sixYao[].position": {
+      "type": "string",
+      "authority": "template",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "爻位名"
+    },
+    "congenital.sixYao[].bodyCoordinate": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "身体坐标"
+    },
+    "congenital.sixYao[].lifeStage": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "生命阶段"
+    },
+    "congenital.sixYao[].physicalDetail": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "身体特征描述"
+    },
+    "congenital.sixYao[].spatialEvent": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "时空事件"
+    },
+    "congenital.sixYao[].systemXin": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "心相显影"
+    },
+    "congenital.sixYao[].systemXing": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "形相显影"
+    },
+    "congenital.objectAnchors.nearBody": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "近取诸身"
+    },
+    "congenital.objectAnchors.farObject": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "远取诸物"
+    },
+    "congenital.objectAnchors.celestial": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "命星对象（v4.0）"
+    },
+    "congenital.objectAnchors.geographic": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "地理方位"
+    },
+    "mingPan.birthTime": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "触发排盘的原始时间（origin/epoch/cycle/era/year/month/day/hour）·★TD-CALIBER C-2 口径：hour=**辰位 0..11**（雷定音 2026-09-13「birthtime.time，用辰」·非24小时制）"
+    },
+    "mingPan.bazi": {
+      "type": "object",
+      "authority": "template",
+      "required": true,
+      "degradation": "WARN",
+      "description": "四柱八字命盘"
+    },
+    "mingPan.bazi.year.gan": {
+      "type": "string",
+      "authority": "template",
+      "required": true,
+      "degradation": "WARN",
+      "description": "年干"
+    },
+    "mingPan.bazi.year.zhi": {
+      "type": "string",
+      "authority": "template",
+      "required": true,
+      "degradation": "WARN",
+      "description": "年支"
+    },
+    "mingPan.bazi.month.gan": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "月干"
+    },
+    "mingPan.bazi.month.zhi": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "月支"
+    },
+    "mingPan.bazi.day.gan": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "日干"
+    },
+    "mingPan.bazi.day.zhi": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "日支"
+    },
+    "mingPan.bazi.hour.gan": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "时干"
+    },
+    "mingPan.bazi.hour.zhi": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "时支"
+    },
+    "mingPan.mingGong": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "命宫"
+    },
+    "mingPan.shenGong": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "身宫"
+    },
+    "mingPan.daXian": {
+      "type": "array",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "大限步进"
+    },
+    "mingPan.qiYun": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "起运"
+    },
+    "mingPan.daXianConfig": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "大限步进配置（stepYears）"
+    },
+    "observationProtocol.language.sentencePattern": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "观法句式约束"
+    },
+    "observationProtocol.language.punctuation": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "标点风格"
+    },
+    "observationProtocol.language.metaphor": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "比喻偏好"
+    },
+    "observationProtocol.senses": {
+      "type": "array",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "感官优先级"
+    },
+    "observationProtocol.timeSense": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "时间感"
+    },
+    "observationProtocol.narrativeRhythm": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "叙事节奏"
+    },
+    "observationProtocol.heatLeak": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "热力泄露"
+    },
+    "observationProtocol.coldShell": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "寒壳防御"
+    },
+    "observationProtocol.oppositeAlert": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "错卦预警"
+    },
+    "observationProtocol.authorOverrides": {
+      "type": "Mixed",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "作者校准覆盖"
+    },
+    "_id": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "角色唯一标识"
+    },
+    "name": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "角色名"
+    },
+    "characterId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "SILENT",
+      "description": "角色唯一标识（与 _id 解耦）"
+    },
+    "gameId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "所属游戏"
+    },
+    "factionId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "Faction 实体 _id（String 化；散修=null 显式合法态。TD-FACTION-P0 实体化·DEBT-20260827-REGISTRY 补登）"
+    },
+    "factionRole": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "enum": [
+        "leader",
+        "member",
+        "rogue"
+      ],
+      "description": "势力身份三态（首领/成员/散修。TD-FACTION-P0·DEBT-20260827-REGISTRY 补登）"
+    },
+    "factionTitle": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "谱系称号名（用名非ID·身份层组织坐标。TD-PLAYERCHAR-PC1·TD-20260914-OPENING-BLOCKER §一·C 补登）"
+    },
+    "gender": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "enum": [
+        "male",
+        "female",
+        "unknown"
+      ],
+      "description": "性别"
+    },
+    "core.description": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "角色核心描述（作者/用户编辑）"
+    },
+    "core.personality": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "性格"
+    },
+    "core.scenario": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "处境"
+    },
+    "core.firstMessage": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "初见语"
+    },
+    "core.worldConnection.faction": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "势力"
+    },
+    "core.worldConnection.location": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "位置"
+    },
+    "core.worldConnection.rank": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "enum": [
+        "leader",
+        "elder",
+        "core_disciple",
+        "member",
+        "exile",
+        "outsider"
+      ],
+      "description": "位阶"
+    },
+    "core.worldConnection.importance": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "叙事重要度（rank=职位两维分离·FACTION-T18；'auto'=合成推导落点/作者覆盖点。DEBT-20260827-REGISTRY 补登）"
+    },
+    "core.goal": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "目标（05 号会典 V3 定义，模型暂未定义此字段）",
+      "planned": true
+    },
+    "core.abilities": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "能力（05 号会典 V3 定义，模型暂未定义此字段）",
+      "planned": true
+    },
+    "core.items": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "随身物品（05 号会典 V3 定义，模型暂未定义此字段）",
+      "planned": true
+    },
+    "visual.avatar": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "头像"
+    },
+    "visual.cover": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "封面"
+    },
+    "visual.color": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "主题色"
+    },
+    "visual.emotionCGs.*": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "8 种基础表情 CG（map 值）"
+    },
+    "visual.voice.provider": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "语音提供商（mimo/minimax/native）"
+    },
+    "visual.voice.voiceId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "角色专属音色 id（MiMo 预置/克隆）"
+    },
+    "visual.voice.voiceDesign": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "文本描述音色（P1 voicedesign）"
+    },
+    "acquired.detailLevel.type": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "enum": [
+        "full",
+        "medium",
+        "minimal"
+      ],
+      "description": "Prompt 粒度控制"
+    },
+    "acquired.detailLevel.description": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "粒度说明"
+    },
+    "acquired.detailLevel.tokens": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "预期 token 数"
+    },
+    "acquired.currentHexagram": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "后天卦名（deprecated，存档级覆盖）"
+    },
+    "acquired.yaoOffsets": {
+      "type": "Mixed",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "六爻偏移量"
+    },
+    "acquired.trajectory": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "变爻历史"
+    },
+    "initialState.favor": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "初始好感"
+    },
+    "initialState.trust": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "初始信任"
+    },
+    "initialState.mood": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "初始心情"
+    },
+    "relationship.favor": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "好感 0-100"
+    },
+    "relationship.trust": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "信任 0-100"
+    },
+    "relationship.mood": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "心情（8种+低落兼容）"
+    },
+    "relationshipTags": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "潜龙珠关系标签索引（TD-QIANLONG-A V2·tag/targetCharId/detail/yaobianBeadId·定音②数组承载 detail·一人多身份多条目；与 relationship 数值面语义分行）"
+    },
+    "cultivation.realm": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "修为境界"
+    },
+    "examples.style": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "说话风格"
+    },
+    "examples.dialogues": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "示例对话"
+    },
+    "activation.keys": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "激活关键词"
+    },
+    "activation.priority": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "优先级"
+    },
+    "activation.enabled": {
+      "type": "boolean",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "启用状态"
+    },
+    "lorebook.entries": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "专属世界书条目"
+    },
+    "lorebook.linkMode": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "enum": [
+        "MANUAL",
+        "SUGGESTED",
+        "AUTO",
+        "DISABLED"
+      ],
+      "description": "世界书关联模式"
+    },
+    "lorebook.linkedEntryIds": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "关联世界书 ID"
+    },
+    "injection.characterNote": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "角色 note 注入"
+    },
+    "injection.postHistory": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "post-history 注入"
+    },
+    "schedule.enabled": {
+      "type": "boolean",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "日程系统开关（预留）"
+    },
+    "schedule.entries": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "时辰级日程条目（预留）"
+    },
+    "schedule.defaultActivity": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "默认活动（预留）"
+    },
+    "behaviorTree.enabled": {
+      "type": "boolean",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "行为树开关（预留）"
+    },
+    "behaviorTree.rootNode": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "行为树根节点（预留）"
+    },
+    "meta.description": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "元数据描述"
+    },
+    "meta.tags": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "标签"
+    },
+    "meta.creator": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "创建者"
+    },
+    "meta.version": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "版本"
+    },
+    "meta.createdAt": {
+      "type": "Date",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "创建时间"
+    },
+    "meta.updatedAt": {
+      "type": "Date",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "更新时间"
+    },
+    "prompt": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "V1 兼容字段，由 buildPromptFromData() 动态生成，不应手动编辑"
+    },
+    "_legacy.prompt": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "旧版 prompt（只读）"
+    },
+    "_legacy.appearance": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "旧版外观"
+    },
+    "_legacy.personality": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "旧版性格"
+    },
+    "favor": {
+      "type": "number",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "V1 兼容字段，好感度"
+    },
+    "trust": {
+      "type": "number",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "V1 兼容字段，信任度"
+    },
+    "mood": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "V1 兼容字段，心情"
+    },
+    "color": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "V1 兼容字段，主题色"
+    },
+    "image": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "V1 兼容字段，图片"
+    },
+    "enabled": {
+      "type": "boolean",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "V1 兼容字段，启用状态"
+    },
+    "keys": {
+      "type": "array",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "V1 兼容字段，关键词"
+    },
+    "priority": {
+      "type": "number",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "V1 兼容字段，优先级"
+    },
+    "_schemaVersion": {
+      "type": "number",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "治理层元字段，由 Lifecycle Manager 写入（Phase 2 stampVersion 落地）",
+      "planned": true
+    },
+    "schedule.lastUpdated": {
+      "type": "Date",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "日程最后更新时间（预留）"
+    },
+    "behaviorTree.variables": {
+      "type": "Mixed",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "行为树变量（Map）（预留）"
+    },
+    "behaviorTree.lastUpdated": {
+      "type": "Date",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "行为树最后更新时间（预留）"
+    },
+    "runtimeState.currentActivity": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "当前日程活动（运行时状态，预留）"
+    },
+    "runtimeState.currentLocation": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "当前位置（运行时状态，预留）"
+    },
+    "runtimeState.currentHour": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "当前时辰（运行时状态，预留）"
+    },
+    "runtimeState.nextScheduledAction": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "下一日程动作（运行时状态，预留）"
+    },
+    "runtimeState.isBusy": {
+      "type": "boolean",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "是否忙碌（运行时状态，预留）"
+    },
+    "runtimeState.lastActionTime": {
+      "type": "Date",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "最后动作时间（运行时状态，预留）"
+    },
+    "cultivation.stage": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "修为阶段"
+    },
+    "cultivation.stageProgress": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "阶段进度"
+    },
+    "_legacy.physique": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "旧版 V1 兼容字段（只读）"
+    },
+    "_legacy.background": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "旧版 V1 兼容字段（只读）"
+    },
+    "_legacy.special": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "旧版 V1 兼容字段（只读）"
+    },
+    "_legacy.image": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "旧版 V1 兼容字段（只读）"
+    },
+    "_legacy.imageFit": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "旧版 V1 兼容字段（只读）"
+    },
+    "_legacy.color": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "旧版 V1 兼容字段（只读）"
+    },
+    "_legacy.keys": {
+      "type": "array",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "旧版 V1 兼容字段（只读）"
+    },
+    "_legacy.priority": {
+      "type": "number",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "旧版 V1 兼容字段（只读）"
+    },
+    "_legacy.enabled": {
+      "type": "boolean",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "deprecated": true,
+      "description": "旧版 V1 兼容字段（只读）"
+    }
+  }
+}

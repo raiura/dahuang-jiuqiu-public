@@ -1,0 +1,58 @@
+[INFO] 2026-05-18T00:32:46.774Z - [Database] 正在连接 MongoDB...
+[INFO] 2026-05-18T00:32:46.775Z - [Database] URI: mongodb://localhost:27017/galgame
+[INFO] 2026-05-18T00:32:46.800Z - [Database] MongoDB 连接成功
+[INFO] 2026-05-18T00:32:46.942Z - 加载 MongoDB 模型: user
+[INFO] 2026-05-18T00:32:46.960Z - 加载 MongoDB 模型: character
+[INFO] 2026-05-18T00:32:46.962Z - 加载 MongoDB 模型: dialogue
+[INFO] 2026-05-18T00:32:46.963Z - 加载 MongoDB 模型: setting
+[INFO] 2026-05-18T00:32:46.965Z - 加载 MongoDB 模型: worldbook
+[INFO] 2026-05-18T00:32:46.965Z - 加载 MongoDB 模型: worldbook
+[INFO] 2026-05-18T00:32:46.968Z - 加载 MongoDB 模型: userCharacter
+[INFO] 2026-05-18T00:32:46.969Z - 加载 MongoDB 模型: game
+[INFO] 2026-05-18T00:32:46.971Z - 加载 MongoDB 模型: gallery
+[INFO] 2026-05-18T00:32:46.973Z - 加载 MongoDB 模型: gallery-v2
+[INFO] 2026-05-18T00:32:46.976Z - 加载 MongoDB 模型: memory
+[INFO] 2026-05-18T00:32:46.977Z - 加载 MongoDB 模型: experience
+[INFO] 2026-05-18T00:32:46.979Z - 加载 MongoDB 模型: userSettings
+[INFO] 2026-05-18T00:32:46.981Z - 加载 MongoDB 模型: userAIConfig
+[INFO] 2026-05-18T00:32:46.982Z - 加载 MongoDB 模型: userSave
+[INFO] 2026-05-18T00:32:46.985Z - 加载 MongoDB 模型: calendarConfig
+[INFO] 2026-05-18T00:32:46.989Z - 加载 MongoDB 模型: scene
+[INFO] 2026-05-18T00:32:46.992Z - 加载 MongoDB 模型: characterSchedule
+[INFO] 2026-05-18T00:32:46.996Z - 加载 MongoDB 模型: chronicle
+[INFO] 2026-05-18T00:32:47.001Z - 加载 MongoDB 模型: chronicle-v2
+[INFO] 2026-05-18T00:32:47.010Z - 加载 MongoDB 模型: object
+[INFO] 2026-05-18T00:32:47.070Z - [ModelProvider] 初始化完成，模式: cloud
+[INFO] 2026-05-18T00:32:47.076Z - [TriggerEngine] 触发引擎已初始化，等待规则注册
+[INFO] 2026-05-18T00:32:47.143Z - [BackupService] 开始全量备份 20 个集合...
+[INFO] 2026-05-18T00:32:47.144Z - [BackupService] 自动备份已启动，每 5 分钟全量备份一次
+[INFO] 2026-05-18T00:32:47.147Z - ============================================================
+[INFO] 2026-05-18T00:32:47.147Z - GalGame 后端服务器已启动
+[INFO] 2026-05-18T00:32:47.147Z - 端口: 3000
+[INFO] 2026-05-18T00:32:47.147Z - 环境: development
+[INFO] 2026-05-18T00:32:47.147Z - API地址: http://localhost:3000
+[INFO] 2026-05-18T00:32:47.147Z - 数据存储: MongoDB（JSON 实时备份）
+[INFO] 2026-05-18T00:32:47.147Z - ============================================================
+[DEBUG] 2026-05-18T00:32:47.150Z - [BackupService] 已备份 users: 1 条记录
+[DEBUG] 2026-05-18T00:32:47.156Z - [BackupService] 已备份 characters: 8 条记录
+[DEBUG] 2026-05-18T00:32:47.162Z - [BackupService] 已备份 dialogues: 46 条记录
+[DEBUG] 2026-05-18T00:32:47.164Z - [BackupService] 已备份 settings: 1 条记录
+[DEBUG] 2026-05-18T00:32:47.166Z - [BackupService] 已备份 worldbookentries: 6 条记录
+[DEBUG] 2026-05-18T00:32:47.167Z - [BackupService] 已备份 usercharacters: 1 条记录
+[DEBUG] 2026-05-18T00:32:47.169Z - [BackupService] 已备份 games: 1 条记录
+[DEBUG] 2026-05-18T00:32:47.170Z - [BackupService] 已备份 galleries: 0 条记录
+[DEBUG] 2026-05-18T00:32:47.171Z - [BackupService] 已备份 galleryv2: 7 条记录
+[DEBUG] 2026-05-18T00:32:47.175Z - [BackupService] 已备份 memories: 65 条记录
+[DEBUG] 2026-05-18T00:32:47.177Z - [BackupService] 已备份 experiences: 7 条记录
+[DEBUG] 2026-05-18T00:32:47.178Z - [BackupService] 已备份 usersettings: 2 条记录
+[DEBUG] 2026-05-18T00:32:47.180Z - [BackupService] 已备份 useraiconfigs: 2 条记录
+[DEBUG] 2026-05-18T00:32:47.181Z - [BackupService] 已备份 usersaves: 5 条记录
+[DEBUG] 2026-05-18T00:32:47.183Z - [BackupService] 已备份 calendarconfigs: 2 条记录
+[DEBUG] 2026-05-18T00:32:47.184Z - [BackupService] 已备份 scenes: 15 条记录
+[DEBUG] 2026-05-18T00:32:47.186Z - [BackupService] 已备份 characterschedules: 0 条记录
+[DEBUG] 2026-05-18T00:32:47.187Z - [BackupService] 已备份 chronicles: 3 条记录
+[DEBUG] 2026-05-18T00:32:47.198Z - [BackupService] 已备份 chroniclev2: 64 条记录
+[DEBUG] 2026-05-18T00:32:47.200Z - [BackupService] 已备份 objects: 4 条记录
+[INFO] 2026-05-18T00:32:47.200Z - [BackupService] 全量备份完成
+[INFO] 2026-05-18T00:32:48.161Z - 默认游戏已存在，跳过初始化
+[INFO] 2026-05-18T00:32:48.655Z - 管理员账号已存在，跳过初始化

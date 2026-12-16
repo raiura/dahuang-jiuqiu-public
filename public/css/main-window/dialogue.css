@@ -1,0 +1,298 @@
+/* 主窗口设计原型 - 底部对话框（半透明覆盖 CG） */
+
+#dialogue-layer {
+    position: absolute;
+    /* ★TD-20261211-FRONTEND-B1 批1·D7 甲案（雷 2026-12-11 定音）：底部导航独占 64px 轨道，
+       对话层整体上移让位 ⇒ 两层几何恒不相交。
+       原 bottom:0 ⇒ 导航（bottom: var(--dialogue-height)=180px 常量）落进对话层内，
+       且 nav z-index 60 > dialogue 50 ⇒ 导航压在对话正文上（重叠随内容高度在 0~64px 间浮动）。
+       ★不动 --dialogue-height：它是 panels.css / character-chronicle.css 的定位源（动了会连带移动四类面板）。 */
+    bottom: var(--bottom-nav-height);
+    left: 0;
+    right: 0;
+    min-height: 160px;
+    /* DEBT-23-P2-2: 放宽最大高度，避免长文本+输入框被压缩到可视区外 */
+    max-height: 320px;
+    /* DEBT-23-P2-1: 左侧避让底部导航条，避免 speaker-name 与输入区被遮挡 */
+    padding: 18px 40px 22px 100px;
+    background: var(--dialogue-bg);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--dialogue-border);
+    z-index: 50;
+    cursor: default;
+    transition: padding-left 0.35s ease;
+    /* FIX-2026-0724: 防止长文本撑出可视区，确保输入框不被压出屏幕 */
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 底部导航展开时，对话内容向右缩进避免视觉重叠 */
+#dialogue-layer.nav-expanded {
+    padding-left: 460px;
+}
+
+/* ★TD-20261211-FRONTEND-B1 批1·D7 甲案**同批消除的回归**（改道+让位后新出现，非既有缺陷）：
+   本层为给底部导航让位整体上移 64px ⇒ 右上角「收起对话框」按钮
+   （characters.css:369 · position:absolute; top:6px; right:14px）
+   落进**视口固定**的右侧浮动按钮列（#right-floaters · position:fixed; right:10px; z-index:90，
+   实测占 x=1220~1262 / y=260~510）⇒ 按钮被盖住、点不动（点中的是浮动按钮）。
+   ★本层 z-index 50 < 浮动列 90 ⇒ 整层在浮动列之下，**给按钮抬 z-index 无效**（层内 z-index 不出层），
+     故按**物理分离**处理：把收起按钮往左让开浮动列（对话框右侧仍有空位，不压正文）。
+   ★只在本层内作用域生效：不改 characters.css、不动浮动列本身、不影响移动态（同容器同规则）。 */
+#dialogue-layer .dialogue-collapse-btn {
+    right: 64px;
+}
+
+.dialogue-box {
+    display: flex;
+    gap: 18px;
+    /* FIX-2026-0724: 必须 stretch，否则子元素高度由内容决定，无法约束 dialogue-text */
+    align-items: stretch;
+    max-width: 960px;
+    margin: 0 auto;
+    width: 100%;
+    /* FIX-2026-0724: 用 flex:1 + min-height:0 取代 height:100%，确保子元素可收缩 */
+    flex: 1;
+    min-height: 0;
+}
+
+.dialogue-content {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.dialogue-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.speaker-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--gold-primary);
+    letter-spacing: 0.1em;
+}
+
+.speaker-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.resonance-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.emotion-tag {
+    font-size: 12px;
+    color: var(--element-metal);
+    background: rgba(138, 155, 176, 0.12);
+    padding: 2px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(138, 155, 176, 0.2);
+}
+
+/* AIVOICE · GALGAME 式「重听本条配音」按钮 */
+.voice-replay-btn {
+    font-size: 13px;
+    line-height: 1;
+    background: rgba(138, 109, 59, 0.15);
+    color: var(--gold-primary);
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .15s ease, transform .1s ease;
+    opacity: 0.9;
+}
+.voice-replay-btn:hover {
+    background: rgba(138, 109, 59, 0.3);
+    transform: scale(1.08);
+}
+.voice-replay-btn:active {
+    transform: scale(0.95);
+}
+
+.dialogue-text {
+    font-size: 16px;
+    line-height: 1.85;
+    letter-spacing: 0.05em;
+    color: var(--text-primary);
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    /* FIX-2026-0724: 隐藏滚动条但保留滚动能力，避免破坏古风界面 */
+    scrollbar-width: thin;
+    scrollbar-color: rgba(138, 109, 59, 0.3) transparent;
+}
+
+.dialogue-text::-webkit-scrollbar {
+    width: 4px;
+}
+
+.dialogue-text::-webkit-scrollbar-thumb {
+    background: rgba(138, 109, 59, 0.3);
+    border-radius: 2px;
+}
+
+.dialogue-text .highlight {
+    color: var(--gold-primary);
+    border-bottom: 1px dashed rgba(212, 165, 116, 0.4);
+    cursor: help;
+}
+
+/* 关键象数词高亮：金色 + 下划线 */
+.dialogue-text .xiang-highlight {
+    color: var(--gold-primary);
+    text-decoration: underline;
+    text-decoration-color: rgba(212, 165, 116, 0.5);
+    text-underline-offset: 3px;
+}
+
+.dialogue-text .quote {
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+.continue-indicator {
+    text-align: right;
+    margin-top: 8px;
+    font-size: 13px;
+    color: rgba(212, 165, 116, 0.5);
+    animation: breathe 2s ease-in-out infinite;
+}
+
+@keyframes breathe {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+}
+
+
+/* TD-PRESENCE-20260822 F1：无人在场提示条（.hidden 全局工具类承载显隐） */
+.presence-hint {
+    text-align: center;
+    color: rgba(220, 200, 160, 0.75);
+    font-size: 12px;
+    letter-spacing: 2px;
+    padding: 2px 0 0;
+    margin-top: 8px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* 对话输入区 */
+.dialogue-input-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+    align-items: center;
+}
+
+#dialogue-input {
+    flex: 1;
+    padding: 8px 14px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(138, 109, 59, 0.3);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-size: 14px;
+    outline: none;
+}
+
+#dialogue-input:focus {
+    border-color: rgba(212, 165, 116, 0.5);
+}
+
+#dialogue-send {
+    padding: 8px 18px;
+    background: rgba(138, 109, 59, 0.25);
+    border: 1px solid rgba(138, 109, 59, 0.4);
+    border-radius: 8px;
+    color: var(--gold-primary);
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+#dialogue-send:hover {
+    background: rgba(138, 109, 59, 0.4);
+}
+
+#dialogue-send:disabled,
+#dialogue-input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* TD-QMZ-006（2026-08-11）：结束对话按钮——沿用对话区按钮色板（与 #dialogue-send 一致），
+   替代浏览器默认灰色样式，视觉与现有对话 UI 统一 */
+#dialogue-close {
+    padding: 8px 14px;
+    background: rgba(138, 109, 59, 0.25);
+    border: 1px solid rgba(138, 109, 59, 0.4);
+    border-radius: 8px;
+    color: var(--gold-primary);
+    cursor: pointer;
+    font-size: 14px;
+    white-space: nowrap;
+    transition: all 0.2s;
+}
+
+#dialogue-close:hover {
+    background: rgba(138, 109, 59, 0.4);
+}
+
+#dialogue-close:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 加载态遮罩：解决 AI 响应 30-60s 期间用户无感知反馈的问题 */
+.dialogue-loading-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 5, 15, 0.55);
+    border-radius: 8px;
+    z-index: 5;
+}
+
+.dialogue-loading-overlay.hidden {
+    display: none;
+}
+
+.dialogue-loading {
+    font-size: 15px;
+    color: var(--text-secondary);
+    font-style: italic;
+    letter-spacing: 0.05em;
+}
+
+.loading-dots {
+    display: inline-block;
+    width: 1.2em;
+    text-align: left;
+    animation: loadingDots 1.4s infinite steps(4);
+}
+
+@keyframes loadingDots {
+    0% { opacity: 0.3; }
+    50% { opacity: 1; }
+    100% { opacity: 0.3; }
+}

@@ -1,0 +1,94 @@
+{
+  "version": "1.2.0",
+  "description": "空间共位缘相配置（SPRINT-GUANWAI-P2：象数双方判定触发面扩展，GW-003）",
+  "prompt": {
+    "strength": "subtle",
+    "same_scene": {
+      "subtle": "【共位·同境】你与{charName}同处{sceneName}，气息交缠，亲近之意微增。",
+      "moderate": "【共位·同境】你与{charName}同处{sceneName}，四周气机相连，言语间不觉多了几分亲近。",
+      "strong": "【共位·同境】你与{charName}同处{sceneName}，彼此气息交缠，仿佛连命数都近了三分。"
+    },
+    "adjacent": {
+      "subtle": "【共位·近境】{charName}在不远处，气息可感，略有亲近。",
+      "moderate": "【共位·近境】{charName}就在附近，虽未同室，却能感到一丝牵引。",
+      "strong": "【共位·近境】{charName}近在咫尺，虽未照面，气机却已先一步相接。"
+    }
+  },
+  "rule": {
+    "enabled": true,
+    "priority": 150,
+    "cooldownHours": 6,
+    "distanceThreshold": {
+      "same_scene": true,
+      "adjacent": true
+    },
+    "relationshipIndicators": {
+      "positive": {
+        "flags": ["交心", "救命恩人", "同行", "庇护"],
+        "anyOf": true
+      },
+      "negative": {
+        "flags": ["宿敌", "立场冲突", "猜忌", "背叛"],
+        "anyOf": true
+      },
+      "neutral": {
+        "default": true
+      }
+    },
+    "probability": {
+      "positive": 0.6,
+      "negative": 0.5,
+      "neutral": 0.0,
+      "judgmented": 0.35
+    },
+    "outputs": {
+      "positive": {
+        "eventType": "state_change",
+        "narrativeDensity": "flesh",
+        "summary": "{npcName}与{otherName}在{sceneName}偶遇，彼此气机相连，似有话要说。"
+      },
+      "negative": {
+        "eventType": "relationship",
+        "narrativeDensity": "flesh",
+        "summary": "{npcName}与{otherName}同处{sceneName}，气氛微妙，彼此戒备。"
+      },
+      "judgmented": {
+        "eventType": "state_change",
+        "narrativeDensity": "flesh",
+        "summary": "{npcName}与{otherName}在{sceneName}相遇，寒暄数语。"
+      },
+      "byRelation": {
+        "default": {
+          "eventType": "state_change",
+          "narrativeDensity": "flesh",
+          "summary": "{npcName}与{otherName}在{sceneName}相遇，寒暄数语。"
+        },
+        "兄弟": {
+          "eventType": "state_change",
+          "narrativeDensity": "flesh",
+          "summary": "{npcName}与{otherName}在{sceneName}切磋交流，互有印证。"
+        },
+        "官鬼": {
+          "eventType": "state_change",
+          "narrativeDensity": "flesh",
+          "summary": "{npcName}在{sceneName}与{otherName}相遇，暗自戒备，言语间多有试探。"
+        },
+        "妻财": {
+          "eventType": "state_change",
+          "narrativeDensity": "flesh",
+          "summary": "{npcName}与{otherName}在{sceneName}谈些经营往来，各有所图。"
+        },
+        "子孙": {
+          "eventType": "state_change",
+          "narrativeDensity": "flesh",
+          "summary": "{npcName}在{sceneName}照拂{otherName}，相助一二。"
+        },
+        "父母": {
+          "eventType": "state_change",
+          "narrativeDensity": "flesh",
+          "summary": "{npcName}在{sceneName}得{otherName}庇护指点，受益良多。"
+        }
+      }
+    }
+  }
+}

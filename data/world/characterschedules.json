@@ -1,0 +1,785 @@
+{
+  "timestamp": "2026-10-18T15:56:43.142Z",
+  "collection": "characterschedules",
+  "count": 10,
+  "docs": [
+    {
+      "_id": "sch_1783432308082_1560",
+      "baseSchedule": {
+        "0": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan",
+          "activity": "打坐休息",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "1": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan",
+          "activity": "打坐休息",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "2": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan",
+          "activity": "打坐休息",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "3": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan",
+          "activity": "管理进出的合欢宗客商",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "4": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan",
+          "activity": "管理进出的合欢宗客商",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "5": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou",
+          "activity": "管理合欢宗的日常事务",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "6": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou",
+          "activity": "管理合欢宗的日常事务",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "7": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhushijie",
+          "activity": "闲逛游览",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "8": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhushijie",
+          "activity": "闲逛游览",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "9": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+          "activity": "看人斗酒",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "10": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+          "activity": "看人斗酒",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "11": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+          "activity": "看人斗酒",
+          "interactable": true,
+          "dialogueContext": ""
+        }
+      },
+      "characterId": "char_1779199549073",
+      "characterName": "",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "creatorLocks": [],
+      "gameId": "dahuang-jiuqiu-v3",
+      "relationshipModifiers": {},
+      "saveId": null,
+      "specialSchedules": [],
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "sch_1783432358190_9584",
+      "baseSchedule": {
+        "0": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan",
+          "activity": "放松休憩",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "1": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan",
+          "activity": "放松休憩",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "2": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan",
+          "activity": "放松休憩",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "3": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou",
+          "activity": "赏玩男宠",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "4": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou",
+          "activity": "赏玩男宠",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "5": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou",
+          "activity": "欣赏舞女",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "6": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou",
+          "activity": "欣赏舞女",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "7": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange",
+          "activity": "挑选侍女",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "8": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange",
+          "activity": "挑选侍女",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "9": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+          "activity": "宴上听曲",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "10": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+          "activity": "宴上听曲",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "11": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+          "activity": "宴上听曲",
+          "interactable": true,
+          "dialogueContext": ""
+        }
+      },
+      "characterId": "char_1778803384820",
+      "characterName": "",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "creatorLocks": [],
+      "gameId": "dahuang-jiuqiu-v3",
+      "relationshipModifiers": {},
+      "saveId": null,
+      "specialSchedules": [],
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "sch_1783432418315_6862",
+      "baseSchedule": {
+        "0": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou",
+          "activity": "入睡休息",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "1": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou",
+          "activity": "入睡休息",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "2": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou",
+          "activity": "入睡休息",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "3": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/nianmodaji",
+          "activity": "散步采购药材",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "4": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/nianmodaji",
+          "activity": "散步采购药材",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "5": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhushijie",
+          "activity": "坊市问诊",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "6": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhushijie",
+          "activity": "坊市问诊",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "7": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/chasi",
+          "activity": "为伤者施针",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "8": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/chasi",
+          "activity": "为伤者施针",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "9": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/chasi",
+          "activity": "为伤者施针",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "10": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange",
+          "activity": "阁中配药",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "11": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange",
+          "activity": "阁中配药",
+          "interactable": true,
+          "dialogueContext": ""
+        }
+      },
+      "characterId": "char_1778518486113",
+      "characterName": "",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "creatorLocks": [],
+      "gameId": "dahuang-jiuqiu-v3",
+      "relationshipModifiers": {},
+      "saveId": null,
+      "specialSchedules": [],
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "sch_1783432460952_7560",
+      "baseSchedule": {
+        "0": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong/qindian",
+          "activity": "静坐休息",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "1": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong/qindian",
+          "activity": "静坐休息",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "2": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong/qindian",
+          "activity": "静坐休息",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "3": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong/zhengdian",
+          "activity": "打坐修炼",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "4": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/xijianchi",
+          "activity": "池畔拭剑",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "5": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/zongzhudadian",
+          "activity": "商议宗门事宜",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "6": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/zongzhushufang",
+          "activity": "静坐观书",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "7": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/zongzhushufang",
+          "activity": "静坐观书",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "8": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/zongzhushufang",
+          "activity": "静坐观书",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "9": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/houdianjingshi",
+          "activity": "打坐修炼",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "10": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/houdianjingshi",
+          "activity": "打坐修炼",
+          "interactable": true,
+          "dialogueContext": ""
+        },
+        "11": {
+          "location": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/houdianjingshi",
+          "activity": "打坐修炼",
+          "interactable": true,
+          "dialogueContext": ""
+        }
+      },
+      "characterId": "char_1778505118223",
+      "characterName": "",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "creatorLocks": [],
+      "gameId": "dahuang-jiuqiu-v3",
+      "relationshipModifiers": {},
+      "saveId": null,
+      "specialSchedules": [],
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "sch_1788327271058_2083",
+      "gameId": "dahuang-jiuqiu-v3",
+      "characterId": "char_1788308096772",
+      "saveId": null,
+      "characterName": "",
+      "baseSchedule": {
+        "0": {
+          "location": "dahuang",
+          "activity": "观测大荒，感悟大道",
+          "interactable": false,
+          "dialogueContext": ""
+        },
+        "1": {
+          "location": "dahuang",
+          "activity": "",
+          "interactable": false,
+          "dialogueContext": ""
+        },
+        "2": {
+          "location": "dahuang",
+          "activity": "",
+          "interactable": false,
+          "dialogueContext": ""
+        },
+        "3": {
+          "location": "dahuang",
+          "activity": "",
+          "interactable": false,
+          "dialogueContext": ""
+        },
+        "4": {
+          "location": "dahuang",
+          "activity": "",
+          "interactable": false,
+          "dialogueContext": ""
+        },
+        "5": {
+          "location": "dahuang",
+          "activity": "",
+          "interactable": false,
+          "dialogueContext": ""
+        },
+        "6": {
+          "location": "dahuang",
+          "activity": "",
+          "interactable": false,
+          "dialogueContext": ""
+        },
+        "7": {
+          "location": "dahuang",
+          "activity": "",
+          "interactable": false,
+          "dialogueContext": ""
+        },
+        "8": {
+          "location": "dahuang",
+          "activity": "",
+          "interactable": false,
+          "dialogueContext": ""
+        },
+        "9": {
+          "location": "dahuang",
+          "activity": "",
+          "interactable": false,
+          "dialogueContext": ""
+        },
+        "10": {
+          "location": "dahuang",
+          "activity": "",
+          "interactable": false,
+          "dialogueContext": ""
+        },
+        "11": {
+          "location": "dahuang",
+          "activity": "",
+          "interactable": false,
+          "dialogueContext": ""
+        }
+      },
+      "specialSchedules": [],
+      "creatorLocks": [],
+      "relationshipModifiers": {},
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "sch_1788453451981_1587_5403",
+      "gameId": "dahuang-jiuqiu-v3",
+      "characterId": "mem_1788453451970_5403",
+      "saveId": null,
+      "characterName": "轩辕天帝",
+      "baseSchedule": {
+        "0": {
+          "location": "faction/leader_quarters",
+          "activity": "休息",
+          "interactable": false,
+          "dialogueContext": "在掌门静室安睡"
+        },
+        "1": {
+          "location": "faction/leader_quarters",
+          "activity": "休息",
+          "interactable": false,
+          "dialogueContext": "在掌门静室安睡"
+        },
+        "2": {
+          "location": "faction/leader_quarters",
+          "activity": "休息",
+          "interactable": false,
+          "dialogueContext": "在掌门静室安睡"
+        },
+        "3": {
+          "location": "faction/leader_quarters",
+          "activity": "入定",
+          "interactable": false,
+          "dialogueContext": "在静室中入定养神"
+        },
+        "4": {
+          "location": "faction/leader_quarters",
+          "activity": "入定",
+          "interactable": false,
+          "dialogueContext": "在静室中入定养神"
+        },
+        "5": {
+          "location": "faction/leader_quarters",
+          "activity": "晨起",
+          "interactable": true,
+          "dialogueContext": "正在晨起处理事务"
+        },
+        "6": {
+          "location": "faction/main_hall",
+          "activity": "早朝",
+          "interactable": true,
+          "dialogueContext": "在主殿主持宗门早朝"
+        },
+        "7": {
+          "location": "faction/council_room",
+          "activity": "议事",
+          "interactable": true,
+          "dialogueContext": "在议事厅与长老商议大事"
+        },
+        "8": {
+          "location": "faction/dining_hall",
+          "activity": "用膳",
+          "interactable": true,
+          "dialogueContext": "在膳堂用早膳"
+        },
+        "9": {
+          "location": "faction/reception_hall",
+          "activity": "接见",
+          "interactable": true,
+          "dialogueContext": "在会客厅接见访客"
+        },
+        "10": {
+          "location": "faction/cultivation_room",
+          "activity": "修炼",
+          "interactable": true,
+          "dialogueContext": "在静室修炼以镇宗门"
+        },
+        "11": {
+          "location": "faction/main_hall",
+          "activity": "决断",
+          "interactable": true,
+          "dialogueContext": "在主殿处理宗门事务"
+        }
+      },
+      "specialSchedules": [],
+      "creatorLocks": [],
+      "relationshipModifiers": {},
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "sch_1788453452020_5088_6998",
+      "gameId": "dahuang-jiuqiu-v3",
+      "characterId": "mem_1788453451993_6998",
+      "saveId": null,
+      "characterName": "轩辕承",
+      "baseSchedule": {
+        "0": {
+          "location": "faction/leader_quarters",
+          "activity": "休息",
+          "interactable": false,
+          "dialogueContext": "在掌门静室安睡"
+        },
+        "1": {
+          "location": "faction/leader_quarters",
+          "activity": "休息",
+          "interactable": false,
+          "dialogueContext": "在掌门静室安睡"
+        },
+        "2": {
+          "location": "faction/leader_quarters",
+          "activity": "休息",
+          "interactable": false,
+          "dialogueContext": "在掌门静室安睡"
+        },
+        "3": {
+          "location": "faction/leader_quarters",
+          "activity": "入定",
+          "interactable": false,
+          "dialogueContext": "在静室中入定养神"
+        },
+        "4": {
+          "location": "faction/leader_quarters",
+          "activity": "入定",
+          "interactable": false,
+          "dialogueContext": "在静室中入定养神"
+        },
+        "5": {
+          "location": "faction/leader_quarters",
+          "activity": "晨起",
+          "interactable": true,
+          "dialogueContext": "正在晨起处理事务"
+        },
+        "6": {
+          "location": "faction/main_hall",
+          "activity": "早朝",
+          "interactable": true,
+          "dialogueContext": "在主殿主持宗门早朝"
+        },
+        "7": {
+          "location": "faction/council_room",
+          "activity": "议事",
+          "interactable": true,
+          "dialogueContext": "在议事厅与长老商议大事"
+        },
+        "8": {
+          "location": "faction/dining_hall",
+          "activity": "用膳",
+          "interactable": true,
+          "dialogueContext": "在膳堂用早膳"
+        },
+        "9": {
+          "location": "faction/reception_hall",
+          "activity": "接见",
+          "interactable": true,
+          "dialogueContext": "在会客厅接见访客"
+        },
+        "10": {
+          "location": "faction/cultivation_room",
+          "activity": "修炼",
+          "interactable": true,
+          "dialogueContext": "在静室修炼以镇宗门"
+        },
+        "11": {
+          "location": "faction/main_hall",
+          "activity": "决断",
+          "interactable": true,
+          "dialogueContext": "在主殿处理宗门事务"
+        }
+      },
+      "specialSchedules": [],
+      "creatorLocks": [],
+      "relationshipModifiers": {},
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "sch_1789989928038_4118",
+      "gameId": "dahuang-jiuqiu-v3",
+      "characterId": "char_1779199549073",
+      "saveId": "mem_1789401115438_3516",
+      "characterName": "",
+      "baseSchedule": {},
+      "specialSchedules": [
+        {
+          "scheduleId": "dec_chnv2_1789401193410_8098",
+          "name": "决断",
+          "condition": {
+            "yaoChange": {
+              "beadId": "chnv2_1789401193410_8098",
+              "triggerBeadId": "",
+              "changedYao": [],
+              "any": false
+            }
+          },
+          "override": {
+            "9": {
+              "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhushijie",
+              "activity": "借看斗酒掩身，反探荒逆来路",
+              "interactable": true,
+              "dialogueContext": "他问霓裳像伸手摸我腰间那串钥匙，铃没响，可我得把酉时留在主街，先看清他这阵风从哪儿来。"
+            }
+          },
+          "priority": 90,
+          "originYaoChange": {
+            "beadId": "chnv2_1789401193410_8098",
+            "triggerBeadId": "",
+            "changedYao": [],
+            "at": "2026-09-21T13:18:00.985Z",
+            "chenKey": "1270000-1-8-9",
+            "scope": "chen"
+          },
+          "_id": "6ab11428743ab0f4fd6af680"
+        },
+        {
+          "scheduleId": "dec_chnv2_1790168564007_2176",
+          "name": "决断",
+          "condition": {
+            "yaoChange": {
+              "beadId": "chnv2_1790168564007_2176",
+              "triggerBeadId": "",
+              "changedYao": [],
+              "any": false
+            }
+          },
+          "override": {
+            "9": {
+              "location": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhushijie",
+              "activity": "与他对账‘一起’的‘哪儿’",
+              "interactable": true,
+              "dialogueContext": "算珠未落，先问清这句轻话落在哪一处"
+            }
+          },
+          "priority": 90,
+          "originYaoChange": {
+            "beadId": "chnv2_1790168564007_2176",
+            "triggerBeadId": "",
+            "changedYao": [
+              2
+            ],
+            "at": "2026-09-23T13:07:46.945Z",
+            "chenKey": "1270000-1-10-9",
+            "scope": "chen",
+            "forceStrength": 0.6499999999999999,
+            "reopenLevel": "chen"
+          },
+          "_id": "6ab3cf22a732cf510eb3cabd"
+        }
+      ],
+      "creatorLocks": [],
+      "relationshipModifiers": {},
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "sch_1790594808547_7094",
+      "gameId": "dahuang-jiuqiu-v3",
+      "characterId": "char_1778505118223",
+      "saveId": "mem_1789390452712_5434",
+      "characterName": "陆苍雪",
+      "baseSchedule": {},
+      "specialSchedules": [
+        {
+          "scheduleId": "dec_chnv2_1790594748722_6666",
+          "name": "决断",
+          "condition": {
+            "yaoChange": {
+              "beadId": "chnv2_1790594748722_6666",
+              "triggerBeadId": "",
+              "changedYao": [],
+              "any": false
+            }
+          },
+          "override": {
+            "9": {
+              "location": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/zongzhushufang",
+              "activity": "追问李长风来路",
+              "interactable": true,
+              "dialogueContext": "旧印待辨，旧疤由凉转烫"
+            }
+          },
+          "priority": 90,
+          "originYaoChange": {
+            "beadId": "chnv2_1790594748722_6666",
+            "changedYao": [
+              2
+            ],
+            "at": "2026-09-28T11:26:48.540Z",
+            "chenKey": "1270000-1-3-9",
+            "scope": "chen",
+            "forceStrength": 0.6000000000000001,
+            "reopenLevel": "chen",
+            "triggerBeadId": ""
+          },
+          "_id": "6aba4ef84fe6cdfd07ebf734"
+        }
+      ],
+      "creatorLocks": [],
+      "relationshipModifiers": {},
+      "hexagramHistory": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "sch_1791992099714_8043",
+      "gameId": "dahuang-jiuqiu-v3",
+      "characterId": "char_1778505118223",
+      "saveId": "mem_1791850758838_1837",
+      "characterName": "陆苍雪",
+      "baseSchedule": {},
+      "specialSchedules": [
+        {
+          "scheduleId": "dec_chnv2_1791991968149_7124",
+          "name": "决断",
+          "condition": {
+            "yaoChange": {
+              "beadId": "chnv2_1791991968149_7124",
+              "triggerBeadId": "",
+              "changedYao": [],
+              "any": false
+            }
+          },
+          "override": {
+            "1": {
+              "location": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong/qindian",
+              "activity": "应对来客",
+              "interactable": true,
+              "dialogueContext": "呼吸停一拍，冷从右膝旧痕渗到脚心，仍不偏不避"
+            }
+          },
+          "priority": 90,
+          "originYaoChange": {
+            "beadId": "chnv2_1791991968149_7124",
+            "changedYao": [
+              2
+            ],
+            "at": "2026-10-14T15:34:59.709Z",
+            "chenKey": "1270000-1-3-1",
+            "scope": "chen",
+            "forceStrength": 0.5,
+            "reopenLevel": "chen",
+            "triggerBeadId": ""
+          },
+          "_id": "6acfa123db329457a3a8af0d"
+        }
+      ],
+      "creatorLocks": [],
+      "relationshipModifiers": {},
+      "hexagramHistory": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ]
+}

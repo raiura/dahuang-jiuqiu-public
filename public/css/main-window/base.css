@@ -1,0 +1,69 @@
+/* 主窗口设计原型 - 基础布局 */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+}
+
+body {
+    font-family: "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* 背景层、粒子层、暗角：固定在最底层，始终全屏填充 */
+#background-layer,
+#particle-layer,
+.vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+
+#particle-layer {
+    z-index: 2;
+}
+
+.vignette {
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* 角色舞台：仅角色层参与镜头缩放 */
+#stage-wrapper {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    transform-origin: center center;
+    will-change: transform;
+    pointer-events: none;
+}
+
+/* 通用隐藏类 */
+.hidden {
+    display: none !important;
+}
+
+/* 禁用文本选择，提升游戏感 */
+#game-container {
+    user-select: none;
+}
+
+/* 输入框允许选择 */
+input, textarea {
+    user-select: text;
+}

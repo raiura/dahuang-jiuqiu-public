@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>经历编辑器 v2.0 - 大荒九丘</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #8a6d3b;
+            --primary-light: #d4a574;
+            --primary-dark: #5a4a3a;
+            --bg-dark: #1a1a2e;
+            --bg-card: rgba(30, 30, 45, 0.95);
+            --bg-sidebar: rgba(25, 25, 40, 0.98);
+            --text: #e8e8e8;
+            --text-secondary: #a0a0a0;
+            --border: rgba(138, 109, 59, 0.3);
+            --success: #4CAF50;
+            --warning: #ff9800;
+            --danger: #ff6b6b;
+            --info: #2196F3;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #16213e 100%);
+            min-height: 100vh;
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        /* 布局 */
+        .app-layout {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* 左侧边栏 */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 16px;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-header h1 {
+            font-size: 20px;
+            color: var(--primary-light);
+            margin-bottom: 4px;
+        }
+
+        .sidebar-header .subtitle {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .save-info {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            padding: 8px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 6px;
+        }
+
+        /* 角色列表 */
+        .character-list {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .character-list-title {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .char-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            background: rgba(138, 109, 59, 0.1);
+            border: 1px solid transparent;
+            border-radius: 10px;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.25s;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .char-btn:hover {
+            background: rgba(138, 109, 59, 0.2);
+            border-color: var(--border);
+        }
+
+        .char-btn.active {
+            background: rgba(138, 109, 59, 0.35);
+            border-color: var(--primary-light);
+        }
+
+        .char-btn .char-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(138, 109, 59, 0.3);
+        }
+
+        .char-btn .char-avatar-placeholder {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(138, 109, 59, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .char-btn .char-name {
+            font-weight: 500;
+        }
+
+        .char-btn .char-exp-count {
+            margin-left: auto;
+            font-size: 11px;
+            color: var(--text-secondary);
+            background: rgba(0,0,0,0.2);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        /* 侧边栏底部操作 */
+        .sidebar-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn-sidebar {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: none;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .btn-sidebar-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+        }
+
+        .btn-sidebar-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(138, 109, 59, 0.3);
+        }
+
+        .btn-sidebar-secondary {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-sidebar-secondary:hover {
+            background: rgba(255,255,255,0.1);
+            color: var(--text);
+        }
+
+        /* 主内容区 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部工具栏 */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 24px;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .toolbar-title {
+            font-size: 18px;
+            color: var(--primary-light);
+        }
+
+        .toolbar-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-toolbar {
+            padding: 8px 18px;
+            border-radius: 6px;
+            border: none;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-toolbar-success {
+            background: linear-gradient(135deg, var(--success), #45a049);
+            color: #fff;
+        }
+
+        .btn-toolbar-success:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-toolbar-secondary {
+            background: rgba(255,255,255,0.05);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-toolbar-secondary:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* 经历列表区域 */
+        .experiences-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+        }
+
+        /* 分组标题 */
+        .exp-group {
+            margin-bottom: 24px;
+        }
+
+        .exp-group-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .exp-group-title {
+            font-size: 14px;
+            color: var(--primary-light);
+            font-weight: 500;
+        }
+
+        .exp-group-count {
+            font-size: 11px;
+            color: var(--text-secondary);
+            background: rgba(0,0,0,0.2);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        /* 经历卡片 */
+        .exp-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .exp-card:hover {
+            border-color: rgba(138, 109, 59, 0.5);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .exp-card.editing {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 2px rgba(138, 109, 59, 0.2);
+        }
+
+        .exp-card-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .exp-card-icon {
+            font-size: 28px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+
+        .exp-card-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .exp-card-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 4px;
+        }
+
+        .exp-card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .exp-card-title.locked {
+            color: var(--text-secondary);
+        }
+
+        .exp-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .exp-tag-category {
+            background: rgba(138, 109, 59, 0.2);
+            color: var(--primary-light);
+        }
+
+        .exp-tag-importance-critical {
+            background: rgba(255, 23, 68, 0.15);
+            color: #ff1744;
+        }
+
+        .exp-tag-importance-high {
+            background: rgba(255, 107, 109, 0.15);
+            color: #ff6b6d;
+        }
+
+        .exp-tag-importance-normal {
+            background: rgba(255, 179, 71, 0.15);
+            color: #ffb347;
+        }
+
+        .exp-tag-importance-low {
+            background: rgba(158, 158, 158, 0.15);
+            color: #9e9e9e;
+        }
+
+        .exp-tag-revealed {
+            background: rgba(76, 175, 80, 0.15);
+            color: var(--success);
+        }
+
+        .exp-tag-hidden {
+            background: rgba(102, 102, 102, 0.15);
+            color: #888;
+        }
+
+        .exp-card-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .exp-card-body {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(138, 109, 59, 0.1);
+        }
+
+        .exp-card-summary {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .exp-card-description {
+            font-size: 13px;
+            color: var(--text);
+            line-height: 1.6;
+            margin-top: 6px;
+        }
+
+        .exp-card-note {
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: rgba(212, 165, 116, 0.08);
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--primary-light);
+        }
+
+        .exp-card-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-exp-action {
+            padding: 5px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.03);
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-exp-action:hover {
+            background: rgba(255,255,255,0.08);
+            color: var(--text);
+        }
+
+        .btn-exp-action.danger:hover {
+            background: rgba(255, 107, 107, 0.15);
+            color: var(--danger);
+            border-color: rgba(255, 107, 107, 0.3);
+        }
+
+        .btn-exp-action.primary:hover {
+            background: rgba(138, 109, 59, 0.2);
+            color: var(--primary-light);
+            border-color: var(--border);
+        }
+
+        /* 编辑面板 */
+        .edit-panel {
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 12px;
+        }
+
+        .edit-panel-title {
+            font-size: 13px;
+            color: var(--primary-light);
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .form-group.full-width {
+            flex: 1 1 100%;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .form-input,
+        .form-textarea,
+        .form-select {
+            width: 100%;
+            padding: 8px 12px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 13px;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus,
+        .form-textarea:focus,
+        .form-select:focus {
+            outline: none;
+            border-color: var(--primary-light);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .form-select {
+            cursor: pointer;
+        }
+
+        .form-select option {
+            background: var(--bg-dark);
+            color: var(--text);
+        }
+
+        /* Toggle 开关 */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .toggle-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 11px;
+            cursor: pointer;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch.active {
+            background: var(--success);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform 0.2s;
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(18px);
+        }
+
+        /* 编辑面板按钮 */
+        .edit-panel-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            justify-content: flex-end;
+        }
+
+        .btn-edit {
+            padding: 8px 18px;
+            border-radius: 6px;
+            border: none;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-edit-save {
+            background: linear-gradient(135deg, var(--success), #45a049);
+            color: #fff;
+        }
+
+        .btn-edit-cancel {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        /* 通知 */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 14px 22px;
+            border-radius: 8px;
+            color: #fff;
+            z-index: 10000;
+            animation: slideIn 0.3s ease;
+            font-size: 14px;
+            max-width: 400px;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .notification.success { background: #4CAF50; }
+        .notification.error { background: #f44336; }
+        .notification.info { background: #2196F3; }
+        .notification.warning { background: #ff9800; }
+
+        /* 重要性色条 */
+        .exp-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 12px;
+            bottom: 12px;
+            width: 3px;
+            border-radius: 0 3px 3px 0;
+            background: var(--primary-light);
+        }
+
+        .exp-card.importance-critical::before { background: #ff1744; }
+        .exp-card.importance-high::before { background: #ff6b6d; }
+        .exp-card.importance-normal::before { background: #ffb347; }
+        .exp-card.importance-low::before { background: #9e9e9e; }
+        .exp-card.is-hidden::before { background: #555; }
+
+        /* 合并选择模式 */
+        .merge-select {
+            display: none;
+        }
+
+        .merge-select.visible {
+            display: block;
+        }
+
+        .exp-card.merge-candidate {
+            border-color: var(--warning);
+            cursor: pointer;
+        }
+
+        .exp-card.merge-candidate:hover {
+            background: rgba(255, 152, 0, 0.05);
+        }
+
+        .exp-card.merge-selected {
+            border-color: var(--success);
+            background: rgba(76, 175, 80, 0.05);
+        }
+
+        /* 来源标识 */
+        .exp-origin-badge {
+            font-size: 10px;
+            padding: 1px 6px;
+            border-radius: 3px;
+            background: rgba(0,0,0,0.2);
+            color: rgba(255,255,255,0.4);
+        }
+
+        /* 溯源信息 */
+        .origin-info {
+            font-size: 11px;
+            color: rgba(255,255,255,0.3);
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(138, 109, 59, 0.1);
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(138, 109, 59, 0.3);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(138, 109, 59, 0.5);
+        }
+
+        /* 加载状态 */
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(138, 109, 59, 0.2);
+            border-top-color: var(--primary-light);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .sidebar { width: 200px; }
+            .form-row { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <!-- 左侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>✏️ 经历编辑器</h1>
+                <div class="subtitle">v2.0 完整编辑</div>
+                <div class="save-info" id="saveInfo">加载中...</div>
+            </div>
+
+            <div class="character-list-title">选择角色</div>
+            <div class="character-list" id="characterList">
+                <!-- 动态加载 -->
+            </div>
+
+            <div class="sidebar-actions">
+                <button class="btn-sidebar btn-sidebar-primary" onclick="createNewExperience()">
+                    <span>➕</span> 新建经历
+                </button>
+                <button class="btn-sidebar btn-sidebar-primary" onclick="saveAllChanges()">
+                    <span>💾</span> 保存全部
+                </button>
+                <button class="btn-sidebar btn-sidebar-secondary" onclick="goBack()">
+                    <span>←</span> 返回游戏
+                </button>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 工具栏 -->
+            <div class="toolbar">
+                <div class="toolbar-title" id="toolbarTitle">请选择角色</div>
+                <div class="toolbar-actions">
+                    <button class="btn-toolbar btn-toolbar-secondary" onclick="toggleRevealAll(true)">
+                        🔓 全部揭示
+                    </button>
+                    <button class="btn-toolbar btn-toolbar-secondary" onclick="toggleRevealAll(false)">
+                        🔒 全部隐藏
+                    </button>
+                    <button class="btn-toolbar btn-toolbar-success" onclick="saveAllChanges()">
+                        💾 保存修改
+                    </button>
+                </div>
+            </div>
+
+            <!-- 经历列表区域 -->
+            <div class="experiences-area" id="experiencesArea">
+                <div class="empty-state">
+                    <div class="icon">📭</div>
+                    <div>请从左侧选择一个角色</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 依赖脚本 -->
+    <script src="public/js/core/config.js"></script>
+    <script src="public/js/core/api.js"></script>
+    <script src="public/js/core/experience-schema.js"></script>
+    <script src="public/js/game/modules/experience-generator.js"></script>
+
+    <script>
+        // ==================== 全局状态 ====================
+        const saveId = localStorage.getItem('galgame_current_save_id');
+        const gameId = localStorage.getItem('galgame_current_game_id');
+        let characters = [];
+        let currentCharId = null;
+        let experiencesData = {}; // { characterId: [experiences] }
+        let editingExpId = null;
+        let mergeMode = false;
+        let mergeSelected = [];
+
+        // 字段映射
+        const IMPORTANCE_COLORS = {
+            critical: '#ff1744',
+            high: '#ff6b6d',
+            normal: '#ffb347',
+            low: '#9e9e9e'
+        };
+
+        const CATEGORY_OPTIONS = ['相遇', '冲突', '亲密', '秘密', '日常', '战斗', '探索', '剧情'];
+        const IMPORTANCE_OPTIONS = [
+            { value: 'critical', label: '🔴 极高' },
+            { value: 'high', label: '🟠 高' },
+            { value: 'normal', label: '🟡 普通' },
+            { value: 'low', label: '⚪ 低' }
+        ];
+
+        const ICON_OPTIONS = ['📝', '📌', '🤖', '❄️', '👑', '🌿', '⚔️', '🔮', '💕', '😢', '😡', '🎭', '⭐', '🔥', '💀', '🌸'];
+
+        // ==================== 工具函数 ====================
+        function showNotification(message, type = 'info', duration = 3000) {
+            const existing = document.querySelector('.notification');
+            if (existing) existing.remove();
+
+            const notif = document.createElement('div');
+            notif.className = `notification ${type}`;
+            notif.textContent = message;
+            document.body.appendChild(notif);
+
+            setTimeout(() => {
+                notif.style.animation = 'slideIn 0.3s ease reverse';
+                setTimeout(() => notif.remove(), 300);
+            }, duration);
+        }
+
+        function getAuthHeaders() {
+            // v2.1 FIX: 兼容多种 token 存储 key（config.js 使用 galgame_token）
+            const token = window.APP_CONFIG?.utils?.getToken?.() 
+                || localStorage.getItem('galgame_token')
+                || localStorage.getItem('token')
+                || localStorage.getItem('auth_token');
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': token ? `Bearer ${token}` : ''
+            };
+        }
+
+        function generateId(prefix = 'exp') {
+            return `${prefix}_manual_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+        }
+
+        function nowISO() {
+            return new Date().toISOString();
+        }
+
+        // ==================== 初始化 ====================
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!saveId) {
+                showNotification('缺少存档ID，请先开始游戏', 'error', 5000);
+                return;
+            }
+
+            document.getElementById('saveInfo').innerHTML =
+                `存档ID: <b>${saveId}</b><br>游戏ID: ${gameId || '未设置'}`;
+
+            // 加载角色列表
+            await loadCharacters();
+
+            // Phase 5: 优先从 ChronicleV2 服务器加载，失败时回退到 localStorage
+            loadExperiencesFromStorage(); // 先加载本地 fallback
+            const serverLoaded = await loadExperiencesFromServer();
+            if (serverLoaded) {
+                showNotification(`已从 ChronicleV2 同步经历`, 'success', 2000);
+            }
+
+            // 加载第一个角色
+            if (characters.length > 0) {
+                switchCharacter(characters[0]._id);
+            }
+        });
+
+        // ==================== 角色加载 ====================
+        async function loadCharacters() {
+            try {
+                // v2.2 FIX: 先获取所有世界角色（经历编辑器应显示全部模板角色）
+                // 游戏ID可能不匹配或为空，直接查询全部角色更可靠
+                const res = await fetch('/api/characters', { headers: getAuthHeaders() });
+                const data = await res.json();
+
+                if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+                    characters = data.data;
+                } else if (gameId) {
+                    // 如果全量查询为空，再尝试用 gameId 过滤
+                    const res2 = await fetch(`/api/characters?gameId=${gameId}`, { headers: getAuthHeaders() });
+                    const data2 = await res2.json();
+                    if (data2.success && Array.isArray(data2.data)) {
+                        characters = data2.data;
+                    }
+                }
+
+                // 用存档内的角色状态补充/覆盖（实现存档隔离）
+                const csKey = `galgame_save_${saveId}_characterStates`;
+                const csRaw = localStorage.getItem(csKey);
+                if (csRaw && characters.length > 0) {
+                    const cs = JSON.parse(csRaw);
+                    characters = characters.map(char => {
+                        const state = cs[char._id];
+                        if (state) {
+                            return {
+                                ...char,
+                                favor: state.favor ?? char.favor,
+                                trust: state.trust ?? char.trust,
+                                mood: state.mood ?? char.mood
+                            };
+                        }
+                        return char;
+                    });
+                    // 如果存档中有自定义角色（不在模板中），追加进来
+                    for (const [id, state] of Object.entries(cs)) {
+                        if (!characters.find(c => c._id === id)) {
+                            characters.push({
+                                _id: id,
+                                name: state.name || id,
+                                visual: { avatar: '' },
+                                favor: state.favor,
+                                trust: state.trust,
+                                mood: state.mood
+                            });
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('[ExperienceEditor] 加载角色失败:', e);
+                // fallback: 尝试从 localStorage 读取角色状态
+                const csKey = `galgame_save_${saveId}_characterStates`;
+                const csRaw = localStorage.getItem(csKey);
+                if (csRaw) {
+                    try {
+                        const cs = JSON.parse(csRaw);
+                        characters = Object.entries(cs).map(([id, state]) => ({
+                            _id: id,
+                            name: state.name || id,
+                            visual: { avatar: '' },
+                            favor: state.favor,
+                            trust: state.trust,
+                            mood: state.mood
+                        }));
+                    } catch (err) {
+                        console.error('[ExperienceEditor] 解析角色状态失败:', err);
+                    }
+                }
+            }
+
+            renderCharacterList();
+        }
+
+        function renderCharacterList() {
+            const container = document.getElementById('characterList');
+            container.innerHTML = characters.map(char => {
+                const expCount = (experiencesData[char._id] || []).length;
+                const avatar = char.visual?.avatar || char.image || '';
+                const avatarHtml = avatar
+                    ? `<img class="char-avatar" src="${avatar}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"><div class="char-avatar-placeholder" style="display:none">${(char.name || '?')[0]}</div>`
+                    : `<div class="char-avatar-placeholder">${(char.name || '?')[0]}</div>`;
+
+                return `
+                    <button class="char-btn ${char._id === currentCharId ? 'active' : ''}" data-char="${char._id}" onclick="switchCharacter('${char._id}')">
+                        ${avatarHtml}
+                        <span class="char-name">${char.name || char._id}</span>
+                        <span class="char-exp-count">${expCount}条</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // ==================== 经历数据管理 ====================
+
+        // Phase 5: 从 ChronicleV2 API 加载经历
+        async function loadExperiencesFromServer() {
+            if (!gameId || !saveId) {
+                console.warn('[ExperienceEditor] 缺少 gameId 或 saveId，跳过服务器加载');
+                return false;
+            }
+            try {
+                const url = `/api/games/${encodeURIComponent(gameId)}/chronicle/experiences?saveId=${encodeURIComponent(saveId)}`;
+                const res = await fetch(url, { headers: getAuthHeaders() });
+                const data = await res.json();
+
+                if (!data.success) {
+                    console.warn('[ExperienceEditor] 服务器加载失败:', data.message);
+                    return false;
+                }
+
+                const serverExps = data.data?.experiences || [];
+                console.log('[ExperienceEditor] 从 ChronicleV2 加载经历:', serverExps.length, '条');
+
+                // 映射 ChronicleV2 字段 → 编辑器格式
+                const mapped = {};
+                for (const exp of serverExps) {
+                    const editorExp = mapChronicleV2ToEditorFormat(exp);
+                    const charId = exp.characterAnchor?.characterId || '_unknown';
+                    if (!mapped[charId]) mapped[charId] = [];
+                    mapped[charId].push(editorExp);
+                }
+
+                // 合并到 experiencesData（服务器数据优先）
+                for (const charId of Object.keys(mapped)) {
+                    const existing = experiencesData[charId] || [];
+                    const serverIds = new Set(mapped[charId].map(e => e.id));
+                    // 保留本地独有的经历，服务器数据覆盖同 ID
+                    const localOnly = existing.filter(e => !serverIds.has(e.id));
+                    experiencesData[charId] = [...mapped[charId], ...localOnly];
+                }
+
+                return true;
+            } catch (e) {
+                console.warn('[ExperienceEditor] 服务器加载异常:', e);
+                return false;
+            }
+        }
+
+        // Phase 5: ChronicleV2 → 编辑器字段映射
+        function mapChronicleV2ToEditorFormat(cExp) {
+            const yaoName = cExp.yaoAnchor?.name || '';
+            const hexagram = cExp.characterAnchor?.hexagramName || '';
+            const charName = cExp.characterAnchor?.characterName || '';
+            const title = yaoName && hexagram ? `${yaoName}·${hexagram}` : (charName || '未命名经历');
+
+            const condensed = cExp.yaoChange?.condensedText || cExp.summary || '';
+            const impact = cExp.experienceMeta?.impactScore || 0;
+            const importance = impact >= 0.8 ? 'critical' : impact >= 0.5 ? 'high' : impact >= 0.3 ? 'normal' : 'low';
+
+            const sp = cExp.spacetime || {};
+            const gameDate = sp.year ? `${sp.year}年${sp.month || 1}月${sp.day || 1}日 ${sp.hourName || ''}` : '';
+
+            // 根据 shiftDirection 推断 category
+            const shift = cExp.yaoChange?.shiftDirection || '';
+            const categoryMap = {
+                '趋于完整': '亲密',
+                '趋于破碎': '冲突',
+                '阴阳转换': '剧情',
+                '爻位跃迁': '探索'
+            };
+            const category = categoryMap[shift] || '剧情';
+
+            return {
+                id: cExp.entryId,
+                title: title,
+                summary: condensed.length > 100 ? condensed.substring(0, 100) + '...' : condensed,
+                description: condensed,
+                category: category,
+                importance: importance,
+                isRevealed: true,
+                revealed: true,
+                origin: { type: 'ai-generated', source: 'chronicle-v2' },
+                icon: '🔮',
+                gameDate: gameDate,
+                createdAt: cExp.createdAt || new Date().toISOString(),
+                // Phase 5: 保留原始 ChronicleV2 数据供调试
+                _chronicleV2: {
+                    entryId: cExp.entryId,
+                    yaoAnchor: cExp.yaoAnchor,
+                    auraSignature: cExp.auraField?.auraSignature
+                }
+            };
+        }
+
+        function loadExperiencesFromStorage() {
+            const key = `galgame_save_${saveId}_experiences`;
+            try {
+                const raw = localStorage.getItem(key);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    // 规范化所有经历
+                    if (window.ExperienceSchema) {
+                        experiencesData = window.ExperienceSchema.normalizeSave(parsed);
+                    } else {
+                        experiencesData = parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('[ExperienceEditor] 加载经历失败:', e);
+                experiencesData = {};
+            }
+        }
+
+        function saveExperiencesToStorage() {
+            const key = `galgame_save_${saveId}_experiences`;
+            try {
+                localStorage.setItem(key, JSON.stringify(experiencesData));
+                return true;
+            } catch (e) {
+                console.error('[ExperienceEditor] 保存经历失败:', e);
+                showNotification('localStorage 保存失败', 'error');
+                return false;
+            }
+        }
+
+        // ==================== 角色切换 ====================
+        function switchCharacter(charId) {
+            currentCharId = charId;
+            editingExpId = null;
+            mergeMode = false;
+            mergeSelected = [];
+
+            // 更新按钮状态
+            document.querySelectorAll('.char-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.char === charId);
+            });
+
+            const char = characters.find(c => c._id === charId);
+            document.getElementById('toolbarTitle').textContent =
+                char ? `📖 ${char.name} 的经历` : '角色经历';
+
+            renderExperiences();
+            renderCharacterList(); // 更新计数
+        }
+
+        // ==================== 经历列表渲染 ====================
+        function renderExperiences() {
+            const container = document.getElementById('experiencesArea');
+            const experiences = experiencesData[currentCharId] || [];
+
+            if (experiences.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📭</div>
+                        <div>暂无经历记录</div>
+                        <div style="font-size: 12px; margin-top: 8px;">点击左侧「新建经历」添加，或与角色互动让AI自动生成</div>
+                    </div>
+                `;
+                return;
+            }
+
+            // 分组
+            const templateExps = experiences.filter(e => e.origin?.type === 'template');
+            const aiExps = experiences.filter(e => e.origin?.type === 'ai-generated');
+            const manualExps = experiences.filter(e =>
+                e.origin?.type !== 'template' && e.origin?.type !== 'ai-generated'
+            );
+
+            let html = '';
+
+            // 合并模式提示
+            if (mergeMode) {
+                html += `
+                    <div style="background: rgba(255,152,0,0.1); border: 1px dashed var(--warning); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between;">
+                        <span style="color: var(--warning); font-size: 13px;">🔄 合并模式：选择两条经历进行合并</span>
+                        <button class="btn-exp-action" onclick="cancelMerge()">取消</button>
+                    </div>
+                `;
+            }
+
+            // 渲染各组
+            if (templateExps.length > 0) {
+                html += renderExperienceGroup('📌 剧情经历', templateExps, 'template');
+            }
+            if (aiExps.length > 0) {
+                html += renderExperienceGroup('🤖 AI生成经历', aiExps, 'ai-generated');
+            }
+            if (manualExps.length > 0) {
+                html += renderExperienceGroup('📝 手动经历', manualExps, 'manual');
+            }
+
+            container.innerHTML = html;
+        }
+
+        function renderExperienceGroup(title, experiences, groupType) {
+            const cards = experiences.map(exp => renderExperienceCard(exp, groupType)).join('');
+            return `
+                <div class="exp-group">
+                    <div class="exp-group-header">
+                        <span class="exp-group-title">${title}</span>
+                        <span class="exp-group-count">${experiences.length}条</span>
+                    </div>
+                    ${cards}
+                </div>
+            `;
+        }
+
+        function renderExperienceCard(exp, groupType) {
+            const isRevealed = exp.isRevealed !== false && exp.revealed !== false;
+            const isEditing = editingExpId === exp.id;
+            const importance = exp.importance || 'normal';
+            const isHiddenClass = isRevealed ? '' : 'is-hidden';
+            const importanceClass = `importance-${importance}`;
+            const isMergeSelected = mergeSelected.includes(exp.id);
+
+            // 标签
+            const categoryTag = exp.category
+                ? `<span class="exp-tag exp-tag-category">${exp.category}</span>` : '';
+            const importanceTag = `<span class="exp-tag exp-tag-importance-${importance}">${IMPORTANCE_OPTIONS.find(o => o.value === importance)?.label || importance}</span>`;
+            const revealTag = isRevealed
+                ? '<span class="exp-tag exp-tag-revealed">🔓 已揭示</span>'
+                : '<span class="exp-tag exp-tag-hidden">🔒 未揭示</span>';
+            const originBadge = `<span class="exp-origin-badge">${exp.origin?.type || 'manual'}</span>`;
+
+            // 日期
+            const dateStr = exp.gameDate || (exp.createdAt ? new Date(exp.createdAt).toLocaleDateString('zh-CN') : '');
+
+            // 来源类型决定可操作权限
+            const isTemplate = exp.origin?.type === 'template';
+            const canDelete = !isTemplate && (exp.canDelete !== false);
+            const canEdit = !isTemplate && (exp.canEdit !== false);
+            const isAIGenerated = exp.origin?.type === 'ai-generated';
+
+            // 操作按钮
+            let actionsHtml = '';
+            if (isEditing) {
+                // 编辑中不显示操作按钮，编辑面板有自己的按钮
+            } else if (mergeMode && isAIGenerated) {
+                // 合并模式
+                actionsHtml = `
+                    <div class="exp-card-actions">
+                        <span style="font-size: 12px; color: var(--text-secondary);">
+                            ${isMergeSelected ? '✅ 已选中' : '点击选择'}
+                        </span>
+                    </div>
+                `;
+            } else {
+                const editBtn = canEdit
+                    ? `<button class="btn-exp-action primary" onclick="startEdit('${exp.id}')">✏️ 编辑</button>` : '';
+                const deleteBtn = canDelete
+                    ? `<button class="btn-exp-action danger" onclick="deleteExperience('${exp.id}')">🗑️ 删除</button>` : '';
+                const revealBtn = `<button class="btn-exp-action" onclick="toggleReveal('${exp.id}')">${isRevealed ? '🔒 隐藏' : '🔓 揭示'}</button>`;
+                const regenerateBtn = isAIGenerated
+                    ? `<button class="btn-exp-action" onclick="regenerateExperience('${exp.id}')">🔄 重新生成</button>` : '';
+                const mergeBtn = isAIGenerated
+                    ? `<button class="btn-exp-action" onclick="startMerge()">🔀 合并</button>` : '';
+
+                actionsHtml = `
+                    <div class="exp-card-actions">
+                        ${editBtn}
+                        ${revealBtn}
+                        ${regenerateBtn}
+                        ${mergeBtn}
+                        ${deleteBtn}
+                    </div>
+                `;
+            }
+
+            const cardContent = isEditing
+                ? renderEditPanel(exp)
+                : `
+                    <div class="exp-card-header">
+                        <div class="exp-card-icon">${exp.icon || '📝'}</div>
+                        <div class="exp-card-main">
+                            <div class="exp-card-title-row">
+                                <span class="exp-card-title ${isRevealed ? '' : 'locked'}">
+                                    ${isRevealed ? (exp.title || '未命名') : (exp.title || '未揭开的往事')}
+                                </span>
+                                ${categoryTag}
+                                ${importanceTag}
+                                ${revealTag}
+                                ${originBadge}
+                            </div>
+                            <div class="exp-card-meta">
+                                ${dateStr ? `<span>📅 ${dateStr}</span>` : ''}
+                                ${exp.gameDate ? `<span>🎮 ${exp.gameDate}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="exp-card-body">
+                        ${isRevealed
+                            ? `<div class="exp-card-summary">${exp.summary || ''}</div>`
+                            : `<div class="exp-card-summary" style="font-style: italic; color: #666;">这段回忆还在角色心中沉淀，等待合适的时机被提起...</div>`
+                        }
+                        ${isRevealed && exp.description ? `<div class="exp-card-description">${exp.description}</div>` : ''}
+                        ${exp.playerNote ? `<div class="exp-card-note">💭 备注：${exp.playerNote}</div>` : ''}
+                        ${actionsHtml}
+                        ${renderOriginInfo(exp)}
+                    </div>
+                `;
+
+            return `
+                <div class="exp-card ${importanceClass} ${isHiddenClass} ${mergeMode && isAIGenerated ? 'merge-candidate' : ''} ${isMergeSelected ? 'merge-selected' : ''}"
+                     data-exp-id="${exp.id}"
+                     onclick="${mergeMode && isAIGenerated ? `toggleMergeSelect('${exp.id}')` : ''}">
+                    ${cardContent}
+                </div>
+            `;
+        }
+
+        function renderOriginInfo(exp) {
+            if (!exp.origin && !exp.derivedFrom) return '';
+            const parts = [];
+            if (exp.origin?.refId) parts.push(`ref: ${exp.origin.refId}`);
+            if (exp.derivedFrom?.memoryIds?.length) parts.push(`memories: ${exp.derivedFrom.memoryIds.length}`);
+            if (exp.derivedFrom?.quoteSnapshot) parts.push(`quote: "${exp.derivedFrom.quoteSnapshot.substring(0, 20)}..."`);
+            if (exp.createdAt) parts.push(`created: ${new Date(exp.createdAt).toLocaleDateString('zh-CN')}`);
+            if (parts.length === 0) return '';
+            return `<div class="origin-info">${parts.join(' | ')}</div>`;
+        }
+
+        // ==================== 编辑面板 ====================
+        function renderEditPanel(exp) {
+            const categoryOptions = CATEGORY_OPTIONS.map(c =>
+                `<option value="${c}" ${exp.category === c ? 'selected' : ''}>${c}</option>`
+            ).join('');
+
+            const importanceOptions = IMPORTANCE_OPTIONS.map(o =>
+                `<option value="${o.value}" ${exp.importance === o.value ? 'selected' : ''}>${o.label}</option>`
+            ).join('');
+
+            const iconOptions = ICON_OPTIONS.map(ic =>
+                `<option value="${ic}" ${exp.icon === ic ? 'selected' : ''}>${ic}</option>`
+            ).join('');
+
+            const isTemplate = exp.origin?.type === 'template';
+
+            return `
+                <div class="edit-panel" onclick="event.stopPropagation()">
+                    <div class="edit-panel-title">✏️ 编辑经历</div>
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 2;">
+                            <label class="form-label">标题</label>
+                            <input type="text" class="form-input" id="edit-title" value="${escapeHtml(exp.title || '')}" placeholder="4-10字">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">图标</label>
+                            <select class="form-select" id="edit-icon">
+                                ${iconOptions}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">颜色</label>
+                            <input type="color" class="form-input" id="edit-color" value="${exp.color || '#8a6d3b'}" style="height: 34px; padding: 2px;">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">分类</label>
+                            <select class="form-select" id="edit-category">
+                                ${categoryOptions}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">重要性</label>
+                            <select class="form-select" id="edit-importance">
+                                ${importanceOptions}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">游戏日期</label>
+                            <input type="text" class="form-input" id="edit-gameDate" value="${escapeHtml(exp.gameDate || '')}" placeholder="如：第一年 春">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group full-width">
+                            <label class="form-label">摘要（15-30字）</label>
+                            <textarea class="form-textarea" id="edit-summary" placeholder="一句话概括这段经历...">${escapeHtml(exp.summary || '')}</textarea>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group full-width">
+                            <label class="form-label">详细描述（30-100字）</label>
+                            <textarea class="form-textarea" id="edit-description" placeholder="详细描述这段经历的内容...">${escapeHtml(exp.description || '')}</textarea>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group full-width">
+                            <label class="form-label">玩家备注</label>
+                            <textarea class="form-textarea" id="edit-playerNote" placeholder="添加你的个人备注...">${escapeHtml(exp.playerNote || '')}</textarea>
+                        </div>
+                    </div>
+                    <div class="form-row" style="align-items: center;">
+                        <div class="toggle-row">
+                            <span class="toggle-label">🔓 已揭示</span>
+                            <div class="toggle-switch ${exp.isRevealed !== false ? 'active' : ''}" id="edit-isRevealed" onclick="this.classList.toggle('active')"></div>
+                        </div>
+                        ${!isTemplate ? `
+                        <div class="toggle-row">
+                            <span class="toggle-label">🗑️ 可删除</span>
+                            <div class="toggle-switch ${exp.canDelete !== false ? 'active' : ''}" id="edit-canDelete" onclick="this.classList.toggle('active')"></div>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">✏️ 可编辑</span>
+                            <div class="toggle-switch ${exp.canEdit !== false ? 'active' : ''}" id="edit-canEdit" onclick="this.classList.toggle('active')"></div>
+                        </div>
+                        ` : '<span style="font-size: 12px; color: var(--text-secondary);">📌 剧情经历不可修改权限</span>'}
+                    </div>
+                    <div class="edit-panel-actions">
+                        <button class="btn-edit btn-edit-cancel" onclick="cancelEdit()">取消</button>
+                        <button class="btn-edit btn-edit-save" onclick="saveEdit('${exp.id}')">保存</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;')
+                      .replace(/</g, '&lt;')
+                      .replace(/>/g, '&gt;')
+                      .replace(/"/g, '&quot;')
+                      .replace(/'/g, '&#039;');
+        }
+
+        // ==================== 编辑操作 ====================
+        function startEdit(expId) {
+            editingExpId = expId;
+            renderExperiences();
+        }
+
+        function cancelEdit() {
+            editingExpId = null;
+            renderExperiences();
+        }
+
+        function saveEdit(expId) {
+            const experiences = experiencesData[currentCharId] || [];
+            const exp = experiences.find(e => e.id === expId);
+            if (!exp) return;
+
+            exp.title = document.getElementById('edit-title').value.trim();
+            exp.icon = document.getElementById('edit-icon').value;
+            exp.color = document.getElementById('edit-color').value;
+            exp.category = document.getElementById('edit-category').value;
+            exp.importance = document.getElementById('edit-importance').value;
+            exp.gameDate = document.getElementById('edit-gameDate').value.trim();
+            exp.summary = document.getElementById('edit-summary').value.trim();
+            exp.description = document.getElementById('edit-description').value.trim();
+            exp.playerNote = document.getElementById('edit-playerNote').value.trim();
+            exp.isRevealed = document.getElementById('edit-isRevealed').classList.contains('active');
+
+            const canDeleteEl = document.getElementById('edit-canDelete');
+            if (canDeleteEl) exp.canDelete = canDeleteEl.classList.contains('active');
+
+            const canEditEl = document.getElementById('edit-canEdit');
+            if (canEditEl) exp.canEdit = canEditEl.classList.contains('active');
+
+            exp.updatedAt = nowISO();
+
+            editingExpId = null;
+            renderExperiences();
+            renderCharacterList();
+            showNotification('经历已更新（记得保存到服务器）', 'success');
+        }
+
+        // ==================== 删除操作 ====================
+        function deleteExperience(expId) {
+            const experiences = experiencesData[currentCharId] || [];
+            const exp = experiences.find(e => e.id === expId);
+            if (!exp) return;
+
+            if (exp.origin?.type === 'template') {
+                showNotification('剧情经历不可删除', 'warning');
+                return;
+            }
+
+            if (!confirm(`确定要删除经历「${exp.title || '未命名'}」吗？此操作不可撤销。`)) return;
+
+            experiencesData[currentCharId] = experiences.filter(e => e.id !== expId);
+            renderExperiences();
+            renderCharacterList();
+            showNotification('经历已删除（记得保存到服务器）', 'info');
+        }
+
+        // ==================== 揭示状态 ====================
+        function toggleReveal(expId) {
+            const experiences = experiencesData[currentCharId] || [];
+            const exp = experiences.find(e => e.id === expId);
+            if (!exp) return;
+
+            exp.isRevealed = !(exp.isRevealed !== false && exp.revealed !== false);
+            exp.updatedAt = nowISO();
+            renderExperiences();
+        }
+
+        function toggleRevealAll(reveal) {
+            const experiences = experiencesData[currentCharId] || [];
+            experiences.forEach(exp => {
+                exp.isRevealed = reveal;
+                exp.updatedAt = nowISO();
+            });
+            renderExperiences();
+            showNotification(reveal ? '全部经历已揭示' : '全部经历已隐藏', 'info');
+        }
+
+        // ==================== 新建经历 ====================
+        function createNewExperience() {
+            if (!currentCharId) {
+                showNotification('请先选择角色', 'warning');
+                return;
+            }
+
+            if (!experiencesData[currentCharId]) {
+                experiencesData[currentCharId] = [];
+            }
+
+            const newExp = window.ExperienceSchema
+                ? window.ExperienceSchema.normalize({
+                    id: generateId(),
+                    title: '新建经历',
+                    description: '',
+                    summary: '',
+                    category: '日常',
+                    importance: 'normal',
+                    origin: { type: 'manual', refId: null },
+                    isRevealed: true,
+                    createdAt: nowISO(),
+                    updatedAt: nowISO()
+                })
+                : {
+                    id: generateId(),
+                    origin: { type: 'manual', refId: null },
+                    title: '新建经历',
+                    description: '',
+                    summary: '',
+                    category: '日常',
+                    importance: 'normal',
+                    isRevealed: true,
+                    canDelete: true,
+                    canEdit: true,
+                    playerNote: '',
+                    icon: '📝',
+                    color: '',
+                    createdAt: nowISO(),
+                    updatedAt: nowISO()
+                };
+
+            experiencesData[currentCharId].push(newExp);
+            renderExperiences();
+            renderCharacterList();
+
+            // 自动进入编辑模式
+            startEdit(newExp.id);
+            showNotification('已创建新经历，请编辑内容', 'info');
+        }
+
+        // ==================== AI 经历管理 ====================
+        async function regenerateExperience(expId) {
+            const experiences = experiencesData[currentCharId] || [];
+            const exp = experiences.find(e => e.id === expId);
+            if (!exp) return;
+
+            if (!confirm(`确定要重新生成「${exp.title || '未命名'}」的内容吗？现有描述将被替换。`)) return;
+
+            const char = characters.find(c => c._id === currentCharId);
+            const charName = char?.name || currentCharId;
+
+            showNotification('正在调用AI重新生成...', 'info');
+
+            try {
+                // 使用 ExperienceGenerator 重新生成
+                if (window.ExperienceGenerator) {
+                    const generator = new window.ExperienceGenerator({
+                        characterName: charName,
+                        characterId: currentCharId,
+                        gameId: gameId
+                    });
+
+                    const result = await generator.regenerate(expId, currentCharId);
+                    if (result && result.success) {
+                        // 更新现有经历，保留 id 和 origin
+                        const newData = result.experiences?.[0] || result.data;
+                        if (newData) {
+                            Object.assign(exp, {
+                                title: newData.title || exp.title,
+                                description: newData.description || newData.summary || exp.description,
+                                summary: newData.summary || newData.description?.substring(0, 30) || exp.summary,
+                                category: newData.category || exp.category,
+                                importance: newData.importance || exp.importance,
+                                updatedAt: nowISO()
+                            });
+                            renderExperiences();
+                            showNotification('经历已重新生成', 'success');
+                            return;
+                        }
+                    }
+                }
+
+                // Fallback: 简单提示用户手动编辑
+                showNotification('AI重新生成失败，请手动编辑内容', 'warning');
+            } catch (e) {
+                console.error('[ExperienceEditor] 重新生成失败:', e);
+                showNotification('重新生成失败: ' + e.message, 'error');
+            }
+        }
+
+        // ==================== 合并操作 ====================
+        function startMerge() {
+            const experiences = experiencesData[currentCharId] || [];
+            const aiExps = experiences.filter(e => e.origin?.type === 'ai-generated');
+            if (aiExps.length < 2) {
+                showNotification('至少需要两条AI生成经历才能合并', 'warning');
+                return;
+            }
+            mergeMode = true;
+            mergeSelected = [];
+            renderExperiences();
+        }
+
+        function cancelMerge() {
+            mergeMode = false;
+            mergeSelected = [];
+            renderExperiences();
+        }
+
+        function toggleMergeSelect(expId) {
+            if (!mergeMode) return;
+
+            const idx = mergeSelected.indexOf(expId);
+            if (idx >= 0) {
+                mergeSelected.splice(idx, 1);
+            } else if (mergeSelected.length < 2) {
+                mergeSelected.push(expId);
+            } else {
+                showNotification('最多选择两条经历合并', 'warning');
+                return;
+            }
+
+            renderExperiences();
+
+            if (mergeSelected.length === 2) {
+                performMerge();
+            }
+        }
+
+        function performMerge() {
+            const experiences = experiencesData[currentCharId] || [];
+            const exps = mergeSelected.map(id => experiences.find(e => e.id === id)).filter(Boolean);
+            if (exps.length !== 2) return;
+
+            const [a, b] = exps;
+            const mergedTitle = `${a.title || ''} + ${b.title || ''}`.substring(0, 20);
+            const mergedDesc = [a.description || a.summary || '', b.description || b.summary || ''].filter(Boolean).join('；');
+            const mergedSummary = [a.summary || '', b.summary || ''].filter(Boolean).join('，');
+            const importanceOrder = { critical: 4, high: 3, normal: 2, low: 1 };
+            const mergedImportance = (importanceOrder[a.importance] || 0) >= (importanceOrder[b.importance] || 0)
+                ? a.importance : b.importance;
+            const newerDate = new Date(a.createdAt || 0) > new Date(b.createdAt || 0) ? a.createdAt : b.createdAt;
+
+            if (!confirm(`将合并以下两条经历：\n1. ${a.title || '未命名'}\n2. ${b.title || '未命名'}\n\n合并后的描述将包含两者内容。确定继续？`)) {
+                mergeSelected = [];
+                renderExperiences();
+                return;
+            }
+
+            // 删除两条旧经历，添加合并后的新经历
+            experiencesData[currentCharId] = experiences.filter(e => !mergeSelected.includes(e.id));
+            experiencesData[currentCharId].push({
+                id: generateId('exp_merged'),
+                origin: { type: 'ai-generated', refId: 'merged' },
+                title: mergedTitle || '合并经历',
+                description: mergedDesc,
+                summary: mergedSummary || mergedDesc.substring(0, 30),
+                category: a.category || b.category || '日常',
+                importance: mergedImportance,
+                isRevealed: true,
+                canDelete: true,
+                canEdit: true,
+                playerNote: `合并自：${a.title} + ${b.title}`,
+                icon: '🔀',
+                color: '',
+                createdAt: newerDate,
+                updatedAt: nowISO()
+            });
+
+            mergeMode = false;
+            mergeSelected = [];
+            renderExperiences();
+            renderCharacterList();
+            showNotification('经历已合并（记得保存到服务器）', 'success');
+        }
+
+        // ==================== 保存到后端 ====================
+        async function saveAllChanges() {
+            // 1. 保存到 localStorage
+            if (!saveExperiencesToStorage()) return;
+
+            showNotification('已保存到本地，正在同步到服务器...', 'info');
+
+            // 2. 同步到后端
+            let syncCount = 0;
+            let failCount = 0;
+
+            for (const [charId, exps] of Object.entries(experiencesData)) {
+                if (!Array.isArray(exps)) continue;
+
+                for (const exp of exps) {
+                    try {
+                        // Phase 5: 将经历数据映射为 Chronicle V2 珠子格式
+                        const beadData = {
+                            ownerType: 'npc',
+                            ownerId: charId,
+                            layer: 1,                    // 辰级：原始记录
+                            layerType: 'hour',
+                            summary: exp.title || '未命名经历',
+                            content: exp.description || exp.summary || '',
+                            narrativeDensity: 'flesh',
+                            importance: exp.importance === 'critical' ? 9 : exp.importance === 'high' ? 7 : 5,
+                            experienceMeta: {
+                                title: exp.title,
+                                category: exp.category || '日常',
+                                type: categoryToType(exp.category),
+                                gameDate: exp.gameDate || '',
+                                icon: exp.icon || '📝',
+                                color: exp.color || '',
+                                playerNote: exp.playerNote || '',
+                                origin: exp.origin || { type: 'manual', refId: null },
+                                isRevealed: exp.isRevealed !== false,
+                                isImportant: exp.importance === 'critical' || exp.importance === 'high',
+                                tags: exp.category ? [exp.category] : [],
+                                editorExperienceId: exp.id  // 关联编辑器中的本地 id
+                            },
+                            isCoreMoment: exp.importance === 'critical' || exp.importance === 'high',
+                            spacetime: {
+                                year: 1, month: 1, day: 1, hour: 1
+                            }
+                        };
+
+                        const res = await fetch(`/api/games/${gameId}/chronicle`, {
+                            method: 'POST',
+                            headers: getAuthHeaders(),
+                            body: JSON.stringify(beadData)
+                        });
+
+                        if (res.ok) {
+                            syncCount++;
+                            const data = await res.json();
+                            if (data.data?.entryId) {
+                                exp._backendId = data.data.entryId;
+                            }
+                        } else {
+                            failCount++;
+                            const errText = await res.text();
+                            console.warn('[ExperienceEditor] Chronicle 写入失败:', res.status, errText);
+                        }
+                    } catch (e) {
+                        console.warn('[ExperienceEditor] 同步单条经历失败:', e);
+                        failCount++;
+                    }
+                }
+            }
+
+            // 最终保存（包含可能的 _backendId 更新）
+            saveExperiencesToStorage();
+
+            if (failCount === 0) {
+                showNotification(`✅ 全部 ${syncCount} 条经历已同步到服务器`, 'success');
+            } else {
+                showNotification(`⚠️ 同步完成：${syncCount} 成功，${failCount} 失败（localStorage 已保存）`, 'warning');
+            }
+        }
+
+        async function findExperienceOnBackend(expId) {
+            try {
+                // Phase 5: 改为查询 Chronicle V2 经历接口
+                if (!currentCharId || !gameId || !saveId) return null;
+                const res = await fetch(`/api/games/${gameId}/chronicle/experiences?saveId=${encodeURIComponent(saveId)}&characterId=${currentCharId}`, {
+                    headers: getAuthHeaders()
+                });
+                if (!res.ok) return null;
+                const data = await res.json();
+                if (data.success && Array.isArray(data.data)) {
+                    return data.data.find(e => (e.entryId === expId || e._id === expId || e.id === expId));
+                }
+            } catch (e) {
+                console.warn('[ExperienceEditor] 查找后端经历失败:', e);
+            }
+            return null;
+        }
+
+        function categoryToType(category) {
+            const map = {
+                '剧情': 'milestone', '亲密': 'intimate', '冲突': 'conflict',
+                '秘密': 'secret', '日常': 'daily', '相遇': 'daily',
+                '战斗': 'conflict', '探索': 'daily'
+            };
+            return map[category] || 'daily';
+        }
+
+        // ==================== 导航 ====================
+        function goBack() {
+            // 尝试返回游戏页面
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                window.location.href = 'index.html';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,3173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的角色 - 全局角色预设</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #8a6d3b; --primary-dark: #6d5630; --primary-light: #b89b6c;
+            --bg-dark: #1a1a2e; --bg-card: rgba(30, 30, 46, 0.95);
+            --text-primary: #f5f2eb; --text-secondary: rgba(245, 242, 235, 0.7);
+            --border: rgba(138, 109, 59, 0.3); --success: #4ecdc4;
+            --warning: #feca57; --danger: #ff6b6b;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        body {
+            font-family: 'Microsoft YaHei', 'SimSun', sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh; color: var(--text-primary);
+        }
+        .bg-animation {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0; overflow: hidden;
+        }
+        .bg-animation::before {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle at 20% 80%, rgba(138, 109, 59, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(78, 205, 196, 0.1) 0%, transparent 50%);
+            animation: bgFloat 20s ease-in-out infinite;
+        }
+        @keyframes bgFloat { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(30px, -30px) rotate(180deg); } }
+        .container { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 30px 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+        .header-left { display: flex; align-items: center; gap: 20px; }
+        .back-btn { padding: 10px 20px; background: rgba(138, 109, 59, 0.2); border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary); text-decoration: none; font-size: 14px; }
+        .header-title { font-size: 26px; font-weight: bold; background: linear-gradient(135deg, var(--primary-light), var(--primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .character-selector { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-secondary); flex-wrap: wrap; }
+        .character-selector .char-name { color: var(--primary-light); font-weight: 600; }
+        .character-selector .no-char { color: var(--danger); }
+        .character-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .character-card-item { background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; cursor: pointer; transition: all 0.2s; position: relative; }
+        .character-card-item:hover { border-color: var(--primary-light); }
+        .character-card-item.active { border-color: var(--primary-light); background: rgba(138,109,59,0.1); }
+        .character-card-item .char-avatar-mini { width: 40px; height: 40px; border-radius: 50%; background: var(--gradient-1); display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 8px; }
+        .character-card-item .char-name-mini { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+        .character-card-item .char-title-mini { font-size: 11px; color: var(--text-secondary); }
+        .character-card-item .active-badge { position: absolute; top: 8px; right: 8px; font-size: 10px; padding: 2px 8px; background: rgba(78,205,196,0.2); color: var(--success); border-radius: 10px; }
+        .new-character-card { border-style: dashed; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100px; color: var(--text-secondary); }
+        .new-character-card:hover { border-color: var(--primary-light); color: var(--primary-light); }
+        .btn { padding: 10px 24px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: var(--gradient-1); color: white; }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-secondary { background: rgba(138, 109, 59, 0.2); color: var(--text-primary); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: rgba(138, 109, 59, 0.3); }
+        .btn-sm { padding: 6px 14px; font-size: 12px; }
+
+        .panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 25px; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 10px; }
+        .panel-title { font-size: 18px; font-weight: 600; }
+        .panel-subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+        .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .form-group { margin-bottom: 5px; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        .form-label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+        .form-label .required { color: var(--danger); margin-left: 2px; }
+        .form-input, .form-select, .form-textarea { width: 100%; padding: 10px 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary); font-size: 14px; font-family: inherit; transition: border-color 0.2s; }
+        .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--primary-light); }
+        .form-textarea { resize: vertical; min-height: 80px; }
+        .form-input[type="color"] { padding: 4px; height: 40px; cursor: pointer; }
+
+        .preview-card { display: flex; align-items: center; gap: 15px; padding: 15px; background: rgba(0, 0, 0, 0.2); border-radius: 12px; margin-bottom: 20px; }
+        .preview-avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--gradient-1); display: flex; align-items: center; justify-content: center; font-size: 28px; border: 3px solid var(--border); overflow: hidden; flex-shrink: 0; }
+        .preview-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .preview-info { flex: 1; }
+        .preview-name { font-size: 18px; font-weight: 600; margin-bottom: 3px; }
+        .preview-title { font-size: 13px; color: var(--text-secondary); }
+        .preview-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .preview-tag { padding: 3px 10px; background: rgba(138, 109, 59, 0.15); border-radius: 10px; font-size: 11px; color: var(--primary-light); }
+
+        .actions-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 10px; }
+        .actions-left { display: flex; gap: 10px; }
+        .actions-right { display: flex; gap: 10px; }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
+        .empty-state .empty-icon { font-size: 56px; margin-bottom: 16px; }
+        .empty-state .empty-title { font-size: 20px; margin-bottom: 10px; color: var(--text-primary); }
+        .empty-state .empty-desc { font-size: 14px; margin-bottom: 20px; max-width: 400px; margin-left: auto; margin-right: auto; }
+
+        .toast { position: fixed; bottom: 30px; right: 30px; padding: 12px 24px; background: rgba(20, 20, 35, 0.95); border: 1px solid var(--border); border-radius: 8px; color: white; font-size: 14px; z-index: 2000; display: none; align-items: center; gap: 8px; }
+        .toast.show { display: flex; }
+        .toast.success { border-color: var(--success); }
+        .toast.error { border-color: var(--danger); }
+
+        .help-text { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+        .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+
+        /* === 象数入局区样式 === */
+        .hex-tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+        .hex-tab { padding: 6px 14px; border: 1px solid var(--border); border-radius: 20px; background: rgba(0,0,0,0.15); color: var(--text-secondary); font-size: 12px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+        .hex-tab:hover { border-color: var(--primary-light); color: var(--primary-light); }
+        .hex-tab.active { background: var(--gradient-1); color: white; border-color: transparent; }
+        .hex-tab-panel { display: none; }
+        .hex-tab-panel.active { display: block; }
+        .mode-toggle { display: flex; gap: 8px; }
+        .mode-toggle .btn.active { background: var(--gradient-1); color: white; border-color: transparent; }
+        .hexagram-preview { margin-top: 15px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px solid var(--border); }
+        .hexagram-name { font-size: 20px; font-weight: 700; color: var(--primary-light); margin-bottom: 8px; }
+        .hexagram-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; }
+        .hexagram-meta span { background: rgba(138,109,59,0.15); padding: 3px 10px; border-radius: 8px; }
+        .trigram-slider { margin-bottom: 14px; }
+        .trigram-slider label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; color: var(--text-secondary); }
+        .trigram-slider input[type="range"] { width: 100%; accent-color: var(--primary-light); }
+        .trigram-value { font-weight: 600; color: var(--primary-light); min-width: 30px; text-align: right; }
+        .yao-display { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 10px 0; }
+        .acquired-panel { margin-top: 15px; padding: 15px; background: rgba(78,205,196,0.05); border-radius: 12px; border: 1px solid rgba(78,205,196,0.2); }
+        .acquired-title { font-size: 14px; font-weight: 600; color: var(--success); margin-bottom: 10px; }
+
+        /* === v1.2 错卦预警 + 六爻编辑器 === */
+        .opposite-alert { padding: 10px 12px; background: rgba(255,107,107,0.08); border: 1px solid rgba(255,107,107,0.2); border-radius: 8px; margin-top: 12px; }
+        .opposite-alert .oa-title { font-size: 13px; font-weight: 600; color: var(--danger); margin-bottom: 4px; }
+        .opposite-alert .oa-symptoms { font-size: 12px; color: var(--text-secondary); }
+        .yao-editor { margin-top: 15px; padding: 15px; background: rgba(0,0,0,0.15); border-radius: 12px; border: 1px solid var(--border); }
+        .yao-editor-title { font-size: 13px; font-weight: 600; color: var(--primary-light); margin-bottom: 10px; }
+        .yao-input { width: 100%; padding: 5px 8px; background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 4px; color: var(--text-primary); font-size: 12px; font-family: inherit; transition: border-color 0.2s; }
+        .yao-input:focus { outline: none; border-color: var(--primary-light); }
+        .yao-input::placeholder { color: rgba(245,242,235,0.3); }
+        .status-badge.saved { background: rgba(78, 205, 196, 0.15); color: var(--success); }
+        .status-badge.unsaved { background: rgba(254, 202, 87, 0.15); color: var(--warning); }
+
+        /* === 折叠面板 === */
+        .collapsible-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding: 12px 0; border-bottom: 1px solid var(--border); user-select: none; }
+        .collapsible-header:hover { opacity: 0.85; }
+        .collapsible-title { font-size: 15px; font-weight: 600; color: var(--text-secondary); }
+        .collapsible-icon { font-size: 12px; color: var(--text-secondary); transition: transform 0.2s; }
+        .collapsible-header.open .collapsible-icon { transform: rotate(90deg); }
+        .collapsible-body { display: none; padding-top: 15px; }
+        .collapsible-body.open { display: block; }
+        .compact-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .compact-grid .form-group { margin-bottom: 0; }
+        @media (max-width: 768px) { .form-grid { grid-template-columns: 1fr; } .compact-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <a href="index.html" class="back-btn">返回书店</a>
+                <h1 class="header-title">我的角色</h1>
+            </div>
+            <div class="character-selector" id="characterSelector">
+                <span>🎭</span>
+                <span id="activeCharName">加载中...</span>
+            </div>
+        </div>
+
+        <!-- 角色列表面板 -->
+        <div id="characterListPanel" class="panel" style="display: none;">
+            <div class="panel-header">
+                <div>
+                    <div class="panel-title">🎭 我的角色</div>
+                    <div class="panel-subtitle">选择一个角色进行编辑，或创建新角色</div>
+                </div>
+            </div>
+            <div class="character-list" id="characterList"></div>
+        </div>
+
+        <!-- 无角色引导 -->
+        <div id="noCharacterPanel" class="panel" style="display: none;">
+            <div class="empty-state">
+                <div class="empty-icon">📭</div>
+                <div class="empty-title">尚未创建角色</div>
+                <div class="empty-desc">角色预设是全局的，不跟随存档。创建一个角色后，可以在多个存档中使用。</div>
+                <button type="button" class="btn btn-primary" onclick="showCreateCharacterForm()">✨ 创建第一个角色</button>
+            </div>
+        </div>
+
+        <div id="editorPanel" style="display: none;">
+            <!-- 名片区：紧凑，跨 panel 顶部 -->
+            <div class="preview-card" id="previewCard">
+                <div class="preview-avatar" id="previewAvatar" style="background: var(--gradient-1);">
+                    <span id="previewAvatarText">?</span>
+                </div>
+                <div class="preview-info">
+                    <div class="preview-name" id="previewName">未命名</div>
+                    <div class="preview-title" id="previewTitle">点击填写基础档案</div>
+                    <div class="preview-tags" id="previewTags"></div>
+                </div>
+                <div class="status-badge unsaved" id="statusBadge" style="margin-left:auto;align-self:center;">未保存</div>
+            </div>
+
+            <!-- === 📚 所属书籍（世界）· PC-3c A1 · 2026-09-10 ===
+                 ★落点 = 页面顶部 · **`#presetForm` 之外**（P0 硬约束 2）：`presetForm.reset()`
+                   （`showCreateCharacterForm()` / `resetForm()` 的 else 支）会把 `<select>` 恢复成**默认第一项** ⇒
+                   **玩家的显式选择被静默抹回**——同族判例「不许让玩家面对一个会被静默改回的死控件」。
+                 取值用 `_id`（canonical）· 显示用 `title`：实测 `GET /api/games` 响应里 **`gameId` 字段根本不存在**
+                   （`models/game.js:11-12` 只声明 `_id`）——★**勿照抄字段名 `gameId`**。
+                 数据源 = `GET /api/games?limit=100`：后端默认 `limit = 20`（`games.js:25`）⇒ 第 21 本起**静默截断**，
+                   故**必须显式传 limit**；该接口只列 `status:'published' + visibility:'public'`。
+                 纪律：本 panel 只在**建档/编辑角色**时可见（随 `#editorPanel` 显隐）——玩家角色不绑书籍，
+                   故「进哪本书」由玩家显式指定（雷定音：加书籍选择器）。 -->
+            <div class="panel" style="margin-top: 20px;">
+                <div class="panel-header" style="margin-bottom:10px;">
+                    <div>
+                        <div class="panel-title">📚 所属书籍（世界）</div>
+                        <div class="panel-subtitle">决定「所属势力 / 谱系称号 / 关系网角色名单」取自哪一本书</div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">书籍</label>
+                    <select class="form-select" id="formBookGame" onchange="handleBookGameChange()">
+                        <option value="">（未指定 · 三份名单均不加载）</option>
+                    </select>
+                    <div class="help-text" id="bookGameHelp">选择后立即生效·无需刷新页面。未指定时本页不加载任何名单（防跨世界污染）。</div>
+                </div>
+            </div>
+
+            <!-- === ☯ 象数入局（核心区域，置顶） === -->
+            <div class="panel" style="margin-top: 20px;">
+                <div class="panel-header">
+                    <div>
+                        <div class="panel-title">☯ 象数入局</div>
+                        <div class="panel-subtitle">设定先天卦象 · 推演后天命数</div>
+                    </div>
+                </div>
+
+                <!-- 页签导航 -->
+                <div class="hex-tabs">
+                    <button type="button" class="hex-tab active" id="tabHexCongenital" onclick="switchHexTab('congenital')">☯ 先天定命</button>
+                    <button type="button" class="hex-tab" id="tabHexLiuyao" onclick="switchHexTab('liuyao')">⚡ 六爻</button>
+                    <button type="button" class="hex-tab" id="tabHexXiangwu" onclick="switchHexTab('xiangwu')">🔗 象物</button>
+                    <button type="button" class="hex-tab" id="tabHexGuanfa" onclick="switchHexTab('guanfa')">📐 观法</button>
+                    <button type="button" class="hex-tab" id="tabHexMingpan" onclick="switchHexTab('mingpan')">☸ 命盘</button>
+                </div>
+
+                <!-- 先天定命页签 -->
+                <div id="hexPanel-congenital" class="hex-tab-panel active">
+                    <div class="mode-toggle" style="margin-bottom:12px;">
+                        <button type="button" class="btn btn-sm active" id="btnDirectMode" onclick="switchHexagramMode('direct')">直接设定</button>
+                        <button type="button" class="btn btn-sm" id="btnTestMode" onclick="switchHexagramMode('test')">六道测试</button>
+                    </div>
+                    <!-- 直接设定模式 -->
+                    <div id="directModePanel">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">上卦（外卦）</label>
+                                <select class="form-select" id="upperTrigram">
+                                    <option value="">选择八卦...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">下卦（内卦）</label>
+                                <select class="form-select" id="lowerTrigram">
+                                    <option value="">选择八卦...</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="hexagramPreview" class="hexagram-preview" style="display:none;">
+                            <div class="hexagram-name" id="hexagramName">--</div>
+                            <div class="hexagram-meta" id="hexagramMeta"></div>
+                            <div class="yao-display" id="yaoDisplay"></div>
+                            <div id="hexagramText" style="font-size:13px;color:var(--text-secondary);line-height:1.6;"></div>
+                            <div id="oppositeAlert" class="opposite-alert" style="display:none;"></div>
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="deriveCongenital()" style="margin-top:15px;">🔮 推演先天</button>
+                    </div>
+                    <!-- 六道测试模式 -->
+                    <div id="testModePanel" style="display:none;">
+                        <p style="color:var(--text-secondary);margin-bottom:15px;">拖动滑块调整八卦偏好（0-10），系统将自动推导最契合的先天卦象。</p>
+                        <div id="trigramSliders"></div>
+                        <button type="button" class="btn btn-primary" onclick="deriveFromVector()" style="margin-top:15px;">🔮 从偏好推导</button>
+                    </div>
+                </div>
+
+                <!-- 六爻页签 -->
+                <div id="hexPanel-liuyao" class="hex-tab-panel">
+                    <div id="yaoEditor" class="yao-editor" style="display:none;border:none;padding:0;background:transparent;"></div>
+                    <div id="yaoEditorEmpty" style="color:var(--text-secondary);font-size:13px;text-align:center;padding:30px;">
+                        请先完成「先天定命」，再编辑六爻。
+                    </div>
+                </div>
+
+                <!-- 象物页签 -->
+                <div id="hexPanel-xiangwu" class="hex-tab-panel">
+                    <div id="xiangwuEditor" style="color:var(--text-secondary);font-size:13px;text-align:center;padding:30px;">
+                        请先完成「先天定命」，再编辑象物锚点。
+                    </div>
+                    <!-- ★2026-11-17（雷裁·α·照 D7e 角色卡构型归位）：近身应物归象物「近取诸身」——
+                         与角色卡（settings.html D7e）同构：入口在象物 tab 内，**不再是**右下角悬浮按钮
+                         （D7d 旧浮钮已退役·同构复用同一正本 `shared/constitution-editor.js`）。 -->
+                    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
+                        <h5 style="color:var(--primary-light);margin-bottom:8px;font-size:14px;">🫀 近取诸身 · 应物</h5>
+                        <p style="color:var(--text-secondary);font-size:12px;margin:0 0 8px;">近身类体质/血脉应物（档级引用）。先在象物锚点里留文本，再按存档绑定具体应物。</p>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="window.openNearBodyObjectsEditor && window.openNearBodyObjectsEditor()">选择 / 编辑近身应物（按存档）</button>
+                    </div>
+                </div>
+
+                <!-- 观法页签 -->
+                <div id="hexPanel-guanfa" class="hex-tab-panel">
+                    <div id="guanfaDisplay" style="color:var(--text-secondary);font-size:13px;text-align:center;padding:30px;">
+                        请先完成「先天定命」，再查看观法参数。
+                    </div>
+                </div>
+
+                <!-- 命盘页签 -->
+                <div id="hexPanel-mingpan" class="hex-tab-panel">
+                    <div style="margin-bottom:12px;">
+                        <button type="button" class="btn btn-sm btn-primary" onclick="preloadMingPan()">🔮 排盘</button>
+                        <span style="font-size:12px;color:var(--text-secondary);margin-left:8px;">基于基础档案中的出生时间和性别</span>
+                    </div>
+                    <div id="acquiredPreview" class="acquired-panel" style="display:none;">
+                        <div class="acquired-title">📜 后天显影</div>
+                        <div id="acquiredContent"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- === 🎭 基础档案（精简） === -->
+            <div class="panel" style="margin-top: 20px;">
+                <div class="panel-header" style="margin-bottom:10px;">
+                    <div>
+                        <div class="panel-title">🎭 基础档案</div>
+                        <div class="panel-subtitle">姓名、生辰、性别决定命盘根基</div>
+                    </div>
+                </div>
+                <form id="presetForm" class="compact-grid">
+                    <div class="form-group">
+                        <label class="form-label">角色名称 <span class="required">*</span></label>
+                        <input type="text" class="form-input" id="formName" placeholder="例如：陆芸儿" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">性别</label>
+                        <select class="form-select" id="formGender">
+                            <option value="">未设置</option>
+                            <option value="男">男</option>
+                            <option value="女">女</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <!-- ★TD-PLAYERGUARD P2-1（2026-09-11 小地道·雷定音 1「A·挪位置 + 保留自由文本但加校验提示」）：
+                         修为境界从「📝 详细设定（可选）」（**默认折叠**·且自标「可选」）**挪入**「🎭 基础档案」，
+                         与 性别/生辰 同组（照 NPC 侧 settings.html:928-945 把「性别 & 修为」放进同一屏三列编组）。
+                         ★两条副作用（施工令 §三 P2-1 明写·不是回归）：
+                           ① `#formCultivation` 从此在 `<form id="presetForm">` **之内** ⇒
+                              `showCreateCharacterForm()` 的 `presetForm.reset()` 会清空它 ⇒ **修掉缺口 N3**
+                              （改前：新建角色**继承上一角色修为**·并经 `buildScalarFields` 写进新角色）。
+                           ② 布局从 `.form-grid`（2 列）挪入 `.compact-grid`（4 列）⇒ `grid-column: span 2`
+                              让「名称(1) + 性别(1) + 修为(2)」恰好填满首行；响应式断点（max-width:768px ⇒ 2 列）下即整行。
+                         ★`<datalist>` 只作**输入建议**（自由文本仍可输入）——**不改变契约**：它不参与任何计算，
+                           步长表的权威仍在后端 `baziEngine.REALM_STEP_YEARS`（本控件只把选中文本填进输入框）。
+                         ★placeholder 不再教一个不在键表里的值（原「例如：练气期」⇒ 改「例如：练气」·判例
+                           「placeholder 就是契约」；NPC 侧 settings.html:939 的 placeholder 本就是「练气」）。 -->
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label class="form-label">修为境界</label>
+                        <input type="text" class="form-input" id="formCultivation" list="cultivationRealmOptions"
+                               placeholder="例如：练气（可填自定义流派名）" oninput="renderCultivationHint()">
+                        <datalist id="cultivationRealmOptions">
+                            <option value="练气"></option>
+                            <option value="筑基"></option>
+                            <option value="金丹"></option>
+                            <option value="元婴"></option>
+                            <option value="化神"></option>
+                            <option value="反虚"></option>
+                            <option value="真仙"></option>
+                            <option value="金仙"></option>
+                        </datalist>
+                        <div class="help-text" id="cultivationHint"></div>
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label class="form-label">皇极层级（ARC-01）</label>
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+                            <div>
+                                <input type="number" class="form-input" id="formBirthOrigin" min="1" value="1" placeholder="元">
+                            </div>
+                            <div>
+                                <input type="number" class="form-input" id="formBirthEpoch" min="1" value="1" placeholder="会">
+                            </div>
+                            <div>
+                                <input type="number" class="form-input" id="formBirthCycle" min="1" value="1" placeholder="运">
+                            </div>
+                            <div>
+                                <input type="number" class="form-input" id="formBirthEra" min="1" value="1" placeholder="世">
+                            </div>
+                        </div>
+                        <label class="form-label">出生时间（游戏内）</label>
+                        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;">
+                            <div>
+                                <!-- ★TD-BEADGUARD P2·C1：出生年**去掉 `value="1"`**（判例「默认值就是契约」的正面应用）——
+                                     不填不再等于"生在大荒历第 1 年"（那是 126 万岁 ⇒ 45,861 颗框架珠）。
+                                     ★placeholder 只写**量纲/量级**、**不写死**某个百万级数字：换世界/换历法会让写死的数
+                                       变成新的"教错值"（令 §五.1 双历法不确定）⇒ 用「绝对年（百万级）」表述。 -->
+                                <input type="number" class="form-input" id="formBirthYear" min="1" value="" placeholder="绝对年（百万级）">
+                            </div>
+                            <div>
+                                <input type="number" class="form-input" id="formBirthMonth" min="1" max="12" value="1" placeholder="月">
+                            </div>
+                            <div>
+                                <input type="number" class="form-input" id="formBirthDay" min="1" max="30" value="1" placeholder="日">
+                            </div>
+                            <div>
+                                <select class="form-select" id="formBirthHour">
+                                    <!-- ★TD-CALIBER C-2（HOURCHEN·2026-09-13 雷定音「birthtime.time，用辰」）：
+                                         改前 value = 24h 槽位偶数值 0,2,4…22；定音后 `birthTime.hour` **就是辰位 0..11**
+                                         ⇒ 玩家页与 NPC 编辑器（settings.html）**同批同改**，否则本页选「戌时」写 20
+                                         会被后端 0..11 校验短路（命盘落空）。 -->
+                                    <option value="0">子时 (23-1)</option>
+                                    <option value="1">丑时 (1-3)</option>
+                                    <option value="2">寅时 (3-5)</option>
+                                    <option value="3">卯时 (5-7)</option>
+                                    <option value="4">辰时 (7-9)</option>
+                                    <option value="5">巳时 (9-11)</option>
+                                    <option value="6">午时 (11-13)</option>
+                                    <option value="7">未时 (13-15)</option>
+                                    <option value="8">申时 (15-17)</option>
+                                    <option value="9">酉时 (17-19)</option>
+                                    <option value="10">戌时 (19-21)</option>
+                                    <option value="11">亥时 (21-23)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <!-- ★TD-BEADGUARD P2·C1：页面原**全页无一处**说明「年」要填大荒历绝对年（百万级）——
+                             判例「placeholder/默认值就是契约」的反面：教了一个 1，玩家照填就必被后端拒（或更坏：静默爆量）。
+                             此处讲明**量纲**（绝对年·不是"几岁"）与**量级**（百万级）；空=尚未排盘（不是坏值）。
+                             C5 口径一致：元/会/运/世 保持 1（大荒历以「年」为绝对年序·高位纪元不用）⇒ 不在本批动它们。 -->
+                        <div class="help-text">「年」填<b>大荒历绝对年</b>（百万级·即当下年份量级），<b>不是「几岁」</b>；留空＝尚未排盘（不生成命盘与来路珠，可稍后补填）。元/会/运/世 保持 1（大荒历以「年」为绝对年序·高位纪元不用）。推算命盘（八字、命宫、大限）</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">头像 URL</label>
+                        <input type="text" class="form-input" id="formAvatar" placeholder="图片链接">
+                        <!-- PC-7 B4：口径 A2 去掉后端 `.uri()` 硬约束后，安全/语义责任移到前端——
+                             此处讲明可接受的形状（轻校验在 savePreset 内·非空且不合形状则提示并阻止提交）。 -->
+                        <div class="help-text">可填 http(s):// 开头的图片链接，或站内相对路径（如 /images/x.png）</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">代表色</label>
+                        <input type="color" class="form-input" id="formColor" value="#4CAF50" style="height:40px;padding:4px;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">称号/职业</label>
+                        <input type="text" class="form-input" id="formTitle" placeholder="例如：落星谷弟子">
+                    </div>
+                    <!-- PC-1（TD-PLAYERCHAR-PC1·2026-09-10 落点更正）：势力身份两下拉（所属势力 + 谱系称号）
+                         数据链 → factionId / factionRole / factionTitle 三字段（后端白名单已通）
+                         纪律：下拉 value 一律用 factionId（禁以名反推）·标签/回显用名非ID -->
+                    <div class="form-group">
+                        <label class="form-label">所属势力</label>
+                        <select class="form-select" id="formFaction" onchange="handleFactionChange()">
+                            <option value="__rogue">散修（无势力）</option>
+                        </select>
+                        <div class="help-text">名单取自本世界势力总表（散修=无势力）</div>
+                        <!-- PC-3c B1/B2：世界上下文守卫块（名单未就绪时**显式**说明「未加载 ≠ 你是散修」） -->
+                        <div class="world-context-guard" id="worldContextGuardFaction" style="display:none;"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">谱系称号</label>
+                        <select class="form-select" id="formFactionTitle">
+                            <option value="">（无称号）</option>
+                        </select>
+                        <div class="help-text">候选随所属势力刷新（顺序即尊卑序）</div>
+                        <!-- PC-3c B1/B2：与势力块/关系区**共用同一渲染函数**的同一句话（不再三套文案） -->
+                        <div class="world-context-guard" id="worldContextGuardTitle" style="display:none;"></div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- === 📝 详细设定（折叠，默认收起） === -->
+            <div class="panel" style="margin-top: 20px;">
+                <div class="collapsible-header" onclick="toggleCollapse(this, 'detailBody')">
+                    <span class="collapsible-title">📝 详细设定（可选）</span>
+                    <span class="collapsible-icon">▶</span>
+                </div>
+                <div class="collapsible-body" id="detailBody">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">年龄</label>
+                            <!-- PC-7 B5（口径 A①'·判例「placeholder 就是契约」）：
+                                 原 placeholder「例如：18岁」在教玩家填一个**必被拒**的值——
+                                 校验器收裸数字（'18'），而消费方 ScriptwriterAgent.js:471 `${age}岁` 与
+                                 userCharacter.js:467 `年龄：${age}` **自己会补「岁」**（填「18岁」→两条 AI 链
+                                 渲染成「18岁岁」）。故此处**去掉「岁」**并讲明「可留空」（空即合法·§七-B①）。 -->
+                            <input type="text" class="form-input" id="formAge" inputmode="numeric" placeholder="例如：18（可留空）">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">种族</label>
+                            <input type="text" class="form-input" id="formRace" placeholder="例如：人族">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">出身地</label>
+                            <input type="text" class="form-input" id="formOrigin" placeholder="例如：北寒落星丘">
+                        </div>
+                        <!-- ★TD-PLAYERGUARD P2-1：修为境界已**挪出**本区（⇒「🎭 基础档案」·与 性别/生辰 同组）。
+                             挪出的两个理由（判例「写入面与显示面必须同源」）：
+                               ① 本区**默认折叠**且自标「可选」⇒ 决定大限步长/命盘的字段不该藏在折叠区；
+                               ② 本区在 `<form id="presetForm">` **之外** ⇒ `presetForm.reset()` 清不到它（缺口 N3）。 -->
+                    </div>
+                    <div class="form-group full-width" style="margin-top:12px;">
+                        <label class="form-label">外貌特征</label>
+                        <textarea class="form-textarea" id="formAppearance" rows="3" placeholder="描述角色的外貌特征..."></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">性格特点</label>
+                        <textarea class="form-textarea" id="formPersonality" rows="3" placeholder="描述角色的性格..."></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">背景故事</label>
+                        <textarea class="form-textarea" id="formBackground" rows="4" placeholder="描述角色的身世和经历..."></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">角色目标</label>
+                        <textarea class="form-textarea" id="formGoal" rows="3" placeholder="角色的愿望和追求..."></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">特殊能力</label>
+                        <textarea class="form-textarea" id="formAbilities" rows="3" placeholder="角色的技能、法术、特殊能力..."></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">心爱物品</label>
+                        <textarea class="form-textarea" id="formItems" rows="3" placeholder="角色携带的重要物品..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- === 🤝 关系网（PC-3b · TD-PLAYERCHAR-PC3B · §三 落点决策「案乙·★采纳」）===
+                 ★2026-11-17（雷裁·**甲-β 退役让位潜龙珠编辑器**）：本区**编辑面退役**——
+                 开场关系改经**潜龙珠编辑器**（模板关系珠·`eventType:'relationship'`·M4 写序：
+                 珠先写→标签后写·yaobianBeadId 回链·与 NPC 侧 RELDATA（G-4~G-7）**同构**）；
+                 本区降级为**只读索引视图**（既有 relationshipTags·从珠派生的快照）+ 编辑器入口，
+                 **不再产出直写标签**（防 74 说的双写分叉）。游玩中的关系演化由对话自动生成关系珠（编年珠）。
+                 行编辑函数（addRelationRow/handleRelationChange/removeRelationRow）与「＋ 添加关系」
+                 按钮随之退役（C10 锚已同步改为「退役态」钉）。 -->
+            <div class="panel" style="margin-top: 20px;">
+                <div class="panel-header" style="margin-bottom:10px;">
+                    <div>
+                        <div class="panel-title">🤝 关系</div>
+                        <div class="panel-subtitle">开场关系已迁入潜龙珠编辑器（模板关系珠·全档共享）；游玩中的关系演化自动生成关系珠（随对话/游玩产生）</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openPlayerQianlongEditor()">🐉 打开潜龙珠编辑器 →</button>
+                </div>
+                <div class="help-text" id="relationEmpty">（暂无关系索引）</div>
+                <div id="relationRows"></div>
+                <div class="help-text">
+                    供 AI 感知「你在世界里与谁有过什么」。开场关系在潜龙珠编辑器里写（模板层·带关系标签+详情），
+                    游玩中的关系随对话自动生成（编年珠）。
+                </div>
+            </div>
+
+            <!-- === 🤖 AI 对话设定（折叠，默认收起） === -->
+            <div class="panel" style="margin-top: 20px;">
+                <div class="collapsible-header" onclick="toggleCollapse(this, 'promptBody')">
+                    <span class="collapsible-title">🤖 AI 对话设定（可选）</span>
+                    <span class="collapsible-icon">▶</span>
+                </div>
+                <div class="collapsible-body" id="promptBody">
+                    <div class="form-group full-width">
+                        <label class="form-label">完整 Prompt</label>
+                        <!-- PC-7 B6（§七-D①/D-补）：maxlength 必须与后端口径一致——
+                             模型 `prompt.maxlength:3000` + Joi `max(3000)`；原页面**无上限**，
+                             超长会「Joi 放过、Mongoose 拒绝 → 500」（比 400 坏）。 -->
+                        <textarea class="form-textarea" id="formPrompt" rows="5" maxlength="3000" placeholder="可以直接编辑，或由上方内容自动生成..."></textarea>
+                        <div class="help-text">此内容将直接注入 AI 对话的「玩家角色」部分，影响角色如何与你互动。<span id="formPromptCount"></span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- === 🐉 出生档案 · 潜龙珠（TD-PLAYERGUARD2 PG2 P2-8 · 2026-09-12）===
+                 落位说明（★纪律）：本 panel **必须**在 `<!-- === 🤖 AI 对话设定` 之后——
+                 因为 `playerchar-relation-ui.test.js` 的 C10 钉把"关系网 panel → AI 对话设定"**切片**
+                 且断言该切片内行内 on* 处理函数**恰为** addRelationRow/handleRelationChange/removeRelationRow
+                 （切片外不受此约束）。本 panel 用 window.open 独立页打开编辑器——
+                 **不内嵌 `<script src>`**（本页**仅一条显式例外外链** `shared/constitution-editor.js`（近身应物正本·D7e 构型·雷 2026-11-17 裁 α）·其余仍禁·设计稿 §1.8）。
+                 判据（TP-1）：点此按钮 ⇒ 打开的是**该玩家角色**的珠串（不是 NPC 的·不 404）。 -->
+            <div class="panel" style="margin-top: 20px;">
+                <div class="panel-header" style="margin-bottom:10px;">
+                    <div>
+                        <div class="panel-title">🐉 出生档案 · 潜龙珠</div>
+                        <div class="panel-subtitle">你的「来时之路」——框架珠 + 事件珠（与 NPC 同构·同一套编辑器）</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openPlayerQianlongEditor()">🐉 打开潜龙珠编辑器 →</button>
+                    <!-- ★P2-16·A.4（雷定音 D5·与 NPC 卡 parity）：对**模板层**执行
+                         `POST /api/user-characters/<UC>/qianlong/regenerate { saveId:'__template__', gameId:<书>, ownerType:'playerCharacter' }`
+                         —— 同款按钮见 settings.html:1001（NPC 卡「↻ 确保框架齐备」）。
+                         ★P1-4（TD-DEADBUCKET）：`ownerType` 是**必带**项（漏了 ⇒ 后端落 `character` 载体 ⇒ 404）。 -->
+                    <button type="button" class="btn btn-secondary btn-sm" id="playerBeadEnsureBtn">↻ 确保框架齐备</button>
+                </div>
+                <!-- === ★TD-PLAYERGUARD2 P2-13（2026-09-12 雷定音）：编辑目标存档 = **手动选择**，不是随机抓 ===
+                     雷原话：「是我们手动选择存档，不是随机抓，不然改起来非常麻烦，也不直观。」
+                     与游戏当前档（`galgame_current_save_id`）**解耦**：本选择器写/读新键
+                     `galgame_player_bead_save_id`（记住上次显式选择），只有点「用当前游戏档」才写入。
+                     ★**P2-16（2026-09-12 雷定音 D5~D7：「玩家模板层 = 与 NPC 完全同构」）**：
+                     选择器**首项 =「📜 模板层（正源·所有档共享）」且默认选中**（D7）——未显式选档 ⇒ 目标 = 模板层
+                     （**可编**·与 NPC 同姿态）；显式选具体档 ⇒ 只读**对照**。入口 URL 两态（A.3）：
+                     模板层**不带** `save`/`verifySave`；具体档带 `&save=<档>&verifySave=1`（+`&saveName=` 供徽记用档名）。
+                     页面内联 JS 实现（**不内嵌 `<script src>`**·本页**仅一条显式例外外链** `shared/constitution-editor.js`（近身应物正本·D7e 构型·雷 2026-11-17 裁 α）·其余仍禁 = 硬纪律）。 -->
+                <div class="help-text" style="margin-top:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <label for="playerBeadSaveSelect" style="margin:0;">🎯 编辑目标：</label>
+                    <select class="form-select" id="playerBeadSaveSelect" style="max-width:280px; margin:0;">
+                        <!-- ★P2-16·A.1（雷定音 D7）：首项 = **模板层**（正源·所有档共享·**默认选中**） -->
+                        <option value="__template__">📜 模板层（正源·所有档共享）</option>
+                    </select>
+                    <button type="button" class="btn btn-secondary btn-sm" id="playerBeadSaveUseCurrent">用当前游戏档</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="playerBeadSaveReload">↻ 刷新列表</button>
+                </div>
+                <div class="help-text" id="playerBeadSaveState">正在编辑：📜 模板层（正源·所有档共享）</div>
+                <div class="help-text" id="qianlongSummary">（载入中…）</div>
+                <div class="help-text">
+                    生辰未填（尚未排盘）时**不会**产生珠子——那是正确状态；先在「象数入局」排出命盘再来开档。
+                </div>
+            </div>
+
+            <!-- 底部操作栏 -->
+            <div class="actions-bar" style="margin-top: 20px;">
+                <div class="actions-left">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="backToCharacterList()">← 返回角色列表</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteCurrentCharacter()">🗑️ 删除角色</button>
+                </div>
+                <div class="actions-right">
+                    <button type="button" class="btn btn-secondary" onclick="resetForm()">重置</button>
+                    <button type="button" class="btn btn-primary" onclick="savePreset()">💾 保存角色预设</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_BASE = (typeof window !== 'undefined' && window.API_BASE) ? window.API_BASE : (window.location.origin + '/api');
+        let currentCharacterId = null; // 当前编辑的角色ID
+        let characterList = []; // 用户的所有角色
+        let originalData = null; // 用于检测变更
+        let characterCardData = {}; // V3 完整角色卡（含 congenital / mingPan）
+        let currentObjectAnchors = { nearBody: '', farObject: '', celestial: null, geographic: '' }; // 象物锚点
+
+        // === 工具函数 ===
+        function toggleCollapse(header, bodyId) {
+            const body = document.getElementById(bodyId);
+            const isOpen = body.classList.toggle('open');
+            header.classList.toggle('open', isOpen);
+            header.querySelector('.collapsible-icon').textContent = isOpen ? '▼' : '▶';
+        }
+        function parseBirthTime() {
+            // ★TD-BEADGUARD P2·C2（2026-09-10）：**未填 ⇒ 不送该字段**（不替玩家编造数据·承 PC-7 §七-B①）。
+            //   原实现 `parseInt(...) || 1`：空/非法一律落成 `year: 1` ⇒ 生在大荒历第 1 年 ⇒ 龄 1,269,999 年
+            //   ⇒ 后端框架珠循环乘性展开 45,861 颗（本批的病根·判例第 23 条血证链的第一环）。
+            //   返回 null ⇒ `collectFormData().birthTime === null` ⇒ savePreset 的 `if (data.birthTime)` 不送。
+            //   ★语义：`mingPan.birthTime` 缺失 = **「尚未排盘」**，不是坏值（令 §二 C2 明示）。
+            const yearRaw = document.getElementById('formBirthYear').value;
+            const year = parseInt(yearRaw, 10);
+            if (yearRaw === null || yearRaw === undefined || String(yearRaw).trim() === '' || Number.isNaN(year)) return null;
+            return {
+                // C5 裁量：元/会/运/世 **保持** `Math.max(1, …||1)`——高位恒 1 是本世界现实常态（真档百万级
+                //   生年皆 origin/epoch/cycle/era=1），且它们不被乘性放大；只有「年」被下游展开 ⇒ 只对它动手。
+                origin: Math.max(1, parseInt(document.getElementById('formBirthOrigin').value) || 1),
+                epoch: Math.max(1, parseInt(document.getElementById('formBirthEpoch').value) || 1),
+                cycle: Math.max(1, parseInt(document.getElementById('formBirthCycle').value) || 1),
+                era: Math.max(1, parseInt(document.getElementById('formBirthEra').value) || 1),
+                year: year,
+                month: parseInt(document.getElementById('formBirthMonth').value) || 1,
+                day: parseInt(document.getElementById('formBirthDay').value) || 1,
+                hour: parseInt(document.getElementById('formBirthHour').value) || 0
+            };
+        }
+        function fillBirthTime(bt) {
+            if (!bt || !bt.year) return;
+            document.getElementById('formBirthOrigin').value = bt.origin || 1;
+            document.getElementById('formBirthEpoch').value = bt.epoch || 1;
+            document.getElementById('formBirthCycle').value = bt.cycle || 1;
+            document.getElementById('formBirthEra').value = bt.era || 1;
+            document.getElementById('formBirthYear').value = bt.year || 1;
+            document.getElementById('formBirthMonth').value = bt.month || 1;
+            document.getElementById('formBirthDay').value = bt.day || 1;
+            document.getElementById('formBirthHour').value = bt.hour || 0;
+        }
+        function convertGender(cn) {
+            return { '男': 'male', '女': 'female', '其他': 'unknown' }[cn] || 'unknown';
+        }
+        function reverseGender(en) {
+            return { 'male': '男', 'female': '女', 'unknown': '其他' }[en] || '';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            initPage();
+            // ★P2-13：编辑目标存档选择器的事件绑定（显式点击才写入·不自动回写）
+            initPlayerBeadSaveSelector();
+        });
+
+        function checkAuth() {
+            const token = localStorage.getItem('galgame_token');
+            if (!token) window.location.href = 'login.html?redirect=user-character.html';
+        }
+
+        function getAuthHeaders() {
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('galgame_token')}`
+            };
+        }
+
+        async function initPage() {
+            try {
+                await loadCharacterList();
+            } catch (error) {
+                console.error('[UserCharacter] 初始化错误:', error);
+                document.getElementById('activeCharName').innerHTML = '<span class="no-char">⚠️ 加载失败</span>';
+                showPanel('noCharacter');
+            }
+            // ★PC-3c A1：书籍选择器（页面顶部·`#presetForm` 之外）——先解析一次 gameId 作为默认值
+            try {
+                await loadBookSelector();
+            } catch (error) {
+                console.warn('[UserCharacter] 书籍选择器初始化失败（可点守卫提示重试）:', error && error.message);
+            }
+            // ★P2-13：存档选择器（潜龙珠面板内）——填「本书下我的存档」+ 陈旧自愈（仅确证不存在才清键）
+            initPlayerBeadSaveSelector();
+            try {
+                await loadPlayerBeadSaves();
+            } catch (error) {
+                console.warn('[UserCharacter] 存档选择器初始化失败（可点「↻ 刷新列表」重试）:', error && error.message);
+            }
+        }
+
+        async function loadCharacterList() {
+            try {
+                const res = await fetch(`${API_BASE}/user-characters`, { headers: getAuthHeaders() });
+                const result = await res.json();
+                
+                if (result.success && Array.isArray(result.data)) {
+                    characterList = result.data;
+                } else {
+                    characterList = [];
+                }
+                
+                if (characterList.length === 0) {
+                    document.getElementById('activeCharName').innerHTML = '<span class="no-char">未创建角色</span>';
+                    showPanel('noCharacter');
+                    return;
+                }
+                
+                renderCharacterList();
+                showPanel('characterList');
+            } catch (error) {
+                console.error('[UserCharacter] 加载角色列表失败:', error);
+                showPanel('noCharacter');
+            }
+        }
+
+        function renderCharacterList() {
+            const container = document.getElementById('characterList');
+            let html = '';
+            
+            characterList.forEach(char => {
+                const isActive = char.isActive;
+                const avatarHtml = char.avatar 
+                    ? `<img src="${escapeHtml(char.avatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.parentElement.innerHTML='${(char.name || '?').charAt(0)}'">`
+                    : (char.name || '?').charAt(0);
+                html += `
+                    <div class="character-card-item ${isActive ? 'active' : ''}" onclick="selectCharacter('${char._id}')">
+                        ${isActive ? '<span class="active-badge">当前激活</span>' : ''}
+                        <div class="char-avatar-mini" style="background: ${char.color || 'var(--gradient-1)'};">${avatarHtml}</div>
+                        <div class="char-name-mini">${escapeHtml(char.name || '未命名')}</div>
+                        <div class="char-title-mini">${escapeHtml(char.title || char.gender || '')}</div>
+                    </div>
+                `;
+            });
+            
+            // 新建角色卡片
+            html += `
+                <div class="character-card-item new-character-card" onclick="showCreateCharacterForm()">
+                    <div style="font-size:28px;margin-bottom:4px;">+</div>
+                    <div style="font-size:13px;">创建新角色</div>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        async function selectCharacter(characterId) {
+            currentCharacterId = characterId;
+            const char = characterList.find(c => c._id === characterId);
+            if (!char) return;
+            
+            document.getElementById('activeCharName').innerHTML = 
+                `当前编辑: <span class="char-name">「${char.name || '未命名'}」</span>`;
+            
+            try {
+                // 加载角色详情（通过 character-card API 获取 V3 格式）
+                const ccRes = await fetch(`${API_BASE}/user/character-card`, { headers: getAuthHeaders() });
+                // 同时获取特定角色的完整数据
+                const detailRes = await fetch(`${API_BASE}/user-characters/${characterId}`, { headers: getAuthHeaders() });
+                
+                const ccResult = await ccRes.json();
+                const detailResult = await detailRes.json();
+                
+                let preset = {};
+                if (detailResult.success && detailResult.data) {
+                    // 使用特定角色详情（包含所有字段）
+                    preset = detailResult.data;
+                    // 如果有 character-card 的全局激活角色数据且 ID 匹配，合并 V3 字段
+                    if (ccResult.success && ccResult.data && ccResult.data._id === characterId) {
+                        preset = { ...ccResult.data, ...preset };
+                    }
+                } else if (ccResult.success && ccResult.data) {
+                    preset = ccResult.data;
+                }
+                
+                originalData = JSON.stringify(preset);
+                fillForm(preset);
+                updatePreview();
+                showPanel('editor');
+                
+                // 绑定表单变更监听
+                bindFormChangeListeners();
+                
+                // 初始化象数入局区
+                initHexagramOptions();
+                initTrigramSliders();
+                
+                // 出生时间/性别/境界变更 → 自动预加载命盘
+                ['formBirthOrigin','formBirthEpoch','formBirthCycle','formBirthEra','formBirthYear','formBirthMonth','formBirthDay','formBirthHour','formGender','formCultivation'].forEach(id => {
+                    document.getElementById(id).addEventListener('change', preloadMingPan);
+                });
+
+                // ★PG2 P2-8：潜龙珠现状摘要（异步·不阻塞面板显示·失败只改文案）
+                refreshPlayerQianlongSummary();
+            } catch (error) {
+                console.error('[UserCharacter] 加载角色详情失败:', error);
+                showToast('加载角色详情失败', 'error');
+            }
+        }
+
+        function showCreateCharacterForm() {
+            currentCharacterId = null;
+            originalData = null;
+            characterCardData = {};
+            currentObjectAnchors = { nearBody: '', farObject: '', celestial: null, geographic: '' };
+            document.getElementById('activeCharName').innerHTML = '创建新角色';
+            document.getElementById('presetForm').reset();
+            // ★TD-PLAYERGUARD P2-1（N3 销账）：`#formCultivation` 现已在 `<form id="presetForm">` **之内**
+            //   ⇒ 本行 `reset()` 会把它清空（改前它在 form 之外 ⇒ **新建角色继承上一角色修为**）。
+            //   `reset()` 不触发 `input` 事件 ⇒ 修为提示需手动刷新（否则会停在上一角色的提示上）。
+            renderCultivationHint();
+            document.getElementById('hexagramPreview').style.display = 'none';
+            document.getElementById('yaoEditor').style.display = 'none';
+            document.getElementById('yaoEditorEmpty').style.display = 'block';
+            document.getElementById('xiangwuEditor').innerHTML = '请先完成「先天定命」，再编辑象物锚点。';
+            document.getElementById('guanfaDisplay').innerHTML = '请先完成「先天定命」，再查看观法参数。';
+            document.getElementById('acquiredPreview').style.display = 'none';
+            updatePreview();
+            showPanel('editor');
+            bindFormChangeListeners();
+            initHexagramOptions();
+            initTrigramSliders();
+            // PC-1：新建角色 → 两下拉归零（散修态）+ 填充本世界势力名单
+            loadFactionFields(null);
+            // PC-3b：新建角色 → 关系区清空（原态置 null → 守卫态「不送该字段」依赖它）
+            loadRelationFields(null);
+            // PC-3c A1：选择器值随当前解析结果同步（解析不出发则留空·**不静默替玩家选一本**）
+            loadBookSelector();
+            // ★PG2 P2-8：新建态潜龙珠摘要归位（currentCharacterId=null ⇒ 提示"保存后即可打开编辑器"）
+            refreshPlayerQianlongSummary();
+        }
+
+        function backToCharacterList() {
+            loadCharacterList();
+        }
+
+        /* ===== TD-PLAYERGUARD2 P2-8 / P2-12 / P2-13 / P2-14（2026-09-12 小地道）玩家潜龙珠：编辑目标存档 + 入口 =====
+         * 缘起（P2-8·D4 定音）：编辑器 7 端点前缀改前**写死** `/api/characters/` ⇒ 指向玩家角色**必 404**；
+         *   已把 `public/js/qianlong-editor/api.js` 的**前缀与 ownerType 参数化**（本处只做"带参打开"）。
+         *
+         * ★P2-12（雷 2026-09-12 实测抓获「gameId 缺失」）：两个病灶叠加——
+         *   ① **入口缺档**：改前此处只读 `galgame_current_save_id`（= 游戏内最后一次玩的档·玩家在角色页
+         *      **控制不了**）⇒ 无活动档时 URL 无 `&save=` ⇒ 编辑器落哨兵档 ⇒ 后端无处取书号 ⇒
+         *      400「gameId 缺失（角色文档与请求均未带）」= **错误归因**（真因是"没选档"·判例㉒）；
+         *   ② **GET 缺参**：`api.js` 三个 GET 既不带 `gameId`、也无缺参守卫（已在编辑器侧修）。
+         *
+         * ★P2-13（雷定音）：「是我们**手动选择存档**，不是**随机抓**，不然改起来非常麻烦，也不直观。」
+         *   ⇒ 本面板**手动选档** + 新键 **`galgame_player_bead_save_id`**（**与游戏当前档解耦**）：
+         *     打开页面默认取该键（= 记住上次显式选择），**不得**被 `galgame_current_save_id` 覆盖；
+         *     只有**显式点**「用当前游戏档」才写入。只列**真实存档**（不列模板层·定音 A 缓议）。
+         *   ★**三处同源**（判例㉑）：摘要 / 入口 / 「正在编辑」一律读 `playerBeadSaveId()`（**唯一读口**）。
+         *   ★陈旧自愈（照 PC-3c 硬约束 3）：**只有**"列表成功且该档确不在列表中"才清键；
+         *     列表请求失败（网络异常 / 5xx / 401）**一律不清键**（否则一次抖动就抹掉玩家的显式选择）。
+         * ★**不内嵌 `<script src>`**（本页**仅一条显式例外外链** `shared/constitution-editor.js`（近身应物正本·D7e 构型·雷 2026-11-17 裁 α）·其余仍禁·§1.8 硬纪律）⇒ 选择器用**页面内联 JS**。
+         *
+         * ★P2-14·D-1（P3-f 复核 §1.4 抓获·雷定音「D-1 走显式标记」）：**玩家侧两处都带 `verifySave=1`**
+         *   （**摘要** fetch + **入口** URL）—— 与编辑器 `api.js` 的 `linkQuery` 合起来**三处同源**（判例㉑）：
+         *   语义 = 「本次请求声称 `saveId` 是**真实存档**，请后端核验」⇒ 档被删 / 档无 `gameId` 时后端返
+         *   **响亮 400**「存档 <id> 不存在或缺少 gameId」；改前（P2-12 起"总是带 gameId"）该形态会静默落
+         *   **200 + 空珠串**（摘要显示「本档珠串：事件×0」= 把"这档不存在"说成"这档没珠"·判例㉒）。
+         *   ★缺省不带该标记的旧调用点（含 NPC 全链）**行为逐字不变**（后端 `readVerifySave` 为唯一判据）。 */
+        const PLAYER_BEAD_SAVE_KEY = 'galgame_player_bead_save_id';   // ★新键（与游戏当前档解耦）
+        // ★P2-16·D6/D7（2026-09-12 雷定音）：**模板层**哨兵档（与后端 `qianlongService.TEMPLATE_SAVE_ID`
+        //   及 `qianlong-editor/state.js` 的 `QE.TEMPLATE_SAVE_ID` **同值**）+ 选择器首项文案（A.1 逐字）。
+        const PLAYER_BEAD_TEMPLATE_ID = '__template__';
+        const PLAYER_BEAD_TEMPLATE_LABEL = '📜 模板层（正源·所有档共享）';
+        // ★P2-16·B.7：**同步目标档**另记一个键（= 上次显式选过的**具体档**）——
+        //   理由：A.1 要求"记住上次显式选择"对**模板层项同样生效**（同一个键）⇒ 选了模板层后，
+        //   "上次选过的具体档"会从主键里消失；而 D7 要求「⤴ 同步到当前档」的目标 = **选择器所选档**。
+        //   ⇒ 两件事分两个键（主键=编辑目标·含模板层；本键=同步目标·只记具体档），**都只在显式选择时写**。
+        const PLAYER_BEAD_SYNC_KEY = 'galgame_player_bead_sync_save_id';
+        const PLAYER_BEAD_SAVE_LIST_LIMIT = 100;                      // ★显式传 limit（后端缺省 20 ⇒ 否则第 21 份起静默截断）
+        const PLAYER_BEAD_SAVE_SELECT_ID = 'playerBeadSaveSelect';
+        // ★P2-12 的 fail-loud 与 P2-13 的"无选择"态**同一句话**（与 qianlong-editor/main.js 的
+        //   `PLAYER_NO_SAVE_TIP` **逐字相同**：两处 fail-loud 不许出现两种说法）
+        const PLAYER_BEAD_NO_SAVE_HINT = '请选择要编辑的存档（在「🐉 出生档案 · 潜龙珠」面板里选一个存档，玩家珠子按存档隔离）';
+        let playerBeadSaves = [];          // 最近一次拉到的存档列表 [{_id,name}]
+        let playerBeadSavesOk = false;     // ★列表**是否成功**（只有成功才做"陈旧自愈"·PC-3c 硬约束 3）
+        let playerBeadSavesWired = false;
+
+        /** ★玩家珠编辑目标档 id —— **唯一读口**（三处同源·判例㉑：摘要 / 入口 /「正在编辑」都走这里） */
+        function playerBeadSaveId() {
+            return localStorage.getItem(PLAYER_BEAD_SAVE_KEY) || '';
+        }
+
+        /** ★P2-16·D7（2026-09-12 雷定音）：**实际编辑目标** —— 显式选择优先；**缺省 =「📜 模板层」**
+         *  （选择器首项·**默认选中**）。★口径分工（判例㉑ 同一处）：
+         *    · `playerBeadSaveId()` = **存储原语**（键里到底写了什么·P2-13 的唯一读口·逐字未动）；
+         *    · 本函数 = **目标解析**（"本次要编辑哪个载体"= 模板层 or 某个具体档）。
+         *  ⇒ 未显式选档**不再**是"无目标"：D7 撤销了"必须先选档才能编辑"（那正是雷实测"没做完"的一环）。 */
+        function playerBeadTargetId() {
+            return playerBeadSaveId() || PLAYER_BEAD_TEMPLATE_ID;
+        }
+
+        /** 目标是否**模板层**（★唯一一处判据·不许各处各写一遍 `=== '__template__'`·判例㉑） */
+        function playerBeadIsTemplateTarget(id) {
+            const v = (id === undefined || id === null || id === '') ? playerBeadTargetId() : id;
+            return String(v) === PLAYER_BEAD_TEMPLATE_ID;
+        }
+
+        /** ★P2-16·B.7：**同步目标档**（= 上次**显式选过**的具体档；从未选过 / 陈旧 ⇒ `''`）
+         *  —— 供模板层入口的 `&syncTarget=`/`&syncTargetName=`（编辑器「⤴ 同步到「<档名>」」）。 */
+        function playerBeadSyncSaveId() {
+            const s = localStorage.getItem(PLAYER_BEAD_SYNC_KEY) || '';
+            if (!s || playerBeadIsTemplateTarget(s)) return '';
+            return s;
+        }
+
+        /** 当前书号（**归一化结果优先·已解析但归一化失败即不送**——★P2-14·D-5 就地收口）
+         *  ★改前：`return resolved || localStorage.getItem('galgame_current_game_id') || '';`
+         *   —— 该**兜底**在**归一化失败**（`pageGameIdState` 已解析但 `gid === ''`）时仍会把
+         *   **未归一化原值**（可能是 slug ⇒ 后端 `200 + []` 静默更坏）当权威送出去，
+         *   与偏离 (c)「归一化优先」的立论**自相矛盾**（硬约束 1："该键取用前必须先归一化"）。
+         *  ★改后行为（**两态分明·唯一口径**）：
+         *   ① `pageGameIdState` **已解析**（非 null）⇒ **只**返回其 `gid`（归一化结果，或 PC-3c
+         *      §A3-对称 **已定音**的 `listUnavailable` **原值透传**）；`gid === ''`（= **归一化失败**）
+         *      ⇒ 返回 `''` ⇒ **不带 `gameId`**，由后端按**存档级**推算（定音 D2）——那比送一个未归一化
+         *      的 slug **更正确**（这正是 D-5 要杀的格）。
+         *   ② `pageGameIdState === null`（= **本页尚未跑书籍解析链**：首屏 `initPage()` 之前、
+         *      或 `handleBookGameChange` 重置后的瞬时态）⇒ 按 **P2-12 令文原文口径**回落
+         *      `localStorage.galgame_current_game_id`（令文："**总是带上 `gameId`**（`localStorage`
+         *      的 `galgame_current_game_id`…）"）——★此态**不是"归一化失败"**，且真机首屏由
+         *      `loadBookSelector()`（`if (!pageGameIdState) await resolvePageGameId()`）先行消解；
+         *      对它收紧会同时改 P2-12 的令文口径 ⇒ 属**口径取向**（登记·不擅自改）。 */
+        function playerBeadGameIdSync() {
+            if (pageGameIdState) return pageGameIdState.gid || '';
+            return localStorage.getItem('galgame_current_game_id') || '';
+        }
+
+        /** 存档名（**用名非 ID**）；未在列表中 ⇒ `''` */
+        function playerBeadSaveName(saveId) {
+            const hit = playerBeadSaves.find(s => String(s._id) === String(saveId));
+            return hit ? (hit.name || '') : '';
+        }
+
+        /** 「正在编辑」三态渲染（选择器回显 + 状态行） */
+        function renderPlayerBeadSaveState() {
+            const cur = playerBeadSaveId();
+            const target = playerBeadTargetId();          // ★P2-16·D7：缺省 = 模板层（首项·默认选中）
+            const sel = document.getElementById(PLAYER_BEAD_SAVE_SELECT_ID);
+            if (sel && sel.value !== target) sel.value = target;
+            const el = document.getElementById('playerBeadSaveState');
+            if (!el) return;
+            // ★P2-16·A.2（令文逐字）：模板层 ⇒「正在编辑：📜 模板层（正源·所有档共享）」；
+            //   具体档 ⇒「正在编辑（**对照**）：<档名>」（用名非 ID）。
+            if (playerBeadIsTemplateTarget(target)) { el.textContent = '正在编辑：' + PLAYER_BEAD_TEMPLATE_LABEL; return; }
+            if (!cur) { el.textContent = PLAYER_BEAD_NO_SAVE_HINT; return; }
+            const name = playerBeadSaveName(cur);
+            el.textContent = name
+                ? ('正在编辑（对照）：' + name)
+                : (playerBeadSavesOk ? '正在编辑（对照）：（该存档已不在列表中）' : '正在编辑（对照）：（存档名未载入——存档列表暂不可用）');
+        }
+
+        /** 写入/清除编辑目标档（**只有**玩家显式操作或确证陈旧才走到这里） */
+        function setPlayerBeadSaveId(saveId, opts) {
+            const s = String(saveId || '');
+            if (s) localStorage.setItem(PLAYER_BEAD_SAVE_KEY, s);
+            else localStorage.removeItem(PLAYER_BEAD_SAVE_KEY);
+            // ★P2-16·B.7：**同步目标**另记（**只**在选中**具体档**时更新；选模板层**不清**它——
+            //   否则"选模板层"会把"上次选过的档"抹掉 ⇒ 编辑器同步按钮无从显示）。
+            if (s && !playerBeadIsTemplateTarget(s)) localStorage.setItem(PLAYER_BEAD_SYNC_KEY, s);
+            renderPlayerBeadSaveState();
+            if (!opts || opts.silent !== true) refreshPlayerQianlongSummary();
+        }
+
+        /**
+         * 拉「本书下我的存档」并填充选择器（★**首项 = 模板层**·其余为真实存档〈P2-16·A.1〉）。
+         * ★陈旧自愈（第 11 条）：**只有** `ok === true` 且该档**确不在列表**里 ⇒ 清键 + 回到未选择态 + 提示；
+         *   列表请求失败（网络异常 / 5xx / 401 / 结构异常）⇒ `playerBeadSavesOk = false` ⇒ **键保留**。
+         */
+        async function loadPlayerBeadSaves() {
+            const sel = document.getElementById(PLAYER_BEAD_SAVE_SELECT_ID);
+            const cur = playerBeadSaveId();
+            let gid = playerBeadGameIdSync();
+            if (!gid) { try { gid = (await resolvePageGameId()) || ''; } catch (_) { gid = ''; } }
+            if (!gid) {
+                playerBeadSavesOk = false; playerBeadSaves = [];
+                if (sel) sel.innerHTML = `<option value="${PLAYER_BEAD_TEMPLATE_ID}">${PLAYER_BEAD_TEMPLATE_LABEL}</option><option value="">（未能确定所属书籍）</option>`;
+                const el0 = document.getElementById('playerBeadSaveState');
+                if (el0) el0.textContent = '（未能确定所属书籍——请先在上方「📚 所属书籍（世界）」选择一本，再选存档）';
+                return;
+            }
+            let ok = false;
+            let saves = [];
+            try {
+                const res = await fetch(`${API_BASE}/user/saves?gameId=${encodeURIComponent(gid)}&limit=${PLAYER_BEAD_SAVE_LIST_LIMIT}`, { headers: getAuthHeaders() });
+                let result = null;
+                try { result = await res.json(); } catch (_) { result = null; }
+                // ★只有"HTTP 成功 + success!==false + 结构可读"才算**拿到了权威列表**
+                if (res && res.ok && result && result.success !== false && result.data && Array.isArray(result.data.saves)) {
+                    ok = true;
+                    saves = result.data.saves;
+                }
+            } catch (e) {
+                console.warn('[UserCharacter] 存档列表拉取失败（★保留已选存档·不清键）:', e && e.message);
+            }
+            playerBeadSavesOk = ok;
+            playerBeadSaves = ok ? saves : [];
+            if (sel) {
+                // ★P2-16·A.1：**模板层项列最前且默认选中**（D7）——它**不依赖存档列表**（模板层按"书"隔离·
+                //   D6），故列表失败时**照旧列出**（改前那种"列表失败 ⇒ 只剩占位项"会让模板层选择消失）。
+                const tplOption = `<option value="${PLAYER_BEAD_TEMPLATE_ID}">${PLAYER_BEAD_TEMPLATE_LABEL}</option>`;
+                let html = tplOption;
+                saves.forEach(s => {
+                    const id = String(s._id);
+                    const label = (s.name || '（未命名存档）') + (s.isAutoSave ? '（自动）' : '');
+                    html += `<option value="${escapeHtml(id)}"${id === cur ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+                });
+                if (!ok) {
+                    // 列表失败 ⇒ 键**保留**（PC-3c 硬约束 3）：把记住的档作为**一项**列出（名未载入 ⇒ 尾 8 位），
+                    //   否则选择器会显示"模板层"而实际目标仍是那个档 = 显示与目标不一致（判例㉒ 不许说谎报）。
+                    if (cur && !playerBeadIsTemplateTarget(cur)) {
+                        html += `<option value="${escapeHtml(cur)}">（存档名未载入）…${escapeHtml(String(cur).slice(-8))}</option>`;
+                    }
+                    html += '<option value="">（存档列表暂不可用·可点「↻ 刷新列表」重试）</option>';
+                }
+                sel.innerHTML = html;
+                sel.value = ok ? playerBeadTargetId() : (cur || '');
+            }
+            // ★陈旧自愈：**确证不在列表中**才清（列表失败一律保留）
+            //   ★P2-16·A.1：模板层项**不是存档**（不在 `GET /user/saves` 列表里）⇒ **必须先排除它**，
+            //     否则"显式选了模板层"会被误判成陈旧档 ⇒ 清键 + 误报"上次选择的存档已不存在"（判例㉒）。
+            if (ok && cur && !playerBeadIsTemplateTarget(cur) && !playerBeadSaveName(cur)) {
+                localStorage.removeItem(PLAYER_BEAD_SAVE_KEY);
+                // ★P2-16·B.7：同一个档也是同步目标 ⇒ 一并清（否则模板层入口会把已删档当同步目标送出）
+                if (playerBeadSyncSaveId() === cur) localStorage.removeItem(PLAYER_BEAD_SYNC_KEY);
+                showToast('上次选择的存档已不存在，请重新选择', 'error');
+                renderPlayerBeadSaveState();
+                refreshPlayerQianlongSummary();
+                return;
+            }
+            renderPlayerBeadSaveState();
+        }
+
+        /** 选择器事件绑定（**显式**点击才写入·不自动回写） */
+        function initPlayerBeadSaveSelector() {
+            if (playerBeadSavesWired) return;
+            const sel = document.getElementById(PLAYER_BEAD_SAVE_SELECT_ID);
+            if (!sel) return;
+            playerBeadSavesWired = true;
+            sel.addEventListener('change', () => {
+                if (!sel.value) {   // 玩家主动清空 ⇒ 回到"未选择"态（不是陈旧自愈）
+                    setPlayerBeadSaveId('');
+                    return;
+                }
+                setPlayerBeadSaveId(sel.value);
+                // ★P2-16·A.1：模板层项**同样**适用"记住上次显式选择"（写进同一个键 ⇒ 重载后仍是它）
+                const nm = playerBeadIsTemplateTarget(sel.value) ? PLAYER_BEAD_TEMPLATE_LABEL : playerBeadSaveName(sel.value);
+                if (nm) showToast('已把编辑目标设为：' + nm, 'success');
+            });
+            const useCur = document.getElementById('playerBeadSaveUseCurrent');
+            if (useCur) useCur.addEventListener('click', () => {
+                const curSave = localStorage.getItem('galgame_current_save_id') || '';
+                if (!curSave) { showToast('当前游戏档为空——请先在游戏内选择一个存档', 'error'); return; }
+                setPlayerBeadSaveId(curSave);      // ★只有显式点这个按钮才写入
+                const nm = playerBeadSaveName(curSave);
+                showToast(nm ? ('已把编辑目标设为当前游戏档：' + nm) : '已把编辑目标设为当前游戏档', 'success');
+            });
+            const reload = document.getElementById('playerBeadSaveReload');
+            if (reload) reload.addEventListener('click', () => { loadPlayerBeadSaves(); });
+            // ★P2-16·A.4：「↻ 确保框架齐备」（对**模板层**·body `{saveId:'__template__', gameId:<书>}`）
+            const ensureBtn = document.getElementById('playerBeadEnsureBtn');
+            if (ensureBtn) ensureBtn.addEventListener('click', () => { ensurePlayerBeadFramework(); });
+            // ★P2-16·A.4：面板可见时 2s 自动刷新摘要（照 NPC 卡 `settings.html:1040-1043`）
+            startPlayerBeadSummaryPoll();
+        }
+
+        /** ★P2-12 要求①（fail-loud）：无选档 ⇒ **不打开编辑器**，提示**指向本面板选择器**
+         *  ★P2-16·A.3（雷定音 D5~D7）：本函数现在产**两条形态不同**的入口 URL——
+         *    · **模板层**（缺省/显式选中）⇒ `?characterId=<UC>&ownerType=playerCharacter&gameId=<书>&base=/api/user-characters`
+         *      （★**不带 `save`**·**不带 verifySave**）⇒ 编辑器 `main.js` 判 `mode='template'` = **可编**（D5）；
+         *      另带 `&syncTarget=<所选档>&syncTargetName=<档名>`（B.7：同步目标 = 选择器所选档·按钮文案含档名）；
+         *    · **具体档** ⇒ 追加 `&save=<档>&verifySave=1`（D7 只读对照 + P2-14·D-1 的显式标记）+ `&saveName=<档名>`（B.8 徽记）。
+         */
+        function openPlayerQianlongEditor() {
+            if (!currentCharacterId) {
+                alert('请先打开一个角色（新建态尚未落库，无潜龙珠可编）');
+                return;
+            }
+            const saveId = playerBeadSaveId();      // ★P2-13 三处同源：读**唯一读口**（不再读 galgame_current_save_id）
+            const targetId = playerBeadTargetId();  // ★P2-16·D7：未显式选档 ⇒ 默认「📜 模板层」（**可编**·与 NPC 同姿态）
+            // ★P2-12 要求①：**总是带上 gameId**——PC-3c 解析链的**归一化结果**优先（canonical；A3 硬约束 1：
+            //   `galgame_current_game_id` 可能被 slug 污染），其次 localStorage 惯例键。
+            //   ★P2-14·D-5：兜底已收口 ⇒ 归一化失败时**不带 `game`**（由后端按存档推算·定音 D2）。
+            const gameId = playerBeadGameIdSync();
+            const common = 'characterId=' + encodeURIComponent(currentCharacterId)
+                + '&ownerType=playerCharacter'
+                + '&base=' + encodeURIComponent('/api/user-characters')
+                + (gameId ? '&game=' + encodeURIComponent(gameId) : '');
+            if (playerBeadIsTemplateTarget(targetId)) {
+                // ★D6：模板层**按"书"**隔离 ⇒ 无书号就编不了（后端会答 `template-no-game`）⇒ 此处 fail-loud
+                //   指向书籍选择器，**不**开一个注定 400 的编辑器窗口（判例㉒ 归因诚实·措辞与面板同向）。
+                if (!gameId) {
+                    alert('未能确定所属书籍——模板层按"书"共享（同一角色在不同书里各有一份过去），请先在上方「📚 所属书籍（世界）」选择一本，再打开编辑器');
+                    return;
+                }
+                // 同步目标 = 玩家**显式选过**的具体档（`PLAYER_BEAD_SYNC_KEY`·B.7）；从未选过 ⇒ 不带 syncTarget
+                //   ⇒ 编辑器不显示同步按钮（诚实：没有目标档时不许"同步到随机档"·D7）。
+                const syncTarget = playerBeadSyncSaveId();
+                const syncName = syncTarget ? playerBeadSaveName(syncTarget) : '';
+                const q = common
+                    + (syncTarget ? ('&syncTarget=' + encodeURIComponent(syncTarget)) : '')
+                    + (syncName ? ('&syncTargetName=' + encodeURIComponent(syncName)) : '');
+                window.open('qianlong-editor.html?' + q, '_blank', 'width=1440,height=900');
+                return;
+            }
+            const name = playerBeadSaveName(targetId);   // ★B.8：只读徽记用**档名**（用名非 ID）
+            const q = common
+                + '&save=' + encodeURIComponent(targetId)      // ★P2-12：档必带（已显式选档）
+                + '&verifySave=1'                              // ★P2-14·D-1：显式标记（三处同源之二）
+                + (name ? ('&saveName=' + encodeURIComponent(name)) : '');
+            window.open('qianlong-editor.html?' + q, '_blank', 'width=1440,height=900');
+        }
+        window.openPlayerQianlongEditor = openPlayerQianlongEditor;
+
+        /**
+         * ★P2-16·A.4（雷定音 D5·与 NPC 卡 `settings.html:1001/1051-1058` parity）：「↻ 确保框架齐备」
+         *   —— 对**模板层**执行 `POST …/qianlong/regenerate`，body `{ saveId:'__template__', gameId:<书>, ownerType:'playerCharacter' }`。
+         *   ★为什么必须带 `gameId`：模板层 = 哨兵档（**无 `UserSave` 可推书号**）∧ 玩家 `UserCharacter`
+         *     **无 `gameId` 字段**（D2 定音不加）⇒ 书号只能由请求带（后端 `regenerateFramework` 已声明该键）。
+         *   ★★P1-4（TD-DEADBUCKET 2026-09-12）：**必须带 `ownerType`**——本按钮改前只发 `{saveId, gameId}`
+         *     ⇒ 后端 `ownerTypeRaw`（`routes/qianlong.js:63-66`·**只读 body/query·无命名空间兜底**）得
+         *     `undefined` ⇒ 归一 `'character'` ⇒ `loadOwner` 查 **`characters`** 集合 ⇒ **必然 404**，
+         *     且报的是 **NPC 侧文案**「角色不存在：<UC id>」（判例㉒ 归因说谎报）。
+         *     ★与页内另两处（`:1123` 打开编辑器 / `:1224-1225` 摘要 GET）**同源同值**（判例㉑：不许按来源各写一套）。
+         *   ★C-1：未排盘（无 `birthTime`）⇒ `created=0` 是**正确**结果（不得报错、不得造珠）。
+         */
+        async function ensurePlayerBeadFramework() {
+            if (!currentCharacterId) { alert('请先打开一个角色（新建态尚未落库，无潜龙珠可编）'); return; }
+            const gameId = playerBeadGameIdSync();
+            if (!gameId) { alert('未能确定所属书籍——模板层按"书"共享，请先在上方「📚 所属书籍（世界）」选择一本'); return; }
+            const btn = document.getElementById('playerBeadEnsureBtn');
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch(`${API_BASE}/user-characters/${encodeURIComponent(currentCharacterId)}/qianlong/regenerate`, {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ saveId: PLAYER_BEAD_TEMPLATE_ID, gameId: gameId, ownerType: 'playerCharacter' })
+                });
+                let result = null;
+                try { result = await res.json(); } catch (_) { result = null; }
+                if (!res.ok || (result && result.success === false)) throw new Error((result && result.message) || ('HTTP ' + res.status));
+                const r = (result && result.data) || {};
+                showToast(r.skipped ? '框架珠已齐备（幂等跳过）' : ('✅ 新生 ' + (r.created || 0) + ' 颗框架珠（模板层）'), 'success');
+                refreshPlayerQianlongSummary();
+            } catch (e) {
+                showToast('确保框架齐备失败: ' + e.message, 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+        window.ensurePlayerBeadFramework = ensurePlayerBeadFramework;
+
+        /**
+         * ★P2-16·A.4：**面板可见时 2s 自动刷新摘要**（照 NPC 卡 `settings.html:1040-1043` 的
+         *   `setInterval(... { if (p && p.style.display !== 'none') refresh(); }, 2000)`）。
+         *   ★`typeof setInterval` 守卫：无定时器环境（vm 沙箱/测试）**不注册**——页面行为不变，只是不自动刷。
+         */
+        function startPlayerBeadSummaryPoll() {
+            if (typeof setInterval !== 'function') return;
+            if (window.__playerBeadPollTimer) return;
+            window.__playerBeadPollTimer = setInterval(function () {
+                const p = document.getElementById('editorPanel');
+                if (!p || !p.style || p.style.display === 'none') return;
+                if (!currentCharacterId) return;
+                refreshPlayerQianlongSummary();
+            }, 2000);
+        }
+
+        /** 潜龙珠现状摘要（只读·失败静默降级为提示文案·**不阻塞页面**）——TP-2 的人眼判据面
+         *  ★P2-12 要求④：带 `gameId`；`saveId` 空 ⇒ **不发请求**，显示"需先选档"。
+         *  ★P2-13：档取自 `playerBeadSaveId()`（三处同源）。
+         *  ★P2-16·A.5（雷定音 D7）：目标分两态——**模板层**读模板层（`saveId=__template__` + `gameId`·
+         *    **不带 `verifySave`**——哨兵档**不是**真实存档，带标记会被后端按"声称是真档"核验）；
+         *    **具体档**读该档（**带 `verifySave=1`**·P2-14·D-1 的响亮核验）。 */
+        async function refreshPlayerQianlongSummary() {
+            const box = document.getElementById('qianlongSummary');
+            if (!box) return;
+            if (!currentCharacterId) { box.textContent = '（新建态：保存后即可打开编辑器）'; return; }
+            const saveId = playerBeadSaveId();      // ★三处同源（P2-13）
+            const targetId = playerBeadTargetId();  // ★P2-16·D7：缺省 = 模板层
+            const isTemplate = playerBeadIsTemplateTarget(targetId);
+            const gameId = playerBeadGameIdSync();  // ★P2-12 要求④：同口径带书号（★D-5：归一失败 ⇒ 不送）
+            try {
+                const gq = gameId ? `&gameId=${encodeURIComponent(gameId)}` : '';
+                // ★P2-14·D-1：`verifySave=1` 显式标记（三处同源之一）——档被删/档无书号时后端
+                //   返**响亮 400**（(ii) 文案）⇒ 摘要框走下方 catch 显示「潜龙珠载入失败: 存档 X 不存在…」，
+                //   而不是改前那格**静默的**「本档珠串：事件×0」（P3-f D-1：诚实性倒退）。
+                // ★P2-16·A.5：模板层一路**不带**该标记（哨兵档豁免语义的另一面：不声称、也不核验）。
+                // ★两路 URL 各写成**一条完整字面量**（判例㉑ 同源：两路只差 `saveId` 与 `verifySave` 两处·
+                //   也保住 P2-10 的"入口 URL 带 Authorization"源码钉的可判性）
+                const res = isTemplate
+                    ? await fetch(`${API_BASE}/user-characters/${encodeURIComponent(currentCharacterId)}/qianlong?saveId=${encodeURIComponent(PLAYER_BEAD_TEMPLATE_ID)}&ownerType=playerCharacter&from=card${gq}`, { headers: getAuthHeaders() })
+                    : await fetch(`${API_BASE}/user-characters/${encodeURIComponent(currentCharacterId)}/qianlong?saveId=${encodeURIComponent(targetId)}&ownerType=playerCharacter&from=card&verifySave=1${gq}`, { headers: getAuthHeaders() });
+                let result = null;
+                try { result = await res.json(); } catch (_) { result = null; }
+                // ★P2-13 第 11 条：**确证不存在**（404 / '存档不存在'·照 PC-3c A4 判据）⇒ 清键 + 回到未选择态
+                //   （模板层一路**不**做自愈：哨兵档不是"档"·不可能"已被删"）
+                if (!isTemplate && isStaleSaveResponse(res, result)) {
+                    localStorage.removeItem(PLAYER_BEAD_SAVE_KEY);
+                    renderPlayerBeadSaveState();
+                    box.textContent = '上次选择的存档已不存在，请重新选择';
+                    return;
+                }
+                if (!res.ok || (result && result.success === false)) throw new Error((result && result.message) || ('HTTP ' + res.status));
+                const d = result.data || result;
+                const g = d.groups || {};
+                const bits = [];
+                if ((g.frameworkHigh || []).length) bits.push('运会×' + g.frameworkHigh.length);
+                if ((g.eraFramework || []).length) bits.push('世×' + g.eraFramework.length);
+                if ((g.yearFramework || []).length) bits.push('年×' + g.yearFramework.length);
+                bits.push('事件×' + (g.eventBeads || []).length);
+                box.textContent = (isTemplate ? '📜 模板层珠串：' : '本档珠串：') + bits.join(' · ') + ' ｜ 关系标签：' + ((d.relationshipTags || []).length) + ' 条';
+            } catch (e) {
+                box.textContent = '潜龙珠载入失败: ' + e.message + '（可在上方重新选择存档）';
+            }
+        }
+
+        async function deleteCurrentCharacter() {
+            if (!currentCharacterId) {
+                showToast('当前是新建角色，无需删除', 'error');
+                return;
+            }
+            const char = characterList.find(c => c._id === currentCharacterId);
+            if (!confirm(`确定要删除角色「${char?.name || '未命名'}」吗？此操作不可撤销。\n\n注意：已使用该角色的存档不受影响，但新存档将无法选择此角色。`)) {
+                return;
+            }
+            try {
+                const res = await fetch(`${API_BASE}/user-characters/${currentCharacterId}`, {
+                    method: 'DELETE',
+                    headers: getAuthHeaders()
+                });
+                const result = await res.json();
+                if (result.success) {
+                    showToast('✅ 角色已删除', 'success');
+                    currentCharacterId = null;
+                    await loadCharacterList();
+                } else {
+                    showToast(result.message || '删除失败', 'error');
+                }
+            } catch (error) {
+                showToast('删除失败', 'error');
+            }
+        }
+
+        function showPanel(type) {
+            document.getElementById('noCharacterPanel').style.display = type === 'noCharacter' ? 'block' : 'none';
+            document.getElementById('characterListPanel').style.display = type === 'characterList' ? 'block' : 'none';
+            document.getElementById('editorPanel').style.display = type === 'editor' ? 'block' : 'none';
+        }
+
+        function fillForm(preset) {
+            characterCardData = preset || {};
+            document.getElementById('formName').value = preset.name || '';
+            document.getElementById('formTitle').value = preset.title || '';
+            document.getElementById('formGender').value = reverseGender(preset.gender);
+            // ★TD-BEADGUARD P2·C3（**回填死针修复**·令 §〇.3 最危险那条）：原读 `preset.birthTime`——那是
+            //   **不存在的顶层字段**（模型只有 `mingPan.birthTime`；`toCharacterCard`/`toV3Format` 都不输出顶层
+            //   `birthTime`）⇒ `fillBirthTime` 首行 `if (!bt || !bt.year) return;` **恒早退** ⇒ 表单永远显示
+            //   HTML 默认值 ⇒ 每次保存都把该默认值**静默写回库**（雷改库后再保存一次即被抹回 1）。
+            //   ⇒ 改读 `preset.mingPan?.birthTime`（回退 `preset.birthTime` 兼容旧形状）。
+            //   ★这是"先修它才能动真档数据"的那一条（令 §二 D 组次序）。
+            fillBirthTime(preset.mingPan?.birthTime || preset.birthTime);
+            document.getElementById('formAge').value = preset.age || '';
+            document.getElementById('formRace').value = preset.race || '';
+            document.getElementById('formOrigin').value = preset.origin || '';
+            // M-1（TD-20260918-BATCHM）：UC 壳 `cultivation` 已收口为**对象形** ⇒ 回显取 `.realm`
+            //   （`typeof` 判断兼容**存量字符串**文档——两种形态都回到同一个自由文本输入框）。
+            const _cult = preset.cultivation;
+            document.getElementById('formCultivation').value =
+                (_cult && typeof _cult === 'object' ? _cult.realm : _cult) || '';
+            // ★TD-PLAYERGUARD P2-1：程序化回填**不触发** `input` 事件 ⇒ 手动刷修为提示（照 `:841 updatePromptCount()` 先例）
+            renderCultivationHint();
+            document.getElementById('formAvatar').value = preset.avatar || '';
+            document.getElementById('formColor').value = preset.color || '#4CAF50';
+            // V3 core 回退 V1 平级字段
+            document.getElementById('formAppearance').value = preset.core?.description || preset.appearance || '';
+            document.getElementById('formPersonality').value = preset.core?.personality || preset.personality || '';
+            document.getElementById('formBackground').value = preset.core?.background || preset.background || '';
+            document.getElementById('formGoal').value = preset.core?.goal || preset.goal || '';
+            document.getElementById('formAbilities').value = preset.core?.abilities || preset.abilities || '';
+            document.getElementById('formItems').value = preset.core?.items || preset.items || '';
+            document.getElementById('formPrompt').value = preset.prompt || '';
+            updatePromptCount();   // PC-7 B6：程序化回填不触发 input 事件 → 手动刷字数提示
+            // 渲染已有象数数据
+            if (preset.congenital?.hexagram?.name) {
+                renderCongenitalPreview(preset.congenital);
+            }
+            if (preset.mingPan) {
+                renderMingPanPreview({ mingPan: preset.mingPan, currentDaXian: preset.currentDaXian, currentLiuNian: preset.currentLiuNian });
+            }
+            // 回显象物锚点
+            if (preset.congenital?.objectAnchors) {
+                const hexName = preset.congenital.hexagram?.name || '坎';
+                const upperTri = preset.congenital.hexagram?.upperTrigram || hexName.charAt(0) || '坎';
+                currentObjectAnchors = {
+                    nearBody: preset.congenital.objectAnchors.nearBody || '',
+                    farObject: preset.congenital.objectAnchors.farObject || '',
+                    celestial: normalizeCelestial(preset.congenital.objectAnchors.celestial, upperTri),
+                    geographic: preset.congenital.objectAnchors.geographic || ''
+                };
+            } else {
+                currentObjectAnchors = { nearBody: '', farObject: '', celestial: null, geographic: '' };
+            }
+            renderObjectAnchors();
+            // PC-1：势力身份三字段 → 两下拉回显（异步·不阻塞面板显示）
+            loadFactionFields(preset);
+            // PC-3b A3：关系网回显（异步·不阻塞面板显示·紧随势力块）
+            loadRelationFields(preset);
+            // PC-3c A1：书籍选择器回显（默认值 = 当前解析到的 gameId）
+            loadBookSelector();
+        }
+
+        function collectFormData() {
+            return {
+                name: document.getElementById('formName').value.trim(),
+                title: document.getElementById('formTitle').value.trim(),
+                gender: convertGender(document.getElementById('formGender').value),
+                birthTime: parseBirthTime(),
+                age: document.getElementById('formAge').value.trim(),
+                race: document.getElementById('formRace').value.trim(),
+                origin: document.getElementById('formOrigin').value.trim(),
+                // M-1（TD-20260918-BATCHM）：UC 壳 = 对象形 ⇒ 送 `{ realm }`。
+                //   ★留空仍送 `''`（**不**送 `{realm:''}`）：保 `buildScalarFields` 的「有效值才送」规则——
+                //     送空对象会让编辑态 `updateData.cultivation !== undefined` 成立 ⇒ 把库内既有 realm **静默清空**。
+                cultivation: (() => {
+                    const _v = document.getElementById('formCultivation').value.trim();
+                    return _v ? { realm: _v } : '';
+                })(),
+                avatar: document.getElementById('formAvatar').value.trim(),
+                color: document.getElementById('formColor').value,
+                // PC-7 B1（修「幽灵字段」）：`#formPrompt` 原**不在此处** →
+                //   能填、能被 fillForm 回显、**永不发送**（建档/编辑都不送）=「能填不能存」是最坏的 UX 谎。
+                prompt: document.getElementById('formPrompt').value.trim(),
+                core: {
+                    description: document.getElementById('formAppearance').value.trim(),
+                    personality: document.getElementById('formPersonality').value.trim(),
+                    background: document.getElementById('formBackground').value.trim(),
+                    goal: document.getElementById('formGoal').value.trim(),
+                    abilities: document.getElementById('formAbilities').value.trim(),
+                    items: document.getElementById('formItems').value.trim()
+                },
+                congenital: characterCardData.congenital || null,
+                observationProtocol: characterCardData.observationProtocol || null,
+                mingPan: characterCardData.mingPan || null,
+                // ★2026-11-17（甲-β 退役）：关系区改只读视图——collectFormData 取**只读快照**
+                //   `currentRelationTags`（从珠派生的索引·不再可编辑·不再回写）。
+                relationshipTags: Array.isArray(currentRelationTags) ? currentRelationTags.slice() : []
+            };
+        }
+
+        /**
+         * PC-7 B3（★本幕核心修法）：建档 / 编辑**共用同一套**「有效值才送」标量规则。
+         *
+         * 原机制（「编辑态能过、建档态炸」的根因）：
+         *   - 建档 payload：`age: data.age` / `avatar: data.avatar` **无条件送**（空串照送）→ Joi 当场拒；
+         *   - 编辑 updates：`if (data.age)` / `if (data.avatar)` **非空才送** → 永不报错。
+         * 一处规则·两处复用（savePreset 建档 payload 与编辑 updates 都 spread 本函数产物），
+         * 令两条路的口径**结构性地**不可能再分叉。
+         * @param {Object} data - collectFormData() 产物
+         * @returns {Object} 仅含「有效值」的标量子集
+         */
+        function buildScalarFields(data) {
+            const candidates = {
+                title: data.title,
+                age: data.age,
+                race: data.race,
+                origin: data.origin,
+                cultivation: data.cultivation,
+                avatar: data.avatar,
+                color: data.color,
+                prompt: data.prompt
+            };
+            const out = {};
+            Object.keys(candidates).forEach((k) => {
+                const v = candidates[k];
+                if (v !== undefined && v !== null && v !== '') out[k] = v;
+            });
+            return out;
+        }
+
+        /**
+         * ★TD-BEADGUARD P2·C4：出生年**轻校验**（判例「不许让玩家填出必被拒的值」⇒ 页面先拦，
+         * 不要等后端 400）。与后端守**同口径**（`backend/services/birthTimeGuard.js` ←
+         * `baziEngine.MIN_VALID_BIRTH_YEAR`）：填了但明显不是绝对年 ⇒ 阻止提交并说明原因；
+         * **留空合法**（=尚未排盘·C2 口径：不送该字段）。
+         * ★耦合登记（令 §二 B3）：本阈值是**绝对年**口径，依赖「本世界历法起点≈127 万」；
+         *   后端引擎侧另有一条**相对跨度**兜底护栏（不依赖历法）——二者互补。
+         */
+        const MIN_BIRTH_YEAR_ABS = 1000000;
+        function isValidBirthYearInput(bt) {
+            if (!bt) return true;                                      // 未填 = 尚未排盘（不送）
+            const y = bt.year;
+            if (y === undefined || y === null || !Number.isFinite(Number(y))) return false;
+            if (Number(y) < MIN_BIRTH_YEAR_ABS) return false;
+            return true;
+        }
+
+        /**
+         * PC-7 B4（§七-C①）：头像**轻校验**。
+         * 口径 A2 已去掉后端 `.uri()` 硬约束（模型 `avatar` 本无 uri 约束·后端不该管展示语义），
+         * 故**安全/语义责任移到前端**：非空且不是 http(s):// 或站内相对路径 → 提示并阻止提交。
+         * 允许：空（不强制头像）/ `http(s)://…` 绝对链接 / `/x.png`·`./x.png`·`../x.png` 站内相对路径。
+         * 注：原后端 `.uri()` 曾放行 `data:image/…`；本前端白名单**不含** `data:`（收窄·登记入未闭合）。
+         */
+        function isValidAvatarUrl(v) {
+            if (!v) return true;
+            if (/^https?:\/\//i.test(v)) return true;
+            if (/^\.{0,2}\//.test(v)) return true;
+            return false;
+        }
+
+        /** PC-7 B6：prompt 字数提示（与模型/Joi 的 3000 口径一致） */
+        function updatePromptCount() {
+            const el = document.getElementById('formPrompt');
+            const tip = document.getElementById('formPromptCount');
+            if (el && tip) tip.textContent = `（最多 3000 字·已用 ${el.value.length}）`;
+        }
+
+        function updatePreview() {
+            const data = collectFormData();
+            const name = data.name || '未命名';
+            const title = data.title || '点击「基础档案」填写角色信息';
+            
+            document.getElementById('previewName').textContent = name;
+            document.getElementById('previewTitle').textContent = title;
+            
+            // 头像
+            // PC-7 B4：渲染面转义——原实现把 data.avatar / name **直接拼进 innerHTML**（既存注入面）。
+            // 口径 A2 去掉后端 `.uri()` 后，安全责任落在本处，故必须转义（既存面一并收口）。
+            const avatarEl = document.getElementById('previewAvatar');
+            if (data.avatar) {
+                avatarEl.innerHTML = `<img src="${escapeHtml(data.avatar)}" alt="${escapeHtml(name)}" onerror="this.parentElement.innerHTML='<span id=\\'previewAvatarText\\'>${escapeHtml(name.charAt(0))}</span>'">`;
+            } else {
+                avatarEl.innerHTML = `<span id="previewAvatarText">${escapeHtml(name.charAt(0) || '?')}</span>`;
+            }
+            avatarEl.style.background = data.color || 'var(--gradient-1)';
+            
+            // 标签
+            // PC-7 反向核对补（小天道·2026-09-10）：B4 只转义了 avatar/name，**本 sink（下方 previewTags 那行）**
+            //   仍把 age/race/origin/cultivation 四个**自由文本**原样拼进 innerHTML → 与 B4 同一注入面未收口。
+            //   故四者在 push 时即转义（势力名已由 factionEsc 转过·此处不动，避免双重转义）。
+            const tags = [];
+            if (data.gender) tags.push(escapeHtml(data.gender));
+            if (data.age) tags.push(escapeHtml(data.age));
+            if (data.race) tags.push(escapeHtml(data.race));
+            if (data.origin) tags.push(escapeHtml(data.origin));
+            // M-1（TD-20260918-BATCHM）：对象形取 `.realm`（直接 `escapeHtml(对象)` 会渲染成 `[object Object]`）
+            const _cultRealm = data.cultivation && typeof data.cultivation === 'object'
+                ? data.cultivation.realm : data.cultivation;
+            if (_cultRealm) tags.push(escapeHtml(_cultRealm));
+            // PC-1：所属势力名（用名非ID·散修不占标签·入 innerHTML 先转义）
+            const factionSelEl = document.getElementById(FACTION_SELECT_ID);
+            if (factionSelEl && factionSelEl.value && factionSelEl.value !== FACTION_ROGUE_VALUE) {
+                const fname = factionNameOf(factionSelEl.value);
+                if (fname) tags.push(factionEsc(fname));
+            }
+            document.getElementById('previewTags').innerHTML = tags.map(t => `<span class="preview-tag">${t}</span>`).join('');
+        }
+
+        function bindFormChangeListeners() {
+            const inputs = document.querySelectorAll('#editorPanel input, #editorPanel select, #editorPanel textarea');
+            inputs.forEach(input => {
+                input.addEventListener('input', () => {
+                    updatePreview();
+                    checkDirty();
+                });
+            });
+            // PC-7 B6：prompt 字数提示（改 prompt 时实显·与后端 3000 口径一致）
+            const promptEl = document.getElementById('formPrompt');
+            if (promptEl) promptEl.addEventListener('input', updatePromptCount);
+            updatePromptCount();
+        }
+
+        function checkDirty() {
+            const current = JSON.stringify(collectFormData());
+            const badge = document.getElementById('statusBadge');
+            if (current !== originalData) {
+                badge.textContent = '未保存';
+                badge.className = 'status-badge unsaved';
+            } else {
+                badge.textContent = '已保存';
+                badge.className = 'status-badge saved';
+            }
+        }
+
+        /* ========== PC-1（TD-PLAYERCHAR-PC1）：势力身份两下拉 ==========
+         * 落点：user-character.html —— 雷 2026-09-10 指正：本页才是现在在用的玩家自定义角色页；
+         *   galgame_framework.html（上一施工者的落点）2026-08-22 已由雷定音废弃（页首「新功能勿在此施工」）。
+         * 数据链：两下拉 → factionId / factionRole / factionTitle →
+         *   建档 POST /api/user-characters（routes/userCharacters.js 白名单已含·validators Joi 已含）
+         *   编辑 PUT /api/user/character-card {characterId}（characterCard.js 全局分支白名单已含）
+         *   同步 PUT /api/user/character-card {saveId}  （characterCard.js 存档分支白名单已含）
+         * 纪律：①只用 factionId 判定（**禁**以势力名/角色名反推）·显示全程用名非ID
+         *       ②factionRole 照 Character 规则：选势力='member'·原本 leader 保持 leader（防误降级）·散修='rogue'
+         *       ③势力列表**必须带本页真实 gameId**——GET /api/factions 无 gameId 时返回「全部世界」的势力
+         *       ④行内 onchange 调的函数显式挂 window（会典79 §八.5）
+         * 参照：settings/character-v2-editor.js 三件套（fcEdPopulateFactionSelect/TitleSelect/ReadSelection）
+         *   + game/modules/game-user-settings.js 同构做法（仅取逻辑·**不搬**其 legacy 名匹配回退——按名猜 id 违规）。
+         * ============================================================ */
+        const FACTION_SELECT_ID = 'formFaction';
+        const FACTION_TITLE_SELECT_ID = 'formFactionTitle';
+        const FACTION_ROGUE_VALUE = '__rogue';
+        let currentFactionState = { factionId: null, factionRole: null, factionTitle: '' }; // 载入原态（防误降级/防误清）
+        // ★PC-3c B4：缓存槽语义（与「返回值语义」**分离**）——null = **未加载 / 加载失败（可重试）**；
+        //   [] = **已加载且为空（合法终态·不再重试）**。读取判据一律 `!== null`。
+        let factionListCache = null;
+        let factionListOk = false;        // 列表是否真加载成功（失败→三字段原样透传·不写）
+        let factionListInFlight = null;   // PC-3c A5：同页 in-flight 去重（共享同一 promise·防重复请求）
+        let factionLoadAttempted = false; // PC-3c B1：本会话是否**已尝试**加载过（守卫块据此区分"加载失败"与"还没开始"）
+        // ★PC-3c A5：**只缓存非空结果**（原实现把 `''` 也写进缓存 ⇒ 本场永不重解析 ⇒ 必须刷新页面才能恢复）
+        let factionGameIdCache = null;
+        let factionGameIdInFlight = null; // PC-3c A5：解析链 in-flight 去重
+        // PC-3c A3/A4/D：最近一次解析结果 { gid, source, title, stale, saveId, listUnavailable }
+        //   （供守卫块 / 埋点 / 选择器回显 / 同步失败自愈使用）
+        let pageGameIdState = null;
+        // PC-3c A1/A2/A3：书籍上下文（选择器 → 新键 → 归一化）
+        const BOOK_GAME_ID_KEY = 'galgame_user_char_book_game_id';   // ★A2 采纳 P0 选项 1：**新键**·与可能被 slug 污染的 `galgame_current_game_id` 解耦
+        const BOOK_SELECT_ID = 'formBookGame';
+        const GAME_LIST_LIMIT = 100;                                 // A1：后端默认 `limit = 20`（games.js:25）⇒ **必须显式传**·否则第 21 本起静默截断
+        const WORLD_GUARD_HOSTS = ['worldContextGuardFaction', 'worldContextGuardTitle', 'worldContextGuardRelation'];
+        let gameListCache = null;         // B4 同款语义：null=未加载/失败（可重试）；[]=已加载且为空（合法终态）
+        let gameListOk = false;
+        let gameListInFlight = null;
+
+        function factionEsc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        /** 本页真实 gameId（★PC-3c A3 归一化 + 优先级重排·**同批落地**）
+         *  优先级：`window.gameId` → URL 参数 → **显式选择（书籍选择器·canonical）** → 当前存档推算 →
+         *          `localStorage.galgame_current_game_id`（★**取用前必须先归一化**）→ `''`
+         *
+         *  ★P0 硬约束 1（违反即产出**比现状更坏**的代码）：
+         *   `galgame_current_game_id` **不保证是 canonical `_id`**——`public/js/core/config.js` 会把 URL 原值写进该键，
+         *   而引导链传的是 **slug**（`guide-chapter.js:97 ?world=dahuang`），且该键**全仓无清除点**。
+         *   若把未归一化的 slug 当 gid ⇒ `GET /api/factions?gameId=dahuang` 返 **200 + `[]`** ⇒
+         *   `factionListOk=true` + 空列表 ⇒ 势力只剩散修、关系下拉全空、**Console 一行警告都没有**（静默且更坏）。
+         *   ⇒ 故凡**非 canonical 来源**（URL 参数 / 显式选择 / localStorage 惯例键）一律先 `normalizeGameId()`；
+         *     ★**归一失败视同未解析**（走统一提示·绝不当有效 gid）。
+         *
+         *  ★PC-3c A4（stale 自愈·**收紧**）：读当前存档失败 → **仅** HTTP **404** 或 `message==='存档不存在'`
+         *   才清 `galgame_current_save_id` 并继续回落；**401 / 网络异常 / 5xx 只 warn·不清键**（P0 硬约束 3：
+         *   401 = token 缺失/过期·与存档是否 stale 无关·清了是误伤）。
+         *  ★PC-3c A5：`''` **不进缓存**；同页 in-flight 去重（共享同一 promise）。
+         */
+        async function resolvePageGameId() {
+            if (factionGameIdCache !== null) return factionGameIdCache;
+            if (factionGameIdInFlight) return factionGameIdInFlight;   // A5：去重（两份名单并发调用时只解析一次）
+            factionGameIdInFlight = resolvePageGameIdUncached();
+            try {
+                const gid = await factionGameIdInFlight;
+                if (gid) factionGameIdCache = gid;                     // ★A5：**只缓存非空结果**
+                return gid;
+            } finally {
+                factionGameIdInFlight = null;
+            }
+        }
+
+        /** 解析链本体（**不加缓存**·缓存与去重由 `resolvePageGameId` 负责） */
+        async function resolvePageGameIdUncached() {
+            const saveId = localStorage.getItem('galgame_current_save_id') || '';
+            let gid = '';
+            let source = '未解析';
+            let title = '';
+            let stale = false;
+
+            // ★PC-3c A3-**对称**：`listUnavailable` = 有来源、但因「书籍列表不可用」而**原值透传**
+            //   （未归一化校验）⇒ 守卫据此**归因**（见 `worldGuardKind()`），不再误报「未指定所属书籍」。
+            let listUnavailable = false;
+
+            // ① window.gameId（本页恒空·`window` 未自赋值；保留以兼容外部注入）
+            if (typeof window.gameId === 'string' && window.gameId) {
+                gid = window.gameId;
+                source = 'window.gameId';
+            }
+            // ② URL 参数（`gameId`/`id`/`world`）——★引号链可能传 slug ⇒ 走**统一**归一入口
+            if (!gid) {
+                const params = new URLSearchParams(window.location.search);
+                const raw = params.get('gameId') || params.get('id') || params.get('world') || '';
+                if (raw) {
+                    const hit = await resolveGameIdFromSource(raw);
+                    if (hit) {
+                        gid = hit.gid; title = hit.title || ''; source = 'URL参数';
+                        listUnavailable = listUnavailable || !!hit.listUnavailable;
+                    } else console.warn('[UserCharacter] URL 参数无法归一化为有效书籍（视同未解析）:', raw);
+                }
+            }
+            // ③ ★A3：**显式选择**（书籍选择器写入的新键·canonical）——必须比"当前存档推算"更权威
+            //    （玩家明说了进哪本书；而存档 id 可能是 stale 的——雷的实测正是如此）
+            if (!gid) {
+                const picked = localStorage.getItem(BOOK_GAME_ID_KEY) || '';
+                if (picked) {
+                    const hit = await resolveGameIdFromSource(picked);
+                    if (hit) {
+                        gid = hit.gid; title = hit.title || ''; source = '显式选择';
+                        listUnavailable = listUnavailable || !!hit.listUnavailable;
+                    } else console.warn('[UserCharacter] 已选书籍无法归一化为有效书籍（视同未解析）:', picked);
+                }
+            }
+            // ④ 当前存档推算
+            if (!gid && saveId) {
+                try {
+                    const res = await fetch(`${API_BASE}/user/saves/${encodeURIComponent(saveId)}`, { headers: getAuthHeaders() });
+                    let result = null;
+                    try { result = await res.json(); } catch (_) { result = null; }
+                    if (isStaleSaveResponse(res, result)) {
+                        // ★A4 stale 自愈：**仅** 404 / '存档不存在' 才清键（该 stale 值还会让 savePreset 末尾的
+                        //   「同步到当前存档」每次都失败——留着它只会持续制造错误）
+                        stale = true;
+                        console.warn('[UserCharacter] 当前存档已失效（' + saveReason(res, result)
+                            + '）→ 已清除 stale saveId=' + tailId(saveId) + '（继续回落；保存时不再尝试同步进该存档）');
+                        localStorage.removeItem('galgame_current_save_id');
+                    } else if (result && result.success && result.data && result.data.gameId) {
+                        // ★A3-补（**P2 施工实读发现·同族漏洞**）：存档来源的 gameId **也可能被 slug 污染**——
+                        //   实读依据：`UserSave.gameId` 由客户端 `req.body.gameId` 写入（`routes/userSaves.js:137`），
+                        //   而 `public/js/guide/guide-save-service.js:18-23 getGameId()` 的回落链**含 `?world=<slug>`**
+                        //   ⇒ 该书存档里的 gameId 可能是 slug（与 localStorage 惯例键**同源同病**）。
+                        //   若直接取用 ⇒ `/api/factions?gameId=dahuang` 返 **200 + []** ⇒ 势力只剩散修、
+                        //   关系下拉全空、**Console 一行警告都没有** ——正是硬约束 1 点名要杀的那个形态。
+                        //   ⇒ 与其余来源**同一入口** `resolveGameIdFromSource()`（A3-对称：列表可用则严格归一·
+                        //     列表不可用则原值透传）
+                        const hit = await resolveGameIdFromSource(result.data.gameId);
+                        if (hit) {
+                            gid = hit.gid; title = hit.title || ''; source = '当前存档';
+                            listUnavailable = listUnavailable || !!hit.listUnavailable;
+                        } else console.warn('[UserCharacter] 当前存档的 gameId 无法归一化为有效书籍（视同未解析）:', result.data.gameId);
+                    } else {
+                        // ★硬约束 3：401 / 5xx / 结构异常 **只 warn·不清键**（清了是误伤）
+                        console.warn('[UserCharacter] 读取当前存档未取到 gameId（保留 saveId·继续回落）:', saveReason(res, result));
+                    }
+                } catch (e) {
+                    console.warn('[UserCharacter] 读取当前存档失败（网络异常·保留 saveId 以便重试）:', e && e.message);
+                }
+            }
+            // ⑤ localStorage 惯例键（★**取用前必须先归一化**·见上方硬约束 1·同一入口）
+            if (!gid) {
+                const raw = localStorage.getItem('galgame_current_game_id') || '';
+                if (raw) {
+                    const hit = await resolveGameIdFromSource(raw);
+                    if (hit) {
+                        gid = hit.gid; title = hit.title || ''; source = 'localStorage';
+                        listUnavailable = listUnavailable || !!hit.listUnavailable;
+                    } else console.warn('[UserCharacter] localStorage.galgame_current_game_id 无法归一化（视同未解析·不再当有效 gid）:', raw);
+                }
+            }
+            if (!gid) source = '未解析';
+            pageGameIdState = { gid: gid || '', source: source, title: title, stale: stale, saveId: saveId, listUnavailable: listUnavailable };
+            probeBookContext(pageGameIdState);       // ★PC-3c D 埋点（前端 Console 口径）
+            return gid || '';
+        }
+
+        /** ★PC-3c A4：stale 判据——**仅** HTTP 404 或 `success===false && message==='存档不存在'`。
+         *  唯一权威来源 `routes/userSaves.js:418-421` / `routes/characterCard.js:145/147/149`。
+         *  ★401（`galgame_token` 缺失/过期·`server.js:317 verifyToken`）与存档是否 stale **无关** ⇒ **绝不清键**。 */
+        function isStaleSaveResponse(res, result) {
+            const status = (res && typeof res.status === 'number') ? res.status : 0;
+            if (status === 404) return true;
+            return !!(result && result.success === false && result.message === '存档不存在');
+        }
+        /** 失败原因（**只用于提示**·不参与判定） */
+        function saveReason(res, result) {
+            if (result && result.message) return String(result.message);
+            const status = (res && typeof res.status === 'number') ? res.status : 0;
+            return status ? ('HTTP ' + status) : '响应结构异常';
+        }
+        /** 内部标识**截尾**（存档 id 不落全长·用名非ID纪律的同族） */
+        function tailId(v) {
+            const s = String(v == null ? '' : v);
+            return s.length <= 6 ? s : ('…' + s.slice(-6));
+        }
+
+        /** ★PC-3c D 埋点：`玩家-书籍上下文`（**前端 Console 口径**·主会话 2026-09-10 裁决①）
+         *  针文：`[观外实测][玩家-书籍上下文] 来源=<…> gid=<值或'无'> 存档id=<尾6位或'无'> stale=<是|否>`
+         *  ★**为何不进 `backend/logs/guanwai-probes.log`**：`backend/utils/probeLogger.js` 是**后端模块**，
+         *   前端**无 client-probe 上报端点**（`server.js:258-332` 各挂载路由均无 log/probe 摄取口）⇒
+         *   要落盘必须**新增后端端点** = 破本幕「后端 0 改动」红线 ⇒ 本幕只做 Console 口径（§六 登记该提案）。 */
+        function probeBookContext(state) {
+            try {
+                console.info(`[观外实测][玩家-书籍上下文] 来源=${state.source} gid=${state.gid || '无'} `
+                    + `存档id=${state.saveId ? tailId(state.saveId) : '无'} stale=${state.stale ? '是' : '否'}`);
+            } catch (_) { /* 埋点不是业务·失败静默 */ }
+        }
+
+        /** PC-3c A1/A3：书籍列表（**与选择器同一请求·两用**）
+         *  数据源 `GET /api/games?limit=100` → `{ success, data:[Game], pagination }`（`games.js:21`·无鉴权）。
+         *  ★**权威 id = `_id`**：响应里的 `gameId` 键**根本不存在**（`models/game.js:11-12` 只声明 `_id`）——勿照抄字段名。
+         *  ★必须显式传 `limit`（默认 **20** ⇒ 第 21 本起静默截断）；该接口只列 `published + public`。
+         *  B4 同款缓存槽语义：null = 未加载/失败（可重试）；[] = 已加载且为空（合法终态）。 */
+        async function ensureGamesList() {
+            if (gameListCache !== null) return gameListCache;
+            if (gameListInFlight) return gameListInFlight;
+            gameListInFlight = (async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/games?limit=${GAME_LIST_LIMIT}`, { headers: getAuthHeaders() });
+                    const result = await res.json();
+                    const list = (result && (result.data || result)) || [];
+                    gameListCache = Array.isArray(list) ? list : [];
+                    gameListOk = true;
+                } catch (e) {
+                    console.warn('[UserCharacter] 书籍列表加载失败（无法选择所属书籍·可重试）:', e && e.message);
+                    gameListCache = null;      // ★可重试（不写成 []，否则本场不再重试）
+                    gameListOk = false;
+                }
+                return gameListCache || [];
+            })();
+            try { return await gameListInFlight; } finally { gameListInFlight = null; }
+        }
+
+        /** ★PC-3c A3：归一化——任何来源的 raw key → canonical `_id`
+         *  ① 查 `GET /api/games` 列表（`_id === raw || slug === raw`·**与 A1 同一请求·两用**）
+         *  ② 列表未命中（该书未 published/public ⇒ 不在列表内）→ `GET /api/games/resolve-id?key=<raw>`
+         *     （`games.js:1049-1070`·**无鉴权**·同时支持 `_id` 与 slug）
+         *  ★**归一失败返回 `null` ⇒ 视同未解析**（绝不当有效 gid·P0 硬约束 1）。
+         *  ⚠**不要**用 `GET /api/games/:slug`（`games.js:1076` 只按 slug 查·传 `_id` 会 404）。 */
+        async function normalizeGameId(raw) {
+            const key = String(raw == null ? '' : raw).trim();
+            if (!key) return null;
+            const games = await ensureGamesList();
+            const hit = games.find(g => g && (String(g._id) === key || String(g.slug || '') === key));
+            if (hit) return { gid: String(hit._id), title: hit.title || '' };
+            try {
+                const res = await fetch(`${API_BASE}/games/resolve-id?key=${encodeURIComponent(key)}`, { headers: getAuthHeaders() });
+                const result = await res.json();
+                if (result && result.success && result.data && result.data._id) {
+                    return { gid: String(result.data._id), title: result.data.title || '' };
+                }
+            } catch (e) { /* 归一失败 → 视同未解析（不抛·不回落成假 gid） */ }
+            return null;
+        }
+
+        /** ★PC-3c A3-**对称**（主会话 2026-09-10 定向补修裁定）：**任何**非 canonical 来源的**唯一**归一入口
+         *  —— 消灭"哪个源宽松"的隐性知识（逐源打补丁会在后人加来源时必再踩一次）。
+         *  ① **列表可用**（`gameListOk`）⇒ **全源严格归一**（`normalizeGameId`：命中 → canonical；
+         *     未命中 → `resolve-id` 定向核；再未命中 ⇒ **视同未解析**）——硬约束 1 的靶不动。
+         *  ② **列表不可用**（`GET /api/games` 请求失败）⇒ **全源原值透传** + 置 `listUnavailable`
+         *     （= **本幕之前的既有行为·零回归**），并由守卫按 `listUnavailable` **归因**（不再误报「未指定书籍」）。
+         *  ⚠**边界（与主会话 / P3 共同认可的取舍·如实留痕·不粉饰）**：② 之下若某源其实是 **slug**、而后续
+         *    名单接口恰好正常（`/api/factions` 对未知名返 `200 + []` 而**不报错**）⇒ 仍可能出现「空列表·零警告」。
+         *    收紧（一律视同未解析）会把「名单加载失败」误报成「未指定书籍」⇒ **更坏**，故**不收紧**。
+         *  ★为什么不能"只对存档来源宽松"（P3 独立发现的**功能倒退**）：`/api/games*` 单独故障时，
+         *    玩家**刚选的 canonical 书籍**会反被丢弃（`gid=''` + 0 次名单请求），而改前该路径**是通的**。 */
+        async function resolveGameIdFromSource(raw) {
+            const key = String(raw == null ? '' : raw).trim();
+            if (!key) return null;
+            await ensureGamesList();                                  // 保证 `gameListOk` 已就绪（含 in-flight 去重）
+            if (!gameListOk) return { gid: key, title: '', listUnavailable: true };   // ② 全源透传
+            const hit = await normalizeGameId(key);                    // ① 全源严格
+            return hit ? { gid: hit.gid, title: hit.title || '', listUnavailable: false } : null;
+        }
+
+        /** ★PC-3c B1：**统一**「世界上下文未就绪」提示块——一句话 = **原因** + **动作**
+         *  判例同族（「不许让玩家填出必被拒的值」）：**不许让玩家面对一个不说原因的死控件**。
+         *  三个宿主（势力块 / 称号块 / 关系区）**共用本函数**（不再三套文案）。
+         *  动作按钮走 `data-world-guard-*` 属性 + 事件委托（**不用行内 on 处理器**：关系区宿主落在
+         *  PC-3b C10 钉的扫描面内，不得新增行内处理器集合）。 */
+        function worldContextGuardHtml(kind) {
+            if (kind === 'gid') {
+                return '<span style="color:var(--warning);">⚠️ 未指定所属书籍 → 名单未加载：下列候选项'
+                    + '<b>不代表你的真实状态</b>（例如并不等于你真是「散修」）。 </span>'
+                    + '<button type="button" class="btn btn-secondary btn-sm" data-world-guard-pick="1">📚 选择书籍</button>';
+            }
+            if (kind === 'unverified') {
+                // ★A3-对称：**名单本身已加载**，但「书籍列表」接口异常 ⇒ 当前 gid **未经归一化校验**
+                //   （可能是 slug ⇒ 后端精确匹配会返 200 + 空列表而**不报错**）。
+                //   此处**不得**说「名单加载失败」（那是假话）——如实归因到"来源未校验"。
+                return '<span style="color:var(--warning);">⚠️ 书籍列表接口异常 → 当前所属书籍'
+                    + '<b>未能校验</b>（名单可能不完整或不属于本书）；本次保存不会改动势力 / 关系网（既有值原样保留）。 </span>'
+                    + '<button type="button" class="btn btn-secondary btn-sm" data-world-guard-retry="1">🔄 重试</button>';
+            }
+            return '<span style="color:var(--warning);">⚠️ 所属书籍已指定，但名单加载失败（网络或服务异常）→ 下列候选项不完整；'
+                + '本次保存不会改动势力 / 关系网（既有值原样保留）。 </span>'
+                + '<button type="button" class="btn btn-secondary btn-sm" data-world-guard-retry="1">🔄 重试</button>';
+        }
+
+        /** 三宿主共用同一渲染（kind 为空 → 三处全隐藏） */
+        function renderWorldContextGuard(kind) {
+            const html = kind ? worldContextGuardHtml(kind) : '';
+            const disp = kind ? 'block' : 'none';
+            WORLD_GUARD_HOSTS.forEach((id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.innerHTML = html;
+                el.style.display = disp;
+            });
+            return kind || null;
+        }
+
+        /** 守卫态判定（B1/B2 + A3-对称）：
+         *  - 未解析（无来源） → `'gid'`（「未指定所属书籍」）
+         *  - 已解析但名单加载失败 → `'list'`（「名单加载失败 · 可重试」）
+         *  - ★已解析、名单**已加载**，但**书籍列表接口异常** ⇒ `gid` **未经校验** → `'unverified'`
+         *    （**归因必须正确**：此时说「未指定书籍」是误报、说「名单加载失败」是假话）
+         *  - 否则 → `null`（三处全隐藏）
+         *  ★A3-对称的"一半价值"就在这里：`listUnavailable` 不进守卫 ⇒ 无法归因（拆掉即 C13 转红）。 */
+        function worldGuardKind() {
+            if (!pageGameIdState) return null;                       // 还没解析过 → 不显示（防首屏误报）
+            if (!pageGameIdState.gid) {
+                // 防御性分支：正常不可达（透传必然给出非空 key）；真出现时按"列表不可用"归因，不误报"未指定"
+                return pageGameIdState.listUnavailable ? 'list' : 'gid';
+            }
+            if ((factionLoadAttempted && !factionListOk) || (npcLoadAttempted && !npcListOk)) return 'list';
+            if (pageGameIdState.listUnavailable) return 'unverified'; // ★A3-对称：gid 未校验 ⇒ 不许静默
+            return null;
+        }
+        function refreshWorldContextGuard() {
+            return renderWorldContextGuard(worldGuardKind());
+        }
+
+        /** ★PC-3c A2 + B5：选择书籍 → ①写新键 ②**立即**重解析 + 重拉两份名单 + 重渲染（**不要求刷新页面**） */
+        async function handleBookGameChange() {
+            const sel = document.getElementById(BOOK_SELECT_ID);
+            const raw = sel ? String(sel.value || '') : '';
+            if (!raw) {
+                localStorage.removeItem(BOOK_GAME_ID_KEY);
+                showToast('已取消所属书籍：势力 / 称号 / 关系名单不再加载（防跨世界污染）', 'error');
+            } else {
+                localStorage.setItem(BOOK_GAME_ID_KEY, raw);   // ★A2：写**新键**（与可能被 slug 污染的旧键解耦）
+                showToast('已切换所属书籍，正在重新加载名单…', 'success');
+            }
+            await reloadWorldContext();
+            await loadBookSelector();
+            // ★P2-13：换了书 ⇒ 存档列表必须重拉（★只列"本书下我的存档"）；
+            //   旧选择若不在新书的列表里 ⇒ 走**确证陈旧**自愈（清键 + 回到未选择态）
+            await loadPlayerBeadSaves();
+        }
+        window.handleBookGameChange = handleBookGameChange;   // 会典79 §八.5：行内 onchange 须显式挂 window
+
+        /** PC-3c A2/B4/B5：重解析 + 清缓存槽（→ 可重试）+ 重拉两份名单 + 重渲染（无需刷新） */
+        async function reloadWorldContext() {
+            // ★2026-11-17（甲-β 退役）：关系区只读——快照直接取 `currentRelationTags`（不再从行采集）。
+            const relTags = Array.isArray(currentRelationTags) ? currentRelationTags.slice() : null;
+            factionGameIdCache = null;
+            pageGameIdState = null;
+            factionListCache = null; factionListOk = false; factionLoadAttempted = false;
+            npcListCache = null; npcListOk = false; npcLoadAttempted = false;
+            await resolvePageGameId();                 // 先解析一次（两份名单共享·避免各拉一遍）
+            await Promise.allSettled([
+                loadFactionFields({
+                    factionId: currentFactionState.factionId,
+                    factionRole: currentFactionState.factionRole,
+                    factionTitle: currentFactionState.factionTitle
+                }),
+                loadRelationFields({ relationshipTags: relTags })
+            ]);
+            refreshWorldContextGuard();
+        }
+
+        /** B4②：手动「重试」兜底（清缓存槽 → 重拉 → 重渲染·**不必刷新页面**） */
+        async function retryWorldContext() {
+            await reloadWorldContext();
+            showToast(pageGameIdState && pageGameIdState.gid ? '名单已重新加载' : '仍未解析到所属书籍，请先选择书籍', pageGameIdState && pageGameIdState.gid ? 'success' : 'error');
+        }
+        /** B1：守卫块「选择书籍」入口 → 聚焦页面顶部选择器（选择器**在 `#presetForm` 之外**·不会被 reset 抹回） */
+        function pickBookFromGuard() {
+            const sel = document.getElementById(BOOK_SELECT_ID);
+            if (!sel) {
+                showToast('请在上方「📚 所属书籍（世界）」中选择一本', 'error');
+                return;
+            }
+            try { if (typeof sel.focus === 'function') sel.focus(); } catch (_) { /* 非阻塞 */ }
+            try { if (typeof sel.scrollIntoView === 'function') sel.scrollIntoView({ block: 'center' }); } catch (_) { /* 非阻塞 */ }
+            showToast('请在上方「📚 所属书籍（世界）」中选择一本', 'error');
+        }
+        window.pickBookFromGuard = pickBookFromGuard;
+        window.retryWorldContext = retryWorldContext;
+
+        // 守卫块动作按钮 → **事件委托**（内容由 innerHTML 渲染 ⇒ 无行内 on 处理器）
+        document.addEventListener('click', (e) => {
+            const t = e && e.target;
+            if (!t || typeof t.getAttribute !== 'function') return;
+            if (t.getAttribute('data-world-guard-pick')) pickBookFromGuard();
+            else if (t.getAttribute('data-world-guard-retry')) retryWorldContext();
+        });
+
+        /** ★PC-3c A1：填充书籍选择器（取值 `_id` · 显示 `title`）
+         *  默认值 = **当前解析到的 gameId**；解析不出 → **留空 + 提示**（不静默替玩家选一本）。 */
+        async function loadBookSelector() {
+            const sel = document.getElementById(BOOK_SELECT_ID);
+            if (!sel) return;
+            if (!pageGameIdState) await resolvePageGameId();          // 先解析（默认值 = 解析到的 gameId）
+            const cur = (pageGameIdState && pageGameIdState.gid) || '';
+            const list = await ensureGamesList();
+            let html = '<option value="">（未指定 · 三份名单均不加载）</option>';
+            list.forEach((g) => {
+                if (!g || g._id === undefined || g._id === null) return;
+                const v = String(g._id);
+                html += `<option value="${factionEsc(v)}"${v === cur ? ' selected' : ''}>${factionEsc(g.title || '（未命名书籍）')}</option>`;
+            });
+            // 解析出的 gid **不在可见列表**内（未 published/public）→ 补一项保留现状（**禁**静默改成别的书）
+            if (cur && !list.some(g => g && String(g._id) === cur)) {
+                const label = (pageGameIdState && pageGameIdState.title) || '当前书籍（不在公开列表中）';
+                html += `<option value="${factionEsc(cur)}">${factionEsc(label)}</option>`;
+            }
+            sel.innerHTML = html;
+            sel.value = cur;
+            if (sel.value !== cur) sel.value = '';
+            const helpEl = document.getElementById('bookGameHelp');
+            if (helpEl) {
+                helpEl.textContent = !gameListOk
+                    ? '书籍列表加载失败（点「📚 所属书籍」处守卫提示的「🔄 重试」可重试）。'
+                    : (cur ? '已就绪：势力 / 称号 / 关系名单均取自该书籍。'
+                           : '未指定书籍 → 势力 / 称号 / 关系名单均不加载（防跨世界污染）。');
+            }
+        }
+
+        /** 势力列表加载（带 gameId·缓存·失败留空且不回写档） */
+        async function ensureFactionList() {
+            // ★PC-3c B4：读取判据 `!== null`——`null` = 未加载/失败（**可重试**）。
+            //   原为 `if (factionListCache)`：失败把列表缓存成 `[]`（**真值**）⇒ **一次失败本场永不重试·必须刷新**。
+            if (factionListCache !== null) return factionListCache;
+            if (factionListInFlight) return factionListInFlight;      // A5：同页 in-flight 去重
+            factionLoadAttempted = true;
+            factionListInFlight = (async () => {
+                const gid = await resolvePageGameId();
+                if (!gid) {
+                    console.warn('[UserCharacter] 未能解析 gameId——势力列表不加载（避免混入其它世界的势力）');
+                    factionListCache = null;     // ★B4：**可重试**（原 `= []` 会短路）
+                    factionListOk = false;
+                    return [];                   // ★返回值语义**不变**：`[]` 保 `for (const f of list)` 安全
+                }
+                try {
+                    const res = await fetch(`${API_BASE}/factions?gameId=${encodeURIComponent(gid)}`, { headers: getAuthHeaders() });
+                    const result = await res.json();
+                    const list = (result && (result.data || result)) || [];
+                    factionListCache = Array.isArray(list) ? list : [];   // 已加载（可能为空 = 合法终态）
+                    factionListOk = true;
+                } catch (e) {
+                    console.warn('[UserCharacter] 势力列表加载失败（势力身份三字段保持原值）:', e.message);
+                    factionListCache = null;     // ★B4：可重试
+                    factionListOk = false;
+                }
+                return factionListCache === null ? [] : factionListCache;
+            })();
+            try { return await factionListInFlight; } finally { factionListInFlight = null; }
+        }
+
+        /** 以 factionId 在列表内解析（**禁**以名反推 id） */
+        function factionById(factionId) {
+            if (!factionId) return null;
+            return (factionListCache || []).find(f => String(f._id) === String(factionId)) || null;
+        }
+        /** 势力名（用名非ID·解析不出返回空串） */
+        function factionNameOf(factionId) {
+            const f = factionById(factionId);
+            return f ? (f.name || '') : '';
+        }
+        /** 谱系称号列表（memberRoles·数组顺序即尊卑序） */
+        function factionTitlesOf(factionId) {
+            const f = factionById(factionId);
+            return (f && Array.isArray(f.memberRoles)) ? f.memberRoles : [];
+        }
+
+        /** 填充谱系称号下拉（随所属势力刷新·无称号=「（无称号）」）
+         *  @param preserveUnknownTitle 势力本身不在本世界列表（跨世界/已解散）时，保留既有称号不静默丢弃 */
+        function populateFactionTitleSelect(factionId, selectedTitle, preserveUnknownTitle) {
+            const sel = document.getElementById(FACTION_TITLE_SELECT_ID);
+            if (!sel) return;
+            const titles = (factionId && factionId !== FACTION_ROGUE_VALUE) ? factionTitlesOf(factionId) : [];
+            // ★PC-3c B2：名单**未加载**时不许静默显示「（无称号）」（看起来像真实状态）→ 显式标注
+            let html = factionListOk
+                ? '<option value="">（无称号）</option>'
+                : '<option value="">（名单未加载 · 不代表本人无称号）</option>';
+            titles.forEach((t, i) => {
+                if (!t || !t.name) return;
+                html += `<option value="${factionEsc(t.name)}">${i + 1}. ${factionEsc(t.name)}${t.meaning ? '（' + factionEsc(t.meaning) + '）' : ''}</option>`;
+            });
+            // 势力名不可解析时保留既有称号（防把既有档的称号洗掉）；可解析势力则照旧——称号已不在谱系 → 落「无称号」
+            const unknownKept = !!preserveUnknownTitle && !!selectedTitle && !titles.some(t => t && t.name === selectedTitle);
+            if (unknownKept) html += `<option value="${factionEsc(selectedTitle)}">${factionEsc(selectedTitle)}（不在本势力谱系中）</option>`;
+            sel.innerHTML = html;
+            sel.value = selectedTitle || '';
+            if (sel.value !== (selectedTitle || '')) sel.value = '';   // 称号已不在谱系 → 落「无称号」
+        }
+
+        /** 势力下拉 change：称号候选随势力刷新（旧称号不跨势力沿用） */
+        function handleFactionChange() {
+            const sel = document.getElementById(FACTION_SELECT_ID);
+            populateFactionTitleSelect(sel ? sel.value : FACTION_ROGUE_VALUE, '');
+            updatePreview();
+            checkDirty();
+        }
+        window.handleFactionChange = handleFactionChange;   // 会典79 §八.5：行内 onchange 须显式挂 window
+
+        /** 回显：角色载入（或新建传 null）→ 两下拉（用名非ID·只按 factionId 选中） */
+        async function loadFactionFields(char) {
+            currentFactionState = {
+                factionId: (char && char.factionId) ? String(char.factionId) : null,
+                factionRole: (char && char.factionRole) || null,
+                factionTitle: (char && char.factionTitle) || ''
+            };
+            const sel = document.getElementById(FACTION_SELECT_ID);
+            if (!sel) return;
+            sel.disabled = true;   // 填充期间禁选，防异步覆盖玩家的即时选择
+            try {
+                const list = await ensureFactionList();
+                // ★PC-3c B2：名单未加载成功 → 不许静默显示成「散修（无势力）」（**看起来像真实状态**·
+                //   雷本次实测正是被这一条误导）⇒ 显式标出「名单未加载 · 不代表本人是散修」。
+                const rogueLabel = factionListOk ? '散修（无势力）' : '（名单未加载 · 不代表本人是散修）';
+                let html = `<option value="${FACTION_ROGUE_VALUE}">${rogueLabel}</option>`;
+                for (const f of list) html += `<option value="${factionEsc(f._id)}">${factionEsc(f.name)}</option>`;
+                sel.innerHTML = html;
+                const want = currentFactionState.factionId || FACTION_ROGUE_VALUE;
+                sel.value = want;
+                const resolvable = (want === FACTION_ROGUE_VALUE) || !!factionById(want);
+                if (sel.value !== want) {
+                    // 既有 factionId 不在本世界列表中（跨世界/已解散）→ 保留原值（不静默改成散修）
+                    const label = factionNameOf(want) || '当前势力（不在本世界列表中）';
+                    sel.insertAdjacentHTML('beforeend', `<option value="${factionEsc(want)}">${factionEsc(label)}</option>`);
+                    sel.value = want;
+                }
+                populateFactionTitleSelect(want, currentFactionState.factionTitle, !resolvable);
+            } finally {
+                sel.disabled = false;
+            }
+            refreshWorldContextGuard();   // ★PC-3c B1/B2：统一守卫块（势力块 / 称号块宿主一并刷新）
+            updatePreview();
+            checkDirty();
+        }
+
+        /** 读下拉 → { factionId, factionRole, factionTitle, factionName }（散修=null/'rogue'·首领不因编辑降级） */
+        function readPlayerFactionSelection() {
+            const sel = document.getElementById(FACTION_SELECT_ID);
+            const titleSel = document.getElementById(FACTION_TITLE_SELECT_ID);
+            const title = titleSel ? (titleSel.value || '') : '';
+            // 守卫：列表未加载成功 → 三字段原样透传（防断网/无 gameId 时把既有势力误清成散修）
+            if (!factionListOk) {
+                if (currentFactionState.factionId || currentFactionState.factionRole) {
+                    return {
+                        factionId: currentFactionState.factionId || null,
+                        factionRole: currentFactionState.factionRole || (currentFactionState.factionId ? 'member' : 'rogue'),
+                        factionTitle: currentFactionState.factionTitle || '',
+                        factionName: factionNameOf(currentFactionState.factionId) || ''
+                    };
+                }
+                return { factionId: null, factionRole: 'rogue', factionTitle: '', factionName: '散修' };
+            }
+            const v = sel ? sel.value : FACTION_ROGUE_VALUE;
+            if (!v || v === FACTION_ROGUE_VALUE) {
+                return { factionId: null, factionRole: 'rogue', factionTitle: '', factionName: '散修' };
+            }
+            // 首领位不因编辑而降级（原本 leader 且势力未变 → 保持 leader）
+            const keepLeader = !!(currentFactionState.factionRole === 'leader'
+                && String(currentFactionState.factionId) === String(v));
+            return {
+                factionId: v,
+                factionRole: keepLeader ? 'leader' : 'member',
+                factionTitle: title,
+                factionName: factionNameOf(v) || ''
+            };
+        }
+        /* ========== PC-1 结束 ========== */
+
+        /* ========== PC-3b（TD-PLAYERCHAR-PC3B）：玩家关系区（★2026-11-17 甲-β 退役为只读视图）==========
+         * ★2026-11-17（雷裁·**甲-β 退役让位潜龙珠编辑器**·甲-1 派生索引）：
+         *   开场关系改经**潜龙珠编辑器**（模板关系珠·`eventType:'relationship'`·M4 写序：珠先写→标签后写·
+         *   yaobianBeadId 回链·与 NPC 侧 RELDATA（G-4~G-7）**同构**）；
+         *   本区降级为**只读索引视图**（既有 relationshipTags·从珠派生的快照）——**不再产出直写标签**
+         *   （防会典 74「标签索引唯一权威在角色文档」的双写分叉）。
+         *   游玩中的关系演化由对话自动生成关系珠（编年珠·`_fireRelationshipBeads`）。
+         *   退役：行编辑（addRelationRow/handleRelationChange/removeRelationRow）、行采集与校验
+         *   （collectRelationTags/readPlayerRelationSelection/firstIncompleteRelationRow）；
+         *   保存链（savePreset）不再发送 relationshipTags（后端 Joi 已剥·甲-1·2026-11-17）。
+         *   只读渲染仍**用名非ID**（targetCharId→Character.name·未解析显示「（未知角色）」·**不露裸 id**）。
+         * ============================================================ */
+        const RELATION_ROWS_ID = 'relationRows';
+        let currentRelationTags = null;   // 只读原态快照（从珠派生的索引·不再回写）
+        let npcListCache = null;          // 名单缓存（targetCharId→name 解析用·可重试）
+        let npcListOk = false;            // 名单是否真加载成功
+        let npcListInFlight = null;       // 同页 in-flight 去重
+        let npcLoadAttempted = false;     // 是否已尝试加载过
+
+        /** 角色名单加载（带 gameId·缓存·失败留空且不回写档）——只读视图用于 targetCharId→名 解析 */
+        async function ensureNpcList() {
+            if (npcListCache !== null) return npcListCache;
+            if (npcListInFlight) return npcListInFlight;
+            npcLoadAttempted = true;
+            npcListInFlight = (async () => {
+                const gid = await resolvePageGameId();
+                if (!gid) {
+                    console.warn('[UserCharacter] 未能解析 gameId——角色名单不加载（避免混入其它世界的角色）');
+                    npcListCache = null;
+                    npcListOk = false;
+                    return [];
+                }
+                try {
+                    const res = await fetch(`${API_BASE}/characters?gameId=${encodeURIComponent(gid)}`, { headers: getAuthHeaders() });
+                    const result = await res.json();
+                    const list = (result && (result.data || result)) || [];
+                    npcListCache = Array.isArray(list) ? list : [];
+                    npcListOk = true;
+                } catch (e) {
+                    console.warn('[UserCharacter] 角色名单加载失败（关系区保持只读）:', e.message);
+                    npcListCache = null;
+                    npcListOk = false;
+                }
+                return npcListCache === null ? [] : npcListCache;
+            })();
+            try { return await npcListInFlight; } finally { npcListInFlight = null; }
+        }
+
+        /** 以 targetCharId 在名单内解析（**禁**以名反推 id）
+         *  ★TD-20261117-ENTITYREF 件A（雷 2026-11-17 15:51 定音）：对象可能是**玩家自定义角色**
+         *    （`usercharacters`·`mem_*`）——后端 target 解析已扩到 playerCharacter，
+         *    本页只查 NPC 名单 ⇒ 玩家 target 会显示「（未知角色）」（= 写进去了却显示不出）。
+         *    ⇒ 回落查本用户角色列表（`characterList`·同一批 `GET /api/user-characters`）。
+         */
+        function npcById(charId) {
+            if (!charId) return null;
+            const hit = (npcListCache || []).find(c => c && String(c._id) === String(charId));
+            if (hit) return hit;
+            const mine = (Array.isArray(characterList) ? characterList : [])
+                .find(c => c && String(c._id) === String(charId));
+            return mine || null;
+        }
+
+        /** 只读行（甲-β：不再有输入框/删除钮——编辑在潜龙珠编辑器） */
+        function relationRowReadonly(t) {
+            t = t || {};
+            const targetId = t.targetCharId ? String(t.targetCharId) : '';
+            const hit = npcById(targetId);
+            const targetName = targetId ? (hit ? (hit.name || '（未命名）') : '（未知角色）') : '（无对象）';
+            const badge = (!t.yaobianBeadId && (t.tag || targetId || t.detail))
+                ? '<span title="索引条目（未经珠派生·待潜龙珠编辑器补珠）" style="font-size:11px;color:#e8c97a;border:1px solid rgba(232,201,122,.5);border-radius:8px;padding:1px 6px;white-space:nowrap;">索引</span>'
+                : '';
+            return `<div class="rel-row" data-yaobian-bead-id="${factionEsc(t.yaobianBeadId || '')}" style="display:flex;align-items:center;gap:8px;margin:4px 0;flex-wrap:wrap;font-size:13px;">`
+                + `<span style="color:var(--primary-light);min-width:110px;">${factionEsc(t.tag || '（无标签）')}</span>`
+                + `<span style="color:var(--text-secondary);">→</span>`
+                + `<span style="min-width:110px;">${factionEsc(targetName)}</span>`
+                + (t.detail ? `<span style="color:var(--text-secondary);flex:1;min-width:220px;">：${factionEsc(t.detail)}</span>` : '')
+                + badge
+                + `</div>`;
+        }
+
+        /** 空态显隐（按当前行数） */
+        function refreshRelationChrome() {
+            const host = document.getElementById(RELATION_ROWS_ID);
+            if (!host) return;
+            const n = host.querySelectorAll('.rel-row').length;
+            const emptyEl = document.getElementById('relationEmpty');
+            if (emptyEl) emptyEl.style.display = n ? 'none' : 'block';
+        }
+
+        /** 渲染（只读·回显既有索引） */
+        function renderRelationRows(tags) {
+            const host = document.getElementById(RELATION_ROWS_ID);
+            if (!host) return;
+            const rows = Array.isArray(tags) ? tags : [];
+            host.innerHTML = rows.map(relationRowReadonly).join('');
+            refreshRelationChrome();
+        }
+
+        /** 回显：角色载入（或新建传 null）→ 关系区只读渲染（异步·不阻塞面板显示） */
+        async function loadRelationFields(preset) {
+            currentRelationTags = (preset && Array.isArray(preset.relationshipTags))
+                ? preset.relationshipTags.map(t => ({
+                    tag: (t && t.tag) || '',
+                    targetCharId: (t && t.targetCharId) ? String(t.targetCharId) : '',
+                    detail: (t && t.detail) || '',
+                    yaobianBeadId: (t && t.yaobianBeadId) || ''
+                }))
+                : null;
+            try { await ensureNpcList(); } catch (e) { /* 静默 */ }
+            renderRelationRows(currentRelationTags || []);
+            updatePreview();
+            checkDirty();
+        }
+        /* ========== PC-3b 结束 ========== */
+
+        async function savePreset() {
+            const data = collectFormData();
+            if (!data.name) {
+                showToast('请填写角色名称', 'error');
+                return;
+            }
+
+            // PC-7 B4：头像轻校验（§七-C① 后端已放宽 `.uri()` → 安全责任在本前端）
+            if (!isValidAvatarUrl(data.avatar)) {
+                showToast('头像链接格式无效：请填 http(s):// 开头的图片链接，或站内相对路径（如 /images/x.png）', 'error');
+                return;
+            }
+
+            // ★TD-BEADGUARD P2·C4：出生年**轻校验**（判例「不许让玩家填出必被拒的值」⇒ 页面先拦，
+            //   不要等后端 400）。判据与后端守同口径（百万级绝对年）；**留空不拦**（=尚未排盘·C2）。
+            if (!isValidBirthYearInput(data.birthTime)) {
+                showToast('出生年看起来不是大荒历绝对年：请填百万级的绝对年（与当下年份同量级），不是「几岁」；若不排盘请留空', 'error');
+                return;
+            }
+
+            // PC-1：势力身份三字段读自两下拉（散修=null/'rogue'·首领不降级·列表未加载时原样透传）
+            const pc1Faction = readPlayerFactionSelection();
+
+            // ★2026-11-17（雷裁·甲-1/甲-β）：关系区已退役为只读视图——
+            //   不再做关系行校验、不再采集关系字段（开场关系在潜龙珠编辑器里写·
+            //   后端 Joi 已剥 relationshipTags·甲-1）。此处不再做 pc3Relation 处理。
+
+            // ========== 调试信息 (V3) ==========
+            console.log('========================================');
+            console.log('[UserCharacter] 准备保存角色数据 (V3 全局模式):');
+            console.log('角色名称:', data.name);
+            console.log('称号:', data.title || '(空)');
+            // PC-1：用名非ID（势力名不回显 ID）
+            console.log('势力:', pc1Faction.factionName || '散修', '身份:', pc1Faction.factionRole, '谱系称号:', pc1Faction.factionTitle || '(无)');
+            console.log('core.description:', data.core.description ? `(${data.core.description.length}字符)` : '(空)');
+            console.log('core.personality:', data.core.personality ? `(${data.core.personality.length}字符)` : '(空)');
+            console.log('core.background:', data.core.background ? `(${data.core.background.length}字符)` : '(空)');
+            console.log('当前角色ID:', currentCharacterId || '(新建)');
+            console.log('========================================');
+
+            try {
+                let savedCharacterId = currentCharacterId;
+                // PC-7（§三 消费针）：建档第二步标记——供后端「玩家-建档-收」针**如实**记录「两写口」，
+                // 纯编辑态为 false（不硬编码 "POST+PUT"，否则日志会说谎）。不参与任何业务逻辑。
+                let justCreated = false;
+                
+                // === 新建角色: 先通过 user-characters API 创建 ===
+                if (!currentCharacterId) {
+                    // PC-7 B2/B3：①标量走**与编辑共用**的「有效值才送」规则（buildScalarFields）
+                    //   ②送 `core`（一次完整落档·并令后端 Joi A4 声明的四对象分支**真可达**）
+                    //   ③**删 6 个 V1 死字段** appearance/personality/background/goal/abilities/items
+                    //     —— 模型已移除（BUG-2026-0720-V1-LEGACY-POLLUTION）→ Mongoose strict 静默丢弃；
+                    //        而 Joi 对它们有 max 限制、页面却无字数限制 → 纯死负载 + 额外 400 面。
+                    const createPayload = {
+                        name: data.name,
+                        gender: data.gender,
+                        ...buildScalarFields(data),
+                        core: data.core,
+                        // PC-1：势力身份三字段（后端 routes/userCharacters.js 建档白名单 + Joi 已含）
+                        factionId: pc1Faction.factionId,
+                        factionRole: pc1Faction.factionRole,
+                        factionTitle: pc1Faction.factionTitle,
+                        isActive: true
+                    };
+                    // ★甲-1（2026-11-17·雷裁）：关系网直写退役——不再写入建档 payload
+                    //   （开场关系在潜龙珠编辑器里写·M4 写序→索引派生）。
+                    const createRes = await fetch(`${API_BASE}/user-characters`, {
+                        method: 'POST',
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify(createPayload)
+                    });
+                    const createResult = await createRes.json();
+                    if (!createResult.success || !createResult.data) {
+                        showToast('创建角色失败: ' + (createResult.message || '未知错误'), 'error');
+                        return;
+                    }
+                    savedCharacterId = createResult.data._id;
+                    currentCharacterId = savedCharacterId;
+                    justCreated = true;
+                    showToast('✅ 角色已创建', 'success');
+                }
+                
+                // === V3: 通过 character-card API 保存（全局模式，无 saveId）===
+                const updates = {
+                    name: data.name,
+                    gender: data.gender,
+                    core: data.core
+                };
+                // 保留兼容字段：PC-7 B3——**与建档 payload 共用同一套**「有效值才送」规则
+                //   （原为「建档无条件送 / 编辑非空才送」两套规则 = 「编辑态能过、建档态炸」的机制本身）
+                Object.assign(updates, buildScalarFields(data));
+                if (data.birthTime) updates.birthTime = data.birthTime;
+                if (data.congenital) {
+                    if (currentObjectAnchors) {
+                        data.congenital.objectAnchors = currentObjectAnchors;
+                    }
+                    updates.congenital = data.congenital;
+                }
+                if (data.observationProtocol) updates.observationProtocol = data.observationProtocol;
+                if (data.mingPan) updates.mingPan = data.mingPan;
+                // PC-1：势力身份三字段随角色卡写口落档（下方「全局写口」与「存档同步写口」共用同一 updates·
+                // 后端 characterCard.js 两分支 scalarFields 白名单均已含 factionId/factionRole/factionTitle）
+                updates.factionId = pc1Faction.factionId;
+                updates.factionRole = pc1Faction.factionRole;
+                updates.factionTitle = pc1Faction.factionTitle;
+                // PC-3b A5②：关系网 → **编辑 updates**（本对象**一处构造·两处发送**：下方「全局写口」
+                //   与「存档同步写口」共用同一 updates ⇒ 此处加一次即自动覆盖两条发送路）。
+                //   ⚠**不可**并入 buildScalarFields（纯标量候选表·`''` 判空会误伤空数组语义）。
+                //   后端两分支皆整体赋值（characterCard.js:180-182 存档级 / :271-273 全局）⇒ 送 [] = 真清空。
+                // ★甲-1（2026-11-17）：关系网直写退役——不再写入编辑 updates
+                
+                const response = await fetch(`${API_BASE}/user/character-card`, {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ characterId: savedCharacterId, updates, justCreated })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    originalData = JSON.stringify(data);
+                    checkDirty();
+                    showToast('✅ 角色预设已保存', 'success');
+                    console.log('[UserCharacter] V3 角色卡已保存（全局模式）');
+
+                    // ========== 同步到当前存档 ==========
+                    // 观测台/游戏优先读取 UserSave.data.userCharacter；
+                    // 若当前有已选中的存档，把同一份角色卡写进去，避免“全局改了但存档里读不到”。
+                    // ★PC-3c A6：失败必须**可理解**（原「同步到当前存档失败: 存档不存在」玩家看不出该做什么），
+                    //   且**与 A4 同判据自愈**——「存档不存在」本身即 stale 信号（留着那个 saveId 会让**每次保存**都重复这一行错误）。
+                    const currentSaveId = localStorage.getItem('galgame_current_save_id');
+                    if (currentSaveId) {
+                        try {
+                            const syncRes = await fetch(`${API_BASE}/user/character-card`, {
+                                method: 'PUT',
+                                headers: getAuthHeaders(),
+                                body: JSON.stringify({ saveId: currentSaveId, characterId: savedCharacterId, updates, justCreated })
+                            });
+                            let syncResult = null;
+                            try { syncResult = await syncRes.json(); } catch (_) { syncResult = null; }
+                            if (syncResult && syncResult.success) {
+                                console.log('[UserCharacter] 已同步到当前存档:', tailId(currentSaveId));
+                            } else if (isStaleSaveResponse(syncRes, syncResult)) {
+                                // ★A4/A6 同判据：**仅** 404 / '存档不存在' 才清键（★401 绝不清——那是 token 问题·与 stale 无关）
+                                console.warn('[UserCharacter] 当前存档已失效（' + saveReason(syncRes, syncResult)
+                                    + '）→ 已忽略同步并清除 stale saveId=' + tailId(currentSaveId)
+                                    + '；角色预设本身已全局保存成功。如需同步请在游戏内重新选择存档。');
+                                localStorage.removeItem('galgame_current_save_id');
+                                factionGameIdCache = null;     // 上下文变了 → 允许重新解析
+                                pageGameIdState = null;
+                                showToast('角色预设已保存（全局），但当前存档已失效 → 本次未同步进存档；如需同步请在游戏内重新选择存档', 'error');
+                            } else {
+                                console.warn('[UserCharacter] 同步到当前存档失败（角色预设已全局保存成功）:', saveReason(syncRes, syncResult));
+                                showToast('角色预设已保存（全局），但同步进当前存档失败：' + saveReason(syncRes, syncResult), 'error');
+                            }
+                        } catch (syncErr) {
+                            console.warn('[UserCharacter] 同步到当前存档网络错误（角色预设已全局保存成功）:', syncErr && syncErr.message);
+                            showToast('角色预设已保存（全局），但同步进当前存档时网络异常', 'error');
+                        }
+                    }
+                    // =====================================
+
+                    // 刷新角色列表（名称可能已变更）
+                    await loadCharacterList();
+                } else {
+                    showToast('保存失败: ' + (result.message || '未知错误'), 'error');
+                }
+            } catch (error) {
+                console.error('[UserCharacter] 保存失败:', error);
+                showToast('网络错误，保存失败', 'error');
+            }
+        }
+
+        function resetForm() {
+            if (!confirm('确定要重置表单吗？未保存的修改将丢失。')) return;
+            if (originalData) {
+                fillForm(JSON.parse(originalData));
+            } else {
+                document.getElementById('presetForm').reset();
+                characterCardData = {};
+                currentObjectAnchors = { nearBody: '', farObject: '', celestial: null, geographic: '' };
+                // PC-1：重置 → 两下拉归零（散修态）
+                loadFactionFields(null);
+                // PC-3b：重置 → 关系区清空（关系行是动态插入的·`presetForm.reset()` 清不到 → 必须显式清）
+                loadRelationFields(null);
+                document.getElementById('hexagramPreview').style.display = 'none';
+                document.getElementById('yaoEditor').style.display = 'none';
+                document.getElementById('yaoEditorEmpty').style.display = 'block';
+            }
+            updatePreview();
+            checkDirty();
+        }
+
+        /* ========== 象数入局函数 ========== */
+        const TRIGRAMS = [
+            { name: '乾', nature: '天', symbol: '☰' }, { name: '兑', nature: '泽', symbol: '☱' },
+            { name: '离', nature: '火', symbol: '☲' }, { name: '震', nature: '雷', symbol: '☳' },
+            { name: '巽', nature: '风', symbol: '☴' }, { name: '坎', nature: '水', symbol: '☵' },
+            { name: '艮', nature: '山', symbol: '☶' }, { name: '坤', nature: '地', symbol: '☷' }
+        ];
+
+        function switchHexTab(tabName) {
+            // 切换页签按钮
+            ['congenital','liuyao','xiangwu','guanfa','mingpan'].forEach(t => {
+                const btnId = t === 'xiangwu' ? 'tabHexXiangwu' : 'tabHex' + t.charAt(0).toUpperCase() + t.slice(1);
+                document.getElementById(btnId).classList.toggle('active', t === tabName);
+                document.getElementById('hexPanel-' + t).classList.toggle('active', t === tabName);
+            });
+        }
+
+        function switchHexagramMode(mode) {
+            document.getElementById('btnDirectMode').classList.toggle('active', mode === 'direct');
+            document.getElementById('btnTestMode').classList.toggle('active', mode === 'test');
+            document.getElementById('directModePanel').style.display = mode === 'direct' ? 'block' : 'none';
+            document.getElementById('testModePanel').style.display = mode === 'test' ? 'block' : 'none';
+        }
+
+        async function initHexagramOptions() {
+            // 2026-09-10 盘点（小地道·§四许可范围·死代码删除）：
+            // 原「64卦选项」拉取块（try{ fetch /user-character-observation/hexagram-options }catch{}）已删——
+            //   ① 该接口返回 { options, total }（routes/userCharacterObservation.js:191），旧代码按数组取用
+            //      （Array.isArray(result.data)）→ 赋值分支永不发生；
+            //   ② 目标变量 hexagramOptions 全仓零读者（grep 计数=2：声明 1 + 该赋值 1），删除后无任何引用；
+            //   ③ 八卦下拉本就用本页常量 TRIGRAMS 填充（与后端无关）→ 删除零行为影响，仅少一次空转请求。
+            const upperSel = document.getElementById('upperTrigram');
+            const lowerSel = document.getElementById('lowerTrigram');
+            TRIGRAMS.forEach(t => {
+                upperSel.add(new Option(`${t.symbol} ${t.name}（${t.nature}）`, t.name));
+                lowerSel.add(new Option(`${t.symbol} ${t.name}（${t.nature}）`, t.name));
+            });
+        }
+
+        function initTrigramSliders() {
+            const container = document.getElementById('trigramSliders');
+            container.innerHTML = TRIGRAMS.map((t, i) => `
+                <div class="trigram-slider">
+                    <label><span>${t.symbol} ${t.name}（${t.nature}）</span><span class="trigram-value" id="sliderVal${i}">5</span></label>
+                    <input type="range" min="0" max="10" value="5" id="slider${i}" data-trigram="${t.name}"
+                        oninput="document.getElementById('sliderVal${i}').textContent = this.value">
+                </div>
+            `).join('');
+        }
+
+        async function deriveCongenital() {
+            const upper = document.getElementById('upperTrigram').value;
+            const lower = document.getElementById('lowerTrigram').value;
+            if (!upper || !lower) { showToast('请选择上下卦', 'error'); return; }
+
+            // 构造 testVector：选中卦高分，其余保底1分
+            const testVector = {};
+            TRIGRAMS.forEach(t => { testVector[t.name] = 1; });
+            testVector[upper] = 10;
+            testVector[lower] = 9;
+
+            showToast('正在推演先天卦象...', 'success');
+            try {
+                const res = await fetch(`${API_BASE}/user-character-observation/derive-congenital`, {
+                    method: 'POST', headers: getAuthHeaders(),
+                    body: JSON.stringify({ testVector })
+                });
+                const result = await res.json();
+                if (result.success && result.data) {
+                    characterCardData.congenital = result.data.congenital;
+                    characterCardData.observationProtocol = result.data.observationProtocol;
+                    renderCongenitalPreview(result.data.congenital);
+                    showToast(`✅ 先天卦象：${result.data.congenital.hexagram.name}`, 'success');
+                    checkDirty();
+                } else {
+                    showToast(result.message || '推演失败', 'error');
+                }
+            } catch (e) {
+                console.error('[Hexagram] deriveCongenital error:', e);
+                showToast('网络错误', 'error');
+            }
+        }
+
+        async function deriveFromVector() {
+            const testVector = {};
+            TRIGRAMS.forEach((t, i) => {
+                testVector[t.name] = parseInt(document.getElementById(`slider${i}`).value) || 0;
+            });
+            if (Object.values(testVector).every(v => v === 0)) {
+                showToast('请至少调整一个八卦的偏好', 'error'); return;
+            }
+
+            showToast('正在从偏好推导先天卦象...', 'success');
+            try {
+                const res = await fetch(`${API_BASE}/user-character-observation/derive-congenital`, {
+                    method: 'POST', headers: getAuthHeaders(),
+                    body: JSON.stringify({ testVector })
+                });
+                const result = await res.json();
+                if (result.success && result.data) {
+                    characterCardData.congenital = result.data.congenital;
+                    characterCardData.observationProtocol = result.data.observationProtocol;
+                    renderCongenitalPreview(result.data.congenital);
+                    showToast(`✅ 先天卦象：${result.data.congenital.hexagram.name}`, 'success');
+                    checkDirty();
+                } else {
+                    showToast(result.message || '推导失败', 'error');
+                }
+            } catch (e) {
+                console.error('[Hexagram] deriveFromVector error:', e);
+                showToast('网络错误', 'error');
+            }
+        }
+
+        function renderCongenitalPreview(congenital) {
+            const hex = congenital.hexagram;
+            document.getElementById('hexagramName').textContent = `${hex.symbol || ''} ${hex.name || '--'}`;
+            document.getElementById('hexagramMeta').innerHTML = `
+                <span>上卦：${hex.upperTrigram || '--'}</span>
+                <span>下卦：${hex.lowerTrigram || '--'}</span>
+                <span>先天数：${hex.primordialNumber || '--'}</span>
+            `;
+            const yaoDisplay = document.getElementById('yaoDisplay');
+            if (congenital.sixYao && congenital.sixYao.length === 6) {
+                yaoDisplay.innerHTML = '<div style="color:var(--text-secondary);font-size:12px;">六爻: ' +
+                    congenital.sixYao.map(y => `第${y.position}爻`).join(' · ') + '</div>';
+            } else {
+                yaoDisplay.innerHTML = '<div style="color:var(--text-secondary);font-size:12px;">六爻数据待加载</div>';
+            }
+            const ht = congenital.hexagramText || {};
+            // 确保 characterCardData.congenital.hexagramText 存在
+            if (!characterCardData.congenital) characterCardData.congenital = {};
+            if (!characterCardData.congenital.hexagramText) characterCardData.congenital.hexagramText = {};
+            document.getElementById('hexagramText').innerHTML = `
+                <div style="margin-bottom:10px;">
+                    <div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">卦辞原文</div>
+                    <textarea class="form-textarea" rows="2" style="font-size:13px;"
+                        onchange="updateHexagramText('original',this.value)"
+                        placeholder="元亨利贞...">${escapeHtml(ht.original || '')}</textarea>
+                </div>
+                <div style="margin-bottom:10px;">
+                    <div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">白话译文</div>
+                    <textarea class="form-textarea" rows="2" style="font-size:13px;"
+                        onchange="updateHexagramText('translation',this.value)"
+                        placeholder="创始通达，适宜坚守...">${escapeHtml(ht.translation || '')}</textarea>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px;">
+                    <div>
+                        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;">⚡ 气锚</div>
+                        <input type="text" class="form-input" style="font-size:12px;padding:6px 8px;"
+                            value="${escapeHtml(ht.qiAnchor || '')}"
+                            onchange="updateHexagramText('qiAnchor',this.value)"
+                            placeholder="刚健/柔顺...">
+                    </div>
+                    <div>
+                        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;">❤️ 心锚</div>
+                        <input type="text" class="form-input" style="font-size:12px;padding:6px 8px;"
+                            value="${escapeHtml(ht.xinAnchor || '')}"
+                            onchange="updateHexagramText('xinAnchor',this.value)"
+                            placeholder="自强不息...">
+                    </div>
+                    <div>
+                        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;">⚔️ 形锚</div>
+                        <input type="text" class="form-input" style="font-size:12px;padding:6px 8px;"
+                            value="${escapeHtml(ht.xingAnchor || '')}"
+                            onchange="updateHexagramText('xingAnchor',this.value)"
+                            placeholder="天行健...">
+                    </div>
+                </div>
+            `;
+            // 自动初始化象物锚点（如果尚未设定）
+            const upperTri = hex.upperTrigram || (hex.name && hex.name.charAt(0)) || '坎';
+            if (!currentObjectAnchors.celestial || !currentObjectAnchors.celestial.star || !currentObjectAnchors.celestial.star.name) {
+                currentObjectAnchors.celestial = deriveDefaultCelestial(upperTri);
+            }
+            renderObjectAnchors();
+            // === v1.2 错卦预警 ===
+            const oaEl = document.getElementById('oppositeAlert');
+            const oa = characterCardData.observationProtocol?.oppositeAlert;
+            if (oa && oa.name && oa.name !== '未知') {
+                oaEl.innerHTML = `
+                    <div class="oa-title">⚠️ 错卦预警：${oa.name}</div>
+                    <div class="oa-symptoms">症状：${(oa.symptoms || []).join(' · ') || '暂无记录'}</div>
+                `;
+                oaEl.style.display = 'block';
+            } else {
+                oaEl.style.display = 'none';
+            }
+            document.getElementById('hexagramPreview').style.display = 'block';
+            // === 六爻编辑器 ===
+            if (congenital.sixYao && congenital.sixYao.length === 6) {
+                document.getElementById('yaoEditorEmpty').style.display = 'none';
+                renderYaoEditor(congenital.sixYao);
+            }
+            // === 观法参数渲染 ===
+            renderGuanfaDisplay();
+        }
+
+        function renderGuanfaDisplay() {
+            const protocol = characterCardData.observationProtocol;
+            const container = document.getElementById('guanfaDisplay');
+            if (!protocol) {
+                container.innerHTML = '<div style="text-align:center;padding:30px;">请先完成「先天定命」，再查看观法参数。</div>';
+                return;
+            }
+            const lang = protocol.language || {};
+            const senses = protocol.senses || [];
+            const rhythm = protocol.narrativeRhythm || {};
+            const oa = protocol.oppositeAlert || {};
+            let html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">';
+            html += '<div style="background:rgba(0,0,0,0.15);border-radius:8px;padding:12px;">';
+            html += '<div style="font-size:12px;color:var(--primary-light);font-weight:600;margin-bottom:8px;">📐 语言风格</div>';
+            html += '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">句式：' + (lang.sentencePattern || '--') + '</div>';
+            html += '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">标点：' + (lang.punctuation || '--') + '</div>';
+            html += '<div style="font-size:12px;color:var(--text-secondary);">隐喻：' + (lang.metaphor || '--') + '</div>';
+            html += '</div>';
+            html += '<div style="background:rgba(0,0,0,0.15);border-radius:8px;padding:12px;">';
+            html += '<div style="font-size:12px;color:var(--primary-light);font-weight:600;margin-bottom:8px;">👁 感官优先级</div>';
+            html += '<div style="font-size:12px;color:var(--text-secondary);">' + (senses.join(' · ') || '--') + '</div>';
+            html += '</div>';
+            html += '<div style="background:rgba(0,0,0,0.15);border-radius:8px;padding:12px;">';
+            html += '<div style="font-size:12px;color:var(--primary-light);font-weight:600;margin-bottom:8px;">⏳ 时间感知</div>';
+            html += '<div style="font-size:12px;color:var(--text-secondary);">' + (protocol.timeSense || '--') + '</div>';
+            html += '</div>';
+            html += '<div style="background:rgba(0,0,0,0.15);border-radius:8px;padding:12px;">';
+            html += '<div style="font-size:12px;color:var(--primary-light);font-weight:600;margin-bottom:8px;">🔥 温度参数</div>';
+            const hl = protocol.heatLeak || {};
+            const cs = protocol.coldShell || {};
+            html += '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">热泄漏：' + (hl.point || '--') + ' · ' + (hl.channel || '--') + '</div>';
+            html += '<div style="font-size:12px;color:var(--text-secondary);">冷壳：' + (cs.point || '--') + ' · ' + (cs.channel || '--') + '</div>';
+            html += '</div>';
+            html += '</div>';
+            if (rhythm && rhythm.pattern) {
+                html += '<div style="margin-top:12px;background:rgba(0,0,0,0.15);border-radius:8px;padding:12px;">';
+                html += '<div style="font-size:12px;color:var(--primary-light);font-weight:600;margin-bottom:4px;">🎵 叙事节律</div>';
+                html += '<div style="font-size:12px;color:var(--text-secondary);">' + rhythm.pattern + ' · ' + (rhythm.description || '') + '</div>';
+                html += '</div>';
+            }
+            if (oa.name && oa.name !== '未知') {
+                html += '<div style="margin-top:12px;background:rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.2);border-radius:8px;padding:12px;">';
+                html += '<div style="font-size:12px;color:var(--danger);font-weight:600;margin-bottom:4px;">⚠️ 错卦预警：' + oa.name + '</div>';
+                html += '<div style="font-size:12px;color:var(--text-secondary);">症状：' + (oa.symptoms || []).join(' · ') + '</div>';
+                html += '</div>';
+            }
+            container.innerHTML = html;
+        }
+
+        function renderYaoEditor(sixYao) {
+            const container = document.getElementById('yaoEditor');
+            if (!sixYao || sixYao.length !== 6) { container.style.display = 'none'; return; }
+            // 确保每个爻都有完整字段
+            const lifeStages = ['童年','少年','青年','壮年','中年','暮年'];
+            const fullYao = sixYao.map((y, i) => ({
+                position: y.position || '',
+                bodyCoordinate: y.bodyCoordinate || '',
+                lifeStage: y.lifeStage || lifeStages[i] || '',
+                physicalDetail: y.physicalDetail || '',
+                spatialEvent: y.spatialEvent || '',
+                systemXin: y.systemXin || '',
+                systemXing: y.systemXing || ''
+            }));
+            let html = '<div class="yao-assist-panel" style="margin-bottom:16px;padding:15px;background:rgba(78,205,196,0.05);border:1px solid rgba(78,205,196,0.2);border-radius:12px;">';
+            html += '<div style="font-size:13px;font-weight:600;color:var(--success);margin-bottom:8px;">🤖 AI 辅助描述</div>';
+            html += '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">填写角色补充描述，AI 将根据先天卦象推导六爻心相/形相显影。</div>';
+            const assistDesc = escapeHtml(characterCardData.congenital?.yaoAssistDescription || '');
+            html += `<textarea id="yaoAssistDescription" class="form-textarea" rows="3" placeholder="例如：一个沉默寡言的剑客，左臂有旧伤，常年独自行走江湖..." onchange="updateYaoAssistDescription(this.value)">${assistDesc}</textarea>`;
+            html += '</div>';
+            html += '<div class="yao-editor-title">六爻编辑器</div>';
+            html += '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">六爻 = 角色身体的时间轴。每一爻对应一个生命阶段 + 身体部位。</div>';
+            fullYao.forEach((yao, i) => {
+                html += `<div style="background:rgba(0,0,0,0.15);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;">`;
+                html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">`;
+                html += `<span style="font-weight:600;color:var(--primary-light);">${escapeHtml(yao.position)} · ${escapeHtml(yao.bodyCoordinate)}</span>`;
+                html += `<span style="font-size:11px;color:var(--text-secondary);">${escapeHtml(yao.lifeStage)}</span>`;
+                html += `</div>`;
+                html += `<div class="form-group" style="margin-bottom:6px;"><label style="font-size:11px;color:var(--text-secondary);">身体坐标</label>`;
+                html += `<input type="text" class="yao-input" value="${escapeHtml(yao.bodyCoordinate)}" placeholder="如：足/踵" onchange="updateYaoField(${i},'bodyCoordinate',this.value)"></div>`;
+                html += `<div class="form-group" style="margin-bottom:6px;"><label style="font-size:11px;color:var(--text-secondary);">物理细节</label>`;
+                html += `<textarea class="yao-input" rows="2" style="resize:vertical;" placeholder="灭族夜赤足踩过血泊..." onchange="updateYaoField(${i},'physicalDetail',this.value)">${escapeHtml(yao.physicalDetail)}</textarea></div>`;
+                html += `<div class="form-group" style="margin-bottom:6px;"><label style="font-size:11px;color:var(--text-secondary);">时空事件</label>`;
+                html += `<input type="text" class="yao-input" value="${escapeHtml(yao.spatialEvent)}" placeholder="哪一年、哪一夜..." onchange="updateYaoField(${i},'spatialEvent',this.value)"></div>`;
+                html += `<div style="display:flex;gap:8px;">`;
+                html += `<div class="form-group" style="flex:1;margin-bottom:0;"><label style="font-size:11px;color:var(--text-secondary);">心相显影</label>`;
+                html += `<input type="text" class="yao-input" value="${escapeHtml(yao.systemXin)}" placeholder="系统推导..." onchange="updateYaoField(${i},'systemXin',this.value)"></div>`;
+                html += `<div class="form-group" style="flex:1;margin-bottom:0;"><label style="font-size:11px;color:var(--text-secondary);">形相显影</label>`;
+                html += `<input type="text" class="yao-input" value="${escapeHtml(yao.systemXing)}" placeholder="系统推导..." onchange="updateYaoField(${i},'systemXing',this.value)"></div>`;
+                html += `</div></div>`;
+            });
+            html += '<div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">';
+            html += '<button type="button" class="btn btn-secondary btn-sm" onclick="resetSixYao()">🔄 根据先天卦重置六爻</button>';
+            html += '<button type="button" class="btn btn-secondary btn-sm" onclick="submitAiAssist()">🤖 AI 辅助填写</button>';
+            html += '<span style="font-size:11px;color:var(--text-secondary);align-self:center;">修改后点击保存即可固化</span>';
+            html += '</div>';
+            container.innerHTML = html;
+            container.style.display = 'block';
+        }
+
+        function resetSixYao() {
+            const hex = characterCardData.congenital?.hexagram;
+            if (!hex || !hex.name) { showToast('请先完成卦象推导', 'error'); return; }
+            const defaults = deriveDefaultSixYao(hex.name, hex.upperTrigram, hex.lowerTrigram);
+            if (characterCardData.congenital) {
+                characterCardData.congenital.sixYao = defaults;
+                renderYaoEditor(defaults);
+                checkDirty();
+                showToast('✅ 六爻已重置', 'success');
+            }
+        }
+
+        function deriveDefaultSixYao(hexName, upper, lower) {
+            // 根据上下卦生成默认六爻（与世界角色一致）
+            const trigramYao = {
+                '乾': ['阳','阳','阳'], '兑': ['阴','阳','阳'], '离': ['阳','阴','阳'],
+                '震': ['阴','阴','阳'], '巽': ['阳','阳','阴'], '坎': ['阴','阳','阴'],
+                '艮': ['阴','阴','阳'], '坤': ['阴','阴','阴']
+            };
+            const upperYao = trigramYao[upper] || ['阳','阳','阳'];
+            const lowerYao = trigramYao[lower] || ['阳','阳','阳'];
+            const allYao = [...lowerYao, ...upperYao]; // 初→上
+            const coords = ['足/踵','膝/胫','腰/腹','胸/背','颈/喉','首/顶'];
+            const stages = ['童年','少年','青年','壮年','中年','暮年'];
+            return allYao.map((yang, i) => ({
+                position: (yang === '阳' ? '九' : '六') + (i === 0 ? '初' : i === 5 ? '上' : ['二','三','四','五'][i-1]),
+                bodyCoordinate: coords[i] || '',
+                lifeStage: stages[i] || '',
+                physicalDetail: '',
+                spatialEvent: '',
+                systemXin: '',
+                systemXing: ''
+            }));
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function updateYaoField(index, field, value) {
+            if (characterCardData.congenital?.sixYao?.[index]) {
+                characterCardData.congenital.sixYao[index][field] = value;
+                checkDirty();
+            }
+        }
+
+        function updateYaoAssistDescription(value) {
+            if (!characterCardData.congenital) characterCardData.congenital = {};
+            characterCardData.congenital.yaoAssistDescription = value;
+            checkDirty();
+        }
+
+        function updateHexagramText(field, value) {
+            if (!characterCardData.congenital) characterCardData.congenital = {};
+            if (!characterCardData.congenital.hexagramText) characterCardData.congenital.hexagramText = {};
+            characterCardData.congenital.hexagramText[field] = value;
+            checkDirty();
+        }
+
+        async function submitAiAssist() {
+            if (!characterCardData.congenital?.hexagram?.name) {
+                showToast('请先完成卦象推导', 'error'); return;
+            }
+            const inputEl = document.getElementById('yaoAssistDescription');
+            const supplement = inputEl ? inputEl.value.trim() : '';
+            if (!supplement) {
+                showToast('请输入AI辅助描述', 'error'); return;
+            }
+            showToast('正在请求AI推导六爻...', 'success');
+            try {
+                const res = await fetch(`${API_BASE}/user-character-observation/derive-congenital`, {
+                    method: 'POST', headers: getAuthHeaders(),
+                    body: JSON.stringify({
+                        testVector: { [characterCardData.congenital.hexagram.upperTrigram]: 10, [characterCardData.congenital.hexagram.lowerTrigram]: 9 },
+                        supplementDescription: supplement
+                    })
+                });
+                const result = await res.json();
+                if (result.success && result.data?.congenital?.sixYao) {
+                    characterCardData.congenital.sixYao = result.data.congenital.sixYao;
+                    characterCardData.observationProtocol = result.data.observationProtocol;
+                    renderCongenitalPreview(characterCardData.congenital);
+                    showToast('✅ AI 六爻推导完成', 'success');
+                    checkDirty();
+                } else {
+                    showToast('AI 推导失败：' + (result.message || '未知错误'), 'error');
+                }
+            } catch (e) {
+                console.error('[YaoEditor] AI 推导失败:', e);
+                showToast('AI 推导失败，请检查网络', 'error');
+            }
+        }
+
+        function renderMingPanPreview(data) {
+            const panel = document.getElementById('acquiredPreview');
+            const content = document.getElementById('acquiredContent');
+            const mingPan = data.mingPan;
+            if (!mingPan || !mingPan.bazi || !mingPan.bazi.year) {
+                content.innerHTML = '<div style="color:var(--text-secondary);">命盘数据不完整</div>';
+                panel.style.display = 'block'; return;
+            }
+            const b = mingPan.bazi;
+            const mg = mingPan.mingGong || {};
+            const sg = mingPan.shenGong || {};
+            const dx = data.currentDaXian || {};
+            const ln = data.currentLiuNian || {};
+            content.innerHTML = `
+                <div style="margin-bottom:10px;font-size:13px;"><strong>八字：</strong>
+                    ${b.year.gan || ''}${b.year.zhi || ''}年 
+                    ${b.month.gan || ''}${b.month.zhi || ''}月 
+                    ${b.day.gan || ''}${b.day.zhi || ''}日 
+                    ${b.hour.gan || ''}${b.hour.zhi || ''}时
+                </div>
+                <div style="margin-bottom:8px;font-size:12px;color:var(--text-secondary);">
+                    纳音：${b.year.nayin || '--'} · ${b.month.nayin || '--'} · ${b.day.nayin || '--'} · ${b.hour.nayin || '--'}
+                </div>
+                <!-- ★TD-PLAYERGUARD P2-6（2026-09-11 小地道·定音 4「卦象 + 年龄区间（最小）」）三处字段名修正：
+                     改前 mg.star / sg.star / dx.ageRange 三个字段在 Schema 里都不存在
+                     （schemas/bazi.js:21-27 命宫/身宫只有 gan/zhi/hexagram/position/description；
+                      DaXianStepSchema:29-39 只有 step/startAge/endAge/gan/zhi/hexagram/element/nayin/description）
+                     ⇒ 三行恒渲染 --。笔误源头在仓内线框文档 docs/归藏/离昭/玩家象数入局页_施工线框文档_v1.1.md:344-345
+                     （全仓仅此 3 处代码笔误·NPC 侧 character-editor-mingpan.js:285-287 写法正确）。
+                     ★dx 必须用 !== undefined 守卫：startAge = 0（第一步大限）会被 || 吞成 --
+                     （同段起运那行已是该写法·风格照抄）。 -->
+                <div style="margin-bottom:8px;font-size:13px;"><strong>命宫：</strong>${mg.position || '--'} · ${mg.hexagram || '--'}</div>
+                <div style="margin-bottom:8px;font-size:13px;"><strong>身宫：</strong>${sg.position || '--'} · ${sg.hexagram || '--'}</div>
+                <div style="margin-bottom:8px;font-size:13px;"><strong>起运：</strong>${mingPan.qiYun?.direction || '--'} · ${mingPan.qiYun?.startAge !== undefined ? mingPan.qiYun.startAge + '岁起运' : ''}</div>
+                <div style="margin-bottom:8px;font-size:13px;"><strong>日主五行：</strong>${mingPan.dayElement || mingPan.bazi?.day?.element || '--'}</div>
+                <div style="margin-bottom:8px;font-size:13px;"><strong>当前大限：</strong>${dx.gan || ''}${dx.zhi || ''} · ${(dx.startAge !== undefined && dx.endAge !== undefined) ? (dx.startAge + '-' + dx.endAge + '岁') : '--'} · ${dx.hexagram || ''}</div>
+                <div style="font-size:13px;"><strong>当前流年：</strong>${ln.gan || ''}${ln.zhi || ''} · ${ln.element || '--'} · ${ln.nayin || '--'}</div>
+                <details style="margin-top:10px;">
+                    <summary style="cursor:pointer;color:var(--text-secondary);font-size:13px;padding:4px 0;">📜 十二步大运</summary>
+                    <div style="margin-top:8px;max-height:200px;overflow-y:auto;">
+                        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:11px;">
+                            ${(mingPan.daXian || []).map(function(dx) {
+                                return '<div style="background:rgba(0,0,0,0.1);border-radius:4px;padding:6px;">' +
+                                    '<div style="color:var(--primary-light);font-weight:500;">' + (dx.gan || '') + (dx.zhi || '') + '</div>' +
+                                    '<div style="color:var(--text-secondary);">' + (dx.startAge || 0) + '-' + (dx.endAge || 0) + '岁</div>' +
+                                    '<div style="color:var(--text-secondary);font-size:10px;">' + (dx.nayin || '') + '</div>' +
+                                    '</div>';
+                            }).join('')}
+                        </div>
+                    </div>
+                </details>
+            `;
+            panel.style.display = 'block';
+        }
+
+        async function preloadMingPan() {
+            const birthTime = parseBirthTime();
+            const gender = convertGender(document.getElementById('formGender').value);
+            const realm = document.getElementById('formCultivation').value || null;
+            // ★TD-BEADGUARD P2·C2 连带：「年」留空时 parseBirthTime() 返 **null**（原返 `{year:1}`）
+            //   ⇒ 此处必须显式判 null（否则 `birthTime.year` 直接 TypeError）。
+            //   语义：未排盘 → 不预加载命盘（与 C2「未填不送」同口径）。
+            if (!birthTime || !birthTime.year || !gender) return;
+            try {
+                const res = await fetch(`${API_BASE}/user-character-observation/calculate-acquired`, {
+                    method: 'POST', headers: getAuthHeaders(),
+                    body: JSON.stringify({ birthTime, gender, realm })
+                });
+                const result = await res.json();
+                if (result.success && result.data) {
+                    characterCardData.mingPan = result.data.mingPan;
+                    // 全局模式下不保存 acquiredObservation（后天数据属于存档级）
+                    // 但命盘数据（八字/命宫/大限）是先天设定，可以保存
+                    renderMingPanPreview(result.data);
+                    showToast('✅ 命盘已预加载', 'success');
+                    checkDirty();
+                }
+            } catch (e) { console.warn('[Hexagram] 命盘预加载失败', e); }
+        }
+
+        // ═══════════════════════════════════════════
+        // 象物锚点 + 命星系统（从 settings/character-v2-editor.js 移植）
+        // ═══════════════════════════════════════════
+
+        const HEXAGRAM_TO_STAR_MAP = {
+            '乾': { name: '北斗第一星·天枢', alias: '贪狼', hexagram: '乾', element: '金', nature: '健', position: '东方', brightness: '恒亮' },
+            '坤': { name: '北斗第四星·天权', alias: '文曲', hexagram: '坤', element: '土', nature: '顺', position: '中央', brightness: '恒亮' },
+            '震': { name: '北斗第三星·天玑', alias: '禄存', hexagram: '震', element: '木', nature: '动', position: '东方', brightness: '恒亮' },
+            '巽': { name: '北斗第五星·玉衡', alias: '廉贞', hexagram: '巽', element: '木', nature: '入', position: '东南', brightness: '变星' },
+            '坎': { name: '北斗第七星·摇光', alias: '破军', hexagram: '坎', element: '水', nature: '陷', position: '北方', brightness: '恒亮' },
+            '离': { name: '北斗第六星·开阳', alias: '武曲', hexagram: '离', element: '火', nature: '丽', position: '南方', brightness: '恒亮' },
+            '艮': { name: '北斗第六星·开阳', alias: '武曲', hexagram: '艮', element: '土', nature: '止', position: '东北', brightness: '恒亮' },
+            '兑': { name: '北斗第二星·天璇', alias: '巨门', hexagram: '乾', element: '金', nature: '悦', position: '西方', brightness: '恒亮' }
+        };
+
+        const ELEMENT_GENERATES_FRONTEND = { '金': '水', '水': '木', '木': '火', '火': '土', '土': '金' };
+        const ELEMENT_OVERCOMES_FRONTEND = { '金': '木', '木': '土', '土': '水', '水': '火', '火': '金' };
+
+        function deriveDefaultCelestial(hexagramName) {
+            const fullName = (hexagramName || '坎').trim();
+            const hexagram = HEXAGRAM_TO_STAR_MAP[fullName] ? fullName : fullName.charAt(0);
+            const star = HEXAGRAM_TO_STAR_MAP[hexagram] || HEXAGRAM_TO_STAR_MAP['坎'];
+            const myGen = ELEMENT_GENERATES_FRONTEND[star.element];
+            const myOver = ELEMENT_OVERCOMES_FRONTEND[star.element];
+            const overMe = Object.entries(ELEMENT_OVERCOMES_FRONTEND).find(function(_ref) { return _ref[1] === star.element; });
+            return {
+                star: { ...star },
+                bond: { acquiredAt: '出生时刻', manifestation: '', strength: 0.5 },
+                resonance: {
+                    year: { boost: [star.element, myGen], suppress: [overMe ? overMe[0] : ''], description: '年岁轮转：' + star.element + '气旺之年命星通明，' + (overMe ? overMe[0] : '') + '气盛之年星隐于云' },
+                    month: { boost: [myGen], suppress: [myOver], description: '月令交替：' + myGen + '月相生，' + myOver + '月相耗' },
+                    day: { boost: [star.element], suppress: [], description: '日辰精微：' + star.element + '日星辉常驻' },
+                    hour: { boost: [myGen], suppress: [myOver], description: '时辰微光：' + star.element + '气旺之时（子/午）命星微明，可察天机' }
+                },
+                jupiter: { currentPosition: null, effect: null }
+            };
+        }
+
+        function normalizeCelestial(celestial, hexagramName) {
+            if (!celestial) return deriveDefaultCelestial(hexagramName);
+            if (typeof celestial === 'string') {
+                const hex = celestial.trim() || hexagramName || '坎';
+                return deriveDefaultCelestial(hex);
+            }
+            if (typeof celestial === 'object' && !celestial.star) {
+                const hex = celestial.hexagram || celestial.name || hexagramName || '坎';
+                const derived = deriveDefaultCelestial(hex);
+                return Object.assign({}, derived, celestial);
+            }
+            return celestial;
+        }
+
+        function renderObjectAnchors() {
+            const container = document.getElementById('xiangwuEditor');
+            if (!container) return;
+
+            const cel = currentObjectAnchors.celestial || {};
+            const star = cel.star || {};
+            const bond = cel.bond || {};
+            const resonance = cel.resonance || {};
+            const jupiter = cel.jupiter || {};
+
+            const starCard = star.name ?
+                '<div style="background:linear-gradient(135deg,rgba(138,109,59,0.2),rgba(79,70,229,0.1));border:1px solid rgba(138,109,59,0.4);border-radius:10px;padding:12px;margin-bottom:12px;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                        '<span style="font-weight:bold;color:var(--primary-light);font-size:14px;">⭐ ' + escapeHtml(star.name) + '</span>' +
+                        '<span style="font-size:11px;color:var(--text-secondary);">' + escapeHtml(star.alias || '') + ' · ' + escapeHtml(star.element || '') + ' · ' + escapeHtml(star.position || '') + '</span>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:12px;font-size:11px;color:var(--text-secondary);flex-wrap:wrap;">' +
+                        '<span>卦：' + escapeHtml(star.hexagram || '') + '</span>' +
+                        '<span>性：' + escapeHtml(star.nature || '') + '</span>' +
+                        '<span>辉：' + escapeHtml(star.brightness || '') + '</span>' +
+                    '</div>' +
+                '</div>' :
+                '<div style="color:var(--text-secondary);font-size:12px;margin-bottom:12px;">尚未设定命星，点击下方按钮根据本命卦自动推导</div>';
+
+            function dimHtml(dim, label) {
+                const cfg = resonance[dim] || {};
+                return '<div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:6px;padding:8px;margin-bottom:6px;">' +
+                    '<div style="font-size:11px;color:var(--primary-light);margin-bottom:4px;font-weight:500;">' + label + '</div>' +
+                    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:4px;">' +
+                        '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;"' +
+                            'value="' + escapeHtml((cfg.boost || []).join(', ')) + '"' +
+                            'onchange="updateCelestialResonance(\'' + dim + '\',\'boost\',this.value)"' +
+                            'placeholder="增益标签，逗号分隔">' +
+                        '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;"' +
+                            'value="' + escapeHtml((cfg.suppress || []).join(', ')) + '"' +
+                            'onchange="updateCelestialResonance(\'' + dim + '\',\'suppress\',this.value)"' +
+                            'placeholder="压制标签，逗号分隔">' +
+                    '</div>' +
+                    '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;"' +
+                        'value="' + escapeHtml(cfg.description || '') + '"' +
+                        'onchange="updateCelestialResonance(\'' + dim + '\',\'description\',this.value)"' +
+                        'placeholder="共振描述">' +
+                '</div>';
+            }
+
+            container.innerHTML = '<div style="text-align:left;">' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">' +
+                    '<div class="form-group">' +
+                        '<label style="font-size:11px;color:var(--text-secondary);">近取诸身</label>' +
+                        '<textarea class="form-textarea" rows="2" onchange="currentObjectAnchors.nearBody=this.value;checkDirty();"' +
+                            'placeholder="耳能辨步频；脊柱微曲...">' + escapeHtml(currentObjectAnchors.nearBody || '') + '</textarea>' +
+                    '</div>' +
+                    '<div class="form-group">' +
+                        '<label style="font-size:11px;color:var(--text-secondary);">远取诸物</label>' +
+                        '<textarea class="form-textarea" rows="2" onchange="currentObjectAnchors.farObject=this.value;checkDirty();"' +
+                            'placeholder="无水之缸；断剑；霜...">' + escapeHtml(currentObjectAnchors.farObject || '') + '</textarea>' +
+                    '</div>' +
+                '</div>' +
+                '<div style="background:rgba(0,0,0,0.15);border:1px solid rgba(138,109,59,0.3);border-radius:12px;padding:16px;margin-bottom:12px;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+                        '<h5 style="color:var(--primary-light);margin:0;font-size:13px;">⭐ 命星系统（天文气象）</h5>' +
+                        '<button type="button" class="btn btn-sm btn-secondary" onclick="autoDeriveCelestial()"' +
+                            'title="根据当前本命卦自动推导默认命星">🔮 根据本命卦推导</button>' +
+                    '</div>' +
+                    starCard +
+                    '<details style="margin-bottom:10px;">' +
+                        '<summary style="cursor:pointer;color:var(--text-secondary);font-size:11px;padding:4px 0;">⚙️ 命星本体</summary>' +
+                        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;">' +
+                            '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;" value="' + escapeHtml(star.name || '') + '"' +
+                                'onchange="updateCelestialStar(\'name\',this.value)" placeholder="命星全称">' +
+                            '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;" value="' + escapeHtml(star.alias || '') + '"' +
+                                'onchange="updateCelestialStar(\'alias\',this.value)" placeholder="别名">' +
+                            '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;" value="' + escapeHtml(star.element || '') + '"' +
+                                'onchange="updateCelestialStar(\'element\',this.value)" placeholder="五行">' +
+                            '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;" value="' + escapeHtml(star.hexagram || '') + '"' +
+                                'onchange="updateCelestialStar(\'hexagram\',this.value)" placeholder="对应卦">' +
+                            '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;" value="' + escapeHtml(star.nature || '') + '"' +
+                                'onchange="updateCelestialStar(\'nature\',this.value)" placeholder="性">' +
+                            '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;" value="' + escapeHtml(star.position || '') + '"' +
+                                'onchange="updateCelestialStar(\'position\',this.value)" placeholder="方位">' +
+                        '</div>' +
+                    '</details>' +
+                    '<details style="margin-bottom:10px;">' +
+                        '<summary style="cursor:pointer;color:var(--text-secondary);font-size:11px;padding:4px 0;">🔗 结缘关系（bond）</summary>' +
+                        '<div style="display:grid;grid-template-columns:1fr 2fr;gap:6px;margin-top:6px;">' +
+                            '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;" value="' + escapeHtml(bond.acquiredAt || '') + '"' +
+                                'onchange="updateCelestialBond(\'acquiredAt\',this.value)" placeholder="结缘时刻">' +
+                            '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;" value="' + escapeHtml(bond.manifestation || '') + '"' +
+                                'onchange="updateCelestialBond(\'manifestation\',this.value)" placeholder="显化征兆">' +
+                        '</div>' +
+                        '<div style="margin-top:6px;">' +
+                            '<label style="font-size:11px;color:var(--text-secondary);">羁绊强度: <span id="bondStrengthLabel">' + ((bond.strength ?? 0.5).toFixed(2)) + '</span></label>' +
+                            '<input type="range" min="0" max="1" step="0.01" value="' + (bond.strength ?? 0.5) + '"' +
+                                'onchange="updateCelestialBond(\'strength\',parseFloat(this.value));document.getElementById(\'bondStrengthLabel\').textContent=parseFloat(this.value).toFixed(2)"' +
+                                'style="width:100%;">' +
+                        '</div>' +
+                    '</details>' +
+                    '<details style="margin-bottom:10px;">' +
+                        '<summary style="cursor:pointer;color:var(--text-secondary);font-size:11px;padding:4px 0;">📳 四柱共振规则</summary>' +
+                        '<div style="margin-top:6px;">' +
+                            dimHtml('year', '年级共振') +
+                            dimHtml('month', '月级共振') +
+                            dimHtml('day', '日级共振') +
+                            dimHtml('hour', '辰级共振') +
+                        '</div>' +
+                    '</details>' +
+                    '<details>' +
+                        '<summary style="cursor:pointer;color:var(--text-secondary);font-size:11px;padding:4px 0;">🪐 岁星影响</summary>' +
+                        '<div style="display:grid;grid-template-columns:1fr 2fr;gap:6px;margin-top:6px;">' +
+                            '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;" value="' + escapeHtml(jupiter.currentPosition || '') + '"' +
+                                'onchange="updateCelestialJupiter(\'currentPosition\',this.value)" placeholder="岁星位置">' +
+                            '<input type="text" class="form-input" style="font-size:11px;padding:4px 6px;" value="' + escapeHtml(jupiter.effect || '') + '"' +
+                                'onchange="updateCelestialJupiter(\'effect\',this.value)" placeholder="影响描述">' +
+                        '</div>' +
+                    '</details>' +
+                '</div>' +
+                '<div class="form-group">' +
+                    '<label style="font-size:11px;color:var(--text-secondary);">地理方位</label>' +
+                    '<input type="text" class="form-input" value="' + escapeHtml(currentObjectAnchors.geographic || '') + '"' +
+                        'onchange="currentObjectAnchors.geographic=this.value;checkDirty();" placeholder="第七峰大殿北角；暗处...">' +
+                '</div>' +
+            '</div>';
+        }
+
+        function updateCelestialStar(field, value) {
+            if (!currentObjectAnchors.celestial) currentObjectAnchors.celestial = deriveDefaultCelestial('坎');
+            currentObjectAnchors.celestial.star[field] = value;
+            checkDirty();
+        }
+        function updateCelestialBond(field, value) {
+            if (!currentObjectAnchors.celestial) currentObjectAnchors.celestial = deriveDefaultCelestial('坎');
+            currentObjectAnchors.celestial.bond[field] = value;
+            checkDirty();
+        }
+        function updateCelestialResonance(dim, field, value) {
+            if (!currentObjectAnchors.celestial) currentObjectAnchors.celestial = deriveDefaultCelestial('坎');
+            if (!currentObjectAnchors.celestial.resonance[dim]) currentObjectAnchors.celestial.resonance[dim] = {};
+            if (field === 'boost' || field === 'suppress') {
+                currentObjectAnchors.celestial.resonance[dim][field] = value.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+            } else {
+                currentObjectAnchors.celestial.resonance[dim][field] = value;
+            }
+            checkDirty();
+        }
+        function updateCelestialJupiter(field, value) {
+            if (!currentObjectAnchors.celestial) currentObjectAnchors.celestial = deriveDefaultCelestial('坎');
+            currentObjectAnchors.celestial.jupiter[field] = value || null;
+            checkDirty();
+        }
+        function autoDeriveCelestial() {
+            const trigram = characterCardData.congenital?.hexagram?.upperTrigram || document.getElementById('upperTrigram')?.value || '坎';
+            currentObjectAnchors.celestial = deriveDefaultCelestial(trigram);
+            renderObjectAnchors();
+            checkDirty();
+        }
+
+        /* ========== ★TD-PLAYERGUARD P2-1（2026-09-11 小地道·定音 1 + 2）：修为境界的行内校验与写回显 ==========
+         * 落点：`#cultivationHint`（「🎭 基础档案」内·紧贴 `#formCultivation`；本函数只写 `textContent`·零 innerHTML）。
+         *
+         * ── 判据 = **与后端同一套归一化规则**（`baziEngine.getStepYearsByRealm`·全仓唯一一处）──────────
+         *   `String(v).trim()` 后**只剥结尾一个「期」** ⇒ 查 8 个精确键；**不做**初期/中期/后期、大小写、
+         *   拼音、同义词、模糊/包含匹配（从宽会把玩家自定义流派名误吸附成某个境界 ⇒ 静默改写玩家数据语义）。
+         *
+         * ── 四态（P0 §四 D3·照定音 1「写入回显·错值当场可见」+ 定音 2「未知值不再静默」）────────────
+         *   空 / 命中（精确键）/ 别名命中（`X期`）/ 未识别 —— ★**四态都不阻断保存**（定音 2：未知值不硬失败；
+         *   "未识别"这件事由后端 `PLAYERGUARD-修为未识别` 针 + 本提示共同承载，而不是让保存失败）。
+         *
+         * ── ★同源纪律（判例㉑·P0 B3-①-3）────────────────────────────────────────────────
+         *   本表**只用于显示提示文案**，**不参与任何计算、更不落库**（落库/预览的步长一律由服务端算 ⇒
+         *   "预览≠落库"的分叉在结构上不可能由它产生）。但它仍是"同一概念第二份定义" ⇒ 必须被回归网钉住：
+         *   `backend/tests/playerguard-realm-contract.test.js` 的 **P5-1s** 会从本文件解析这张表并与后端
+         *   `baziEngine.CONSTANTS.REALM_STEP_YEARS` **逐键比对** ⇒ 两表不同值即**红**。
+         * ============================================================ */
+        const REALM_STEP_YEARS_HINT = {
+            '练气': 100, '筑基': 100, '金丹': 200, '元婴': 500,
+            '化神': 1000, '反虚': 5000, '真仙': 10000, '金仙': 10000
+        };
+
+        /** 修为文本 → 提示态（纯函数·与后端 `getStepYearsByRealm` 逐字同规则） */
+        function realmHintState(value) {
+            const raw = (value === null || value === undefined) ? '' : String(value).trim();
+            if (!raw) return { state: 'empty', key: null, stepYears: null };
+            if (Object.prototype.hasOwnProperty.call(REALM_STEP_YEARS_HINT, raw)) {
+                return { state: 'exact', key: raw, stepYears: REALM_STEP_YEARS_HINT[raw] };
+            }
+            const key = raw.replace(/期$/, '');
+            if (Object.prototype.hasOwnProperty.call(REALM_STEP_YEARS_HINT, key)) {
+                return { state: 'alias', key, stepYears: REALM_STEP_YEARS_HINT[key] };
+            }
+            return { state: 'unknown', key: null, stepYears: 100 };
+        }
+
+        /** 渲染修为提示（四态·★不阻断保存·★不改变任何提交内容） */
+        function renderCultivationHint() {
+            const el = document.getElementById('cultivationHint');
+            const input = document.getElementById('formCultivation');
+            if (!el || !input) return;
+            const raw = String(input.value || '').trim();
+            const st = realmHintState(input.value);
+            let text;
+            if (st.state === 'empty') {
+                text = '未填 ⇒ 大限步长按 100 年计（空是合法态·可稍后补填）';
+            } else if (st.state === 'exact') {
+                text = '✓ 命中「' + st.key + '」·大限步长 ' + st.stepYears + ' 年';
+            } else if (st.state === 'alias') {
+                text = '✓ 已按「' + st.key + '」计（大限步长 ' + st.stepYears + ' 年）；保存后库内仍是你填的「' + raw + '」';
+            } else {
+                text = '⚠ 未识别「' + raw + '」：可保存，但大限步长按 100 年计（如需精确，请填八大境界之一：练气/筑基/金丹/元婴/化神/反虚/真仙/金仙）';
+            }
+            el.textContent = text;
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+<script src="/public/js/shared/constitution-editor.js?v=1"></script>
+<script>
+// ★2026-11-17（雷裁·α·照 D7e 角色卡构型归位）：「近取诸身」入口函数——
+//   与角色卡 `character-v2-editor.js::openNearBodyObjectsEditor` 同构：
+//   入口在象物 tab（`#hexPanel-xiangwu` 的「🫀 近取诸身 · 应物」区），不再挂右下角悬浮按钮
+//   （D7d 旧浮钮本批退役）。同源取数：gameId 走页面书籍解析链（PC-3c 角色按书隔离），
+//   characterId 取本页顶层 `currentCharacterId`（未保存/未选角色 ⇒ toast 提示，不开空编辑器）。
+window.openNearBodyObjectsEditor = function () {
+    try {
+        if (!window.DHConstitution) { alert('近身应物编辑器未加载'); return; }
+        var saveId = localStorage.getItem('galgame_current_save_id') || '';
+        if (!saveId) {
+            try { if (typeof showToast === 'function') showToast('请先打开一个存档（近身应物按档级编辑）', 'error'); } catch (_) {}
+            return;
+        }
+        var gid = '';
+        try { if (typeof playerBeadGameIdSync === 'function') gid = playerBeadGameIdSync() || ''; } catch (_) {}
+        if (!gid) gid = localStorage.getItem('galgame_current_game_id') || '';
+        if (!gid) {
+            try { if (typeof showToast === 'function') showToast('请先在顶部「书籍」里选定一本书，再编辑近身应物', 'error'); } catch (_) {}
+            return;
+        }
+        var cid = '';
+        try { if (typeof currentCharacterId !== 'undefined') cid = currentCharacterId || ''; } catch (_) {}
+        if (!cid) {
+            try { if (typeof showToast === 'function') showToast('请先保存角色（新建态尚未落库，无近身应物可编）', 'error'); } catch (_) {}
+            return;
+        }
+        window.DHConstitution.open({ gameId: gid, saveId: saveId, characterId: cid });
+    } catch (e) { console.warn('[UserCharacter] 近身应物入口失败:', e && e.message); }
+};
+</script>
+</script>
+</body>
+</html>

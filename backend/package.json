@@ -1,0 +1,27 @@
+{
+  "name": "galgame-backend",
+  "version": "2.2.0",
+  "description": "GalGame AI 对话后端",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --report-on-fatalerror --report-on-signal --report-filename=logs/crashes/report.json server.js",
+    "dev": "nodemon -- --report-on-fatalerror --report-on-signal --report-filename=logs/crashes/report.json server.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.2",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "joi": "^18.0.2",
+    "jsonwebtoken": "^9.0.2",
+    "lru-cache": "^11.5.1",
+    "mongoose": "^8.0.3",
+    "pixelmatch": "^7.2.0",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^11.1.0",
+    "nodemon": "^3.0.2"
+  }
+}

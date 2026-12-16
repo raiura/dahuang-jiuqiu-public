@@ -1,0 +1,556 @@
+{
+  "entity": "usersave",
+  "_schemaVersion": 1,
+  "source": "docs/会典/66-世界数据治理层/06-Schema Registry规范.md §九",
+  "note": "UserSave.data 三个后天容器已在 Phase 4 结构化为 Map + 子 Schema / Embedded 子文档，本注册表与当前 Mongoose 模型对齐",
+  "containers": {
+    "characterStates": {
+      "keyedBy": "characterId",
+      "fields": {
+        "acquiredHexagram": {
+          "type": "object",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "WARN",
+          "description": "后天变爻卦象（name/symbol/changedAt/triggerBeadId）"
+        },
+        "currentLocation": {
+          "type": "string",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "当前所在场景 sceneId"
+        },
+        "presenceScene": {
+          "type": "string",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "此刻物理位置 sceneId（M18 人锚·与 currentLocation 独立两键；模型 userSave.js:18 已声明，本批补登）"
+        },
+        "presenceAt": {
+          "type": "date",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "presenceScene 的写入时间（M18 人锚；模型 userSave.js:19 已声明，本批补登）"
+        },
+        "favorability": {
+          "type": "number",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "SILENT",
+          "description": "好感度"
+        },
+        "trust": {
+          "type": "number",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "SILENT",
+          "description": "信任度"
+        },
+        "mood": {
+          "type": "string",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "SILENT",
+          "description": "心情"
+        },
+        "yaoHistory": {
+          "type": "array",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "变爻历史"
+        },
+        "houtian": {
+          "type": "object",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "后天形相层（TD-YAOCHAIN-P2 ★3/★4/★8：yaoDrift 阴/阳比例漂移 + driftHistory append-only + manifestationBaseline 形相基线 + snapshots 后天快照。经历珠=唯一权威，本容器=可重建派生态；旧档缺失=设计语义，消费侧省略不补偿）"
+        },
+        "relationshipFlags": {
+          "type": "Map<String, Number>",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "关系标记·开放词表对象 { flagName: count }（GW-20260817-014 方案 D，2026-08-18 雷定音：恢复 ACT-D/会典05§6.6 de-facto 契约；原布尔三键 isRival/isLover/isFamily 废弃——零生产写者的虚构形态，读取时由 SaveStateService.extractFlagNames 映射并入开放键：isRival→宿敌/isLover→恋人/isFamily→亲人。写者：triggerEventHandler（管线待接回）；读者：rule-spatialAffinity/dialoguePromptBuilder/observatoryNpcService/scheduleService）"
+        },
+        "innateObjectIds": {
+          "type": "array",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "角色↔先天体质应物档的档级引用（objectId 字符串数组；Y-6 体质格 · TD-20261111-CHARACTERCARD-D7a；default undefined 不挂空壳；写口 saveStateService.setInnateObjectIds）"
+        },
+        "relationshipModifiers": {
+          "type": "array",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "关系修改器（日程/世界事件回写用）"
+        }
+      }
+    },
+    "objectInstances": {
+      "keyedBy": "objectId",
+      "fields": {
+        "sixStates": {
+          "type": "object",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "WARN",
+          "description": "六态当前状态（current 1-6 / history）"
+        },
+        "currentSceneId": {
+          "type": "string",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "所在场景"
+        },
+        "currentLocation": {
+          "type": "string",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "场景内位置"
+        },
+        "ownership": {
+          "type": "object",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "归属信息（ownerType/ownerId/acquiredAt）"
+        },
+        "ownershipHistory": {
+          "type": "array",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "归属变更历史"
+        },
+        "reflectionHistory": {
+          "type": "array",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "映照历史"
+        },
+        "reflectionCount": {
+          "type": "number",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "SILENT",
+          "description": "映照计数"
+        },
+        "lastReflectedAt": {
+          "type": "Date",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "SILENT",
+          "description": "最后一次映照时间"
+        },
+        "condensationInterval": {
+          "type": "object",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "SILENT",
+          "description": "凝练窗口状态（startYear/startMonth/startDay/days/lastState/lastOwnerId/lastSceneId/isOpen）"
+        }
+      }
+    },
+    "acquiredObservation": {
+      "keyedBy": null,
+      "mountedAt": "data.userCharacter.acquiredObservation",
+      "fields": {
+        "dominantHexagram": {
+          "type": "string",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "WARN",
+          "description": "后天主导卦名"
+        },
+        "dimensions": {
+          "type": "object",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "四维度偏移（interventionDepth/emotionalExpression/timeOrientation/spaceOrientation）"
+        },
+        "trajectory": {
+          "type": "array",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "INFO",
+          "description": "选择历史 / 卦象流转"
+        }
+      }
+    },
+    "_containerVersion": {
+      "keyedBy": null,
+      "mountedAt": "data._containerVersion",
+      "fields": {
+        "characterStates": {
+          "type": "number",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "SILENT",
+          "description": "characterStates 容器版本号"
+        },
+        "objectInstances": {
+          "type": "number",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "SILENT",
+          "description": "objectInstances 容器版本号"
+        },
+        "acquiredObservation": {
+          "type": "number",
+          "authority": "runtime",
+          "required": false,
+          "degradation": "SILENT",
+          "description": "acquiredObservation 容器版本号"
+        }
+      }
+    }
+  },
+  "fields": {
+    "data.currentScene": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "当前场景 sceneId"
+    },
+    "data.dialogueHistory": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "对话历史"
+    },
+    "data.dialogueHistory.*.role": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "对话角色"
+    },
+    "data.dialogueHistory.*.content": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "对话内容"
+    },
+    "data.dialogueHistory.*.timestamp": {
+      "type": "Date",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "对话时间戳"
+    },
+    "data.dialogueHistory.*.characterId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "对话角色ID"
+    },
+    "data.variables": {
+      "type": "Mixed",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "变量状态"
+    },
+    "data.userCharacter.name": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "用户角色名"
+    },
+    "data.userCharacter.characterId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "用户角色ID"
+    },
+    "data.userCharacter.factionId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "势力身份：Faction 实体 _id（散修=null 显式合法态·存档内嵌副本。TD-PLAYERCHAR-PC1·TD-20260914-OPENING-BLOCKER §一·C 补登）"
+    },
+    "data.userCharacter.factionRole": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "enum": [
+        "rogue",
+        "member",
+        "leader"
+      ],
+      "description": "势力身份三态（TD-PLAYERCHAR-PC1·TD-20260914-OPENING-BLOCKER §一·C 补登）"
+    },
+    "data.userCharacter.factionTitle": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "谱系称号名（用名非ID·TD-PLAYERCHAR-PC1·TD-20260914-OPENING-BLOCKER §一·C 补登）"
+    },
+    "data.userCharacter.acquiredObservation": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "WARN",
+      "description": "后天观法偏移副本（玩家四维 EMA·存档级演化；D4a 补登——此前仅在 containers.acquiredObservation 以 mountedAt 指到该路径，未登记为字段）"
+    },
+    "data.userCharacter.title": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "称号（副本 20 键实测补登·TD-20261111-CHARACTERCARD-D4a）"
+    },
+    "data.userCharacter.age": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "年龄（真库实测为 string·D4a 补登）"
+    },
+    "data.userCharacter.race": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "种族（D4a 补登）"
+    },
+    "data.userCharacter.origin": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "出身（D4a 补登）"
+    },
+    "data.userCharacter.gender": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "性别（D4a 补登）"
+    },
+    "data.userCharacter.avatar": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "头像 URL（D4a 补登）"
+    },
+    "data.userCharacter.color": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "主题色（D4a 补登）"
+    },
+    "data.userCharacter.congenital": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "WARN",
+      "description": "先天象核副本（卦/卦辞/六爻/象物；形状随 UC 壳·副本侧不收紧；D4a 补登）"
+    },
+    "data.userCharacter.core": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "基础档案副本（UC 壳 8 键；D4a 补登）"
+    },
+    "data.userCharacter.cultivation": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "修为·两形态合法（存量 string / UC 壳新写 object·normalizeCultivation 两形兜；D4a 补登）"
+    },
+    "data.userCharacter.mingPan": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "WARN",
+      "description": "命盘副本（bazi/命宫/身宫/大限；D4a 补登）"
+    },
+    "data.userCharacter.observationProtocol": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "WARN",
+      "description": "观法参数副本（D4a 补登）"
+    },
+    "data.userCharacter._schemaVersion": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "副本 schema 版本标记（D4a 补登）"
+    },
+    "data.userCharacter.relationshipTags": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "关系网（存档内嵌副本·消费端 CharacterService 存档回退路径读它。TD-PLAYERCHAR-PC3·TD-20260914-OPENING-BLOCKER §一·C 补登）"
+    },
+    "data.userCharacter.relationshipTags.*.tag": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "关系标签"
+    },
+    "data.userCharacter.relationshipTags.*.targetCharId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "关系对象角色ID"
+    },
+    "data.userCharacter.relationshipTags.*.detail": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "关系详情"
+    },
+    "data.userCharacter.relationshipTags.*.yaobianBeadId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "爻变珠ID"
+    },
+    "data.intro.seen": {
+      "type": "boolean",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "序章是否已看（默认 false·老档无字段=不播。TD-20260914-PROLOGUE-P0 S2·TD-20260914-OPENING-BLOCKER §一·B/C）"
+    },
+    "data.intro.seenAt": {
+      "type": "Date",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "序章看完/跳过时刻（客户端时间）"
+    },
+    "data.intro.version": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "序章文本版本（改词后重逢判据·单调递增语义待定义）"
+    },
+    "data.favorability": {
+      "type": "Mixed",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "好感度数据"
+    },
+    "data.worldState": {
+      "type": "Mixed",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "世界状态（仍为 Mixed 容器，结构化后移入 registry-worldstate.json）",
+      "planned": true
+    },
+    "data.customData": {
+      "type": "Mixed",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "自定义数据"
+    },
+    "data._containerVersion": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "容器版本号"
+    },
+    "data.orchestration": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "导演编排账本（千目凝珠 Phase 2 · SPRINT-33-P0）— 2026-08-09 契约暗卫修复登记；载体契约 TD-P0-20260806 + 会典《导演架构_编排账本_锣鼓经》；缺失容忍（存量档懒初始化）"
+    },
+    "data.orchestration.scenes": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "舞台幕记录（sceneId/beadId/phase/breath/speakers/silence/climax/closedAt）"
+    },
+    "data.orchestration.continuity": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "连续性（lastScene/lastClimax/underplayed/overplayed）"
+    },
+    "data.orchestration.draftChoices": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "编排决策提取预留（P1/P2 或后续）"
+    },
+    "data.orchestration.vrcHooks": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "VRC/Stage 集成预留（Phase 5）"
+    },
+    "data.worldSnapshot": {
+      "type": "Mixed",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "皇极V2 存档划分·开档世界快照（DESIGN-20260828-HUANGJI-V2 决策点① manifest；P1 骨架恒空无写者，P2 开档拷贝模板落库；W-D 起玩法易帜列级写回——TD-HUANGJI-V2-WD D2 案A 一域一写者·仅 scenes.*.factionOwnershipCache 单列+syncedAt 自记·worldVersion 不动）"
+    },
+    "data.worldVersion": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "世界版本号（决策点②自增整数制·0=未快照；P1 骨架无写者，P2 开档/模板大改时 bump）"
+    },
+    "data.signatureCache": {
+      "type": "mixed",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "签名缓存（SignatureGuard 的凝练跳过判据）；★BUG-20261108-SIGCACHE 修：userSave.data 子档需显式声明否则被 strict 剥落；由 saveStateService.setSignatureCache 写入，getSignatureCache 读取"
+    },
+    "data.opening": {
+      "type": "Mixed",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "★开场引导架构·存档账本（DESIGN-20261112-OPENING-ARCH §七 · TD-20261112-OPENING-ARCH P3a）：`{version, instanceId, startSceneId, playedAt, factsInjectedAt, beads}`；Mixed ⇒ 子键无需逐一登记；★必须显式声明（判例同 data.intro / data.signatureCache：未声明路径被 mongoose strict 静默剥掉）"
+    }
+  }
+}

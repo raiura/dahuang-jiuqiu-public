@@ -1,0 +1,656 @@
+/**
+ * 用户设置中心样式
+ * 独立单页表单布局，与 settings.html 六区工作台解耦
+ * 基于 V3 Tokens (core.css) 与项目现有卡片/表单/按钮模式构建
+ */
+
+/* ==================== 页面容器 ==================== */
+.user-settings-page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: var(--v3-space-xl) var(--v3-space-lg) calc(var(--v3-space-xl) * 2);
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+}
+
+/* ==================== 页面 Hero 头部 ==================== */
+.user-settings-page .page-hero {
+    position: relative;
+    margin-bottom: var(--v3-space-xl);
+    padding: var(--v3-space-xl) var(--v3-space-lg);
+    background: linear-gradient(135deg, rgba(138, 109, 59, 0.15) 0%, rgba(10, 10, 30, 0.4) 100%);
+    border: 1px solid var(--v3-border);
+    border-radius: var(--v3-radius-xl);
+    overflow: hidden;
+}
+
+.user-settings-page .page-hero::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--v3-primary) 0%, var(--v3-primary-light) 50%, var(--v3-primary) 100%);
+    opacity: 0.8;
+}
+
+.user-settings-page .page-hero::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(212, 165, 116, 0.12) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.user-settings-page .page-header {
+    position: relative;
+    z-index: 1;
+    margin-bottom: var(--v3-space-lg);
+    padding-bottom: var(--v3-space-md);
+    border-bottom: 1px solid var(--v3-border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--v3-space-md);
+}
+
+.user-settings-page .page-header:first-child {
+    margin-top: 0;
+}
+
+.user-settings-page .page-title {
+    font-size: var(--font-size-3xl, 30px);
+    font-weight: 700;
+    color: var(--v3-text-primary);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--v3-space-sm);
+    letter-spacing: 0.5px;
+}
+
+.user-settings-page .page-title-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--v3-radius-lg);
+    background: linear-gradient(135deg, var(--v3-primary) 0%, var(--v3-primary-light) 100%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 4px 16px rgba(138, 109, 59, 0.35);
+}
+
+.user-settings-page .page-subtitle {
+    font-size: var(--font-size-sm, 14px);
+    color: var(--v3-text-secondary);
+    margin-top: var(--v3-space-xs);
+    max-width: 520px;
+    line-height: 1.6;
+}
+
+.user-settings-page .page-actions {
+    display: flex;
+    gap: var(--v3-space-sm);
+    flex-shrink: 0;
+}
+
+/* ==================== 内容网格 ==================== */
+.user-settings-page .content-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: var(--v3-space-lg);
+    margin-bottom: var(--v3-space-xl);
+}
+
+.user-settings-page .content-grid .card {
+    min-height: 220px;
+}
+
+/* ==================== 卡片 ==================== */
+.user-settings-page .card {
+    position: relative;
+    background: var(--v3-bg-card);
+    border: 1px solid var(--v3-border);
+    border-radius: var(--v3-radius-lg);
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--v3-shadow-sm);
+}
+
+.user-settings-page .card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--v3-primary) 0%, var(--v3-primary-light) 100%);
+    opacity: 0.7;
+    transition: opacity 0.3s ease;
+}
+
+.user-settings-page .card:hover {
+    border-color: rgba(138, 109, 59, 0.5);
+    box-shadow: var(--v3-shadow-md);
+    transform: translateY(-2px);
+}
+
+.user-settings-page .card:hover::before {
+    opacity: 1;
+}
+
+/* 卡片主题色 */
+.user-settings-page .card.card--gold::before {
+    background: linear-gradient(90deg, var(--v3-primary) 0%, var(--v3-gold) 100%);
+}
+
+.user-settings-page .card.card--blue::before {
+    background: linear-gradient(90deg, #4a7ab0 0%, #4facfe 100%);
+}
+
+.user-settings-page .card.card--purple::before {
+    background: linear-gradient(90deg, #764ba2 0%, #f093fb 100%);
+}
+
+.user-settings-page .card.card--green::before {
+    background: linear-gradient(90deg, #4a9b5e 0%, #4ecdc4 100%);
+}
+
+.user-settings-page .card.card--orange::before {
+    background: linear-gradient(90deg, #b8963e 0%, #feca57 100%);
+}
+
+.user-settings-page .card-header {
+    padding: var(--v3-space-md) var(--v3-space-lg);
+    border-bottom: 1px solid var(--v3-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--v3-space-sm);
+}
+
+.user-settings-page .card-title {
+    font-size: var(--font-size-lg, 17px);
+    font-weight: 600;
+    color: var(--v3-text-primary);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--v3-space-sm);
+}
+
+.user-settings-page .card-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--v3-radius-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    background: rgba(138, 109, 59, 0.15);
+    border: 1px solid rgba(138, 109, 59, 0.2);
+    transition: all 0.3s ease;
+}
+
+.user-settings-page .card:hover .card-icon {
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(138, 109, 59, 0.2);
+}
+
+.user-settings-page .card--blue .card-icon {
+    background: rgba(79, 172, 254, 0.15);
+    border-color: rgba(79, 172, 254, 0.25);
+}
+
+.user-settings-page .card--purple .card-icon {
+    background: rgba(240, 147, 251, 0.15);
+    border-color: rgba(240, 147, 251, 0.25);
+}
+
+.user-settings-page .card--green .card-icon {
+    background: rgba(78, 205, 196, 0.15);
+    border-color: rgba(78, 205, 196, 0.25);
+}
+
+.user-settings-page .card--orange .card-icon {
+    background: rgba(254, 202, 87, 0.15);
+    border-color: rgba(254, 202, 87, 0.25);
+}
+
+.user-settings-page .card-body {
+    padding: var(--v3-space-lg);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.user-settings-page .card-body > .btn {
+    margin-top: auto;
+    align-self: flex-start;
+}
+
+.user-settings-page .card-body > .btn:last-child {
+    margin-bottom: 0;
+}
+
+/* ==================== 表单 ==================== */
+.user-settings-page .form-group {
+    margin-bottom: var(--v3-space-md);
+}
+
+.user-settings-page .form-group:last-child {
+    margin-bottom: 0;
+}
+
+.user-settings-page .form-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--v3-text-secondary);
+    margin-bottom: var(--v3-space-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.user-settings-page .form-input,
+.user-settings-page .form-textarea,
+.user-settings-page .form-select,
+.user-settings-page .form-control {
+    width: 100%;
+    padding: 12px 14px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--v3-border);
+    border-radius: var(--v3-radius-md);
+    color: var(--v3-text-primary);
+    font-size: 14px;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+.user-settings-page .form-input:read-only {
+    background: rgba(0, 0, 0, 0.15);
+    color: var(--v3-text-secondary);
+    cursor: default;
+}
+
+.user-settings-page .form-input:focus,
+.user-settings-page .form-textarea:focus,
+.user-settings-page .form-select:focus,
+.user-settings-page .form-control:focus {
+    outline: none;
+    border-color: var(--v3-primary);
+    box-shadow: 0 0 0 3px rgba(138, 109, 59, 0.15);
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.user-settings-page .form-input::placeholder,
+.user-settings-page .form-textarea::placeholder,
+.user-settings-page .form-control::placeholder {
+    color: var(--v3-text-muted);
+}
+
+.user-settings-page .form-textarea {
+    resize: vertical;
+    min-height: 96px;
+    line-height: 1.6;
+}
+
+.user-settings-page .form-select,
+.user-settings-page select.form-control {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23b89b6c' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 34px;
+}
+
+.user-settings-page .form-hint,
+.user-settings-page small {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--v3-text-muted);
+    line-height: 1.5;
+}
+
+.user-settings-page .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--v3-space-md);
+}
+
+.user-settings-page .form-check {
+    display: flex;
+    align-items: center;
+    gap: var(--v3-space-sm);
+    color: var(--v3-text-secondary);
+    font-size: 14px;
+    cursor: pointer;
+    padding: var(--v3-space-sm);
+    background: rgba(0, 0, 0, 0.15);
+    border: 1px solid var(--v3-border);
+    border-radius: var(--v3-radius-md);
+    transition: all 0.2s ease;
+}
+
+.user-settings-page .form-check:hover {
+    border-color: rgba(138, 109, 59, 0.5);
+}
+
+.user-settings-page .form-check input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--v3-primary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* ==================== 按钮 ==================== */
+.user-settings-page .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border: 1px solid transparent;
+    border-radius: var(--v3-radius-md);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    font-family: inherit;
+}
+
+.user-settings-page .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.user-settings-page .btn-primary {
+    background: linear-gradient(135deg, var(--v3-primary) 0%, var(--v3-primary-light) 100%);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(138, 109, 59, 0.25);
+}
+
+.user-settings-page .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, var(--v3-primary-light) 0%, var(--v3-gold) 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(138, 109, 59, 0.35);
+}
+
+.user-settings-page .btn-secondary {
+    background: rgba(138, 109, 59, 0.12);
+    color: var(--v3-primary-light);
+    border: 1px solid var(--v3-border);
+}
+
+.user-settings-page .btn-secondary:hover:not(:disabled) {
+    background: rgba(138, 109, 59, 0.22);
+    border-color: rgba(138, 109, 59, 0.5);
+}
+
+.user-settings-page .btn-danger {
+    background: rgba(244, 67, 54, 0.15);
+    color: var(--v3-danger);
+    border: 1px solid rgba(244, 67, 54, 0.3);
+}
+
+.user-settings-page .btn-danger:hover:not(:disabled) {
+    background: rgba(244, 67, 54, 0.25);
+}
+
+.user-settings-page .btn-ghost {
+    background: transparent;
+    color: var(--v3-text-secondary);
+    border: 1px solid var(--v3-border);
+}
+
+.user-settings-page .btn-ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--v3-text-primary);
+}
+
+.user-settings-page .btn-sm {
+    padding: 6px 14px;
+    font-size: 13px;
+}
+
+.user-settings-page .btn-lg {
+    padding: 12px 28px;
+    font-size: 15px;
+}
+
+.user-settings-page .btn-block {
+    width: 100%;
+}
+
+/* ==================== 分区标题 ==================== */
+.user-settings-page .section-divider {
+    margin: var(--v3-space-xl) 0 var(--v3-space-lg);
+    border: none;
+    border-top: 1px solid var(--v3-border);
+    opacity: 0.6;
+}
+
+.user-settings-page .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--v3-space-md);
+    margin-bottom: var(--v3-space-md);
+}
+
+.user-settings-page .section-title {
+    font-size: var(--font-size-xl, 20px);
+    font-weight: 600;
+    color: var(--v3-text-primary);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--v3-space-sm);
+}
+
+.user-settings-page .section-desc {
+    font-size: 13px;
+    color: var(--v3-text-secondary);
+    margin-top: var(--v3-space-xs);
+}
+
+/* ==================== 信息提示 ==================== */
+.user-settings-page .info-tip {
+    background: rgba(212, 165, 116, 0.08);
+    border-left: 3px solid var(--v3-primary-light);
+    padding: var(--v3-space-md) var(--v3-space-lg);
+    border-radius: 0 var(--v3-radius-md) var(--v3-radius-md) 0;
+    color: var(--v3-text-secondary);
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: var(--v3-space-md);
+}
+
+.user-settings-page .info-tip strong {
+    color: var(--v3-text-primary);
+}
+
+.user-settings-page .info-tip.info-tip--compact {
+    padding: var(--v3-space-sm) var(--v3-space-md);
+    margin-bottom: var(--v3-space-sm);
+}
+
+/* ==================== AI 配置编辑器容器 ==================== */
+.user-settings-page .ai-config-panel {
+    background: var(--v3-bg-card);
+    border: 1px solid var(--v3-border);
+    border-radius: var(--v3-radius-lg);
+    overflow: hidden;
+    box-shadow: var(--v3-shadow-sm);
+    transition: all 0.3s ease;
+}
+
+.user-settings-page .ai-config-panel:hover {
+    box-shadow: var(--v3-shadow-md);
+    border-color: rgba(138, 109, 59, 0.5);
+}
+
+.user-settings-page .ai-config-panel::before {
+    content: '';
+    display: block;
+    height: 3px;
+    background: linear-gradient(90deg, #764ba2 0%, #f093fb 100%);
+}
+
+.user-settings-page .ai-config-panel .card-header {
+    border-bottom: 1px solid var(--v3-border);
+}
+
+.user-settings-page #aiConfigContainer {
+    padding: var(--v3-space-lg);
+    min-height: 120px;
+}
+
+/* ==================== Embedding 测试结果显示 ==================== */
+.user-settings-page #embTestResult {
+    margin-top: var(--v3-space-md);
+    font-size: 13px;
+    min-height: 20px;
+}
+
+.user-settings-page #embTestResult .test-success {
+    color: var(--v3-success);
+}
+
+.user-settings-page #embTestResult .test-error {
+    color: var(--v3-danger);
+}
+
+.user-settings-page #embTestResult .test-pending {
+    color: var(--v3-text-muted);
+}
+
+/* ==================== 退出登录 ==================== */
+.user-settings-page .logout-section {
+    margin-top: var(--v3-space-xl);
+    padding: var(--v3-space-xl) var(--v3-space-lg);
+    background: rgba(244, 67, 54, 0.05);
+    border: 1px solid rgba(244, 67, 54, 0.2);
+    border-radius: var(--v3-radius-lg);
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.user-settings-page .logout-section:hover {
+    background: rgba(244, 67, 54, 0.08);
+    border-color: rgba(244, 67, 54, 0.3);
+}
+
+.user-settings-page .logout-section .logout-hint {
+    font-size: 13px;
+    color: var(--v3-text-muted);
+    margin-bottom: var(--v3-space-md);
+}
+
+.user-settings-page .btn-logout {
+    background: rgba(244, 67, 54, 0.15);
+    color: var(--v3-danger);
+    border: 1px solid rgba(244, 67, 54, 0.3);
+    padding: 10px 32px;
+    border-radius: var(--v3-radius-md);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.user-settings-page .btn-logout:hover {
+    background: rgba(244, 67, 54, 0.25);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(244, 67, 54, 0.2);
+}
+
+/* ==================== 徽章 ==================== */
+.user-settings-page .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: var(--v3-radius-full);
+    background: rgba(33, 150, 243, 0.15);
+    color: var(--v3-info);
+    border: 1px solid rgba(33, 150, 243, 0.25);
+}
+
+.user-settings-page .badge.badge--gold {
+    background: rgba(138, 109, 59, 0.15);
+    color: var(--v3-gold);
+    border-color: rgba(138, 109, 59, 0.25);
+}
+
+/* ==================== 返回链接 ==================== */
+.user-settings-page .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--v3-text-secondary);
+    font-size: 13px;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: var(--v3-radius-md);
+    transition: all 0.2s ease;
+    margin-bottom: var(--v3-space-md);
+}
+
+.user-settings-page .back-link:hover {
+    color: var(--v3-text-primary);
+    background: rgba(138, 109, 59, 0.1);
+}
+
+/* ==================== 响应式 ==================== */
+@media (max-width: 768px) {
+    .user-settings-page {
+        padding: var(--v3-space-md) var(--v3-space-md) var(--v3-space-xl);
+    }
+
+    .user-settings-page .page-hero {
+        padding: var(--v3-space-lg) var(--v3-space-md);
+    }
+
+    .user-settings-page .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .user-settings-page .page-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .user-settings-page .content-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .user-settings-page .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .user-settings-page .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .user-settings-page #aiConfigContainer {
+        padding: var(--v3-space-md);
+    }
+}

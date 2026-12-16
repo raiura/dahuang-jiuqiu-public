@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大荒九丘 · 对话珠串观测台</title>
+    <link rel="stylesheet" href="public/css/core/core.css">
+    <link rel="stylesheet" href="dialogue-bead-observatory.css?v=2.1">
+</head>
+<body>
+
+<!-- ═══════ 角色选择弹窗 ═══════ -->
+<div class="modal-overlay" id="charPickerModal" onclick="if(event.target===this)closeCharacterPicker()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>👥 选择观测角色</h3>
+            <button class="modal-close" onclick="closeCharacterPicker()">&times;</button>
+        </div>
+        <div class="modal-search">
+            <input type="text" id="charPickerSearch" placeholder="搜索角色名..." oninput="filterPickerChars()">
+        </div>
+        <div class="modal-body">
+            <div class="picker-grid" id="charPickerGrid">
+                <div class="empty-state">请先选择存档</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ 顶部配置栏 ═══════ -->
+<div class="config-bar">
+    <div class="form-group">
+        <label>API 基地址</label>
+        <!-- 2026-07-08: 使用当前页面 origin 动态设置 apiBase，避免 localhost vs 127.0.0.1 跨域导致 Token 读取失败 -->
+        <input type="text" id="apiBase" value="">
+    </div>
+    <div class="form-group">
+        <label>JWT Token</label>
+        <input type="text" id="jwtToken" placeholder="Bearer token...">
+    </div>
+    <div class="form-group save-manager">
+        <label>存档 
+            <button class="btn-sm" onclick="loadSaveList()" title="刷新存档列表">🔄</button>
+            <button class="btn-sm btn-new" onclick="showNewSaveModal()" title="新建存档">➕</button>
+            <button class="btn-sm btn-danger" onclick="deleteCurrentSave()" title="删除当前存档">🗑</button>
+            <button class="btn-sm" onclick="duplicateCurrentSave()" title="复制当前存档">📋</button>
+        </label>
+        <select id="saveId" onchange="onSaveSelect()">
+            <option value="">-- 选择存档 --</option>
+        </select>
+    </div>
+    <!-- ═══════ 存档信息卡片 ═══════ -->
+    <div id="saveInfoCard" class="save-info-card" style="display:none;">
+        <div class="save-info-header" onclick="toggleSaveInfoCard()">
+            <span class="save-info-title">📂 存档概览</span>
+            <span class="save-info-toggle" id="saveInfoToggle">▼</span>
+        </div>
+        <div class="save-info-body" id="saveInfoBody">
+            <div class="save-info-row">
+                <span class="save-info-label">名称</span>
+                <span class="save-info-value" id="siName">-</span>
+            </div>
+            <div class="save-info-row">
+                <span class="save-info-label">ID</span>
+                <span class="save-info-value" id="siId">-</span>
+            </div>
+            <div class="save-info-row">
+                <span class="save-info-label">当前场景</span>
+                <span class="save-info-value" id="siScene">-</span>
+            </div>
+            <div class="save-info-row">
+                <span class="save-info-label">世界时间</span>
+                <span class="save-info-value" id="siTime">-</span>
+            </div>
+            <div class="save-info-row">
+                <span class="save-info-label">珠子数量</span>
+                <span class="save-info-value" id="siBeadCount">-</span>
+            </div>
+            <div class="save-info-row">
+                <span class="save-info-label">游玩时长</span>
+                <span class="save-info-value" id="siPlayTime">-</span>
+            </div>
+            <div class="save-info-row">
+                <span class="save-info-label">最后更新</span>
+                <span class="save-info-value" id="siUpdated">-</span>
+            </div>
+            <div class="save-info-desc" id="siDesc">-</div>
+        </div>
+    </div>
+    <div class="form-group">
+        <label>游戏 ID</label>
+        <input type="text" id="gameId" placeholder="从存档自动获取" readonly style="background:rgba(0,0,0,0.3);color:#888;">
+    </div>
+    <div class="form-group" style="min-width:220px;">
+        <label>角色 <button class="btn-sm" onclick="openCharacterPicker()" title="从角色群像中选择">👥</button></label>
+        <select id="characterId" onchange="saveObservatoryConfig();refreshYaoPanel()">
+            <option value="">-- 选择角色 --</option>
+        </select>
+    </div>
+    <button class="btn btn-gold" onclick="loadSaveInfo()" title="根据存档ID查询并自动填充游戏ID">📂 加载存档</button>
+    <div class="form-group">
+        <label>场景</label>
+        <select id="sceneId" onchange="saveObservatoryConfig()">
+            <option value="">-- 选择场景 --</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label>AI 预设</label>
+        <select id="aiPreset" onchange="onAiPresetChange();saveObservatoryConfig();">
+            <option value="">-- 选择预设 --</option>
+            <option value="__custom__">✏️ 自定义</option>
+        </select>
+        <input type="hidden" id="aiApiKey">
+        <input type="hidden" id="aiApiUrl">
+        <input type="hidden" id="aiModel">
+    </div>
+    <div class="form-group">
+        <label>轮次模式</label>
+        <select id="roundMode" onchange="saveObservatoryConfig()">
+            <option value="1">单轮</option>
+            <option value="3">3轮</option>
+            <option value="5">5轮</option>
+            <option value="10">10轮</option>
+        </select>
+    </div>
+    <button class="btn btn-gold" onclick="saveObservatoryConfig();log('success','配置已保存');" title="将当前配置保存到浏览器本地">💾 保存配置</button>
+    <button class="btn btn-gold" onclick="testConnection()">🔗 测试</button>
+    <button class="btn btn-gold" onclick="loadSaveInfo()">📂 加载存档</button>
+    <span class="status-text"><span id="connStatus" class="status-dot status-offline"></span><span id="connText">未连接</span></span>
+</div>
+
+<!-- ═══════ 世界推演栏 ═══════ -->
+<div class="config-bar filter-bar" style="background:rgba(30,20,40,0.9);border-bottom-color:rgba(138,59,138,0.3);">
+    <!-- 视角过滤器 -->
+    <div class="filter-section">
+        <label>👤 视角</label>
+        <div class="filter-btn-group" id="perspectiveBtnGroup">
+            <button class="filter-btn active" data-value="all" onclick="setPerspective('all')">全部</button>
+            <button class="filter-btn" data-value="player" onclick="setPerspective('player')">玩家</button>
+            <button class="filter-btn" data-value="character" onclick="setPerspective('character')">角色</button>
+            <button class="filter-btn" data-value="object" onclick="setPerspective('object')">应物</button>
+            <button class="filter-btn" data-value="scene" onclick="setPerspective('scene')">场景</button>
+            <button class="filter-btn" data-value="faction" onclick="setPerspective('faction')">势力</button>
+            <button class="filter-btn" data-value="world" onclick="setPerspective('world')">世界</button>
+        </div>
+    </div>
+
+    <!-- 角色选择（角色视角下显示） -->
+    <div class="filter-section" id="charFilterSection" style="display:none;">
+        <label>选择角色 <span class="filter-sub" id="charFilterCount"></span></label>
+        <input type="text" class="filter-search" id="charSearchInput" placeholder="搜索角色..." oninput="filterCharButtons()">
+        <div class="filter-subgroup">
+            <button class="filter-btn active" data-group="all" onclick="filterCharsByGroup('all')">全部</button>
+            <button class="filter-btn" data-group="player" onclick="filterCharsByGroup('player')">我</button>
+            <button class="filter-btn" data-group="npc" onclick="filterCharsByGroup('npc')">他</button>
+        </div>
+        <div class="filter-btn-group scrollable" id="charBtnGroup">
+            <!-- 动态填充 -->
+        </div>
+    </div>
+
+    <!-- 应物选择（应物视角下显示） -->
+    <div class="filter-section" id="objectFilterSection" style="display:none;">
+        <label>选择应物</label>
+        <input type="text" class="filter-search" id="objectSearchInput" placeholder="搜索应物..." oninput="filterObjectButtons()">
+        <div class="filter-btn-group scrollable" id="objectBtnGroup">
+            <!-- 动态填充 -->
+        </div>
+    </div>
+
+    <!-- 场景选择（场景视角下显示） -->
+    <div class="filter-section" id="scenePerspectiveSection" style="display:none;">
+        <label>选择场景</label>
+        <input type="text" class="filter-search" id="scenePerspectiveSearchInput" placeholder="搜索场景..." oninput="filterScenePerspectiveButtons()">
+        <div class="filter-btn-group scrollable" id="scenePerspectiveBtnGroup">
+            <!-- 动态填充 -->
+        </div>
+    </div>
+
+    <!-- 场景过滤 -->
+    <div class="filter-section">
+        <label>🌍 场景过滤</label>
+        <div class="filter-btn-group" id="sceneFilterBtnGroup">
+            <button class="filter-btn active" data-value="all" onclick="setSceneFilter('all')">全部</button>
+            <button class="filter-btn" data-value="current" onclick="setSceneFilter('current')">当前</button>
+        </div>
+        <input type="text" class="filter-search" id="sceneFilterSearchInput" placeholder="搜索场景锁定..." oninput="filterSceneFilterButtons()" style="margin-top:4px;">
+        <div class="filter-btn-group scrollable" id="sceneFilterBtnGroupExtra" style="display:none;">
+            <!-- 动态填充所有场景 -->
+        </div>
+    </div>
+
+    <!-- 类型过滤 -->
+    <div class="filter-section">
+        <label>🏷️ 类型</label>
+        <div class="filter-btn-group" id="eventTypeBtnGroup">
+            <button class="filter-btn active" data-value="all" onclick="setEventType('all')">全部</button>
+            <button class="filter-btn" data-value="dialogue" onclick="setEventType('dialogue')">对话</button>
+            <button class="filter-btn" data-value="experience" onclick="setEventType('experience')">经历</button>
+            <button class="filter-btn" data-value="move" onclick="setEventType('move')">移动</button>
+            <button class="filter-btn" data-value="consolidated" onclick="setEventType('consolidated')">凝缩</button>
+            <button class="filter-btn" data-value="star_resonance" onclick="setEventType('star_resonance')">命星</button>
+            <button class="filter-btn" data-value="subjective_sensing" onclick="setEventType('subjective_sensing')">🌙 独白</button>
+        </div>
+    </div>
+
+    <!-- 珠子类型过滤（工序五·雷动凝珠） -->
+    <div class="filter-section">
+        <label>🔮 珠子类型</label>
+        <div class="filter-btn-group" id="beadTypeBtnGroup">
+            <button class="filter-btn active" data-value="all" onclick="setBeadType('all')">全部</button>
+            <button class="filter-btn" data-value="scene" onclick="setBeadType('scene')">场景</button>
+            <button class="filter-btn" data-value="movement" onclick="setBeadType('movement')">辰珠</button>
+            <button class="filter-btn" data-value="celestial" onclick="setBeadType('celestial')">天象</button>
+            <button class="filter-btn" data-value="reflection" onclick="setBeadType('reflection')">内省</button>
+            <button class="filter-btn" data-value="consolidated" onclick="setBeadType('consolidated')">凝缩</button>
+            <button class="filter-btn" data-value="object" onclick="setBeadType('object')">应物</button>
+            <button class="filter-btn" data-value="world" onclick="setBeadType('world')">世界</button>
+            <button class="filter-btn" data-value="item" onclick="setBeadType('item')">物品</button>
+        </div>
+    </div>
+
+    <!-- 时间跨度 -->
+    <div class="filter-section">
+        <label>⏱️ 世界推演</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-gold" onclick="advanceTime(1)" title="推进1时辰">⏭ 1时辰</button>
+            <button class="btn btn-gold" onclick="advanceTime(3)" title="推进3时辰">⏭ 3时辰</button>
+            <button class="btn btn-gold" onclick="advanceTime(6)" title="推进6时辰（半日）">⏭ 半日</button>
+            <button class="btn btn-gold" onclick="advanceTime(12)" title="推进12时辰（1日）">⏭ 1日</button>
+            <button class="btn btn-gold" onclick="advanceTime(24)" title="推进24时辰（2日）">⏭ 2日</button>
+            <!-- Phase B-1: 标记世界事件快捷入口 -->
+            <button class="btn btn-gold" onclick="openWorldEventModal()" title="标记世界事件">🌍 标记事件</button>
+        </div>
+    </div>
+
+    <!-- 场景移动 -->
+    <div class="filter-section">
+        <label>场景移动</label>
+        <div style="display:flex;gap:6px;">
+            <select id="moveTargetScene" style="min-width:140px;background:rgba(0,0,0,0.4);border:1px solid #333;border-radius:4px;padding:4px 8px;color:#eee;font-size:11px;">
+                <option value="">-- 目标场景 --</option>
+            </select>
+            <button class="btn btn-gold" onclick="moveToScene()">🚶 移动</button>
+        </div>
+    </div>
+
+    <div class="filter-section">
+        <label>角色群像</label>
+        <button class="btn btn-gold" onclick="loadCharacterRoster()" style="margin-top:0;">👥 刷新角色</button>
+    </div>
+
+    <!-- 隐藏的兼容select（供JS通过G()读取） -->
+    <div style="display:none;">
+        <select id="perspective" onchange="onPerspectiveChange()"><option value="all">全部</option><option value="player">玩家</option><option value="character">角色</option><option value="object">应物</option><option value="scene">场景</option><option value="faction">势力</option><option value="world">世界</option></select>
+        <select id="sceneFilter" onchange="refreshBeads()"><option value="all">全部场景</option><option value="current">当前场景</option></select>
+        <select id="eventTypeFilter" onchange="refreshBeads()"><option value="all">全部</option><option value="dialogue">对话</option><option value="relationship">关系</option><option value="experience">经历</option><option value="move">移动</option><option value="consolidated">凝缩</option><option value="star_resonance">命星</option><option value="celestial_change">天象</option><option value="qi_tide">灵气</option><option value="faction_change">势力</option><option value="faction_month">势力月报</option><option value="catastrophe">灾变</option><option value="world_event">大势</option><option value="subjective_sensing">独白</option></select>
+        <select id="beadTypeFilter" onchange="refreshBeads()"><option value="all">全部</option><option value="scene">场景</option><option value="movement">辰珠</option><option value="celestial">天象</option><option value="reflection">内省</option><option value="consolidated">凝缩</option><option value="object">应物</option><option value="world">世界</option><option value="item">物品</option></select>
+        <select id="perspectiveCharacterId" onchange="refreshBeads()"></select>
+        <select id="perspectiveObjectId" onchange="refreshBeads()"></select>
+        <select id="perspectiveSceneId" onchange="refreshBeads()"></select>
+    </div>
+</div>
+
+<!-- ═══════ 主体三栏 ═══════ -->
+<div class="main-grid">
+
+    <!-- 对话区 -->
+    <div class="panel">
+        <div class="panel-header">
+            <div class="panel-title"><span class="icon">💬</span> 对话区 <span id="roundCounter"></span></div>
+            <div class="panel-actions">
+                <button class="btn-sm" onclick="clearChat()">清空</button>
+                <button class="btn-sm" onclick="insertPreset('confession')">真情</button>
+                <button class="btn-sm" onclick="insertPreset('conflict')">冲突</button>
+                <button class="btn-sm" onclick="insertPreset('comfort')">温情</button>
+            </div>
+        </div>
+        <div class="chat-area" id="chatArea">
+            <div class="empty-state">输入消息开始对话，或选择预设场景</div>
+        </div>
+        <div class="chat-input-row">
+            <input type="text" class="chat-input" id="chatInput" placeholder="输入你想说的话..." onkeydown="if(event.key==='Enter')sendMessage()">
+            <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#888;white-space:nowrap;">
+                <input type="checkbox" id="highEmotion" style="accent-color:#e94560;"> 高情感
+            </label>
+            <button class="btn-send" id="sendBtn" onclick="sendMessage()">发送</button>
+        </div>
+    </div>
+
+    <!-- 实时珠串 -->
+    <div class="panel">
+        <div class="panel-header">
+            <div class="panel-title"><span class="icon">📿</span> 实时珠串</div>
+            <div class="panel-actions">
+                <button class="btn-sm" onclick="refreshBeads()">刷新</button>
+                <button class="btn-sm" onclick="clearBeads()">清空</button>
+                <select id="beadPerspective" class="btn-sm" style="background:rgba(0,0,0,0.3);" onchange="onBeadPerspectiveChange()">
+                    <option value="all">视角: 全部</option>
+                    <option value="player">视角: 玩家</option>
+                    <option value="character">视角: 角色</option>
+                    <option value="object">视角: 应物</option>
+                    <option value="scene">视角: 场景</option>
+                    <option value="faction">视角: 势力</option>
+                    <option value="world">视角: 世界</option>
+                </select>
+                <select id="beadEventType" class="btn-sm" style="background:rgba(0,0,0,0.3);" onchange="onBeadEventTypeChange()">
+                    <option value="all">类型: 全部</option>
+                    <option value="dialogue">类型: 对话</option>
+                    <option value="experience">类型: 经历</option>
+                    <option value="move">类型: 移动</option>
+                    <option value="consolidated">类型: 凝缩</option>
+                    <option value="star_resonance">类型: 命星</option>
+                    <option value="subjective_sensing">类型: 独白</option>
+                </select>
+                <button class="btn-sm group-toggle-btn" id="groupToggleBtn" onclick="toggleBeadGroupMode()" title="切换分组模式">📊 层级</button>
+            </div>
+        </div>
+        <div class="bead-stream" id="beadStream">
+            <div class="empty-state">对话产生的珠子将在此实时显示</div>
+        </div>
+    </div>
+
+    <!-- 观测面板（页签化） -->
+    <div class="panel yao-panel">
+        <div class="panel-header">
+            <div class="panel-title"><span class="icon">☯</span> 观测面板</div>
+            <div class="panel-actions">
+                <button class="btn-sm" onclick="refreshYaoPanel()">刷新</button>
+            </div>
+        </div>
+
+        <!-- 页签导航 -->
+        <div class="yao-tabs">
+            <div class="yao-tab active" data-tab="hex" onclick="switchYaoTab('hex')">☯ 角色卦象</div>
+            <div class="yao-tab" data-tab="scene" onclick="switchYaoTab('scene')">🌍 场景概览</div>
+            <div class="yao-tab" data-tab="artifact" onclick="switchYaoTab('artifact')">⚡ 应物·六态</div>
+            <div class="yao-tab" data-tab="celestial" onclick="switchYaoTab('celestial')">☁ 天象</div>
+            <div class="yao-tab" data-tab="world" onclick="switchYaoTab('world')">🌐 世界线</div>
+            <div class="yao-tab" data-tab="field" onclick="switchYaoTab('field')">🌐 场域</div>
+            <div class="yao-tab" data-tab="npc" onclick="switchYaoTab('npc')">🧝 NPC 位置/关系</div>
+            <div class="yao-tab" data-tab="viewpoint" onclick="switchYaoTab('viewpoint')">👁 视角对比</div>
+            <div class="yao-tab" data-tab="recall" onclick="switchYaoTab('recall')">🔄 召回链路</div>
+            <div class="yao-tab" data-tab="sentinel" onclick="switchYaoTab('sentinel')">🚦 哨点</div>
+            <div class="yao-tab" data-tab="history" onclick="switchYaoTab('history')">📜 历史链</div>
+            <div class="yao-tab" data-tab="factionrel" onclick="switchYaoTab('factionrel');renderFactionRelations()">⚔ 势力关系</div>
+        </div>
+
+        <!-- 页签内容：势力关系（TD-20260908-FACTIONREL·relationalFlags 观察） -->
+        <div class="yao-tab-content" id="tab-factionrel">
+            <div class="yao-section"><div class="yao-section-title">⚔ 势力关系网（relationalFlags·开放多维标签）</div>
+                <div id="factionRelList" style="padding:8px 0;">加载中…</div>
+            </div>
+        </div>
+
+        <!-- 页签内容：角色卦象 -->
+        <div class="yao-tab-content active" id="tab-hex">
+            <!-- 玩家自身卦象 -->
+            <div class="yao-section" style="border:1px solid rgba(78,205,196,0.2);background:rgba(78,205,196,0.03);border-radius:12px;">
+                <div class="yao-section-title" style="color:var(--success);">👤 玩家卦象</div>
+                <div class="hexagram-display" id="playerHex">
+                    <div class="hexagram-name">--</div>
+                    <div class="hexagram-sub">选择存档后刷新查看你的命盘</div>
+                </div>
+                <div class="yao-lines" id="playerYao"></div>
+                <div id="playerAcquired" style="margin-top:10px;padding:10px;background:rgba(0,0,0,0.15);border-radius:8px;font-size:12px;color:var(--text-secondary);display:none;"></div>
+            </div>
+
+            <div class="yao-section">
+                <div class="yao-section-title">先天命盘</div>
+                <div class="hexagram-display" id="congenitalHex">
+                    <div class="hexagram-name">--</div>
+                    <div class="hexagram-sub">点击刷新查看角色命盘</div>
+                </div>
+                <div class="yao-lines" id="congenitalYao"></div>
+            </div>
+
+            <div class="yao-section">
+                <div class="yao-section-title">后天变爻</div>
+                <div class="hexagram-display" id="acquiredHex">
+                    <div class="hexagram-name">--</div>
+                    <div class="hexagram-sub">对话后将显示变爻结果</div>
+                </div>
+                <div class="yao-lines" id="acquiredYao"></div>
+            </div>
+
+            <div class="yao-section">
+                <div class="yao-section-title">命星共振</div>
+                <div class="resonance-bar">
+                    <div class="resonance-track"><div class="resonance-fill low" id="resonanceFill"></div></div>
+                    <div class="resonance-label"><span id="resonanceLevel">--</span><span id="resonanceScore">0.00</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页签内容：场景概览 -->
+        <div class="yao-tab-content" id="tab-scene">
+            <div class="yao-section">
+                <div class="yao-section-title">当前场景</div>
+                <div class="scene-overview" id="sceneOverview">
+                    <div class="empty-state" style="padding:10px;">选择存档后刷新查看场景信息</div>
+                </div>
+            </div>
+            <div class="yao-section">
+                <div class="yao-section-title">场景内角色 <span class="filter-sub" id="sceneCharCount"></span></div>
+                <div class="scene-char-list" id="sceneCharacterList">
+                    <div class="empty-state" style="padding:10px;">暂无数据</div>
+                </div>
+            </div>
+            <div class="yao-section">
+                <div class="yao-section-title">场景状态</div>
+                <div class="scene-state" id="sceneState">
+                    <div class="empty-state" style="padding:10px;">暂无状态数据</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页签内容：应物·六态（P2 合并重构） -->
+        <div class="yao-tab-content" id="tab-artifact">
+            <div class="artifact-merge-panel">
+                <!-- 左侧：应物列表 -->
+                <div class="artifact-merge-list">
+                    <div class="artifact-merge-search">
+                        <input type="text" id="artifactMergeSearch" placeholder="🔍 搜索应物..." oninput="filterArtifactMergeList()">
+                    </div>
+                    <div class="artifact-merge-count" id="artifactMergeCount">选择存档后刷新</div>
+                    <div class="artifact-merge-list-body" id="artifactMergeList">
+                        <div class="empty-state" style="padding:20px 10px;">暂无应物数据</div>
+                    </div>
+                </div>
+                <!-- 右侧：应物详情 -->
+                <div class="artifact-merge-detail" id="artifactMergeDetail">
+                    <div class="empty-state" style="padding:40px 20px;">从左侧选择应物查看详情</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页签内容：天象 -->
+        <div class="yao-tab-content" id="tab-celestial">
+            <div class="yao-section">
+                <div class="yao-section-title">合成主卦</div>
+                <div class="celestial-composite" id="celestialComposite">
+                    <div class="empty-state">选择存档后刷新查看天象</div>
+                </div>
+            </div>
+            <div class="yao-section">
+                <div class="yao-section-title">五层分解</div>
+                <div class="celestial-layers" id="celestialLayers">
+                    <div class="empty-state">暂无分层数据</div>
+                </div>
+            </div>
+            <div class="yao-section">
+                <div class="yao-section-title">气场参数</div>
+                <div class="celestial-qi-field" id="celestialQiField">
+                    <div class="empty-state">暂无气场数据</div>
+                </div>
+            </div>
+            <div class="yao-section">
+                <div class="yao-section-title">天象变化记录</div>
+                <div class="celestial-timeline" id="celestialTimeline">
+                    <div class="empty-state">暂无天象变化记录</div>
+                </div>
+            </div>
+            <div class="yao-section" id="celestialResonanceSection" style="display:none;">
+                <div class="yao-section-title">命星共振</div>
+                <div class="resonance-bar">
+                    <div class="resonance-track"><div class="resonance-fill low" id="celestialResonanceFill"></div></div>
+                    <div class="resonance-label"><span id="celestialResonanceLevel">--</span><span id="celestialResonanceScore">0.00</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页签内容：世界线 -->
+        <div class="yao-tab-content" id="tab-world">
+            <div class="world-sub-tabs">
+                <div class="world-sub-tab active" data-sub="overview" onclick="switchWorldSubTab('overview')">📊 概览</div>
+                <div class="world-sub-tab" data-sub="heartbeat" onclick="switchWorldSubTab('heartbeat')">💓 心跳</div>
+                <div class="world-sub-tab" data-sub="synthesis" onclick="switchWorldSubTab('synthesis')">🌍 大势</div>
+            </div>
+            <div class="world-sub-content active" id="world-sub-overview">
+                <div class="yao-section">
+                    <div class="yao-section-title">当前天象</div>
+                    <div class="world-celestial-composite" id="worldCelestialComposite">
+                        <div class="empty-state">选择存档后刷新查看世界天象</div>
+                    </div>
+                </div>
+                <div class="yao-section">
+                    <div class="yao-section-title">五层推导</div>
+                    <div class="world-celestial-layers" id="worldCelestialLayers">
+                        <div class="empty-state">暂无分层数据</div>
+                    </div>
+                </div>
+                <div class="yao-section">
+                    <div class="yao-section-title">年度大势</div>
+                    <div class="world-trends" id="worldTrends">
+                        <div class="empty-state">暂无趋势数据</div>
+                    </div>
+                </div>
+                <div class="yao-section">
+                    <div class="yao-section-title">天象变迁链</div>
+                    <div class="world-celestial-history" id="worldCelestialHistory">
+                        <div class="empty-state">暂无天象变迁记录</div>
+                    </div>
+                </div>
+                <div class="yao-section">
+                    <div class="yao-section-title">天地纪事</div>
+                    <div class="world-timeline" id="worldTimeline">
+                        <div class="empty-state">暂无世界事件</div>
+                    </div>
+                </div>
+            </div>
+            <div class="world-sub-content" id="world-sub-heartbeat">
+                <div class="yao-section">
+                    <div class="yao-section-title">实时事件流</div>
+                    <div class="heartbeat-event-stream" id="heartbeatEventStream">
+                        <div class="empty-state">暂无心跳事件</div>
+                    </div>
+                </div>
+                <div class="yao-section">
+                    <div class="yao-section-title">灵气潮汐</div>
+                    <div class="heartbeat-qi-tide" id="heartbeatQiTide">
+                        <div class="empty-state">暂无灵气潮汐数据</div>
+                    </div>
+                </div>
+                <div class="yao-section">
+                    <div class="yao-section-title">势力变化</div>
+                    <div class="heartbeat-faction" id="heartbeatFaction">
+                        <div class="empty-state">暂无势力变化数据</div>
+                    </div>
+                </div>
+                <div class="yao-section">
+                    <div class="yao-section-title">天灾预警</div>
+                    <div class="heartbeat-catastrophe" id="heartbeatCatastrophe">
+                        <div class="empty-state">暂无天灾预警</div>
+                    </div>
+                </div>
+            </div>
+            <div class="world-sub-content" id="world-sub-synthesis">
+                <div class="yao-section">
+                    <div class="yao-section-title">天下大势摘要</div>
+                    <div class="synthesis-summary" id="synthesisSummary">
+                        <div class="empty-state">暂无天下大势数据</div>
+                    </div>
+                </div>
+                <div class="yao-section">
+                    <div class="yao-section-title">触发事件链</div>
+                    <div class="synthesis-event-chain" id="synthesisEventChain">
+                        <div class="empty-state">暂无事件链数据</div>
+                    </div>
+                </div>
+                <div class="yao-section">
+                    <div class="yao-section-title">影响范围评估</div>
+                    <div class="synthesis-impact" id="synthesisImpact">
+                        <div class="empty-state">暂无影响范围数据</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页签内容：场域 -->
+        <div class="yao-tab-content" id="tab-field">
+            <div class="yao-section" style="border:1px solid rgba(78,205,196,0.2);background:rgba(78,205,196,0.03);border-radius:12px;">
+                <div class="yao-section-title" style="color:var(--success);">👤 玩家卦象</div>
+                <div class="hexagram-display" id="fieldPlayerHex">
+                    <div class="hexagram-name">--</div>
+                    <div class="hexagram-sub">选择珠子后加载场域数据</div>
+                </div>
+                <div class="yao-lines" id="fieldPlayerYao"></div>
+            </div>
+            <div class="yao-section">
+                <div class="yao-section-title">场景场域</div>
+                <div class="field-scene-radar" id="fieldSceneRadar">
+                    <div class="empty-state" style="padding:10px;">选择珠子后查看场景场域</div>
+                </div>
+            </div>
+            <div class="yao-section">
+                <div class="yao-section-title">NPC场域</div>
+                <div class="field-npc-list" id="fieldNpcList">
+                    <div class="empty-state" style="padding:10px;">选择珠子后查看NPC场域</div>
+                </div>
+            </div>
+            <div class="yao-section">
+                <div class="yao-section-title">时辰天象叠加</div>
+                <div class="field-celestial-moment" id="fieldCelestialMoment">
+                    <div class="empty-state" style="padding:10px;">选择珠子后查看时辰天象</div>
+                </div>
+            </div>
+            <div class="yao-section" id="fieldDegradedSection" style="display:none;">
+                <div class="yao-section-title" style="color:#e94560;">⚠ 降级提示</div>
+                <div class="field-degraded-msg" id="fieldDegradedMsg" style="color:#e94560;font-size:12px;"></div>
+            </div>
+        </div>
+
+        <!-- 页签内容：NPC 位置/关系 (ACT-F) -->
+        <div class="yao-tab-content" id="tab-npc">
+            <div class="yao-section">
+                <div class="yao-section-title">🌍 世界 NPC 分布 <span id="npcDistributionCount"></span></div>
+                <div id="npcDistributionList" class="npc-distribution-list"></div>
+            </div>
+            <div class="yao-section">
+                <div class="yao-section-title">💞 谁在等我 <span class="npc-subtitle">（同处玩家当前位置）</span></div>
+                <div id="npcWhoIsWaiting"></div>
+            </div>
+            <div class="yao-section" id="npcSceneDetailSection" style="display:none;">
+                <div class="yao-section-title">📍 场景详情</div>
+                <div id="npcSceneDetail"></div>
+            </div>
+            <div class="yao-section" id="npcRelationshipCardSection" style="display:none;">
+                <div class="yao-section-title">🧝 角色关系侧写</div>
+                <div id="npcRelationshipCard"></div>
+            </div>
+            <div class="yao-section" id="npcTrailSection" style="display:none;">
+                <div class="yao-section-title">👣 最近移动轨迹</div>
+                <div id="npcMovementTrail"></div>
+            </div>
+        </div>
+
+        <!-- 页签内容：视角对比（TD-OBS-P1，2026-08-14 雷放行） -->
+        <div class="yao-tab-content" id="tab-viewpoint">
+            <div id="viewpointCompareBar" style="padding:8px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,0.08);">
+                <label style="color:#888;font-size:12px;">对比月份：</label>
+                <select id="viewpointMonthSelect" style="background:rgba(0,0,0,0.3);color:#ddd;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:4px 8px;font-size:12px;"></select>
+                <span id="viewpointMeta" style="color:#888;font-size:12px;"></span>
+            </div>
+            <div id="viewpointCompareGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;padding:10px;"></div>
+            <div id="viewpointEmpty" style="padding:24px;text-align:center;color:#666;font-size:13px;display:none;">该月无角色视角（legacy 无视角珠以灰标呈现）</div>
+        </div>
+
+        <!-- 页签内容：召回链路（TD-OBS-P2，2026-08-14 雷放行） -->
+        <div class="yao-tab-content" id="tab-recall">
+            <div id="recallBar" style="padding:8px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,0.08);">
+                <label style="color:#888;font-size:12px;">角色：</label>
+                <select id="recallCharacterSelect" style="background:rgba(0,0,0,0.3);color:#ddd;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:4px 8px;font-size:12px;"></select>
+                <span id="recallMeta" style="color:#888;font-size:12px;"></span>
+            </div>
+            <div id="recallBuckets" style="padding:10px;display:flex;flex-direction:column;gap:6px;"></div>
+            <div id="recallList" style="padding:0 10px 10px;display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+
+        <!-- 页签内容：哨点（TD-OBS-P2，2026-08-14 雷放行） -->
+        <div class="yao-tab-content" id="tab-sentinel">
+            <div id="sentinelBar" style="padding:8px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,0.08);">
+                <label style="color:#888;font-size:12px;">历史：</label>
+                <select id="sentinelHistorySelect" style="background:rgba(0,0,0,0.3);color:#ddd;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:4px 8px;font-size:12px;"></select>
+                <span id="sentinelMeta" style="color:#888;font-size:12px;"></span>
+            </div>
+            <div id="sentinelVerdict" style="padding:10px;font-size:14px;font-weight:600;"></div>
+            <div id="sentinelList" style="padding:0 10px 10px;display:flex;flex-direction:column;gap:4px;"></div>
+        </div>
+
+        <!-- Y-E3 历史链（2026-08-25 雷定音：活卦哲学——变爻不是结束，是「九为色」覆盖的轨迹）-->
+        <div class="yao-tab-content" id="tab-history">
+            <div style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.08);">
+                <div class="yao-section-title">📜 活卦历史链（八为底 · 九为色）</div>
+                <div style="font-size:12px;color:#888;margin-top:4px;">先天为体（八·骨）不动 · 后天经历推动爻位滑动 · 跨临界改写为新的卦象，九（显影爻辞）叠加其上</div>
+            </div>
+            <div style="padding:10px;">
+                <div id="historyChainMeta" style="font-size:12px;color:#888;margin-bottom:4px;">选择角色与存档后查看历史链</div>
+                <!-- E3-PROMPT Step6（2026-08-25）：实算卦 vs 历史链末条口径对比行（数据缺失时 JS 留空隐藏） -->
+                <div id="historyCalcCompare" style="font-size:11px;color:#7ec8e3;margin-bottom:8px;"></div>
+                <div id="historyChainTimeline" style="display:flex;flex-direction:column;gap:10px;">
+                    <div class="empty-state">暂无变卦历史</div>
+                </div>
+                <div style="margin-top:16px;border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;">
+                    <div class="yao-section-title" style="font-size:13px;">形相层偏移（六爻 drift · 0.5 临界线）</div>
+                    <div id="historyDriftTrack"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部详情区 -->
+    <div class="panel detail-drawer">
+        <div class="detail-tabs">
+            <div class="detail-tab active" onclick="switchDetailTab('json')">📄 JSON 详情</div>
+            <div class="detail-tab" onclick="switchDetailTab('aura')">🌊 象层分析</div>
+            <div class="detail-tab" onclick="switchDetailTab('prompt')">📝 Prompt 预览</div>
+            <div class="detail-tab" onclick="switchDetailTab('artifact')">⚡ 应物触发</div>
+            <div class="detail-tab" onclick="switchDetailTab('funnel')">🌊 三层漏斗</div>
+            <div class="detail-tab" onclick="switchDetailTab('embedding')">🔮 Embedding</div>
+            <div class="detail-tab" onclick="switchDetailTab('roster')">👥 角色群像</div>
+            <div class="detail-tab" onclick="switchDetailTab('timeline')">📅 时间轴</div>
+            <div class="detail-tab" onclick="switchDetailTab('condensation')">🔗 凝练溯源</div>
+            <div class="detail-tab" onclick="switchDetailTab('resonance')">🔔 象数共振</div>
+            <div class="detail-tab" onclick="switchDetailTab('coldMemory')">❄ 冷层记忆</div>
+        </div>
+        <div class="detail-content active" id="detail-json">
+            <div class="json-viewer" id="jsonViewer">点击珠串中的任意珠子，查看完整 JSON 数据</div>
+        </div>
+        <div class="detail-content" id="detail-aura">
+            <div class="aura-analysis" id="auraAnalysis">
+                <div class="empty-state">选择一颗珠子查看象层分析</div>
+            </div>
+        </div>
+        <div class="detail-content" id="detail-prompt">
+            <div id="scriptwriterPanel" style="display:none;"></div>
+            <div class="prompt-preview" id="promptPreview">发送对话后将显示 Prompt 拼接结果</div>
+        </div>
+        <div class="detail-content" id="detail-artifact">
+            <div class="json-viewer" id="artifactViewer">暂无应物触发数据</div>
+        </div>
+        <div class="detail-content" id="detail-funnel">
+            <div class="json-viewer" id="funnelViewer">点击"测试漏斗"按钮查看三层漏斗检索结果</div>
+            <div style="margin-top:10px;">
+                <button class="btn-sm" onclick="testFunnel()" style="padding:6px 14px;font-size:12px;">🌊 测试漏斗</button>
+            </div>
+        </div>
+        <div class="detail-content" id="detail-embedding">
+            <div class="json-viewer" id="embeddingViewer">加载中...</div>
+        </div>
+        <div class="detail-content" id="detail-roster">
+            <div class="json-viewer" id="rosterViewer">
+                <div class="empty-state">点击"👥 刷新角色"按钮加载角色群像</div>
+            </div>
+        </div>
+        <div class="detail-content" id="detail-timeline">
+            <div id="timelineViewer" style="padding:10px;">
+                <div class="empty-state">点击"📅 刷新时间轴"按钮加载（需先产生足够多的事件）</div>
+                <div style="margin-top:10px;">
+                    <button class="btn-sm" onclick="loadTimeline()" style="padding:6px 14px;font-size:12px;">📅 刷新时间轴</button>
+                </div>
+            </div>
+        </div>
+        <div class="detail-content" id="detail-condensation">
+            <div id="condensationTreeViewer" style="padding:10px;">
+                <div class="empty-state">选择一颗珠子查看凝练链路</div>
+            </div>
+        </div>
+        <div class="detail-content" id="detail-resonance">
+            <div id="resonanceViewer" style="padding:10px;">
+                <div class="empty-state">选择一颗珠子查看象数共振</div>
+            </div>
+        </div>
+        <div class="detail-content" id="detail-coldMemory">
+            <div id="coldMemoryViewer" style="padding:10px;">
+                <div class="empty-state">选择一颗凝练珠子，下钻查看源辰珠的原始记忆</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 日志区 -->
+    <div class="panel log-drawer">
+        <div class="panel-header">
+            <div class="panel-title"><span class="icon">📜</span> 观测日志</div>
+            <div class="panel-actions">
+                <button class="btn-sm" onclick="clearLogs()">清空</button>
+                <button class="btn-sm" onclick="exportLogs()">导出文本</button>
+                <button class="btn-sm" onclick="exportDiagnosticReport()">📊 诊断报告</button>
+            </div>
+        </div>
+        <div class="log-panel" id="logPanel">
+            <div class="log-entry"><span class="log-time">--:--:--</span> 观测台就绪</div>
+        </div>
+    </div>
+</div>
+
+    <!-- Phase A 新增：调度统计浮窗 -->
+    <div class="queue-stats-float" id="queueStatsFloat">
+        <div class="qs-title">
+            <span>📊 世界运转状态</span>
+            <span class="qs-toggle" onclick="toggleQueueStats()">▼</span>
+        </div>
+        <div class="qs-body" id="queueStatsBody">
+            <div class="qs-row"><span class="qs-label">热队列</span><span class="qs-value hot" id="qsHot">-</span></div>
+            <div class="qs-row"><span class="qs-label">温队列</span><span class="qs-value warm" id="qsWarm">-</span></div>
+            <div class="qs-row"><span class="qs-label">冷队列</span><span class="qs-value cold" id="qsCold">-</span></div>
+            <div class="qs-row"><span class="qs-label">今日跳过</span><span class="qs-value" id="qsSkipped">-</span></div>
+            <div class="qs-row"><span class="qs-label">节省 Token</span><span class="qs-value saved" id="qsSaved">-</span></div>
+        </div>
+    </div>
+
+  <script src="js/observatory/core.js"></script>
+  <script src="js/observatory/chat.js"></script>
+  <script src="js/observatory/beads.js"></script>
+  <!-- ACT-F: NPC 位置/关系面板逻辑（由 beads-yao.js 在 npc 页签激活时调用） -->
+  <script src="js/observatory/npc-panel.js"></script>
+  <script src="js/observatory/beads-yao.js"></script>
+<script src="js/observatory/history-chain.js"></script>
+<script src="js/observatory/faction-relations.js"></script>
+  <!-- TD-OBS-P1: 视角对比页签（refreshViewpointCompare，beads-yao.js refreshYaoPanel 分发） -->
+  <script src="js/observatory/viewpoint.js"></script>
+  <!-- TD-OBS-P2: 召回链路 + 哨点面板（refreshRecallPanel / refreshSentinelPanel，beads-yao.js 分发） -->
+  <script src="js/observatory/recall-panel.js"></script>
+  <script src="js/observatory/sentinel-panel.js"></script>
+  <script src="js/observatory/detail.js"></script>
+  <!-- Phase B-1: 世界事件标记功能 -->
+  <script src="js/observatory/world-event.js"></script>
+
+<!-- ═══════ 新建存档 Modal ═══════ -->
+<div id="newSaveModal" class="modal" style="display:none;">
+    <div class="modal-content" style="max-width:400px;">
+        <div class="modal-header">
+            <h3>➕ 新建存档</h3>
+            <span class="modal-close" onclick="hideModal('newSaveModal')">&times;</span>
+        </div>
+        <div class="form-group">
+            <label>存档名称</label>
+            <input type="text" id="newSaveName" placeholder="输入存档名称..." maxlength="100">
+        </div>
+        <div class="form-group">
+            <label>描述（可选）</label>
+            <input type="text" id="newSaveDesc" placeholder="简短描述..." maxlength="500">
+        </div>
+        <div class="form-group">
+            <label>关联游戏</label>
+            <input type="text" id="newSaveGameId" placeholder="游戏ID（可为空）">
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+            <button class="btn" onclick="hideModal('newSaveModal')">取消</button>
+            <button class="btn btn-gold" onclick="confirmNewSave()">创建</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ Phase B-1: 标记世界事件 Modal ═══════ -->
+<div class="modal-overlay" id="worldEventModal" style="display:none;" onclick="if(event.target===this)closeWorldEventModal()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>🌍 标记世界事件</h3>
+            <button class="modal-close" onclick="closeWorldEventModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>事件类型</label>
+                <select id="weType" style="width:100%;padding:6px 8px;background:rgba(0,0,0,0.4);border:1px solid #333;border-radius:4px;color:#eee;font-size:12px;">
+                    <option value="world_event">世界大事</option>
+                    <option value="celestial_change">天象异动</option>
+                    <option value="qi_tide">灵气潮汐</option>
+                    <option value="faction_change">势力更迭</option>
+                    <option value="catastrophe">灾变</option>
+                    <option value="silence">静默</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>摘要</label>
+                <textarea id="weSummary" rows="3" placeholder="描述这个世界事件..." style="width:100%;padding:6px 8px;background:rgba(0,0,0,0.4);border:1px solid #333;border-radius:4px;color:#eee;font-size:12px;resize:vertical;"></textarea>
+            </div>
+            <div class="form-group">
+                <label>叙事上下文（JSON，可选）</label>
+                <textarea id="weContext" rows="2" placeholder='{"location":"...","severity":"normal"}' style="width:100%;padding:6px 8px;background:rgba(0,0,0,0.4);border:1px solid #333;border-radius:4px;color:#eee;font-size:12px;resize:vertical;"></textarea>
+            </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+            <button class="btn" onclick="closeWorldEventModal()">取消</button>
+            <button class="btn btn-gold" onclick="submitWorldEvent()">提交</button>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

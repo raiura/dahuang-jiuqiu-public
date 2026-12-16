@@ -1,0 +1,664 @@
+/* 移动辰珠「弹出对话框」（movement-dialog.css）
+ *
+ * 依据：TD-20260915-MOVEMENT-UI §S3（复用既有弹层范式·不引第三方库）
+ * 范式来源：public/css/main-window/character-chronicle.css（遮罩/居中/关闭按钮/键盘可达）
+ * 层级：9500 —— 高于角色志弹窗（9000），低于序章遮罩（prologue.js 10000）；
+ *       同层内部只用一条 stacking context，不自造 z-index 山。
+ * 安全区：窄屏（<=420px）与横屏矮屏（<=480px 高）均不得溢出（V8）。
+ */
+
+/* ===== 遮罩 ===== */
+.movement-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(5, 5, 15, 0.72);
+    backdrop-filter: blur(2px);
+    animation: movementDialogFadeIn 0.18s ease-out;
+}
+
+@keyframes movementDialogFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* ===== 弹窗本体 ===== */
+.movement-dialog-modal {
+    display: flex;
+    flex-direction: column;
+    width: min(420px, 100%);
+    max-height: min(78vh, 620px);
+    overflow: hidden;               /* 圆角裁切；滚动交给 .movement-dialog-options */
+    background: linear-gradient(160deg, rgba(26, 24, 34, 0.98), rgba(16, 15, 22, 0.98));
+    border: 1px solid rgba(138, 109, 59, 0.55);
+    border-radius: var(--radius-panel, 12px);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(212, 165, 116, 0.08) inset;
+    color: var(--text-primary, #e8e0d0);
+    font-family: inherit;
+    animation: movementDialogRise 0.2s ease-out;
+}
+
+@keyframes movementDialogRise {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+}
+
+/* ===== 标题行 ===== */
+.movement-dialog-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid rgba(138, 109, 59, 0.28);
+}
+
+.movement-dialog-title {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--gold-primary, #d4a574);
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.movement-dialog-close {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: 8px;
+    color: var(--text-secondary, #b0a080);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.movement-dialog-close:hover {
+    background: rgba(212, 165, 116, 0.14);
+    border-color: rgba(212, 165, 116, 0.5);
+    color: var(--gold-primary, #d4a574);
+}
+
+/* ===== 说明行（NPC 原话 / 结果摘要）===== */
+.movement-dialog-msg {
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-primary, #e8e0d0);
+    white-space: pre-wrap;
+    word-break: break-word;
+    border-bottom: 1px solid rgba(138, 109, 59, 0.16);
+}
+
+.movement-dialog-msg.is-error {
+    color: #ff8a80;
+    background: rgba(198, 40, 40, 0.12);
+    border-left: 3px solid #c62828;
+}
+
+/* ===== 选项组 ===== */
+.movement-dialog-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    overflow-y: auto;               /* 选项多时本区滚动，标题/输入不跳 */
+    -webkit-overflow-scrolling: touch;
+}
+
+.movement-dialog-opt {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 10px 12px;
+    text-align: left;
+    background: rgba(138, 109, 59, 0.10);
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: var(--radius-button, 10px);
+    color: var(--text-primary, #e8e0d0);
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.1s ease;
+}
+
+.movement-dialog-opt:hover:not(:disabled) {
+    background: rgba(212, 165, 116, 0.16);
+    border-color: rgba(212, 165, 116, 0.55);
+}
+
+.movement-dialog-opt:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.movement-dialog-opt:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.movement-dialog-opt:focus-visible,
+.movement-dialog-close:focus-visible,
+.movement-dialog-input:focus-visible {
+    outline: 1px solid var(--gold-primary, #d4a574);
+    outline-offset: 1px;
+}
+
+.movement-dialog-opt.is-danger {
+    border-color: rgba(198, 40, 40, 0.5);
+    color: #ffb4ab;
+}
+
+.movement-dialog-opt-label {
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.movement-dialog-opt-hint {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text-secondary, #b0a080);
+    word-break: break-word;
+}
+
+/* ===== 自定义输入 ===== */
+.movement-dialog-custom {
+    display: flex;
+    gap: 8px;
+    padding: 0 14px 12px;
+}
+
+.movement-dialog-input {
+    flex: 1;
+    min-width: 0;                   /* 窄屏不撑破容器（flex 子项默认 min-width:auto） */
+    padding: 9px 11px;
+    background: rgba(0, 0, 0, 0.32);
+    border: 1px solid rgba(138, 109, 59, 0.45);
+    border-radius: var(--radius-button, 10px);
+    color: var(--text-primary, #e8e0d0);
+    font-size: 13px;
+    font-family: inherit;
+}
+
+.movement-dialog-input::placeholder {
+    color: var(--text-secondary, #8a8478);
+}
+
+/* ===== 脚注 ===== */
+.movement-dialog-foot {
+    padding: 8px 14px 12px;
+    font-size: 11px;
+    color: var(--text-secondary, #8a8478);
+    letter-spacing: 0.5px;
+}
+
+/* ===== 响应式：窄屏 / 矮屏不溢出（V8） ===== */
+@media (max-width: 420px) {
+    .movement-dialog-overlay {
+        padding: 10px;
+    }
+
+    .movement-dialog-modal {
+        width: 100%;
+        max-height: 86vh;
+    }
+
+    .movement-dialog-custom {
+        flex-direction: column;
+    }
+}
+
+@media (max-height: 480px) {
+    .movement-dialog-modal {
+        max-height: 92vh;
+    }
+
+    .movement-dialog-head,
+    .movement-dialog-options {
+        padding-top: 9px;
+        padding-bottom: 9px;
+    }
+}
+
+/* 尊重系统「减少动态效果」偏好 */
+@media (prefers-reduced-motion: reduce) {
+    .movement-dialog-overlay,
+    .movement-dialog-modal {
+        animation: none;
+    }
+}
+
+/* =═══════════════════════════════════════════════════════════════════════
+ * G3 UX-01 · 同行路程（journey-index.js）· 2026-10-21
+ *
+ * 只做视觉：结构来自 `public/js/main-window/journey-index.js`；
+ * 各息折叠体来自 `movement-dialog.js` 的 `buildMovementSegmentsHtml`（<details>，默认收起），
+ * 本文件只补"看得清"的样式，不改渲染器、不加第二份 markup。
+ * 注意：本块追加在 movement-dialog.css 末尾 ⇒ 同名后置覆盖（弹窗加宽给行程卡，
+ * 仍复用同一套遮罩/弹窗/层级/动画与 prefers-reduced-motion）。
+ * =═══════════════════════════════════════════════════════════════════════ */
+.journey-index-overlay {
+    padding: 16px;
+}
+
+.journey-index-modal {
+    width: min(560px, 100%);
+    max-height: min(86vh, 760px);
+}
+
+.journey-index-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 14px 8px 14px;
+    border-bottom: 1px solid rgba(138, 109, 59, 0.28);
+}
+
+.journey-index-title {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--gold-primary, #d4a574);
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.journey-index-close {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: 8px;
+    color: var(--text-secondary, #b0a080);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.journey-index-close:hover,
+.journey-index-close:focus-visible {
+    background: rgba(212, 165, 116, 0.14);
+    border-color: rgba(212, 165, 116, 0.5);
+    color: var(--gold-primary, #d4a574);
+    outline: none;
+}
+
+.journey-index-sub {
+    padding: 0 14px 8px 14px;
+    font-size: 12px;
+    opacity: 0.75;
+    color: var(--text-secondary, #b0a080);
+}
+
+/* ===== 顶部摘要：程数 / 同行 NPC 数 / 最近一程 ===== */
+.journey-summary {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(138, 109, 59, 0.2);
+    background: rgba(0, 0, 0, 0.12);
+}
+
+.journey-summary-item {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.journey-summary-num {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--gold-primary, #d4a574);
+    line-height: 1;
+}
+
+.journey-summary-label {
+    font-size: 11px;
+    color: var(--text-secondary, #b0a080);
+    letter-spacing: 0.5px;
+}
+
+.journey-summary-latest {
+    justify-self: end;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    min-width: 0;
+}
+
+.journey-summary-value {
+    font-size: 12px;
+    color: var(--text-primary, #e8e0d0);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ===== 筛选 chips（全部 + 各 NPC）===== */
+.journey-index-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(138, 109, 59, 0.2);
+}
+
+.journey-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: rgba(138, 109, 59, 0.10);
+    border: 1px solid rgba(138, 109, 59, 0.32);
+    border-radius: 999px;
+    color: var(--text-secondary, #b0a080);
+    font-size: 12px;
+    font-family: inherit;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.journey-filter-btn:hover {
+    background: rgba(212, 165, 116, 0.14);
+    border-color: rgba(212, 165, 116, 0.45);
+    color: var(--text-primary, #e8e0d0);
+}
+
+.journey-filter-btn:focus-visible {
+    outline: 1px solid var(--gold-primary, #d4a574);
+    outline-offset: 1px;
+}
+
+.journey-filter-btn.active {
+    background: rgba(212, 165, 116, 0.20);
+    border-color: rgba(212, 165, 116, 0.6);
+    color: var(--gold-primary, #d4a574);
+    font-weight: 600;
+}
+
+.journey-filter-count {
+    font-size: 10px;
+    opacity: 0.72;
+}
+
+/* ===== 列表滚动区 ===== */
+.journey-index-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 14px 16px 14px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.journey-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* ===== 行程卡 ===== */
+.journey-entry {
+    padding: 10px 12px;
+    background: rgba(0, 0, 0, 0.18);
+    border: 1px solid rgba(138, 109, 59, 0.30);
+    border-radius: var(--radius-panel, 10px);
+}
+
+.journey-entry-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+}
+
+.journey-entry-time {
+    font-size: 11px;
+    color: var(--text-secondary, #b0a080);
+    letter-spacing: 0.3px;
+}
+
+.journey-entry-route {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary, #e8e0d0);
+    word-break: break-word;
+}
+
+.journey-entry-scene {
+    max-width: 12em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.journey-entry-arrow {
+    color: var(--gold-primary, #d4a574);
+    opacity: 0.85;
+    font-weight: 400;
+}
+
+.journey-entry-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.journey-entry-hex {
+    font-size: 11px;
+    color: var(--gold-primary, #d4a574);
+    opacity: 0.9;
+}
+
+.journey-entry-tag {
+    padding: 1px 6px;
+    border: 1px solid rgba(198, 40, 40, 0.45);
+    border-radius: 999px;
+    color: #ffb4ab;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.journey-entry-meta {
+    font-size: 10px;
+    color: var(--text-secondary, #8a8478);
+}
+
+.journey-entry-companions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+}
+
+.journey-companion {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+}
+
+.journey-companion-avatar {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 1px solid rgba(138, 109, 59, 0.45);
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.journey-companion-name {
+    font-size: 12px;
+    color: var(--text-primary, #e8e0d0);
+    word-break: break-word;
+}
+
+.journey-entry-body {
+    margin-top: 8px;
+}
+
+/* ===== 各息折叠体（复用 buildMovementSegmentsHtml；只在行程弹层内加可读性）===== */
+.journey-index-modal .movement-segments {
+    padding-top: 6px;
+    border-top: 1px dashed rgba(138, 109, 59, 0.25);
+}
+
+.journey-index-modal .movement-segments-summary {
+    color: var(--text-secondary, #b0a080);
+    cursor: pointer;
+    user-select: none;
+}
+
+.journey-index-modal .movement-segments-summary:hover {
+    color: var(--gold-primary, #d4a574);
+}
+
+.journey-index-modal .movement-segments-body {
+    margin-top: 6px;
+}
+
+.journey-index-modal .movement-segment-group-title {
+    font-size: 11px;
+    font-weight: 600;
+    opacity: 0.75;
+    margin: 4px 0;
+    color: var(--text-secondary, #b0a080);
+}
+
+.journey-index-modal .movement-segment {
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    background: rgba(0, 0, 0, 0.16);
+    border-left: 2px solid rgba(138, 109, 59, 0.4);
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--text-primary, #e8e0d0);
+}
+
+.journey-index-modal .movement-segment-text {
+    margin-top: 3px;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.journey-index-modal .movement-segment-head {
+    color: var(--text-secondary, #8a8478);
+}
+
+.journey-index-modal .chronicle-segment-yao {
+    margin-left: 6px;
+    color: #ffb4ab;
+    font-size: 10px;
+}
+
+.journey-index-modal .chronicle-segment-tag {
+    margin-left: 6px;
+    font-size: 10px;
+    opacity: 0.72;
+}
+
+/* ===== 空 / 加载 / 错误 ===== */
+.journey-empty {
+    padding: 22px 4px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-secondary, #b0a080);
+}
+
+.journey-error {
+    color: #ff8a80;
+}
+
+.journey-error-actions {
+    text-align: center;
+    padding-bottom: 8px;
+}
+
+.journey-retry {
+    padding: 6px 14px;
+    background: rgba(138, 109, 59, 0.14);
+    border: 1px solid rgba(212, 165, 116, 0.45);
+    border-radius: var(--radius-button, 10px);
+    color: var(--gold-primary, #d4a574);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.journey-retry:hover {
+    background: rgba(212, 165, 116, 0.2);
+}
+
+.journey-retry:focus-visible {
+    outline: 1px solid var(--gold-primary, #d4a574);
+    outline-offset: 1px;
+}
+
+.journey-index-more {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-secondary, #8a8478);
+}
+
+/* ===== 窄屏 / 矮屏（不溢出；V8 同口径）===== */
+@media (max-width: 540px) {
+    .journey-index-overlay {
+        padding: 8px;
+    }
+
+    .journey-index-modal {
+        width: 100%;
+        max-height: 92vh;
+    }
+
+    .journey-summary {
+        grid-template-columns: auto auto;
+        gap: 10px;
+    }
+
+    .journey-summary-latest {
+        grid-column: 1 / -1;
+        justify-self: start;
+        flex-direction: row;
+        align-items: baseline;
+        gap: 6px;
+    }
+
+    .journey-entry-tags {
+        margin-left: 0;
+    }
+
+    .journey-entry-scene {
+        max-width: 9em;
+    }
+}
+
+@media (max-height: 480px) {
+    .journey-index-modal {
+        max-height: 96vh;
+    }
+}

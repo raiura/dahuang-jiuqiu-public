@@ -1,0 +1,195 @@
+/* 移动辰珠「移动模式」样式（movement-layer.css）
+ * ==========================================================================
+ * 依据：TD-20261019-MOVEFLOW-NARRATIVE §二十 乙-3（首版：另立一层）
+ *   ⇒ ★TD-20261019-MOVE-QMZ C1.5（雷 2026-10-19 驳回后合并）：
+ *     雷原话「我觉得你的改造**还是在新建一个对话框体**……**没有用到我们成熟的
+ *     main-window.html 的对话框的架构思路**。而是**自己搞了一套新的**。」
+ *
+ * 【本文件现在只做两件事（★不再建壳）】
+ *   ① 移动模式该**藏**什么 —— 对话专属的四样（缘相/情绪/无人在场条/时间轴）
+ *   ② 移动模式该**露**什么 —— 同一层里的三行
+ *      （一行**身份提示**「行路 · 与X同行」 / 一行**第 N 息**读数 / 一行**瞬时提示** 抵达·冲突·没来得及回应）
+ *      ★★P4（雷 2026-10-20 中午）补回"第 N 息"：P2-B 撤"开发信息"时连"走到第几息"一起删了，
+ *        雷实测「经过的息还是应该显示，不然容易造成体验上的迷茫」⇒ 只放回 N（不写 M/成数/尚余）。
+ *
+ * ★★P2-B（雷 2026-10-19）：这里原来还"露"三样 —— 进度行 / 本息来源标 / 各息回看折叠条。
+ *   雷的判据：「把移动框里那四样"**开发信息**"撤掉；这些**不用在 main-window.html 里看**，
+ *   **这些是观测台内看的东西**」。
+ *   ⇒ 三样连 DOM 带样式一起**删掉**（不是 `display:none` 的假藏）：
+ *     · 删样式而非改 `display`：留着规则，后来者只改一个值就把它们放回来了（"永不可见"无从守住）；
+ *     · 数据仍在回包与库里，观测台读 `movementMeta.segments[]` / `breathCount` / `maxBreaths`。
+ *   ★本文件仍保留 `.movement-segment-text` 等**段渲染**样式的唯一理由：
+ *     地图窗口/观测台复用的是同一个类名族（`buildMovementSegmentsHtml`），
+ *     这里若把类删掉，那两个消费者的折叠区就会失去排版（改一处坏两处）。
+ *     ⇒ 只删"把它们放进对话层"的那几条 `[data-mode="movement"]` 规则。
+ *
+ * 【为什么这样才叫"不是新的一套"】
+ *   外壳（`#dialogue-layer` / `.dialogue-box` / `.dialogue-content` / `.dialogue-header` /
+ *   `.dialogue-text` / `.dialogue-input-row` / `.dialogue-loading-overlay` /
+ *   `.dialogue-collapse-btn` / `#dialogue-close` / `#dialogue-send`）**全部是对话珠那套既有的**
+ *   ⇒ 折叠、立绘让位、加载、逐字显影、配音、重听、底部导航避让**天然一致**，
+ *   因为它们读的是同一批元素与同一条 CSS，不靠"我这里也写一份"。
+ *
+ * 【为什么仍单独成件而不并进 dialogue.css（不是懒，是版本纪律）】
+ *   `dialogue.css` 的版本串被工程登记为「历史值不动」（`movement-ui-wiring` V5b 硬钉）⇒
+ *   改了它浏览器仍可能拿旧缓存，正是"代码对了界面没变"那个坑。故移动差异留在本文件。
+ *
+ * 【别写太死】
+ *   本文件所有可调的值（进度字号 / 提示色 / 回看区行高）都在下面按块就近声明；
+ *   每条选择器都挂在 `#dialogue-layer[data-mode="movement"]` 之下 ⇒ 与对话模式的规则
+ *   **特异性天然分层**（id+属性 > 纯 class），不依赖两份 CSS 的加载顺序。
+ * ========================================================================== */
+
+/* ── 0 · 模式分叉：藏掉对话专属的四样 ───────────────────────────────────────
+ * 判据只有一个：`#dialogue-layer[data-mode="movement"]`。
+ * ★写方唯一 = `movement-layer.js` 的 `setLayerMode()`（它同时写 `state.layerMode`，
+ *   供 JS 侧模式闸用）⇒ DOM 属性与 state 是**同一事实的两种读法**，不各认一份。 */
+#dialogue-layer[data-mode="movement"] .resonance-label,
+#dialogue-layer[data-mode="movement"] #dialogue-emotion,
+#dialogue-layer[data-mode="movement"] #presence-hint,
+#dialogue-layer[data-mode="movement"] .time-axis {
+    display: none;
+}
+
+/* ★为什么连时间轴一起藏：这一程的时辰推进由后端 `/advance` 权威（一息一迁，
+ *   抵达还要迁位置）。让玩家在这里手推时间，等于在"走到一半"插一次时间跳变，
+ *   与后端已发生的迁移打架。宁可让这只手看不见，也不让两处同时改时间。 */
+
+/* ── 1 · 移动模式的两行：默认不显示，移动模式才放出来 ─────────────────────
+ * ★"默认不显示"用 `display:none` 而不是 `.hidden` 类：
+ *   `.hidden` 带 `!important`（core.css），会压过下面的开启规则；
+ *   而这些元素在对话模式下根本不该占位，是**结构性**隐藏，不是状态性隐藏。
+ * ★★注意：这里**不再**列 `#movement-progress` / `#movement-segments` / `.movement-tag`
+ *   —— 它们已在 P2-B 撤出玩家界面（DOM 与 `[data-mode]` 显示规则一并删除）。
+ *   谁若把规则加回来，`tests/movement-player-ui-cleanup-anchors.test.js` O2 必红。 */
+#movement-notice,
+.movement-hint {
+    display: none;
+}
+
+/* ① 身份提示行：「行路 · 与银蕊同行」（★P2-D：原来它占着 `.speaker-name`）
+ * 雷：「★speaker-name 显示真说话人（不是"行路 · 与银蕊同行"）……但行路与XX同行也需要提示，
+ *      可以放在界面上显示提示。」
+ * ⇒ 它独占表头第一行（`flex-basis:100%` + flex-wrap 的换行），
+ *   不跟"谁在说"抢同一格；颜色比名字淡一档（提示 ≠ 说话人）。 */
+#dialogue-layer[data-mode="movement"] #movement-hint {
+    display: block;
+    flex: 0 0 100%;
+    font-size: 12px;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+    /* ★颜色取既有 token（--gold-primary）+ 降透明度：提示是"金的、但不抢正文"
+       —— 不新造变量（本文件头注的"别写太死"指的是数值，不是自造 token）。 */
+    color: var(--gold-primary);
+    opacity: 0.78;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* 空串不占行高（收层/未进模式时 JS 会把内容清空，这里兜底"空行不留缝"） */
+#dialogue-layer[data-mode="movement"] #movement-hint:empty {
+    display: none;
+}
+
+/* ①b ★★P4（雷 2026-10-20 中午）· 「第 N 息」—— **只 N**
+ * 雷：「虽然我要求隐去开发的**息数详细数据**，但**经过的息还是应该显示**，不然容易造成**体验上的迷茫**。」
+ * ⇒ 与身份行分开一枚节点（生命周期：身份整程不变 / 息号每息变），也独占一行
+ *   （`flex: 0 0 100%`：表头是 flex-wrap，独占行才不会跟 `.speaker-name` 抢格）。
+ * ★为什么不挂 `.hidden`：它带 `!important`（core.css），压过下面的显示规则 ⇒ 出现"再也不显示"的假故障。
+ *   默认 `display:none` + 移动模式 `display:block` + `:empty` 不占高，三层判据各只有一条。
+ * ★为什么 id 用 `movement-breath` 而不是 `movement-progress`：后者被
+ *   `tests/movement-player-ui-cleanup-anchors.test.js` O1/O2 钉死"必须为 0 / 不许进移动分叉"
+ *   （那是"第 N/M 息 · 已行几成 · 尚余 N 息"整行开发读数）；这里是玩家读数，不是同一件东西。 */
+.movement-breath {
+    display: none;
+}
+
+#dialogue-layer[data-mode="movement"] #movement-breath {
+    display: block;
+    flex: 0 0 100%;
+    font-size: 12px;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    /* 比身份行再淡一档：它是"读数"，不是"提示"（提示 = 与谁同行 / 瞬时告知） */
+    color: var(--gold-primary);
+    opacity: 0.62;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* 空串不占高（收层清空 / 回包还没给息号时不留一条空行） */
+#dialogue-layer[data-mode="movement"] #movement-breath:empty {
+    display: none;
+}
+
+/* ② 一行瞬时提示（抵达 / 没来得及回应 / 冲突重试）——不弹窗，只是"该让你知道的一句话" */
+#dialogue-layer[data-mode="movement"] #movement-notice {
+    display: block;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+    color: rgba(220, 200, 160, 0.85);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* 空提示行不该占高（JS 会同时挂/摘 `.hidden`，这里只兜底"空串也不留一条线"） */
+#dialogue-layer[data-mode="movement"] #movement-notice:empty {
+    display: none;
+}
+
+/* ── 1.5 · 段渲染类名族（★不再被移动层消费，但地图窗口/观测台仍在用）──────────
+ * `buildMovementSegmentsHtml` 产出的 details 块在地图窗口与观测台里仍要排版 ⇒ 这几个
+ * **类名样式**保留；删掉的只是"把它们塞进对话层"的那几条 `[data-mode="movement"]` 规则。 */
+.movement-segments-summary {
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.movement-segment-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    margin: 2px 0 6px;
+    /* 同一份 `seg.text`（含 \n 段界）⇒ 折叠区也要保留段界 */
+    white-space: pre-wrap;
+}
+
+.movement-segment-group-title {
+    color: var(--text-muted);
+}
+
+/* ── 2 · 表头布局：移动模式的名字更长、右侧多两枚 ⇒ 允许换行（不挤掉任何一枚） ── */
+#dialogue-layer[data-mode="movement"] .dialogue-header {
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
+
+#dialogue-layer[data-mode="movement"] .speaker-meta {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+/* ── 3 · ★正文的**唯一**差异：保留段界 ──────────────────────────────────
+ * ★C1（MASTER-20261019-MOVEFLOW-QMZ §四 C1-6）：一息的多段正文靠 `\n\n` 分段
+ *   （`movementBodyText` 拼台词/旁白），而 `.dialogue-text` 没有 `white-space: pre-wrap`
+ *   ⇒ 换行会被 HTML 折成空格，"多段"在屏幕上又并回一整段（形状只在库里成立 = 等于没治）。
+ * ★只加在移动模式（不动对话珠的 `.dialogue-text` 全局语义 —— 那是别人的契约）。 */
+#dialogue-layer[data-mode="movement"] .dialogue-text {
+    white-space: pre-wrap;
+}
+
+/* ── 4 · 加载遮罩的文案：**同一块遮罩**，两种模式各显示自己的那句（纯 CSS 二选一） ────
+ * ★为什么不用 JS 改文字：`setLayerLoading` 只在传了 `labelEl` 时才写文字；若移动模式
+ *   把手伸进对话模式的那句话里，退出移动模式就得再写回去 —— 两处互相还原早晚漏一处。
+ *   两句话都静态留在 HTML 里，谁显示由 `data-mode` 决定 ⇒ 没有"谁改回去"的问题，
+ *   也仍然满足"一个遮罩实现、一个三点动画"（旧实现每调一次多一层 `...` 的 bug 由此绝迹）。 */
+.loading-label-movement {
+    display: none;
+}
+
+#dialogue-layer[data-mode="movement"] .loading-label-movement {
+    display: inline;
+}
+
+#dialogue-layer[data-mode="movement"] .loading-label-dialogue {
+    display: none;
+}

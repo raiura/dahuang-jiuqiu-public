@@ -1,0 +1,155 @@
+{
+  "entity": "action",
+  "_schemaVersion": 1,
+  "source": "docs/世录/施工令/TD-20261106-ACTION-DOMAIN-P0_行动域影子期_施工令.md §一 P0-2 / §二 最小契约（dingyined 2026-11-06）",
+  "_meta": {
+    "entity": "Action",
+    "description": "行动实体（跨辰·一等实体·行动域影子期）",
+    "model": "backend/models/action.js",
+    "collection": "actions",
+    "created": "2026-11-06",
+    "created_by": "小地道（TD-20261106-ACTION-DOMAIN-P0 P2）",
+    "purpose": "★**运行时集合、无模板权威 ⇒ 不进 COLLECTION_TO_ENTITY**。`actions` 全表都是运行时产物（唯一写口 actionDomainService.ActionWriter），仓根 `data/world/` 下**没有**它的模板文件，`scripts/import-world-data.js` 也不把它列入 WORLD_COLLECTIONS ⇒ 既无「模板覆盖运行时」的风险面，就**不许**往 COLLECTION_TO_ENTITY 里加一条无消费者的映射（加了会把一个无模板集合拉进「受 registry 保护」名单，凭空改变该名单语义）。本 registry 只做一件事：给行动实体一份**字段级 authority 声明**（全部 runtime），供契约审查/漂移审计读取；备份按 backupService 遍历 `mongoose.models` 自动纳管（models/worldLog.js:11 先例·零额外登记）。",
+    "why_now": "会典 113（草案）立「行动」为一等实体；本批 P0 只建实体 + 影子结算，**生产链零调用**。字段级 authority 与实体建模同批登记（判例：世界志 registry-worldlog.json 与模型同批件），避免「有口无声明」。",
+    "authority_judgement": "判据=生产者 file:line：所有字段唯一生产者都是 actionDomainService（写口/结算器）或框架 timestamps ⇒ 一律 `runtime`。★本集合**不存在** `template` 叶（无模板文件）——若将来出现模板下发，须另出令并在此逐叶改判（⑥-8：不预留未来语义）。",
+    "scope_note": "★本批**不接读口**：`getFieldsMap('action')` / `validateEntity('action', …)` 当前**无生产调用方**；进册是为了「字段权威可查、可审」，不是为了运行时校验（令 §六-1）。"
+  },
+  "fields": {
+    "_id": {
+      "type": "ObjectId",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "根标识（Mongoose 默认 ObjectId·框架管理·registry-worldlog.json:11 先例同登）"
+    },
+    "actionId": {
+      "type": "String",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "行动唯一标识（`act_` 前缀·由幂等键 saveId+basis+target.type+target.id 确定性派生 ⇒ 同键必同 id；★Q2 定音 2026-11-06 含 saveId）"
+    },
+    "saveId": {
+      "type": "String",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "所属存档（行动是档内实体：跨辰存在，随档存在）"
+    },
+    "ownerId": {
+      "type": "String",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "行动者角色 id（谁的行动：决断 / 随行邀请）"
+    },
+    "kind": {
+      "type": "String",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "enum": ["seek", "goto", "errand", "avoid", "return", "accompany"],
+      "description": "行动种类（会典 113 §2.2 词表·enum 与 models/action.js 逐字同源）。★随行（accompany）与自主行动**同域不同 kind**，不许两套"
+    },
+    "target.type": {
+      "type": "String",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "enum": ["character", "scene"],
+      "description": "目标类型（定音②：人优先、场景兜底）"
+    },
+    "target.id": {
+      "type": "String",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "目标 id（character=角色 id / scene=sceneId）——★到达判定一律用 id，不用 name"
+    },
+    "target.name": {
+      "type": "String",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "目标可读名（只作探针/回执可读性冗余，★不参与任何判定）"
+    },
+    "basis.beadId": {
+      "type": "String",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "依据=决断珠 entryId（幂等键成分之一·与 basis.scheduleId 至少有一个非空；完整键另含 saveId+target.type+target.id）"
+    },
+    "basis.scheduleId": {
+      "type": "String",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "依据=日程/邀约 id（幂等键成分之一·与 basis.beadId 至少有一个非空；完整键另含 saveId+target.type+target.id）"
+    },
+    "plannedChen": {
+      "type": "Number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "计划辰（何时动身）——辰序数，来源 `characterPositionAuthority.chenIndex`（不另立时钟·定音③）"
+    },
+    "arriveChen": {
+      "type": "Number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "到达辰（到达门）——写口按 plannedChen 推；★P0 影子期不引入行程时长模型，缺省 plannedChen+1 辰，且**不作到达判定权威**（到达判定=位置权威同一口径·定音②）"
+    },
+    "status": {
+      "type": "String",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "enum": ["pending", "enroute", "arrived", "present", "returning", "failed", "cancelled", "closed"],
+      "description": "生命周期状态（会典 113 §2.3 状态机；唯一写口/结算器）。★failed/cancelled 是**合法结局**，必须留痕+回执。★P5 补登（TD-20261106-ACTION-DOMAIN-P5 C-1·C-0 甲案）：**closed = 归毕终态**（present→returning→closed；读口覆盖集仍 {arrived,present} ⇒ closed 不再覆盖位置、自然回落日程）——enum 与 models/action.js **逐字同源**（只增不删；authority 仍 runtime）"
+    },
+    "receipt.code": {
+      "type": "String",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "回执码（失败原因/结果码）"
+    },
+    "receipt.text": {
+      "type": "String",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "回执正文（叙事一句）"
+    },
+    "visibility": {
+      "type": "String",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "玩家可见性（on_arrival=到了才可见 / always=全程可见·会典 113 §2.1）"
+    },
+    "metadata": {
+      "type": "Mixed",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "扩展位（Mixed·**不预设键**；P2 起放行程段/到达事件等，未定音前不占字段）"
+    },
+    "createdAt": {
+      "type": "Date",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "创建时刻（框架 timestamps）"
+    },
+    "updatedAt": {
+      "type": "Date",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "更新时刻（框架 timestamps）"
+    }
+  }
+}

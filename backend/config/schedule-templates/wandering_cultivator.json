@@ -1,0 +1,24 @@
+{
+  "templateId": "wandering_cultivator",
+  "name": "散修游荡",
+  "description": "适用于无门无派的散修：山野修炼、坊市交易、随机游荡",
+  "tags": ["wanderer", "freelance", "cultivation", "market"],
+  "version": "1.0.0",
+  "author": "system",
+  "baseSchedule": {
+    "0": { "location": "wilderness/campsite", "activity": "露宿", "interactable": false, "dialogueContext": "在野外露宿休息" },
+    "1": { "location": "wilderness/campsite", "activity": "露宿", "interactable": false, "dialogueContext": "在野外露宿休息" },
+    "2": { "location": "wilderness/campsite", "activity": "露宿", "interactable": false, "dialogueContext": "在野外露宿休息" },
+    "3": { "location": "wilderness/campsite", "activity": "守夜", "interactable": true, "dialogueContext": "正在守夜警戒" },
+    "4": { "location": "wilderness/campsite", "activity": "打坐", "interactable": false, "dialogueContext": "在营地打坐调息" },
+    "5": { "location": "wilderness/campsite", "activity": "晨起", "interactable": true, "dialogueContext": "正在收拾行装" },
+    "6": { "location": "wilderness/mountain_path", "activity": "赶路", "interactable": true, "dialogueContext": "在山间小路赶路" },
+    "7": { "location": "wilderness/spirit_vein", "activity": "采气", "interactable": true, "dialogueContext": "在灵气充裕处采气修炼" },
+    "8": { "location": "town/market", "activity": "淘货", "interactable": true, "dialogueContext": "在坊市摊位前淘换材料" },
+    "9": { "location": "town/inn", "activity": "休息", "interactable": true, "dialogueContext": "在客栈大堂歇脚喝茶" },
+    "10": { "location": "wilderness/ruins", "activity": "探索", "interactable": true, "dialogueContext": "在一处遗迹附近探索" },
+    "11": { "location": "wilderness/campsite", "activity": "休整", "interactable": true, "dialogueContext": "在营地整理今日所得" }
+  },
+  "specialSchedules": [],
+  "relationshipModifiers": {}
+}

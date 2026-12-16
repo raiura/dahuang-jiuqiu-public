@@ -1,0 +1,34 @@
+{
+  "version": "1.0.0",
+  "description": "NPC 演化规则索引",
+  "rules": [
+    {
+      "ruleId": "move",
+      "file": "../../services/evolution/rules/rule-move.js",
+      "enabled": true,
+      "priority": 100,
+      "configPath": "./move.json"
+    },
+    {
+      "ruleId": "threadDriven",
+      "file": "../../services/evolution/rules/rule-threadDriven.js",
+      "enabled": true,
+      "priority": 200,
+      "configPath": "./threadDriven.json"
+    },
+    {
+      "ruleId": "activity",
+      "file": "../../services/evolution/rules/rule-activity.js",
+      "enabled": true,
+      "priority": 110,
+      "configPath": "./activity.json"
+    },
+    {
+      "ruleId": "spatialAffinity",
+      "file": "../../services/evolution/rules/rule-spatialAffinity.js",
+      "enabled": true,
+      "priority": 150,
+      "configPath": "./spatialAffinity.json"
+    }
+  ]
+}

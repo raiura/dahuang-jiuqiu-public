@@ -1,0 +1,336 @@
+{
+  "entity": "scene",
+  "_schemaVersion": 1,
+  "source": "docs/会典/66-世界数据治理层/06-Schema Registry规范.md §六",
+  "fields": {
+    "hexagram.name": {
+      "type": "string",
+      "authority": "template",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "场景本命卦名（顶级字段，非 congenital.hexagram）"
+    },
+    "hexagram.symbol": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "卦符"
+    },
+    "hexagram.upperTrigram": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "上卦（天盘，自动推导）"
+    },
+    "hexagram.lowerTrigram": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "下卦（地盘，方位确定）"
+    },
+    "hexagram.primordialNumber": {
+      "type": "number",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "先天数"
+    },
+    "hexagram.upperNote": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "上卦推导说明"
+    },
+    "hexagram.original": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "卦辞原文（《周易》本经）—— A-2 双声明：引擎成功支产出该键·改造前被 mongoose/Joi 双闸静默丢弃（真库仅 16/88 存活）"
+    },
+    "hexagram.shaoYongPosition": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "邵雍序位 —— 同上（A-2 补声明）"
+    },
+    "sixViews": {
+      "type": "array",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "六观空间描写（地底/地表/人境/天际/灵脉/虚空）"
+    },
+    "bearing": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "空间方位（文王八卦定位）"
+    },
+    "parentYao": {
+      "type": "number",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "父级六观爻位 0-5"
+    },
+    "depth": {
+      "type": "number",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "空间层级深度（null=自动推导）"
+    },
+    "isCutoff": {
+      "type": "boolean",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "终止层标记（null=自动推导）"
+    },
+    "sixViewPrompt": {
+      "type": "string",
+      "enum": ["off", "on"],
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "六爻入叙事开关（off=不入对话 Prompt·默认；on=入）"
+    },
+    "_id": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "场景唯一标识"
+    },
+    "gameId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "所属游戏"
+    },
+    "sceneId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "场景路径（如 dahuang/jiuqiu/...）"
+    },
+    "sceneName": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "场景名"
+    },
+    "x": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "画布坐标 X"
+    },
+    "y": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "画布坐标 Y"
+    },
+    "description": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "场景描述"
+    },
+    "parentPath": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "统一路径语义（GW-013 C+ 起为 parentRef 链派生缓存，非权威）"
+    },
+    "parentRef": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "WARN",
+      "description": "父场景 sceneId（GW-013 C+ 层级唯一权威；''=根；移动节点=改此字段+重算派生缓存）"
+    },
+    "deprecated": {
+      "type": "boolean",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "废弃标记（GW-013 铁律：废弃不删除，展示层默认隐藏）"
+    },
+    "factionOwnershipCache.factionId": {
+      "type": "Mixed",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "疆域派生缓存·所属势力 _id（String 化归一，与 Character.factionId 同载体。TD-TERRITORY-WA·authority=Faction.territory.nodes 派生可重建·唯一写者=territoryService.syncTerritoryCache）"
+    },
+    "factionOwnershipCache.factionName": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "疆域派生缓存·势力名快照（TD-TERRITORY-WA·派生可重建·唯一写者同上）"
+    },
+    "factionOwnershipCache.factionColor": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "疆域派生缓存·势力自定义色快照（HJVP2.1 X2 W-C-1.5·#rrggbb 或 ''=未自定义前端散列兜底；值取 Faction.color·M1 教训同批补登·派生可重建·唯一写者=territoryService.syncTerritoryCache）"
+    },
+    "factionOwnershipCache.syncedAt": {
+      "type": "date",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "疆域派生缓存·最近物化时刻（TD-TERRITORY-WA·派生可重建·唯一写者同上）"
+    },
+    "accessMode": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "enum": [
+        "hard",
+        "soft",
+        "open"
+      ],
+      "description": "准入模式"
+    },
+    "sceneTags": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "功能标签（trading/quest/rest/...）"
+    },
+    "adjacentScenes": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "相邻场景列表"
+    },
+    "defaultCharacters": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "默认在场角色"
+    },
+    "interactableObjects": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "可交互物件"
+    },
+    "backgroundCG": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "背景CG配置"
+    },
+    "isStartScene": {
+      "type": "boolean",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "世界入口标记"
+    },
+    "birthTime": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "出生时间（八维游戏内时间=该场景在世界里被赋予名字的那一刻·可空=合法终态·惯例全1+绝对年·TD-20261018-SCENEBORN）"
+    },
+    "historicalAura": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "历史气场（场域触发用）"
+    },
+    "name": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "虚拟字段 → sceneName || sceneId"
+    },
+    "parentId": {
+      "type": "string",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "虚拟字段 → 从 sceneId 推导"
+    },
+    "_schemaVersion": {
+      "type": "number",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "治理层元字段（Phase 2 stampVersion 落地）",
+      "planned": true
+    },
+    "hourlyAtmosphere": {
+      "type": "object",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "时辰氛围（default / override Map）"
+    },
+    "openHours": {
+      "type": "Mixed",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "开放时辰配置"
+    },
+    "iconId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "地图图标 ID"
+    },
+    "customIconUrl": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "自定义图标 URL"
+    },
+    "iconScale": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "图标缩放 0-10"
+    },
+    "freeMovement": {
+      "type": "boolean",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "自由移动（true ⇒ 从本场景出发到同镇邻居的移动免耗辰）—— 件 2 补声明：写口原先无声明 ∧ stripUnknown ⇒ 编辑器复选框永远写不进库"
+    }
+  }
+}

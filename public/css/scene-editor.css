@@ -1,0 +1,1285 @@
+/* ==================== 编辑器基础 ==================== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            overflow: hidden;
+        }
+
+        /* ==================== 全屏布局 ==================== */
+        .editor-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ==================== 顶部工具栏 ==================== */
+        .editor-header {
+            height: 50px;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #333;
+            background: rgba(0, 0, 0, 0.3);
+            flex-shrink: 0;
+        }
+        .editor-header-left, .editor-header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .editor-header h1 {
+            font-size: 16px;
+            margin: 0;
+            font-weight: 600;
+        }
+        .breadcrumb {
+            font-size: 13px;
+            color: #888;
+        }
+        .breadcrumb .crumb-link {
+            color: #d4a574;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .breadcrumb .crumb-link:hover {
+            color: #e0c097;
+            text-decoration: underline;
+        }
+        .breadcrumb .crumb-sep {
+            margin: 0 6px;
+            color: #555;
+        }
+
+        /* ==================== 主体区域 ==================== */
+        .editor-body {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ==================== 左侧层级树 ==================== */
+        .editor-sidebar {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 250px;
+            height: 100%;
+            border-right: 1px solid #333;
+            padding: 16px;
+            overflow-y: auto;
+            background: rgba(19, 19, 37, 0.92);
+            backdrop-filter: blur(8px);
+            z-index: 50;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .editor-sidebar.hidden {
+            transform: translateX(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .editor-sidebar-toggle {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #d0d0e0;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 6px;
+            z-index: 60;
+            transition: background 0.2s;
+            display: none;
+        }
+        .editor-sidebar-toggle:hover { background: rgba(0,0,0,0.8); color: #fff; }
+        .editor-sidebar-toggle.visible { display: block; }
+
+        /* ==================== 中间画布 ==================== */
+        .editor-canvas {
+            position: absolute;
+            left: 250px;
+            right: 300px;
+            top: 0;
+            bottom: 0;
+            overflow: hidden;
+            background: radial-gradient(ellipse at center, #1e1e3a 0%, #13132b 100%);
+        }
+        .canvas-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #555;
+            font-size: 14px;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .canvas-placeholder .icon {
+            font-size: 48px;
+            opacity: 0.3;
+        }
+        .canvas-placeholder .hint {
+            font-size: 12px;
+            color: #444;
+        }
+
+        /* ==================== 右侧属性面板 ==================== */
+        .editor-properties {
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 300px;
+            height: 100%;
+            border-left: 1px solid #333;
+            padding: 16px;
+            overflow-y: auto;
+            background: rgba(19, 19, 37, 0.92);
+            backdrop-filter: blur(8px);
+            z-index: 50;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .editor-properties.hidden {
+            transform: translateX(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .editor-properties-toggle {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #d0d0e0;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 6px;
+            z-index: 60;
+            transition: background 0.2s;
+            display: none;
+        }
+        .editor-properties-toggle:hover { background: rgba(0,0,0,0.8); color: #fff; }
+        .editor-properties-toggle.visible { display: block; }
+        .properties-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #555;
+            font-size: 14px;
+            gap: 8px;
+            text-align: center;
+        }
+        .properties-placeholder .icon {
+            font-size: 36px;
+            opacity: 0.3;
+        }
+        .properties-placeholder .hint {
+            font-size: 12px;
+            color: #444;
+        }
+
+        /* ==================== 层级树节点 ==================== */
+        .layer-node {
+            display: flex;
+            align-items: center;
+            padding: 6px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+            font-size: 13px;
+            gap: 6px;
+        }
+        .layer-node:hover { background: rgba(255,255,255,0.05); }
+        .layer-node.selected {
+            background: rgba(138, 109, 59, 0.2);
+            color: #d4a574;
+        }
+        /* layer-item 映射（与 HTML 中 layer-item 保持一致） */
+        .layer-item {
+            display: flex;
+            align-items: center;
+            padding: 6px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+            font-size: 13px;
+            gap: 6px;
+        }
+        .layer-item:hover { background: rgba(255,255,255,0.05); }
+        .layer-item.active {
+            background: rgba(138, 109, 59, 0.2);
+            color: #d4a574;
+        }
+        .layer-item.multi-selected {
+            background: rgba(212, 165, 116, 0.15);
+            border-left: 3px solid #d4a574;
+        }
+        .layer-node .node-icon {
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .layer-children {
+            padding-left: 20px;
+            display: none;
+        }
+        .layer-children.expanded { display: block; }
+
+        /* ==================== 画布节点 ==================== */
+        .scene-node {
+            position: absolute;
+            background: rgba(30, 30, 58, 0.9);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+            user-select: none;
+            min-width: 100px;
+            text-align: center;
+            backdrop-filter: blur(4px);
+            z-index: 5;
+        }
+        .scene-node:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+            border-color: rgba(212, 165, 116, 0.3);
+        }
+
+        /* ★P4-β：节点统一缩小；描述不在节点里铺开，hover 出 tooltip；
+           详细配置仍由右侧属性栏负责。 */
+        .scene-node {
+            padding: 6px 9px;
+            border-radius: 8px;
+            min-width: 92px;
+            max-width: 150px;
+            text-align: left;
+            line-height: 1.25;
+        }
+        .scene-node .node-icon {
+            font-size: 20px;
+            line-height: 1;
+            margin-bottom: 2px;
+            display: block;
+        }
+        .scene-node .node-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: #e8e8f0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 132px;
+        }
+        .scene-node .node-desc { display: none; }
+        .scene-node .node-children-count {
+            margin-top: 2px;
+            font-size: 10px;
+            color: #9d8a68;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .scene-node .node-enter-btn {
+            width: 16px;
+            height: 16px;
+            right: -6px;
+            bottom: -6px;
+            font-size: 8px;
+        }
+        .scene-node .node-fission-indicator {
+            top: -7px;
+            right: -7px;
+            transform: scale(0.78);
+            transform-origin: top right;
+        }
+        .scene-node[data-desc]:not([data-desc=""])::after {
+            content: attr(data-desc);
+            position: absolute;
+            left: 50%;
+            top: calc(100% + 8px);
+            transform: translateX(-50%);
+            width: max-content;
+            max-width: 280px;
+            padding: 6px 9px;
+            background: rgba(18, 18, 34, 0.97);
+            border: 1px solid rgba(212, 165, 116, 0.35);
+            border-radius: 6px;
+            color: #d8d0c0;
+            font-size: 11px;
+            font-weight: 400;
+            line-height: 1.45;
+            white-space: normal;
+            text-align: left;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+            display: none;
+            z-index: 60;
+            pointer-events: none;
+        }
+        .scene-node[data-desc]:not([data-desc=""]):hover::after { display: block; }
+        .scene-node[class*="node-level1"] .node-custom-icon { width: 28px; height: 28px; }
+        .scene-node[class*="node-level2"] .node-custom-icon { width: 24px; height: 24px; }
+
+        /* 层级颜色 */
+        .scene-node.node-level1 { border-color: rgba(212, 165, 116, 0.5); background: rgba(212, 165, 116, 0.08); }
+        .scene-node.node-level2 { border-color: rgba(138, 109, 59, 0.4); background: rgba(138, 109, 59, 0.06); }
+        .scene-node.node-level3 { border-color: rgba(100, 100, 150, 0.3); }
+        .scene-node.node-level4 { border-color: rgba(80, 80, 120, 0.25); }
+        .scene-node.node-level5 { border-color: rgba(60, 60, 100, 0.2); }
+
+        /* W-C1 疆域染色（TD-TERRITORY-WC1·从染面）：有主节点边框染势力色（--faction-border 由 canvas-renderer.js 内联写入）。
+           类名契约（W-B-0 教训：发射名=类名）：JS 发射 'faction-owned' ⇄ 本规则 '.scene-node.faction-owned'。
+           硬约束（M-4②）：插于 node-level5 之后压过层级金/铜边（同 specificity 源序决胜）；节点底色 background 通道不动（宪法）。
+           代价存照（M-4②）：owned 节点 hover 的金色 border 提示被本规则覆写（hover transform/box-shadow 仍活）。 */
+        .scene-node.faction-owned {
+            border-color: var(--faction-border, rgba(100, 100, 150, 0.3));
+        }
+
+        /* WC3 E3（TD-TERRITORY-WC3）：易帜过渡动效——归属切换成功后一次性呼吸描边。
+           发射名=类名契约（W-B-0 教训）：JS 发射 'faction-transition' ⇄ 本规则（props-renderer.js _playFactionTransition，
+           画布重建后加类·M-1）。M-4② 纪律：动画通道用 outline（避让 hover 的 transform/box-shadow 竞争通道）；
+           --faction-border 沿用染面变量（新主色），无主（解除归属）回退暖金色。 */
+        .scene-node.faction-transition {
+            outline: 2px solid transparent;
+            outline-offset: 1px;
+            animation: factionTransition 1.2s ease 1;
+        }
+        @keyframes factionTransition {
+            0%   { outline-color: transparent; }
+            35%  { outline-color: var(--faction-border, #d4a574); }
+            70%  { outline-color: rgba(212, 165, 116, 0.25); }
+            100% { outline-color: transparent; }
+        }
+        /* WC3 E3：减少动画偏好（形式抄 lazyload.css）——animation:none 时 animationend 永不触发，
+           故 JS 侧以 setTimeout 兜底移除类（M-2），类滞留风险为零。 */
+        @media (prefers-reduced-motion: reduce) {
+            .scene-node.faction-transition {
+                animation: none;
+            }
+        }
+
+        /* ==================== 连接线 ==================== */
+        .connection-line {
+            stroke: rgba(138, 109, 59, 0.4);
+            stroke-width: 1.5;
+            fill: none;
+            pointer-events: stroke;
+            cursor: pointer;
+            transition: stroke 0.2s, stroke-width 0.2s;
+        }
+        .connection-line:hover {
+            stroke: rgba(212, 165, 116, 0.8);
+            stroke-width: 2.5;
+        }
+        .connection-line.hidden-line {
+            stroke: rgba(138, 109, 59, 0.08);
+            stroke-dasharray: 4,4;
+        }
+        .connection-line.glow-line {
+            filter: drop-shadow(0 0 3px rgba(212, 165, 116, 0.5));
+        }
+        .connection-line.dashed-line {
+            stroke-dasharray: 6,4;
+        }
+        .connection-arrow {
+            fill: rgba(138, 109, 59, 0.4);
+        }
+
+        /* ==================== 拖拽连线 ==================== */
+        .drag-line {
+            stroke: rgba(212, 165, 116, 0.6);
+            stroke-width: 2;
+            stroke-dasharray: 5,3;
+            fill: none;
+            pointer-events: none;
+        }
+        .node-drag-handle {
+            position: absolute;
+            right: -6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 12px;
+            background: rgba(138, 109, 59, 0.6);
+            border-radius: 50%;
+            cursor: crosshair;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+        .scene-node:hover .node-drag-handle { opacity: 1; }
+
+        /* ==================== 节点四向连接点（W-B-0 R2a：JS 类名契约不变，CSS 补位）==================== */
+        .node-port {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: rgba(212, 165, 116, 0.45);
+            border: 1px solid rgba(212, 165, 116, 0.7);
+            border-radius: 50%;
+            cursor: crosshair;
+            z-index: 12;
+            transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+        }
+        .node-port:hover {
+            background: #d4a574;
+            transform: scale(1.35);
+            box-shadow: 0 0 6px rgba(212, 165, 116, 0.6);
+        }
+        .node-port-top {
+            top: -4px;
+            left: 50%;
+            margin-left: -4px;
+        }
+        .node-port-right {
+            top: 50%;
+            right: -4px;
+            margin-top: -4px;
+        }
+        .node-port-bottom {
+            bottom: -4px;
+            left: 50%;
+            margin-left: -4px;
+        }
+        .node-port-left {
+            top: 50%;
+            left: -4px;
+            margin-top: -4px;
+        }
+
+        /* ==================== 属性面板表单 ==================== */
+        .properties-panel { padding-top: 4px; }
+        .properties-panel h3 {
+            font-size: 15px;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            color: #d4a574;
+        }
+        .properties-panel .form-group {
+            margin-bottom: 14px;
+        }
+        .properties-panel .form-label {
+            display: block;
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        .properties-panel .form-input {
+            width: 100%;
+            padding: 7px 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #444;
+            border-radius: 6px;
+            color: #eee;
+            font-size: 13px;
+            font-family: inherit;
+        }
+        .properties-panel .form-input:focus {
+            outline: none;
+            border-color: #d4a574;
+        }
+        .properties-panel .form-input[readonly] {
+            background: rgba(0, 0, 0, 0.5);
+            color: #888;
+        }
+        .properties-panel .form-textarea {
+            width: 100%;
+            padding: 8px 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #444;
+            border-radius: 6px;
+            color: #eee;
+            font-size: 13px;
+            resize: vertical;
+            min-height: 60px;
+            font-family: inherit;
+        }
+
+        /* ==================== 按钮样式 ==================== */
+        .btn {
+            padding: 7px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: inherit;
+        }
+        .btn-primary {
+            background: #8a6d3b;
+            color: #fff;
+        }
+        .btn-primary:hover { background: #9a7d4b; }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #eee;
+            border: 1px solid #444;
+        }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.15); }
+        .btn-success {
+            background: #27ae60;
+            color: #fff;
+        }
+        .btn-success:hover { background: #2ecc71; }
+        .btn-danger {
+            background: #e74c3c;
+            color: #fff;
+        }
+        .btn-danger:hover { background: #ff6b5b; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+        /* ==================== 坐标输入行 ==================== */
+        .coord-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .coord-row .form-input { width: 80px; text-align: center; }
+
+        /* ==================== Toast ==================== */
+        .toast-container {
+            position: fixed;
+            top: 60px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #fff;
+            animation: toastIn 0.3s ease;
+            max-width: 300px;
+            word-break: break-all;
+        }
+        .toast.toast-success { background: #27ae60; }
+        .toast.toast-error { background: #e74c3c; }
+        .toast.toast-info { background: #8a6d3b; }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* ==================== 模态框 ==================== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+        }
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-box {
+            background: #1a1a2e;
+            border: 1px solid #444;
+            border-radius: 12px;
+            max-width: 520px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid #333;
+        }
+        .modal-header h3 {
+            font-size: 16px;
+            margin: 0;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 22px;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .modal-close:hover { color: #eee; }
+        .modal-body {
+            padding: 20px;
+        }
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 14px 20px;
+            border-top: 1px solid #333;
+        }
+        /* 节点进入按钮 */
+        .node-enter-btn {
+            position: absolute;
+            right: -8px;
+            bottom: -8px;
+            width: 22px;
+            height: 22px;
+            background: #e94560;
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(233, 69, 96, 0.4);
+            transition: transform 0.15s;
+            z-index: 10;
+        }
+        .node-enter-btn:hover {
+            transform: scale(1.15);
+            background: #ff6b6b;
+        }
+        
+
+        /* ==================== 自定义图标样式 (Gallery V2 预留) ==================== */
+        .node-custom-icon {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            border-radius: 4px;
+        }
+        .scene-node[class*="node-level1"] .node-custom-icon {
+            width: 40px;
+            height: 40px;
+        }
+        .scene-node[class*="node-level2"] .node-custom-icon {
+            width: 36px;
+            height: 36px;
+        }
+        .gallery-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .node-icon.icon-world { filter: hue-rotate(0deg); }
+        .node-icon.icon-region { filter: hue-rotate(30deg); }
+        .node-icon[class*="icon-level"] { filter: hue-rotate(60deg); }
+
+
+/* ==================== 皇极经世书 V2.0 面板 ==================== */
+.huangji-v2-section {
+    margin-top: 16px;
+    border-top: 1px solid rgba(42, 42, 74, 0.6);
+    padding-top: 12px;
+}
+.huangji-v2-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    padding: 6px 0;
+    user-select: none;
+}
+.huangji-v2-header:hover .huangji-v2-title {
+    color: #e94560;
+}
+.huangji-v2-title {
+    color: #d4a574;
+    font-size: 13px;
+    font-weight: 600;
+    transition: color 0.2s;
+}
+.huangji-v2-toggle {
+    color: #888;
+    font-size: 11px;
+    transition: transform 0.2s;
+}
+.huangji-v2-content {
+    display: none;
+}
+.huangji-v2-content.expanded {
+    display: block;
+}
+.huangji-v2-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding-bottom: 8px;
+}
+.huangji-v2-tab {
+    padding: 4px 10px;
+    background: rgba(0,0,0,0.2);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 4px;
+    color: #888;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+}
+.huangji-v2-tab:hover {
+    background: rgba(255,255,255,0.05);
+    color: #ccc;
+}
+.huangji-v2-tab.active {
+    background: rgba(138, 109, 59, 0.2);
+    border-color: rgba(138, 109, 59, 0.4);
+    color: #d4a574;
+}
+.huangji-v2-panel {
+    display: none;
+    max-height: 260px;
+    overflow-y: auto;
+}
+.huangji-v2-panel.active {
+    display: block;
+}
+
+/* ==================== 场景卦象 (☯ Hexagram) 面板 ==================== */
+.hexagram-section {
+    margin-top: 16px;
+    border-top: 1px solid rgba(42, 42, 74, 0.6);
+    padding-top: 12px;
+}
+.hexagram-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    padding: 6px 0;
+    user-select: none;
+}
+.hexagram-header:hover .hexagram-title {
+    color: #e94560;
+}
+.hexagram-title {
+    color: #d4a574;
+    font-size: 13px;
+    font-weight: 600;
+    transition: color 0.2s;
+}
+.hexagram-toggle {
+    color: #888;
+    font-size: 11px;
+    transition: transform 0.2s;
+}
+.hexagram-content {
+    display: none;
+}
+.hexagram-content.expanded {
+    display: block;
+}
+
+/* 卦象摘要卡片 */
+.hexagram-summary {
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(138, 109, 59, 0.2);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+    text-align: center;
+}
+.hexagram-summary .hexagram-symbol {
+    font-size: 28px;
+    margin-bottom: 4px;
+    color: #d4a574;
+}
+.hexagram-summary .hexagram-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #eee;
+    margin-bottom: 4px;
+}
+.hexagram-summary .hexagram-note {
+    font-size: 11px;
+    color: #888;
+    line-height: 1.4;
+}
+.hexagram-summary .hexagram-meta {
+    font-size: 11px;
+    color: #666;
+    margin-top: 6px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+/* 卦象控制行 */
+.hexagram-control-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.hexagram-control-row .form-input {
+    flex: 1;
+}
+
+/* 六观列表 */
+.hexagram-views-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+.hexagram-view-item {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 6px;
+    padding: 8px 10px;
+    transition: border-color 0.2s;
+}
+.hexagram-view-item:hover {
+    border-color: rgba(138, 109, 59, 0.3);
+}
+.hexagram-view-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.hexagram-view-yao {
+    font-size: 10px;
+    padding: 1px 5px;
+    background: rgba(138, 109, 59, 0.15);
+    color: #d4a574;
+    border-radius: 3px;
+    white-space: nowrap;
+}
+.hexagram-view-dim {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ccc;
+}
+.hexagram-view-desc {
+    width: 100%;
+    padding: 6px 8px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid #444;
+    border-radius: 4px;
+    color: #eee;
+    font-size: 12px;
+    resize: vertical;
+    min-height: 44px;
+    font-family: inherit;
+}
+.hexagram-view-desc:focus {
+    outline: none;
+    border-color: #d4a574;
+}
+
+/* 卦象操作按钮区 */
+.hexagram-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+.hexagram-actions .btn {
+    flex: 1;
+    justify-content: center;
+    min-width: 80px;
+}
+
+/* AI 推导状态 */
+.hexagram-ai-status {
+    font-size: 11px;
+    color: #888;
+    margin-top: 8px;
+    text-align: center;
+    min-height: 16px;
+}
+
+/* 终止层标记 */
+.hexagram-cutoff-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 8px;
+    background: rgba(231, 76, 60, 0.05);
+    border: 1px solid rgba(231, 76, 60, 0.15);
+    border-radius: 6px;
+}
+.hexagram-cutoff-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: #e74c3c;
+}
+.hexagram-cutoff-row label {
+    font-size: 12px;
+    color: #ccc;
+    cursor: pointer;
+}
+.hexagram-cutoff-row .hint {
+    font-size: 10px;
+    color: #888;
+    margin-left: auto;
+}
+
+/* ==================== 属性面板分组（第二段施工新增）==================== */
+
+/* 分组容器 */
+.prop-group {
+    margin-bottom: 12px;
+    border: 1px solid var(--border, #333);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/* 分组标题栏 */
+.prop-group-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: rgba(138, 109, 59, 0.15);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+}
+.prop-group-header:hover {
+    background: rgba(138, 109, 59, 0.25);
+}
+
+/* 分组标题文字 */
+.prop-group-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text, #eee);
+}
+
+/* 折叠/展开指示器 */
+.prop-group-toggle {
+    font-size: 12px;
+    color: var(--text-secondary, #888);
+}
+
+/* 分组内容区 */
+.prop-group-content {
+    padding: 12px;
+}
+.prop-group-content .form-group:last-child {
+    margin-bottom: 0;
+}
+
+/* ==================== 裂变指示器（第六段施工新增）==================== */
+
+.node-fission-indicator {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    z-index: 10;
+}
+
+.fission-btn {
+    width: 22px;
+    height: 22px;
+    background: rgba(212, 165, 116, 0.25);
+    border: 1px solid #d4a574;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #d4a574;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.fission-btn:hover {
+    background: rgba(212, 165, 116, 0.5);
+    transform: scale(1.15);
+    box-shadow: 0 0 8px rgba(212, 165, 116, 0.3);
+}
+
+.yao-dots {
+    display: flex;
+    gap: 2px;
+    padding: 1px 3px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 4px;
+}
+
+.yao-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: transparent;
+}
+
+.yao-dot.expanded {
+    background: #d4a574;
+    border-color: #d4a574;
+    box-shadow: 0 0 3px rgba(212, 165, 116, 0.5);
+}
+
+/* ==================== 裂变对话框（第六段施工新增）==================== */
+
+.fission-modal { width: 560px; max-height: 85vh; }
+.fission-modal .modal-body { overflow-y: auto; }
+
+.fission-parent-info {
+    background: rgba(212, 165, 116, 0.08);
+    border: 1px solid rgba(212, 165, 116, 0.2);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 16px;
+}
+
+.fission-hexagram {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #d4a574;
+}
+
+.fission-hexagram .hex-symbol { font-size: 20px; }
+
+.fission-yao-section { margin-bottom: 16px; }
+.fission-yao-section label {
+    display: block;
+    font-size: 13px;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 8px;
+}
+
+.fission-yao-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.fission-yao-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+}
+
+.fission-yao-card:hover {
+    background: rgba(212, 165, 116, 0.08);
+    border-color: rgba(212, 165, 116, 0.3);
+}
+
+.fission-yao-card.selected {
+    background: rgba(212, 165, 116, 0.15);
+    border-color: #d4a574;
+    box-shadow: 0 0 8px rgba(212, 165, 116, 0.2);
+}
+
+.fission-yao-card.has-child {
+    opacity: 0.6;
+}
+
+.yao-card-name { font-size: 12px; color: #d4a574; font-weight: 600; }
+.yao-card-dim { font-size: 11px; color: rgba(255,255,255,0.5); margin: 2px 0; }
+.yao-card-desc { font-size: 10px; color: rgba(255,255,255,0.4); }
+.yao-card-badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: 9px;
+    color: #d4a574;
+    background: rgba(212, 165, 116, 0.15);
+    padding: 1px 5px;
+    border-radius: 4px;
+}
+
+.fission-yao-detail {
+    margin-top: 8px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    font-style: italic;
+    padding: 6px 10px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 6px;
+}
+
+.fission-form-section .form-row { margin-bottom: 12px; }
+.fission-form-section label { display: block; font-size: 12px; color: rgba(255,255,255,0.7); margin-bottom: 4px; }
+.fission-form-section input,
+.fission-form-section select,
+.fission-form-section textarea {
+    width: 100%;
+    background: rgba(0,0,0,0.2);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: #fff;
+    font-size: 13px;
+}
+
+.fission-options,
+.fission-cutoff {
+    margin: 10px 0;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+}
+.fission-options label,
+.fission-cutoff label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+.fission-preview {
+    margin-top: 12px;
+    padding: 12px;
+    background: rgba(0,0,0,0.15);
+    border-radius: 8px;
+    border: 1px solid rgba(138,109,59,0.2);
+}
+.fission-preview h4 { font-size: 13px; color: #d4a574; margin: 0 0 8px; }
+.preview-hexagram { margin-bottom: 8px; }
+.preview-view-item { font-size: 11px; color: rgba(255,255,255,0.6); margin: 3px 0; }
+.preview-empty { font-size: 11px; color: rgba(255,255,255,0.3); font-style: italic; }
+
+/* ==================== 层级树裂变标记（第六段施工新增）==================== */
+
+.layer-node-yao-mark {
+    font-size: 9px;
+    padding: 1px 5px;
+    background: rgba(212, 165, 116, 0.12);
+    color: #d4a574;
+    border-radius: 3px;
+    margin-left: 6px;
+    font-weight: 500;
+}
+
+/* ==================== 多选高亮（第七段施工新增）==================== */
+
+.scene-node.selected {
+    box-shadow: 0 0 0 2px #d4a574, 0 0 8px rgba(212, 165, 116, 0.4);
+}
+
+.scene-node.multi-selected {
+    box-shadow: 0 0 0 2px rgba(212, 165, 116, 0.6), 0 0 12px rgba(212, 165, 116, 0.3);
+}
+
+/* ==================== 批量操作面板（第七段施工新增）==================== */
+
+.batch-panel {
+    background: rgba(212, 165, 116, 0.05);
+    border: 1px solid rgba(212, 165, 116, 0.2);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+
+.batch-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: #d4a574;
+    font-weight: 600;
+}
+
+.batch-actions .batch-row {
+    margin-bottom: 10px;
+}
+
+.batch-actions label {
+    display: block;
+    font-size: 11px;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 4px;
+}
+
+.batch-actions select,
+.batch-actions input[type="text"] {
+    width: 100%;
+    background: rgba(0,0,0,0.2);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 4px;
+    padding: 6px 8px;
+    color: #fff;
+    font-size: 12px;
+}
+
+.batch-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.batch-tag-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    cursor: pointer;
+    padding: 4px 8px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.batch-tag-checkbox:hover {
+    background: rgba(212, 165, 116, 0.1);
+}
+
+.batch-tag-checkbox input:checked + span {
+    color: #d4a574;
+}
+
+/* ==================== undo/redo 按钮（第七段施工新增）==================== */
+
+#undoBtn:disabled,
+#redoBtn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.prop-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.prop-tag-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    cursor: pointer;
+    padding: 4px 8px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.prop-tag-checkbox:hover {
+    background: rgba(212, 165, 116, 0.1);
+}
+
+.prop-tag-checkbox input:checked + span {
+    color: #d4a574;
+}

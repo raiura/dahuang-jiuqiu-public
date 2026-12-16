@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大荒九丘 · 世界入口</title>
+    <!-- LOGO 尚未制作：先用文字占位（雷 2026-12-16 定音），不引用不存在的图片。 -->
+    <!-- v9.2 设计系统 -->
+    <link rel="stylesheet" href="public/css/main-window/variables.css">
+    <link rel="stylesheet" href="public/css/main-window/base.css">
+    <!-- world-entrance 专用样式 -->
+    <link rel="stylesheet" href="public/css/world-entrance.css">
+</head>
+<body>
+    <!-- 顶部 HUD：世界名 + 辰刻（静态占位） + 卦象 -->
+    <header id="wg-header"></header>
+    <div class="wg-brand-placeholder" style="padding:8px 12px;color:var(--gold,#d8b56d);font-weight:700;letter-spacing:2px;">大荒九丘 <small style="font-weight:400;letter-spacing:0;opacity:.65;">LOGO 待补</small></div>
+
+    <!-- 主容器：左侧页签 + 右侧内容 -->
+    <div class="wg-container">
+        <!-- 左侧页签栏 -->
+        <nav class="wg-sidebar">
+            <button data-tab="saves" class="active">💾 存档</button>
+            <button data-tab="newgame">➕ 新游戏</button>
+            <button data-tab="overview">🌍 世界概览</button>
+            <button data-tab="characters">👤 角色</button>
+            <button data-tab="geography">🗺️ 地理</button>
+        </nav>
+
+        <!-- 主内容区 -->
+        <main class="wg-main">
+            <!-- 行动区（继续游戏/新游戏/切换故事） -->
+            <div class="wg-actions" id="wg-actions">
+                <button class="wg-btn-primary wg-btn-continue" id="btn-continue" disabled>🎮 继续游戏</button>
+                <button class="wg-btn-secondary" data-action="newgame" id="btn-newgame">➕ 新游戏</button>
+                <button class="wg-btn-secondary" onclick="window.location.href='index.html'" title="返回书店切换故事">📚 切换故事</button>
+            </div>
+
+            <!-- 页签内容区 -->
+            <div class="wg-tab-content" id="tab-saves"></div>
+            <div class="wg-tab-content hidden" id="tab-newgame"></div>
+            <div class="wg-tab-content hidden" id="tab-overview"></div>
+            <div class="wg-tab-content hidden" id="tab-characters"></div>
+            <div class="wg-tab-content hidden" id="tab-geography"></div>
+        </main>
+    </div>
+
+    <!-- 错误容器 -->
+    <div id="wg-error-container"></div>
+
+    <script type="module" src="public/js/world-entrance/world-entrance.js"></script>
+</body>
+</html>

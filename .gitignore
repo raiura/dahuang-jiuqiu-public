@@ -1,0 +1,25 @@
+node_modules/
+backend/node_modules/
+*.log
+logs/
+backend/logs/
+test-results/
+coverage/
+.env
+*.env
+!.env.example
+!backend/.env.example
+local.env
+config/local.env
+.deepseek/
+.trae/
+.archify/
+data/saves/
+data/backups/
+*.bak*
+
+# 依赖清单必须公开，否则无法安装
+!package.json
+!package-lock.json
+!backend/package.json
+!backend/package-lock.json

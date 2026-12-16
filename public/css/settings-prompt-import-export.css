@@ -1,0 +1,174 @@
+/**
+ * Prompt Editor 导入/导出对话框样式
+ * 原内联于 public/js/settings/prompt-editor.js::_addImportDialogStyles()
+ */
+
+.pe-import-dialog {
+    background: rgba(20, 20, 20, 0.95);
+    border: 1px solid rgba(138, 109, 59, 0.5);
+    border-radius: 12px;
+    padding: 0;
+    max-width: 500px;
+    width: 90%;
+    color: #d4c4a8;
+}
+
+.pe-import-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+}
+
+.pe-dialog-content {
+    padding: 24px;
+}
+
+.pe-dialog-content h3 {
+    margin: 0 0 20px 0;
+    font-size: 18px;
+    color: #d4c4a8;
+}
+
+.pe-import-section {
+    margin-bottom: 16px;
+}
+
+.pe-section-title {
+    font-size: 13px;
+    color: rgba(212, 196, 168, 0.7);
+    margin-bottom: 8px;
+}
+
+.pe-file-upload {
+    border: 2px dashed rgba(138, 109, 59, 0.4);
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.pe-file-upload:hover,
+.pe-file-upload.dragover {
+    border-color: rgba(138, 109, 59, 0.7);
+    background: rgba(138, 109, 59, 0.1);
+}
+
+.pe-file-icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+.pe-file-text {
+    font-size: 14px;
+    color: #d4c4a8;
+}
+
+.pe-file-hint {
+    font-size: 12px;
+    color: rgba(212, 196, 168, 0.5);
+    margin-top: 4px;
+}
+
+.pe-file-selected {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    background: rgba(138, 109, 59, 0.15);
+    border-radius: 6px;
+}
+
+.pe-file-name {
+    font-size: 14px;
+    color: #8a6d3b;
+    word-break: break-all;
+}
+
+.pe-file-clear {
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: rgba(220, 53, 69, 0.3);
+    color: #ff6b6b;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.pe-import-divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 16px 0;
+    color: rgba(212, 196, 168, 0.5);
+}
+
+.pe-import-divider::before,
+.pe-import-divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid rgba(138, 109, 59, 0.3);
+}
+
+.pe-import-divider span {
+    padding: 0 12px;
+    font-size: 12px;
+}
+
+.pe-import-textarea {
+    width: 100%;
+    height: 120px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(138, 109, 59, 0.3);
+    border-radius: 6px;
+    padding: 12px;
+    color: #d4c4a8;
+    font-family: monospace;
+    font-size: 13px;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.pe-import-warning {
+    margin: 16px 0;
+    padding: 10px 12px;
+    background: rgba(255, 193, 7, 0.15);
+    border-left: 3px solid #ffc107;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #ffc107;
+}
+
+.pe-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.pe-btn {
+    padding: 8px 16px;
+    border: 1px solid rgba(138, 109, 59, 0.5);
+    background: rgba(20, 20, 20, 0.8);
+    color: #d4c4a8;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.pe-btn:hover {
+    background: rgba(138, 109, 59, 0.2);
+}
+
+.pe-btn-primary {
+    background: linear-gradient(135deg, #8a6d3b 0%, #6b5637 100%);
+    border-color: #8a6d3b;
+    color: #fff;
+}
+
+.pe-btn-primary:hover {
+    background: linear-gradient(135deg, #9a7d4b 0%, #7b6647 100%);
+}

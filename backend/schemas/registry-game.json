@@ -1,0 +1,450 @@
+{
+  "entity": "game",
+  "_schemaVersion": 1,
+  "source": "docs/运志/WATCH-20260929-GAMES_games与同型集合的模板覆盖问题.md §三·乙案",
+  "_meta": {
+    "model": "backend/models/game.js",
+    "collection": "games",
+    "created": "2026-09-29",
+    "created_by": "小地道（TD-20260929-GAMES P2）",
+    "purpose": "给 `games` 补上从未被表述过的**写侧 authority**：A 类世界定义（模板权威 ⇒ 可分发）与 B 类运行时状态（永不覆盖）在此分列。承重消费点 = `backend/scripts/import-world-data.js` 的 `getTemplateTopFields('game')`（只取 authority:'template' 的顶层字段）⇒ 无 registry 时那句「全量 $set」把 A/B 一锅端。",
+    "why_now": "`games` 是 WORLD_COLLECTIONS 里第 1 个「既有 A 类世界定义、又有 B 类运行时状态」的集合，却既不在 COLLECTION_TO_ENTITY 也不在 INSERT_ONLY_COLLECTIONS ⇒ 走 import-world-data.js「无 registry ⇒ 全量 $set: doc」；今日真库实测会被写 2 处：`stats.plays` 3497 ⇢ 2772、`updatedAt` 由 BSON `Date` 被写成字符串（类型损坏）。",
+    "authority_judgement": "分类判据一律是**生产者/消费者 file:line**，不按字段名猜（判例 ③-7）。★C 类（说不清）一律落在 `runtime` 一侧 —— 方向 fail-safe：模板不推进它，运行时值不被模板回退（若将来定音为「模板初值」，改这里一个词即可）。",
+    "isolation_note": "本文件**只声明契约**，不写库、不带副作用；`getFieldsMap('game')` 是纯 JSON 读取（backend/schemas/index.js:67-70）。",
+    "p2b_amendment": {
+      "when": "2026-09-29（TD-20260929-GAMES **P2b 收尾**·小地道）",
+      "basis": "docs/运志/TD-20260929-GAMES_P3反核回执_小天道.md §十『须修』S-2 / S-3（P3 反核直读真库 + 桩驱动 handleDoc 的实证）",
+      "changes": [
+        "S-2：`stats.favorites` 的**判据**更正（原写「全仓无生产者」= 失真）——它有**声明式世界初值**（backend/data/default-games.json 的 seed，经 routes/games.js:635/:639 `Game.create` 落库）；**结论不变**（仍 runtime），但理由改为真判据。",
+        "S-3①：把 5 组**运行时写口**补进对应项的 description（status/visibility ← publish/unpublish · cover/background ← /fix-images · chatUIConfig.{html,css,js} ← PUT /:id/chatui）。",
+        "S-3②：`chatUIConfig` 四项**一律改判 `runtime`（甲案）** —— 见 `chatUIConfig.html` 的 description（粒度限制 + 模板侧为空 + 有专用运行时写口）。",
+        "S-3③ 的锚面改动在 backend/tests/games-field-authority.test.js 的 **B4**（改用**真夹具**；A3/A4 随本次 authority 变更同步）。"
+      ],
+      "granularity_limit": "★**写决策的单位是「顶层键」，不是叶**（import-world-data.js:418 遍历 `Object.keys(doc)` · :423 顶层 `deepEqual` · :433 `templateTopFields.has(field)`（field=顶层名）· :427/:435 `patches[field] = tmplVal`（**整个顶层值**）· :446-449 一次 `$set: patches`）⇒ 一个顶层键内混装 template 叶与 runtime 叶时，**全有或全无**：叶子级 authority 只对「整键同权威」的键可兑现。这是本 registry 的**已知限制**（不是本批引入），要细粒度须改机制（叶子级 diff/写，或把混装键拆成两个顶层键）。"
+    }
+  },
+  "fields": {
+    "_id": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "世界标识（`dahuang-jiuqiu-v3`）。运行时身份键 ⇒ 由导入脚本 `handleDoc` 单独跳过（import-world-data.js:**419** `if (field === '_id') continue` ⇒ 本项的 authority 取值**不进任何判定**·零行为影响）"
+    },
+    "title": {
+      "type": "string",
+      "authority": "template",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "世界标题；编辑器写口白名单 routes/games.js:343"
+    },
+    "subtitle": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "副标题；编辑器写口白名单 routes/games.js:343"
+    },
+    "slug": {
+      "type": "string",
+      "authority": "template",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "世界短标识（`dahuang`·models/game.js:28-34 unique）；读口 routes/games.js findByIdOrSlug ⇒ 属世界定义"
+    },
+    "cover": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "封面图 URL；编辑器写口白名单 routes/games.js:343。★**运行时写口（不走 PUT 白名单，S-3①）**：`POST /fix-images` routes/games.js:280-283 会把**任何非 `data:` 前缀**的 cover 无条件换成内置 SVG 占位图，并在 :292-295 `Game.findByIdAndUpdate({...updates, updatedAt:new Date()})` 落库 ⇒ 库内 cover 与模板的差异**可能是运行时改的**、不是作者改的。⇒ 仍判 template（封面随世界包分发；默认不写，只有显式 `--force-template` 才推）"
+    },
+    "background": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "背景图 URL；编辑器写口白名单 routes/games.js:343。★**运行时写口（S-3①）**：`POST /fix-images` routes/games.js:286-289（非 `data:` 前缀 ⇒ 换 SVG 占位图）+:292-295 落库 ⇒ 同 cover。⇒ 仍判 template（默认不写）"
+    },
+    "description": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "世界简介正文；编辑器写口白名单 routes/games.js:344"
+    },
+    "worldSetting": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "世界观正文（世界包内容）；编辑器写口白名单 routes/games.js:344"
+    },
+    "genre": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "enum": ["修仙", "奇幻", "科幻", "历史", "现代", "悬疑", "恋爱", "其他"],
+      "description": "世界类型；models/game.js:80-84 enum + 编辑器写口白名单 routes/games.js:344"
+    },
+    "tags": {
+      "type": "array",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "世界标签；models/game.js:74-77 + 编辑器写口白名单 routes/games.js:344"
+    },
+    "status": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "enum": ["draft", "published", "archived"],
+      "description": "世界状态。★**三处写口，判据写全（S-3①）**：①编辑器白名单 routes/games.js:345；②**不走白名单的运行时写口** `POST /:id/publish` routes/games.js:420-425（无条件 `status:'published'` + `visibility:'public'` + `publishedAt`）· ③`POST /:id/unpublish` :453-456（无条件 `status:'draft'`）；另被 routes/games.js:1108 当「是否计播放」的闸门。⇒ 仍判 template（**世界级发布态** ⇒ 新环境应拿到 published；默认不写、只有显式 `--force-template` 才推 ⇒ 一次 force 会把库内 draft 推回 published，属既定语义）；★它**必须留在 registry 里**：有它才走「有 registry ⇒ 逐顶层 diff」支（$set 只带该键），否则整档 `$set` 把 B 类一起写"
+    },
+    "visibility": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "enum": ["public", "private", "unlisted"],
+      "description": "可见性。★**运行时写口（S-3①）**：`POST /:id/publish` routes/games.js:421-422 无条件写 `visibility:'public'`（编辑器白名单 routes/games.js:345 是另一处）。⇒ 仍判 template（**世界级分发面**；默认不写）"
+    },
+    "creatorName": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "创作者名（世界档为「系统」）。★判 A 的依据：它是 `isSystemGame` 判据（routes/games.js:335/:380 `!game.creator || game.creatorName === '系统'`）⇒ 对**世界档**它是「这是官方世界」的世界定义；用户自建局在 routes/games.js:247/:561 运行时写它，但那些档不在世界模板里"
+    },
+    "creator": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "归属用户（models/game.js:61-65 ref:'User'）。★判 B：归属是**运行时事实**（建局 routes/games.js:246/:560、列表筛选 :118）；世界档两侧皆 `null`，模板的 `null` **绝不许**回写掉一个已归属的世界（方向 fail-safe）"
+    },
+    "parentGame": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "父世界（fork 来源）。★判 B：fork 关系由运行时产生（routes/games.js:563 `parentGame: originalGame._id`）；模板侧静态 `null` 若当权威，会把 fork 血缘抹掉"
+    },
+    "config.aiModel": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "世界初始 AI 模型（models/game.js:110-121（opening 声明在 :120））；编辑器白名单以整块 `config` 写入 routes/games.js:345"
+    },
+    "config.allowCustomCharacter": {
+      "type": "boolean",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "是否允许自定义角色（世界初始配置）"
+    },
+    "config.enableWorldbook": {
+      "type": "boolean",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "是否启用世界书（世界初始配置）"
+    },
+    "config.openingMessage": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "开场白（世界初始配置；`config.prologue` 是另案读侧 fallback，见 routes/games.js:1112-1127，不在模型声明内）"
+    },
+    "config.opening": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "planned": false,
+      "description": "★P3a（2026-11-12）起模型已声明 `opening: Mixed`（`models/game.js:110-121（opening 声明在 :120）`）⇒ 真库可存、`planned:false`。★TD-20261016-OPENING-ARCH（丙案）**开场专用架构**容器 `{version, sequence[]}`（照\"选择出生地\"范式：列表 + 实例 + 一次性状态）。★P3a（2026-11-12）起 `models/game.js:110-121（opening 声明在 :120）` 的 `config` **已声明** `opening: Mixed` ⇒ 真库可存（`planned:false`）；P3a 前 strict 下该键永不存在（旧判据留痕·判例 ④-22）。生产者 = 模板 `backend/data/default-games.json`；读侧唯一入口 = `services/prologueConfigService.getOpeningConfig`（真库 → 模板 → 由旧 `config.prologue` **合成**·见 ③ 兼容支）；消费点 = `services/establishedFactsService`（门槛内注入【段】）+ `public/js/main-window/prologue.js`（`pickFirstUnplayed` → `playOpening`）"
+    },
+    "config.opening.version": {
+      "type": "number",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "planned": false,
+      "description": "开场架构版本（★今天**只写不读**：读侧不做版本分流；承 `getOpeningConfig` 的 `version` 原样透出）"
+    },
+    "config.opening.sequence": {
+      "type": "array",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "planned": false,
+      "description": "★**开场序列**（本架构的本体）：每项 = 一个开场实例 `{id, enabled, version, sceneId, screens, companionRef, establishedFact}`。★第 1 项 `id='prologue'`（= `data.intro` 键名来源）；★`sceneId` = **门槛的唯一地点判据**（负责人 2026-10-16 裁定**乙案**：`companionRef` **从门槛移除**、降为仅展示）"
+    },
+    "config.opening.sequence[].id": {
+      "type": "string",
+      "authority": "template",
+      "required": true,
+      "degradation": "ERROR",
+      "planned": false,
+      "description": "实例 id（**一次性状态的键名来源**：`data.intro[<id>].seen`；默认实例 `prologue` 兼容老档扁平 `data.intro.seen`）⇒ 缺 id ⇒ 该实例被跳过（`establishedFactsService` / `pickFirstUnplayed` 同判）"
+    },
+    "config.opening.sequence[].enabled": {
+      "type": "boolean",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "planned": false,
+      "description": "实例开关（`false` ⇒ 跳过；缺省 = 启用）"
+    },
+    "config.opening.sequence[].version": {
+      "type": "number",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "planned": false,
+      "description": "实例版本（写进 `data.intro.version`·★今天只写不读 = 死字段·`public/js/main-window/prologue.js` 的登记块）"
+    },
+    "config.opening.sequence[].sceneId": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "planned": false,
+      "description": "★**门槛地点**：注入条件 = `data.intro[<id>].seen===true` ∧ `当前场景 === sceneId`（负责人裁定**乙案**：原「companionRef 在场」支**已移除**·行为变更登记 = 本档 11 轮中 R2 受影响）。★缺 ⇒ 该实例不注入（地点不可判）。★P3b 起转读 match（本叶双读窗口内保留）；P3a 模板两键同值并存。"
+    },
+    "config.opening.sequence[].match.sceneId": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "planned": false,
+      "description": "★P3a 新增（DESIGN §三 作者脚本 v2）：出生地**精确匹配**（= 实际 startSceneId **完整路径**）；selector 优先级 exact > 最长 prefix > any > none（DESIGN §2.2）"
+    },
+    "config.opening.sequence[].match.scenePrefixes": {
+      "type": "array",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "planned": false,
+      "description": "★P3a 新增：前缀匹配数组（如 `…/luoxing` 全区）；多条命中取**最长前缀**，按路径段边界判（`a/b` 命中 `a/b/c`、不命中 `a/bc`）"
+    },
+    "config.opening.sequence[].match.any": {
+      "type": "boolean",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "planned": false,
+      "description": "★P3a 新增：通用型开场（任意出生地命中）；作者面约束 = 至多 1 条 ∧ 排末位（DESIGN §三·校验 1）"
+    },
+    "config.opening.sequence[].screens": {
+      "type": "array",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "planned": false,
+      "description": "展示屏 `[{id,text,speaker,emotionCG,bg,hold}]`（**内容源**·前端逐屏播放）。★渲染只读 `speaker`/`text`/`emotionCG` ⇒ `bg`/`hold`/`id` **零消费**（死字段登记见 `public/js/main-window/prologue.js`）"
+    },
+    "config.opening.sequence[].companionRef": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "planned": false,
+      "description": "★★**可选·仅立绘展示**（负责人 2026-10-16：「之前之所以做成银蕊作为导入的展示，纯粹是为了录屏方便，快速的做的原型」）⇒ ★**不再作门槛判据**；★缺省 ⇒ **不取立绘·不抛错**（`companionOf()` 返回 `''`）"
+    },
+    "config.opening.sequence[].sceneRef": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "planned": false,
+      "description": "★P3a 新增：v1 只许 'start'（开场发生地 = 实际出生地；P3b 物化据此取 sceneId）"
+    },
+    "config.opening.sequence[].establishedFact.entryName": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "planned": false,
+      "deprecated": true,
+      "description": "deprecated（P3c 删·P3a-P3b 双读窗口保留）【段】内容源 = 世界书条目的 `name`（★**文案不重写**·判例㉑）；查条 = 本书作用域（`gameId` 命中或全局 `null`）+ `priority` 降序 + `_id` 升序；去重 = **内容包含**（本批不动·令 §四 D1）"
+    },
+    "config.opening.sequence[].establishedFact.sectionTitle": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "planned": false,
+      "deprecated": true,
+      "description": "deprecated（P3c 删·P3a-P3b 双读窗口保留）段标题（渲染成 `【<sectionTitle>】`）；★缺省 = `序章既定事实`（★红线：首条段名**逐字不变**）"
+    },
+    "config.opening.sequence[].establishedFact.gate": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "planned": false,
+      "deprecated": true,
+      "description": "deprecated（P3c 删·P3a-P3b 双读窗口保留）门槛声明 `{seenKey, sceneIdRef}`（★今天读侧只消费 `seenKey` 语义的一半：默认实例即 id；`sceneIdRef:'self'` = 用本实例的 `sceneId`）⇒ **声明位**，将来多实例若需细分门槛在此扩展（★不许默认带上'在场'判据）"
+    },
+    "config.opening.sequence[].beads": {
+      "type": "array",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "planned": false,
+      "description": "★P3a 新增（DESIGN §四 开场珠组 spec v1）：`[{key, role, eventType, beadType, title, summary, flesh}]`；P3b 物化落 chronicle-v2（metadata.opening 标记·一档一实例一组珠）"
+    },
+    "config.opening.sequence[].beads[].key": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "planned": false,
+      "description": "★P3a 新增：珠组键（实例内唯一）；v1 = scene_meet / yinrui_meet / player_meet"
+    },
+    "config.opening.sequence[].beads[].role": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "planned": false,
+      "description": "★P3a 新增：枚举 scene | companion | player（DESIGN §三·校验 2）"
+    },
+    "config.opening.sequence[].beads[].eventType": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "planned": false,
+      "description": "★P3a 新增：既有 eventType 枚举白名单内（event_trigger / experience / yaobian；不新造枚举）"
+    },
+    "config.opening.sequence[].beads[].beadType": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "planned": false,
+      "description": "★P3a 新增：scene 珠 = 'scene'；companion/player 珠可省（DESIGN §四表）"
+    },
+    "config.opening.sequence[].beads[].title": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "planned": false,
+      "description": "★P3a 新增：珠标题（非空）"
+    },
+    "config.opening.sequence[].beads[].summary": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "planned": false,
+      "description": "★P3a 新增：作者短句（非空）"
+    },
+    "config.opening.sequence[].beads[].flesh": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "planned": false,
+      "description": "★P3a 新增：注入正文（scene 珠非空 ∧ 与模板世界书开场条 content **逐字相等**；DESIGN §四不变量 2）"
+    },
+    "config.themeColor": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "主题色（世界初始配置）"
+    },
+    "config.bgm": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "背景音乐（世界初始配置）"
+    },
+    "chatUIConfig.html": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "世界级聊天界面注入（models/game.js:120-125）。★★**P2b 收尾改判 `runtime`（甲案·S-3②）**，三条理由：①**有专用运行时写口**——`PUT /:id/chatui` routes/games.js:878-883 **无条件整块重写** `game.chatUIConfig = {html,css,js,updatedAt:new Date()}`（权限=作者/管理员 :873）⇒「档内自定义 UI」是**运行时产物**，不是世界定义；②**模板侧的该键是空的**（data/world/games.json docs[0] `chatUIConfig={html:'',css:'',js:''}`）⇒ 判 template **没有任何可分发内容**，只会在 `--force-template` 下把库内自定义 UI **整块抹成空**（P3 桩驱动实证：force ⇒ `$set.chatUIConfig={html:'',css:'',js:''}`，库内自定义与 updatedAt 一起没）；③**粒度限制**（见 _meta.granularity_limit）：写决策是**顶层键**（import-world-data.js:418/:433/:427）⇒ 原「html/css/js=template + updatedAt=runtime」的混装声明**不可部分兑现**（全有或全无）⇒ 与 _meta.authority_judgement「说不清 ⇒ 落 runtime（fail-safe）」同向。★代价（已登记·§十四）：模板将来若要向**已存在档**下发 UI 定义，此路不通 —— 但新档走 :331-337 整档插入照样带、库内缺该键时 :426-430 补缺也照样补"
+    },
+    "chatUIConfig.css": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "世界级聊天界面样式（★与 `chatUIConfig.html` 同判 `runtime`·甲案：`PUT /:id/chatui` routes/games.js:878-883 整块重写；顶层键粒度下全有或全无）"
+    },
+    "chatUIConfig.js": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "世界级聊天界面脚本（★与 `chatUIConfig.html` 同判 `runtime`·甲案：同上）"
+    },
+    "chatUIConfig.updatedAt": {
+      "type": "Date",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "★B（时间戳）：models/game.js:124 声明；**专用写口** `PUT /:id/chatui` routes/games.js:882 每次写 `new Date()`（真库今日**无此键**——一侧实读：库内 `chatUIConfig={html:'',css:'',js:''}`）。★P2b 后本项与同键另三个叶**同权威**（整键 runtime）⇒ P3 登记的 R-2「本项 authority 在顶层粒度下零效果」这一实例**已消失**（不是靠它保护，而是整键都判 runtime）"
+    },
+    "stats.plays": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "★B：播放计数（只增）。生产者 routes/games.js:1108-1109 → models/game.js:153-156 `this.stats.plays += 1`；消费者 列表排序 routes/games.js:54/:141。今日模板 2772 ⇢ 真库 3497 ⇒ 全量 $set 会让计数**回退 725**"
+    },
+    "stats.likes": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "★B：点赞数。生产者 routes/games.js:584-588 `$inc: {'stats.likes': 1}`；消费者 :594。今日两侧同值（198）"
+    },
+    "stats.favorites": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "★C（说不清）：收藏数。★**P2b 判据更正（S-2）**：原写「全仓无生产者」= **失真** —— 它有**声明式世界初值**：`backend/data/default-games.json` 的 `games[0].seed.stats.favorites = 66`，经 `routes/games.js:635/:639` 的 `Game.create({...game, ...seed})` 成为**本机世界档首发初值**；**三处同值 66**（default-games.json seed · data/world/games.json 模板 · 真库）。**但已存在档全仓无写口、无读口**（唯一声明 models/game.js:104），且「初值」这件事由**新档整档插入**（import-world-data.js:331-337）承担 ⇒ 不依赖 authority。⇒ **结论不变（仍 runtime·fail-safe）**：模板不推进它 ⇒ 不会被回退；若负责人定音「它是世界初值」，改此一个词即可（新环境照样经整档插入拿到 66）"
+    },
+    "stats.rating": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "★C（说不清）：评分。只有读口无写口（routes/games.js:57/:158/:160 排序与筛选）⇒ 保守落 runtime"
+    },
+    "stats.ratingCount": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "★C（说不清）：评分人数。双无（models/game.js:106 仅声明）⇒ 保守落 runtime"
+    },
+    "version": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "★B：编辑器版本号（语义已失效——models/game.js:132-133 自陈为反面教材）。生产者 routes/games.js:353-354 `game.version += 1`（每次 PUT 无条件 ++）⇒ 绝不许被模板回退"
+    },
+    "worldVersion": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "WARN",
+      "description": "★B：皇极V2 世界版本号（models/game.js:130-136）；消费者 routes/userSaves.js:419-421 开档入快照。写口=脚本/DB 手改（未证实·WATCH §六-1）。★模板侧**根本没有这个键** ⇒ `$set` 本就不写它；登记为 runtime 是为把这条契约**写下来**（而非靠「模板恰好没这个键」侥幸）"
+    }
+  }
+}

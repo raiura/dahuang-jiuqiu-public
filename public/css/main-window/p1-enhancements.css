@@ -1,0 +1,662 @@
+/**
+ * 主窗口 Phase 4 P1 加分项样式
+ * 与 public/css/main-window/ 下既有样式叠加，不覆盖核心布局
+ */
+
+/* ========== P1-1 逐字显影 ========== */
+/* 依赖既有 .xiang-highlight 样式，无需额外定义 */
+
+/* ========== P1-2 卦象角标 ========== */
+.hex-badge {
+    position: absolute;
+    top: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: none !important; /* [TEMP] 2026-07-05：用户反馈角标干扰 CG，临时隐藏，后续再设计位置 */
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    z-index: 8;
+    cursor: help;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hex-badge:hover {
+    transform: translateX(-50%) scale(1.15);
+    box-shadow: 0 0 14px rgba(212, 165, 116, 0.4);
+}
+
+.hex-badge.element-wood { background: linear-gradient(135deg, rgba(74, 155, 94, 0.9), rgba(58, 120, 74, 0.95)); }
+.hex-badge.element-fire { background: linear-gradient(135deg, rgba(201, 74, 74, 0.9), rgba(160, 50, 50, 0.95)); }
+.hex-badge.element-earth { background: linear-gradient(135deg, rgba(184, 150, 62, 0.9), rgba(145, 115, 45, 0.95)); }
+.hex-badge.element-metal { background: linear-gradient(135deg, rgba(138, 155, 176, 0.9), rgba(100, 115, 135, 0.95)); }
+.hex-badge.element-water { background: linear-gradient(135deg, rgba(74, 122, 176, 0.9), rgba(50, 85, 130, 0.95)); }
+.hex-badge.element-default { background: linear-gradient(135deg, rgba(138, 109, 59, 0.9), rgba(100, 80, 40, 0.95)); }
+
+.hex-tooltip {
+    position: absolute;
+    bottom: 36px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.92);
+    width: max-content;
+    max-width: 220px;
+    padding: 10px 14px;
+    background: rgba(10, 10, 30, 0.92);
+    border: 1px solid rgba(138, 109, 59, 0.4);
+    border-radius: 10px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.6;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    z-index: 20;
+}
+
+.hex-badge:hover .hex-tooltip {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+}
+
+.hex-tooltip .tooltip-title {
+    color: var(--gold-primary);
+    font-weight: 600;
+    margin-bottom: 4px;
+    letter-spacing: 0.05em;
+}
+
+.hex-tooltip .tooltip-yao {
+    font-size: 11px;
+    color: var(--text-secondary);
+    opacity: 0.9;
+}
+
+/* 爻变闪烁动画：场景切换/天象变化时触发 */
+@keyframes yaoBlink {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(212, 165, 116, 0); }
+    50% { box-shadow: 0 0 18px 6px rgba(212, 165, 116, 0.45); }
+}
+
+.hex-badge.yao-changed {
+    animation: yaoBlink 0.3s ease-in-out 3;
+}
+
+/* ========== P1-3 辰刻时间轴 ========== */
+/* 2026-08-18 修复：top 由 -18px 改入对话框顶部 padding 带内（top:1px）——
+   #dialogue-layer overflow:hidden（FIX-2026-0724）会裁剪负 top 子元素，
+   时间轴自 07-24 起被裁不可见、不可点（雷实测发现「没有推进时间功能」） */
+.time-axis {
+    position: absolute;
+    top: 1px;
+    left: 0;
+    right: 0;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12%;
+    font-size: 11px;
+    color: rgba(176, 160, 128, 0.35);
+    cursor: pointer;
+    user-select: none;
+    z-index: 5;
+}
+
+.time-axis .axis-line {
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: 50%;
+    height: 1px;
+    background: rgba(138, 109, 59, 0.25);
+    z-index: 0;
+}
+
+.time-axis .axis-marks {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.time-axis .mark {
+    width: 18px;
+    text-align: center;
+    transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+.time-axis .mark.active {
+    color: var(--gold-primary);
+    text-shadow: 0 0 8px rgba(212, 165, 116, 0.5);
+    font-weight: 600;
+}
+
+.time-axis .axis-pointer {
+    position: absolute;
+    top: 2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold-primary);
+    box-shadow: 0 0 6px rgba(212, 165, 116, 0.6);
+    animation: pointerPulse 1.2s ease-in-out infinite;
+    z-index: 2;
+    transform: translateX(-50%);
+}
+
+@keyframes pointerPulse {
+    0%, 100% { opacity: 0.5; transform: translateX(-50%) scale(0.9); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.2); }
+}
+
+/* 时间轴可发现性提示（2026-08-18 实测回馈·轻改）：
+   常驻小标签提示可点击推进；hover 整轴提亮 */
+.time-axis .axis-hint {
+    position: absolute;
+    right: 2%;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    color: rgba(212, 165, 116, 0.65);
+    background: rgba(10, 10, 30, 0.55);
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: 8px;
+    padding: 1px 8px;
+    z-index: 3;
+    pointer-events: none;  /* 不拦截——点击仍落在轴上触发展开 */
+    white-space: nowrap;
+    transition: color 0.25s ease, border-color 0.25s ease;
+}
+
+.time-axis:hover .axis-hint {
+    color: var(--gold-primary);
+    border-color: rgba(212, 165, 116, 0.6);
+}
+
+.time-axis:hover {
+    color: rgba(176, 160, 128, 0.75);
+}
+
+/* 元会运世展开面板 */
+/* 2026-08-18：面板移出 #dialogue-layer（overflow:hidden 裁剪），bottom 由
+   time-axis.js 按对话框实时高度锚定；此处 bottom:332px 仅为 JS 未跑前的兜底 */
+.time-axis-expanded {
+    position: absolute;
+    bottom: 332px;
+    left: 50%;
+    transform: translateX(-50%) translateY(6px);
+    padding: 12px 18px;
+    background: rgba(10, 10, 30, 0.9);
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: 10px;
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 60;
+}
+
+.time-axis-expanded.active {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateX(-50%) translateY(0);
+}
+
+.time-axis-expanded .ta-unit {
+    text-align: center;
+}
+
+.time-axis-expanded .ta-unit .ta-value {
+    display: block;
+    font-size: 16px;
+    color: var(--gold-primary);
+    font-weight: 600;
+}
+
+.time-axis-expanded .ta-unit .ta-label {
+    font-size: 10px;
+    opacity: 0.7;
+}
+
+.time-axis-expanded .ta-divider {
+    width: 1px;
+    background: rgba(138, 109, 59, 0.25);
+    margin: 0 4px;
+}
+
+.time-axis-expanded .ta-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.time-axis-expanded .ta-controls-label {
+    font-size: 10px;
+    opacity: 0.7;
+}
+
+.time-axis-expanded .ta-buttons {
+    display: flex;
+    gap: 6px;
+}
+
+.time-axis-expanded .ta-btn {
+    background: rgba(138, 109, 59, 0.15);
+    border: 1px solid rgba(138, 109, 59, 0.4);
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 11px;
+    color: var(--gold-primary);
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.time-axis-expanded .ta-btn:hover:not(:disabled) {
+    background: rgba(138, 109, 59, 0.3);
+    border-color: rgba(138, 109, 59, 0.6);
+}
+
+.time-axis-expanded .ta-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ========== P1-4 场景切换过渡动画 ========== */
+#scene-transition-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.3s ease;
+}
+
+#scene-transition-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.transition-hex-title {
+    font-size: 48px;
+    color: var(--gold-primary);
+    letter-spacing: 0.3em;
+    opacity: 0;
+    transform: scale(0.85);
+    text-shadow: 0 0 40px rgba(212, 165, 116, 0.4);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.transition-hex-title.active {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+/* 低端设备降级：使用简单淡入淡出，由 JS 添加 .simple-transition 控制时长 */
+#scene-transition-overlay.simple-transition {
+    transition: opacity 0.2s ease;
+}
+
+/* ========== P1-5 天象粒子背景 ========== */
+#particle-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 4;
+}
+
+/* 通用粒子 */
+.particle,
+.weather-particle {
+    position: absolute;
+    pointer-events: none;
+}
+
+/* 雨天粒子：与地图窗口 WeatherRenderer 样式一致 */
+.rain-particle {
+    width: 3px;
+    height: 26px;
+    background: linear-gradient(to bottom, transparent, rgba(190, 220, 255, 0.95), transparent);
+    border-radius: 1.5px;
+    box-shadow: 0 0 5px rgba(180, 210, 240, 0.85);
+    animation: rainFall linear infinite;
+}
+
+@keyframes rainFall {
+    0% { transform: translateY(-20px); opacity: 0; }
+    10% { opacity: 0.95; }
+    90% { opacity: 0.5; }
+    100% { transform: translateY(110vh); opacity: 0; }
+}
+
+/* 暴雨粒子：带倾斜风偏 */
+.rain-storm-particle {
+    width: 3px;
+    height: 28px;
+    background: linear-gradient(to bottom, transparent, rgba(180, 215, 250, 1), transparent);
+    border-radius: 1.5px;
+    box-shadow: 0 0 6px rgba(170, 200, 235, 0.9);
+    animation: rainFallStorm linear infinite;
+}
+
+@keyframes rainFallStorm {
+    0% { transform: translateY(-20px) translateX(0) rotate(15deg); opacity: 0; }
+    10% { opacity: 0.95; }
+    90% { opacity: 0.5; }
+    100% { transform: translateY(110vh) translateX(80px) rotate(15deg); opacity: 0; }
+}
+
+/* 雪天粒子：与地图窗口 WeatherRenderer 样式一致 */
+.snow-particle {
+    width: 5px;
+    height: 5px;
+    background: rgba(245, 250, 255, 0.95);
+    border-radius: 50%;
+    box-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+    animation: snowFall linear infinite;
+}
+
+@keyframes snowFall {
+    0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translateY(110vh) translateX(30px); opacity: 0; }
+}
+
+/* 灵气上升光点 */
+.spirit-particle {
+    width: 2px;
+    height: 2px;
+    background: rgba(90, 138, 106, 0.8);
+    border-radius: 50%;
+    box-shadow: 0 0 4px rgba(90, 138, 106, 0.5);
+    animation: spiritRise linear infinite;
+}
+
+@keyframes spiritRise {
+    0% { transform: translateY(110vh); opacity: 0; }
+    20% { opacity: 0.8; }
+    80% { opacity: 0.4; }
+    100% { transform: translateY(-20px); opacity: 0; }
+}
+
+/* 默认金色下落粒子（兼容 P0） */
+.fallback-particle {
+    width: 2px;
+    height: 10px;
+    background: rgba(212, 165, 116, 0.35);
+    border-radius: 1px;
+    animation: fallbackFall linear infinite;
+}
+
+@keyframes fallbackFall {
+    0% { transform: translateY(-10px); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { transform: translateY(110vh); opacity: 0; }
+}
+
+/* ========== P1-6 右侧浮动按钮 ========== */
+#right-floaters .floater-btn.active {
+    background: rgba(212, 165, 116, 0.25);
+    border-color: rgba(212, 165, 116, 0.6);
+    opacity: 1;
+}
+
+#right-floaters .floater-btn.skip-active {
+    background: rgba(201, 74, 74, 0.25);
+    border-color: rgba(201, 74, 74, 0.6);
+    opacity: 1;
+    animation: skipPulse 0.6s ease-in-out infinite;
+}
+
+@keyframes skipPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+}
+
+/* 快速设置面板 */
+.quick-settings-panel {
+    position: absolute;
+    right: 68px;
+    top: 50%;
+    transform: translateY(-50%) translateX(10px);
+    width: 180px;
+    padding: 14px 16px;
+    background: rgba(10, 10, 30, 0.92);
+    border: 1px solid rgba(138, 109, 59, 0.4);
+    border-radius: 12px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 95;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+}
+
+.quick-settings-panel.active {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateY(-50%) translateX(0);
+}
+
+.quick-settings-panel h4 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--gold-primary);
+    font-weight: 600;
+}
+
+.quick-settings-panel label {
+    display: block;
+    margin-bottom: 10px;
+    line-height: 1.5;
+}
+
+.quick-settings-panel select,
+.quick-settings-panel input[type="range"] {
+    width: 100%;
+    margin-top: 4px;
+    padding: 4px 6px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(138, 109, 59, 0.25);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.quick-settings-panel input[type="checkbox"] {
+    vertical-align: middle;
+    margin-right: 6px;
+}
+
+/* 历史回看面板 */
+#panel-history .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#panel-history .history-item {
+    padding: 10px 12px;
+    background: rgba(0, 0, 0, 0.18);
+    border: 1px solid rgba(138, 109, 59, 0.12);
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+#panel-history .history-item.user {
+    border-left: 3px solid rgba(74, 155, 94, 0.6);
+}
+
+#panel-history .history-item.assistant {
+    border-left: 3px solid rgba(138, 109, 59, 0.6);
+}
+
+#panel-history .history-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+#panel-history .history-speaker {
+    color: var(--gold-primary);
+    font-weight: 500;
+}
+
+#panel-history .history-text {
+    color: var(--text-secondary);
+}
+
+
+#panel-history .history-replay-btn {
+    margin-left: 8px;
+    padding: 2px 8px;
+    background: rgba(138, 109, 59, 0.2);
+    border: 1px solid rgba(138, 109, 59, 0.4);
+    border-radius: 4px;
+    color: var(--gold-primary);
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+#panel-history .history-replay-btn:hover {
+    background: rgba(138, 109, 59, 0.35);
+    border-color: rgba(138, 109, 59, 0.6);
+}
+
+/* P1: 历史面板按日期分组 */
+#panel-history .history-dates {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#panel-history .history-date-group {
+    border: 1px solid rgba(138, 109, 59, 0.15);
+    border-radius: 8px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.12);
+}
+
+#panel-history .history-date-group.expanded {
+    border-color: rgba(138, 109, 59, 0.3);
+}
+
+#panel-history .history-date-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    background: rgba(138, 109, 59, 0.08);
+    transition: background 0.2s;
+}
+
+#panel-history .history-date-header:hover {
+    background: rgba(138, 109, 59, 0.15);
+}
+
+#panel-history .history-date-arrow {
+    color: var(--gold-primary);
+    font-size: 10px;
+    width: 12px;
+    text-align: center;
+}
+
+#panel-history .history-date-label {
+    color: var(--gold-primary);
+    font-weight: 500;
+    font-size: 13px;
+    flex: 1;
+}
+
+#panel-history .history-date-count {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+#panel-history .history-date-items {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+}
+
+/* ★★V-22f S-4（TD-20261214-V22F-SYNC）：历史徽标三态化 —— 文案 + 颜色都分开：
+   · 「未同步」= 警示（本地-only 且超出在途窗口，可能是真丢）⇒ 橙警示色；
+   · 「发送中」= 中性（请求在途/刚发，属正常）⇒ 灰调，与未同步明确区分；
+   · 「已落库未载入」不挂徽标（不渲染，无样式）。 */
+#panel-history .history-offline-tag {
+    margin-left: 6px;
+    padding: 1px 5px;
+    background: rgba(255, 152, 0, 0.14);
+    border: 1px solid rgba(255, 152, 0, 0.42);
+    border-radius: 3px;
+    color: var(--status-warning);
+    font-size: 10px;
+}
+
+#panel-history .history-pending-tag {
+    margin-left: 6px;
+    padding: 1px 5px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 3px;
+    color: var(--text-muted);
+    font-size: 10px;
+}
+
+#panel-history .history-load-more {
+    padding: 12px;
+    text-align: center;
+}
+
+#panel-history .history-load-more-btn {
+    padding: 6px 16px;
+    background: rgba(138, 109, 59, 0.2);
+    border: 1px solid rgba(138, 109, 59, 0.4);
+    border-radius: 6px;
+    color: var(--gold-primary);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+#panel-history .history-load-more-btn:hover:not(:disabled) {
+    background: rgba(138, 109, 59, 0.35);
+    border-color: rgba(138, 109, 59, 0.6);
+}
+
+#panel-history .history-load-more-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#panel-history .history-no-more {
+    color: var(--text-muted);
+    font-size: 12px;
+}

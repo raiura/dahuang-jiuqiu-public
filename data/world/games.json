@@ -1,0 +1,53 @@
+{
+  "timestamp": "2026-10-18T15:56:43.111Z",
+  "collection": "games",
+  "count": 1,
+  "docs": [
+    {
+      "_id": "dahuang-jiuqiu-v3",
+      "background": "https://origin.picgo.net/2026/02/01/83fcec60f19986c2df467d972243be6ee88e84391138cffe.png",
+      "chatUIConfig": {
+        "html": "",
+        "css": "",
+        "js": ""
+      },
+      "config": {
+        "allowCustomCharacter": true,
+        "enableWorldbook": true,
+        "openingMessage": "欢迎来到大荒九丘。这是一个灵气稀薄、充满劫灰的修仙末世。九块浮陆漂浮在虚空中，弱水天河分隔彼此。你站在北寒落星丘的风雪中，前方是未知的命运...",
+        "themeColor": "#8a6d3b",
+        "aiModel": "",
+        "bgm": ""
+      },
+      "cover": "https://origin.picgo.net/2026/02/01/83fcec60f19986c2df467d972243be6ee88e84391138cffe.png",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "creator": null,
+      "creatorName": "系统",
+      "description": "这是一个灵气稀薄、充满劫灰的修仙末世。天地间的灵气混杂了\"劫灰\"，修行异常艰难且危险。九块漂浮在虚空中的巨大浮陆组成了这个世界，你将在这里开始你的修仙之旅。",
+      "genre": "修仙",
+      "parentGame": null,
+      "slug": "dahuang",
+      "stats": {
+        "plays": 3610,
+        "likes": 198,
+        "favorites": 66,
+        "rating": 0,
+        "ratingCount": 0
+      },
+      "status": "published",
+      "subtitle": "坏空之纪 · 修仙末世",
+      "tags": [
+        "修仙",
+        "末世",
+        "暗黑",
+        "剧情丰富"
+      ],
+      "title": "大荒九丘",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "version": 6,
+      "visibility": "public",
+      "worldSetting": "【世界名称】大荒九丘\n【时代背景】坏空之纪\n\n这是一个灵气稀薄、充满劫灰的修仙末世。天地间的灵气混杂了\"劫灰\"，修行异常艰难且危险。\n\n【九大浮陆】\n1. 中天轩辕丘 - 皇权中心，轩辕皇族统治\n2. 北寒落星丘 - 主角所在地，落星剑宗\n3. 西极极乐丘 - 魔道大本营\n4. 南荒妖灵丘 - 妖族聚居地\n5. 东海散仙丘 - 散修联盟\n\n【修行境界】\n练气 → 筑基 → 金丹 → 元婴 → 化神 → 反虚 → 真仙 → 金仙\n\n【核心设定】\n- 灵气熵增：灵气混杂劫灰，修行困难\n- 飞升断绝：仙界壁障阻隔，真仙被困\n- 人吃人的世界：修士成为他人的修炼资源",
+      "worldVersion": 1
+    }
+  ]
+}

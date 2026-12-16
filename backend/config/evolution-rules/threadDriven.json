@@ -1,0 +1,15 @@
+{
+  "ruleId": "threadDriven",
+  "maxRecentEntries": 3,
+  "hookActions": {
+    "recovery":   { "probability": 0.30, "summary": "{name}四处寻访疗伤之法" },
+    "revenge":    { "probability": 0.20, "summary": "{name}暗中调查仇人踪迹" },
+    "mystery":    { "probability": 0.25, "summary": "{name}试图解开{context}的真相" },
+    "obligation": { "probability": 0.20, "summary": "{name}为履行诺言而奔走" },
+    "default":    { "probability": 0.15, "summary": "{name}因{context}而心神不宁" }
+  },
+  "outputs": {
+    "eventType": "state_change",
+    "narrativeDensity": "flesh"
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "timestamp": "2026-11-08T00:00:00.000Z",
+  "collection": "objects",
+  "count": 3,
+  "_note": "应物世界模板（66-03 应物数据治理，TD-2026-0717-WDG-PHASE1 批次 D；首批三件 TD-20261108-YINGWU-Y2 件③）。格式遵循 data/world/*.json 导出约定（syncWorldCharacters 读 data.docs || data）。★object 模型**无** description/summary/note 字段 ⇒ lore 正文**不落模板**（长正文归 Y-3 来历珠的框架珠 summary/flesh）；本文件的 `_notes` 是**作者面待补登记**（不落库·native 导入只读 data.docs），`bearerHistory[].note` 是落库的短 note。★gameId 取既有模板件/真库口径 `dahuang-jiuqiu-v3`（令表字面写 `dahuang`，同格括注「以既有模板件 gameId 为准」⇒ 以 `dahuang-jiuqiu-v3` 为准，偏差已登记回执）。★TD-20261108-YINGWU-Y4a0（2026-11-08）：三件 `congenital` 已按雷定音补齐四件套（hexagram/hexagramText/element/potential·零 schema 改动·模型字段全已存在）；寒雪剑 `bearerHistory` 入两条人物承载（李长风→陆苍雪）。★TD-20261109-YINGWU-FLESH-B2（2026-11-09 雷定音）：三件 `congenital.sixYao` 落库（每件 6 条 `{position, narrative}`·合读=生→藏→显→用→变→归）；**六爻不进 prompt**（对象侧零消费点·仅作者面/存档面·定音记录见该令 §一 与 DRAFT-…批一 §一 Q1）；`[来历]` 行取珠改「取铸成层 + 优先 summary」（消费口=`dialogueContextBuilder._buildObjectOriginLine`·全骨架不打行）。",
+  "_notes": {
+    "obj_huanggu_shengti": "★Y-3（2026-11-08）：深度分档=**世界级深史**（`intangible` + 无 `bearerType:'object'` 承载 ⇒ `objectDepthTier='world'`）——走世界凝缩生成器（元/会/运/世/年全谱·锚=物自身皇极坐标）⇒ 模板层实测 **168 颗**（元10/会118/运12/世24/年4）。birthTime=元10 起点（Y-3b 订正：本纪元叫法·大荒历 1,166,401 年）；★Y-4a-0：先天卦=**乾为天**（上乾下乾）·五行=**火**·象位势=**初**（雷 2026-11-08 定音·已落库）；bearerHistory 空 = 无定主（每纪重现·随世择人·档内以 ownership 表达）。",
+    "obj_hanxue_jian": "★Y-3（2026-11-08·令 §〇.3）birthTime 改**雷口径：落星剑宗建立后三百年**（约当东海大比之世）——宗门 `foundingTime=year 1268150/2/21` ⇒ 八层 `{origin:10,epoch:10,cycle:14,era:6,year:20,month:2,day:20,hour:11}`（total≈1268449.14·`config/time-hierarchy` 实算；跨度≈1550 年）。深度分档=**角色级**（`tangible` ⇒ `objectDepthTier='character'`）⇒ 模板层实测 **56 颗**（运4/世52）。★Y-4a-0：先天卦=**坎为水**（上坎下坎）·五行=**水**·象位势=**上**（雷 2026-11-08 定音·已落库）；`bearerHistory`=两条人物承载（李长风→陆苍雪·雷 2026-11-08 订正「人物承载入模板」，覆盖 Y-3 注「人物承载属档内」）。",
+    "obj_shuangtian_jianyi": "★Y-3（2026-11-08）：深度分档=**随剑**（`intangible` + `bearerHistory` 含 `bearerType:'object'` ⇒ `objectDepthTier='followBearer'`）——**不产骨架珠**（0 颗 + `潜龙-应物-随剑` 针；它的「过去」随承载物走，档内只可能是事件珠）。birthTime 八层全 1 = 年代不可考（轩辕嫔浔所遗·封入寒雪剑）；品阶天阶（lore·非模型字段）；★Y-4a-0：先天卦=**艮为山**（上艮下艮）·五行=**金**·象位势=**三**（雷 2026-11-08 定音·已落库）；isVisible=false（封于剑中·不外显）；initialOwnerType='unowned'（★不扩 enum：『物归属物』由 bearerHistory 的 bearerType='object' 表达·P1 Top-3 第③点）。"
+  },
+  "docs": [
+    {
+      "_id": "d3b4186b4acb9c5741fc0a47",
+      "objectId": "obj_huanggu_shengti",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "荒古圣体",
+      "congenital": {
+        "formType": "intangible",
+        "hexagram": { "name": "乾为天", "symbol": "☰☰", "upperTrigram": "乾", "lowerTrigram": "乾" },
+        "hexagramText": { "original": "元亨利贞。", "translation": "至阳至刚，无炁而行；天灾之相，以力破空。" },
+        "sixYao": [
+          { "position": "初九", "narrative": "河床下的石头被顶开，一具无父无母的肉身爬出来，睁眼第一件事是饿；此体不在血脉里生，在荒古的余温里生。" },
+          { "position": "九二", "narrative": "它不吐纳灵气，灵气近它便散；旁人测不出它的深浅，只测出自己心里发凉。藏者不显于术，只显于惧。" },
+          { "position": "九三", "narrative": "猎场开时，它拿古妖当猎、拿荒兽当食；人族与妖族都畏它如灾，却有人悄悄给它立庙。名是从恐惧里长出来的。" },
+          { "position": "九四", "narrative": "它有力而无群，能统御也能被封；斩荒殿以身为钉，把它镇进西极金穴。钉得太深的东西，最后都会变成门。" },
+          { "position": "九五", "narrative": "三百年一转生，旧躯消散、新躯重生；名号可以被斩断，体质不能。世界越是删它，它越是要回来。" },
+          { "position": "上九", "narrative": "每一纪都有人从河床下顶开石头；正史写它已绝，野老记得它来过。它不归某处，它归下一次。" }
+        ],
+        "element": "火",
+        "potential": "初"
+      },
+      "birthTime": {
+        "origin": 10,
+        "epoch": 1,
+        "cycle": 1,
+        "era": 1,
+        "year": 1,
+        "month": 1,
+        "day": 1,
+        "hour": 0
+      },
+      "bearerHistory": [],
+      "initialOwnerType": "unowned",
+      "initialOwnerId": "",
+            "fameScope": { "kind": "world", "factionId": "" },
+      "isVisible": true,
+      "_notes": "；★Y-3b（雷 2026-11-08 定音）：「荒古圣体」是本纪元（元10·大荒历 1,166,401 年起）的叫法，前纪元另名（会典 39：每纪都有类似旧客自河床下顶开石头）——旧称待补·由来历珠按纪元承载；★Y-4a-0（雷 2026-11-08 定音）游戏化裁剪口径：**保留** 无形体质 / 无灵气波动 / 至阳至刚 / 天灾 / 轩辕真血另一面（秩序·文明·传承 vs 混沌·本能·力量）/ 三百年一转生（旧躯消散·新躯重生）；**删除淡化** 主炉鼎 / 归鞘双修 / 元阳精血 等情色机制（不进字段·不进 prompt·不进珠子正文）。象数：乾为天（上乾下乾）·火·初 = 至阳至刚·天灾·混沌初生（五行另有备选「土」＝肉身·未采）。承载：bearerHistory 仍 []（无定主·每纪元重现·随世择人）；档内以 ownership 表达，模板**不写** UC 档内 id。"
+    },
+    {
+      "_id": "73c55c99c759d7bbaa17b2c1",
+      "objectId": "obj_hanxue_jian",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "寒雪剑",
+      "congenital": {
+        "formType": "tangible",
+        "hexagram": { "name": "坎为水", "symbol": "☵☵", "upperTrigram": "坎", "lowerTrigram": "坎" },
+        "hexagramText": { "original": "习坎，有孚，维心亨，行有尚。", "translation": "千年寒铁，霜心内藏；以静制动，以封为养。" },
+        "sixYao": [
+          { "position": "初六", "narrative": "冰龙脉的冻河底下，寒铁三千年才凝出一寸霜纹；此材不生火气，只生静气，故能载封，不能载锐。" },
+          { "position": "九二", "narrative": "李长风在宗门寒潭边起炉，火压得极低，剑胚沉水三昼夜不鸣；铸者把铸当藏，藏得越深，出鞘越冷。" },
+          { "position": "六三", "narrative": "剑成之日，剑身不映天光，只映一道冰蓝脉纹；近镡刻小篆「霜天」二字，剑名由铸者定，不待世人开口。" },
+          { "position": "六四", "narrative": "赠剑之后，剑化入陆苍雪眉心，出则现于掌中，收则归眉心；认主之剑不占手持之位，只占一颗心。" },
+          { "position": "九五", "narrative": "剑意若醒，不在锋芒，而在她悟到「止而后复动」的那一刻；剑等的是能替它守静的人，不是能挥它的人。" },
+          { "position": "上六", "narrative": "剑意仍封，霜只停在眉心，不外泄一分；上者为极，极则守——此剑之归，是把自己收进一场不醒的静里。" }
+        ],
+        "element": "水",
+        "potential": "上"
+      },
+      "birthTime": {
+        "origin": 10,
+        "epoch": 10,
+        "cycle": 14,
+        "era": 6,
+        "year": 20,
+        "month": 2,
+        "day": 20,
+        "hour": 11
+      },
+      "bearerHistory": [
+        {
+          "bearerType": "character",
+          "bearerId": "char_1788308096772",
+          "from": "铸成之时",
+          "to": "赠予陆苍雪",
+          "fromTime": { "origin": 10, "epoch": 10, "cycle": 14, "era": 6, "year": 20, "month": 2, "day": 20, "hour": 11 },
+          "note": "李长风铸此剑·冰龙脉千年寒铁·为封霜天剑意而铸"
+        },
+        {
+          "bearerType": "character",
+          "bearerId": "char_1778505118223",
+          "from": "赠予之日",
+          "to": "",
+          "note": "已认主·未觉醒（融入眉心·随心而出）"
+        }
+      ],
+      "initialOwnerType": "character",
+      "initialOwnerId": "char_1778505118223",
+            "fameScope": { "kind": "faction", "factionId": "6a85ad32e56301e5aae193cc" },
+      "isVisible": true,
+      "defaultSceneId": "",
+      "currentSceneId": "",
+      "_notes": "；★Y-3 订正：bearerHistory 语义=谁承载我，剑承载剑种记在剑种侧（不记在本件）；★Y-4a-0（雷 2026-11-08 定音）H3/象数：坎为水（上坎下坎）·水·上 = 冰/寒铁/剑意沉潜·坎=水险陷外柔内刚。H4 形制：三尺三寸；通体霜白、无锋光外泄（剑意被封·故出鞘不吟）；剑脊一道冰蓝脉纹（冰龙脉残息·静时微若游丝）；剑格龙首衔霜之形、朴素无饰；近镡刻小篆「霜天」二字，其下环以一圈「止水文」（归寂意）；剑鞘寒玉色、鞘口封霜。H5 铸剑缘由：李长风铸此剑是为了**封住霜天剑意**——剑意久留会缓慢静置大荒部分地域的灵气，此静适陆苍雪体质修行、并可压她体内寒毒 ⇒ 铸剑封意 → 赠她。H7 认主形态：认主后**融入陆苍雪眉心**，随心而出、随意而动（不占手持位·出剑现于掌中·收剑归眉心）。H6 承载（Y-4a-0 雷订正「人物承载入模板」）：两条 —— 李长风（铸成之时→赠予陆苍雪）→ 陆苍雪（赠予之日→至今·已认主未觉醒）；剑种侧仍一条 object 承载不变。命名：剑名「寒雪剑」由**李长风**命名（铸者命名·非世人所赋；陆苍雪「寒雪剑仙」称号另源·两者互证）。；★Y-4b-pre（2026-11-09 雷定）：随身认主物不落场景（模板只留 defaultSceneId·随身物留空）；initialOwner=陆苍雪。★Y-5e：李长风条 fromTime=本物 birthTime 八层；其余坐标待作者定（undefined·不臆造）"
+    },
+    {
+      "_id": "c39756d7bd664785e2cb3d2d",
+      "objectId": "obj_shuangtian_jianyi",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "霜天剑意",
+      "congenital": {
+        "formType": "intangible",
+        "hexagram": { "name": "艮为山", "symbol": "☶☶", "upperTrigram": "艮", "lowerTrigram": "艮" },
+        "hexagramText": { "original": "艮其背，不获其身；行其庭，不见其人。", "translation": "止而后定，定而后复动；冰封百里，灵气归寂。" },
+        "sixYao": [
+          { "position": "初六", "narrative": "轩辕嫔浔飞升之前，在人间留下一缕「止」：指尖凝出的不是剑，是一念让灵气停住的意思；此意是种，不在锋刃。" },
+          { "position": "六二", "narrative": "白帝解剑之后，这一缕意成了剑宗唯一活口；李长风以冰龙脉寒铁铸剑，把它封进剑里，剑不吟，意不散。" },
+          { "position": "九三", "narrative": "未醒时它不现锋芒，只做两件事：让持剑者的剑书功法一日千里，替她把灵气里的劫灰一点点洗掉；用而无名。" },
+          { "position": "六四", "narrative": "剑认主，认的不是血脉，是承得住「静」的人；陆苍雪持剑，剑意在她眉心养着，不响，也不走。" },
+          { "position": "六五", "narrative": "反虚只差一步，她若悟到「灵气归寂，再运转」，剑意便醒；醒时不必出鞘，百里灵气自止。" },
+          { "position": "上九", "narrative": "上者为极：剑意的尽头不是杀，是让天地停一息再走；止而后定，定而后复动，它终归的是法则本身。" }
+        ],
+        "element": "金",
+        "potential": "三"
+      },
+      "birthTime": {
+        "origin": 10,
+        "epoch": 1,
+        "cycle": 1,
+        "era": 1,
+        "year": 1,
+        "month": 1,
+        "day": 1,
+        "hour": 0
+      },
+      "bearerHistory": [
+        {
+          "bearerType": "faction",
+          "bearerId": "6ab518b3ba95229461d52540",
+          "from": "西极剑宗传承",
+          "to": "白帝解剑",
+          "fromTime": { "origin": 10, "epoch": 6, "cycle": 2, "era": 9, "year": 1, "month": 1, "day": 1, "hour": 0 },
+          "toTime": { "origin": 10, "epoch": 7, "cycle": 1, "era": 1, "year": 1, "month": 1, "day": 1, "hour": 0 },
+          "note": "白帝剑宗（西极主坛）承载剑种·至坏空初始解剑；解散后剑种留在西极主坛，会117 由残部带出北上（北寒落星丘圣地）⇒ 沉寂期见白帝剑宗潜龙珠 会1/2/4（同源互引·不重复叙事）"
+        },
+        {
+          "bearerType": "object",
+          "bearerId": "obj_hanxue_jian",
+          "from": "封入之时",
+          "to": "",
+          "fromTime": { "origin": 10, "epoch": 10, "cycle": 14, "era": 6, "year": 20, "month": 2, "day": 20, "hour": 11 },
+          "note": "被封于寒雪剑中·白帝剑宗唯一活口"
+        }
+      ],
+      "initialOwnerType": "unowned",
+      "initialOwnerId": "",
+            "fameScope": { "kind": "private", "factionId": "" },
+      "isVisible": false,
+      "_notes": "；★Y-3 订正：bearer=寒雪剑（方向=谁承载我·单向）；★Y-4a-0（雷 2026-11-08 定音）赐予者=**轩辕嫔浔**：十三真仙第五位；飞升仙界前为轩辕黄帝嫡传弟子兼嫡孙女；极善灵气操纵；身怀轩辕真血。象数：艮为山（上艮下艮）·金·三 = 归寂=止·止而后复动。未觉醒：大幅增幅持剑者修行剑书与功法·洗涤灵气中的劫灰（劫灰=坏空之纪腐败灵气·侵蚀万物）。觉醒（天地规则级）：瞬间冰封百里内灵气流转——权能高于轩辕真血的「灵气号令」·属大荒世界的天地规则操作。觉醒条件：持有者入**反虚境界** + 悟「灵气归寂（绝对静止/停滞·坏空之末）再运转」的根源法则（陆苍雪现为化神巅峰·正临反虚瓶颈）。承载：object→寒雪剑一条不变。★TD-20261109-YINGWU-FLESH-B3（雷 2026-11-09 13:0x 定音）：`birthTime` **不得写成全 1**——剑意生于**十三登阙**（十三金仙飞升·列金成宪，元10 会1＝大荒历 1,166,400 年＝第109会；年域未定，取会首坐标，与荒古圣体同锚·不臆造细刻）；`bearerHistory[0].fromTime`＝封入之时＝寒雪剑 birthTime 八层。★沉寂线（`_notes` 作者面·不落库）：生（会109 十三登阙·轩辕嫔浔飞升前留「止」）→ 沉寂（先悬空、后随西极金位剑宗传承；白帝剑宗 会114 立宗至 会117「剑种外流」→ 北寒落星丘圣地）→ 封入寒雪剑（会118 末·1,268,449）→ 认主陆苍雪（未醒）。**与白帝剑宗潜龙珠同源互引**：沉寂期对应白帝剑宗 `ownerType='faction'` 框架珠的 会1（立宗/极盛）、会2（镇圣骤衰/解剑）、会4（剑种外流）；剑意自身仍 0 骨架珠（随剑·不产骨架）。★**B3b（雷 2026-11-09 13:2x 定音「A 做」）**：`bearerHistory` 已增**白帝剑宗承载段**（`faction`·立宗 元10 会6 运2 世9 = 1,221,000 → 解剑 元10 会7 会首 = 1,231,200；与寒雪剑段之间的空档＝剑种留在西极主坛、会117 被带出北上的沉寂，note 已写明）。"
+    }
+  ]
+}

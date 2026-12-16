@@ -1,0 +1,21 @@
+{
+  "format": "dhjq-story-source",
+  "schemaVersion": 1,
+  "storyId": "dahuang-jiuqiu",
+  "storyVersion": "2026.12.15-alpha.1",
+  "gameId": "dahuang-jiuqiu-v3",
+  "minAppVersion": "2.2.0",
+  "worldbookEntryIds": [
+    "69f20e5cf8de1e838edb9b37",
+    "69f20e5cf8de1e838edb9b38",
+    "69f20e5cf8de1e838edb9b39",
+    "69f20e5cf8de1e838edb9b3a",
+    "69f20e5cf8de1e838edb9b3b",
+    "69f20e5cf8de1e838edb9b3c",
+    "6aa812f617be3afc10a0af09",
+    "6ad2408858d60bcbf92c7391"
+  ],
+  "settingIds": [
+    "mem_1777471113211_9988"
+  ]
+}

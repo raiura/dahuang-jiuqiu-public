@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大荒九丘 · 世界地图</title>
+    <link rel="stylesheet" href="public/css/map-window.css?v=22">
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background: #0f0f1e; }
+        .map-container { width: 100vw; height: 100vh; border: none; border-radius: 0; }
+    </style>
+</head>
+<body>
+    <div class="map-container">
+        <div class="map-header">
+            <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
+                <button class="map-back-btn" id="mapBackBtn" onclick="MapWindow.goBack()">← 返回</button>
+                <div class="map-meta">
+                    <span id="mapHeaderTime">🗓️ 加载中...</span>
+                    <span id="mapHeaderLocation">📍 当前：未知</span>
+                    <!-- HJVP2.3 Z4 到站活链显示位：scene-moved 订阅端写入（✨ 前缀·空值隐藏）；
+                         updateHeader 只写上两 span（map-window.js 已实证不被抹） -->
+                    <span id="mapHeaderAtmosphere"></span>
+                </div>
+            </div>
+            <button class="map-close" id="mapCloseBtn" onclick="window.close()">✕</button>
+        </div>
+        <div class="map-body">
+            <div class="map-sidebar" id="mapSidebar">
+                <button class="sidebar-close-btn" onclick="MapWindow.toggleSidebar()" title="关闭侧边栏">✕</button>
+                <div class="sidebar-placeholder">
+                    <div class="icon">🗺️</div>
+                    <div>点击地图节点查看详情</div>
+                </div>
+            </div>
+            <div class="map-canvas" id="mapCanvas"></div>
+            <div id="weatherLayer" class="weather-layer"></div>
+        </div>
+        <div class="map-footer">
+            <div class="map-breadcrumb" id="mapBreadcrumb">
+                <span class="crumb-active">九丘总览</span>
+            </div>
+            <!-- W-C1 C5-1 疆域图例容器：JS 只重写其 innerHTML（renderLegend），禁放 #mapSidebar/#mapCanvas 内（整体重写区） -->
+            <div id="mapLegend" class="map-legend"></div>
+        </div>
+
+        <!-- 可达范围面板 -->
+        <div class="reach-panel" id="reachPanel">
+            <div class="reach-panel-header">
+                <span>时辰预算</span>
+                <button class="reach-close-btn" onclick="MapWindow.clearReach()" title="清除">✕</button>
+            </div>
+            <div class="reach-panel-body">
+                <input type="number" id="reachInput" min="1" max="360" value="2" class="reach-input" />
+                <span class="reach-unit">辰</span>
+                <button class="reach-query-btn" onclick="MapWindow.queryReachable()">查询</button>
+            </div>
+            <div class="reach-result" id="reachResult"></div>
+        </div>
+
+        <!-- 路径展示面板 -->
+        <div class="path-panel" id="pathPanel" style="display:none;">
+            <div class="path-panel-header">
+                <span id="pathTitle">最短路径（legacy）</span>
+                <button class="reach-close-btn" onclick="MapWindow.clearPath()" title="清除">✕</button>
+            </div>
+            <div class="path-panel-body" id="pathBody"></div>
+        </div>
+    </div>
+
+    <script src="public/js/shared/map-channel.js"></script>
+    <script src="public/js/shared/weather-renderer.js"></script>
+    <script src="public/js/modules/scene-renderer.js?v=2"></script>
+    <script src="public/js/shared/territory-colors.js?v=3"></script>
+    <script src="public/js/map-window/city-view.js?v=4"></script>
+    <script src="public/js/map-window/flat-world-map.js?v=4"></script>
+    <script src="public/js/map-window.js?v=23"></script>
+    <script>
+        (function() {
+            var url = new URL(window.location.href);
+            var saveId = url.searchParams.get('saveId');
+            var gameId = url.searchParams.get('gameId');
+            if (gameId) {
+                MapWindow.init(saveId, gameId);
+            } else {
+                document.getElementById('mapCanvas').innerHTML = 
+                    '<div style="color:#fff;text-align:center;padding-top:40vh;font-size:16px;">❌ 缺少游戏参数，请从游戏主界面打开地图</div>';
+            }
+        })();
+    </script>
+</body>
+</html>
+
+
+
+

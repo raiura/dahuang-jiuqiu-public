@@ -1,0 +1,232 @@
+{
+  "entity": "object",
+  "_schemaVersion": 1,
+  "source": "docs/会典/66-世界数据治理层/06-Schema Registry规范.md §七",
+  "fields": {
+    "congenital.hexagram.name": {
+      "type": "string",
+      "authority": "template",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "本铸卦全名"
+    },
+    "congenital.hexagram.symbol": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "卦符"
+    },
+    "congenital.hexagram.upperTrigram": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "上卦"
+    },
+    "congenital.hexagram.lowerTrigram": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "下卦"
+    },
+    "congenital.hexagramText.original": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "卦辞原文"
+    },
+    "congenital.hexagramText.translation": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "白话译文"
+    },
+    "congenital.sixYao": {
+      "type": "array",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "六爻叙事描述（简化版）"
+    },
+    "congenital.element": {
+      "type": "string",
+      "authority": "template",
+      "required": true,
+      "degradation": "WARN",
+      "description": "先天五行"
+    },
+    "congenital.potential": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "象位势"
+    },
+    "congenital.formType": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "enum": [
+        "tangible",
+        "intangible"
+      ],
+      "description": "有形/无形"
+    },
+    "birthTime": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "皇极锚（铸成时的时空坐标）"
+    },
+    "bearerHistory": {
+      "type": "array",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "模板级来历链（书的面·作者写的正史来历·与档内 ownershipHistory 分层共存）。子键 bearerType（六值枚举含 'object'）/bearerId/from/to/sceneId/note；to='' 表示至今仍承载。★TD-20261108-YINGWU-Y2 补登记（P1 Q4：registry 无此键 ⇒ worldDataManager.syncFromTemplate 的 update 永不补该键；首批三件靠它落库）；★Y-5e（雷 2026-11-09 定音）：子键增可选八层坐标 fromTime/toTime（SpacetimeSchema·未填=undefined·旧数据兼容）；范围校验 [应物 birthTime, 游戏开场]。"
+    },
+    "mingPan": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "器灵命盘（v2.0 预留）"
+    },
+    "celestial": {
+      "type": "object",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "应物命星（v2.0 预留）"
+    },
+    "defaultSceneId": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "应物默认出生场景（saveStateService.js:450 已读取，模型待补全）"
+    },
+    "defaultLocation": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "INFO",
+      "description": "默认场景内位置（saveStateService.js:451 已读取，模型待补全）"
+    },
+    "_id": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "应物唯一标识"
+    },
+    "objectId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "应物标识（如 luoxing_jian）"
+    },
+    "gameId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "所属游戏"
+    },
+    "name": {
+      "type": "string",
+      "authority": "runtime",
+      "required": true,
+      "degradation": "ERROR",
+      "description": "应物名"
+    },
+    "isVisible": {
+      "type": "boolean",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "是否在场域中显象（作者手动控制）"
+    },
+    "initialOwnerId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "初始归属角色"
+    },
+    "initialOwnerType": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "enum": [
+        "unowned",
+        "character",
+        "player",
+        "world"
+      ],
+      "description": "初始归属类型"
+    },
+    "sixStates.current": {
+      "type": "number",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "WARN",
+      "deprecated": true,
+      "description": "Object 顶层已 deprecated；权威在 UserSave.data.objectInstances[oid].sixStates"
+    },
+    "sixStates.history": {
+      "type": "array",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "deprecated": true,
+      "description": "Object 顶层已 deprecated；态变更历史"
+    },
+    "currentSceneId": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "deprecated": true,
+      "description": "Object 顶层已 deprecated；权威在 UserSave.data.objectInstances[oid].currentSceneId"
+    },
+    "currentLocation": {
+      "type": "string",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "deprecated": true,
+      "description": "Object 顶层已 deprecated；权威在 UserSave.data.objectInstances[oid].currentLocation"
+    },
+    "_schemaVersion": {
+      "type": "number",
+      "authority": "computed",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "治理层元字段（Phase 2 stampVersion 落地）",
+      "planned": true
+    },
+    "fameScope.kind": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "WARN",
+      "description": "物之名的初始闻名域（起点·非进程/非显象/非旨意）：private|faction|world；region 今日无权威不设。★Y-4c"
+    },
+    "fameScope.factionId": {
+      "type": "string",
+      "authority": "template",
+      "required": false,
+      "degradation": "SILENT",
+      "description": "kind=faction 时的势力 _id（必填约束在 Joi）；其余 kind 必须为空。★Y-4c"
+    }
+  }
+}

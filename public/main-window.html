@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="0Dv281f3oOYytgvNI3WYji">
+<head data-page-node-id="4cZPnuHVh1T7MLPvkKRA8F">
+    <meta charset="UTF-8" data-page-node-id="1fAajxa2jCBVfrkUP5JVLD">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="ADbVDS18PB2AtEGI30Bwk9">
+    <title>大荒九丘 · 主窗口 v9.2</title>
+
+    <!-- CSS -->
+    <!-- ★A2/P2-7（TD-20260916-BATCHA）：以下 7 个**本地**样式表此前**完全不带版本串**
+         ⇒ 改了样式浏览器仍用缓存 ⇒「代码对了界面没变」。现统一补当前全站版本串。
+         ★**历史值不动**（V5b 纪律）：dialogue.css 与 p1-enhancements.css 保持各自既有版本串原值。
+         ★注：本注释**刻意不写版本串字面量**——V5b 判据按全文件计数，注释里的举例同样会被算作命中。 -->
+    <link rel="stylesheet" href="/public/css/core/core.css?v=69" data-page-node-id="ypJUoYcNSTDz9ZalVFCnJS">
+    <link rel="stylesheet" href="/public/css/main-window/variables.css?v=69" data-page-node-id="r0fxXFc6mKrHk5rqgzUHKy">
+    <link rel="stylesheet" href="/public/css/main-window/base.css?v=69" data-page-node-id="ApGCecHbw7RCvym1QgMy46">
+    <link rel="stylesheet" href="/public/css/main-window/stage.css?v=69" data-page-node-id="aTsJyGbBMSObtembu6zsph">
+    <link rel="stylesheet" href="/public/css/main-window/characters.css?v=69" data-page-node-id="QNDW4R4gn4RPUofftGZXGM">
+    <link rel="stylesheet" href="/public/css/main-window/dialogue.css?v=18" data-page-node-id="sMKnVw9A1jVCBmq4oGgrlX">
+    <link rel="stylesheet" href="/public/css/main-window/hud.css?v=69" data-page-node-id="WkzJ3pbsASwrKMsFUxgXBo">
+    <link rel="stylesheet" href="/public/css/main-window/panels.css?v=69" data-page-node-id="X0A13PuXRIYaA9t7Qm9Gqx">
+    <link rel="stylesheet" href="/public/css/main-window/p1-enhancements.css?v=17" data-page-node-id="h9Krte5MjHUDfnGvP4zUEp">
+    <!-- MASTER-20260915-CHARCHRONICLE 批一：角色志弹窗样式（模块自带；条目样式仍走 panels.css） -->
+    <link rel="stylesheet" href="/public/css/main-window/character-chronicle.css?v=69">
+    <!-- TD-20260915-MOVEMENT-UI 批二：移动辰珠「弹出对话框」样式（模块自带·与 js 同版本串） -->
+    <link rel="stylesheet" href="/public/css/main-window/movement-dialog.css?v=69">
+    <!-- ★TD-20261019-MOVE-QMZ C1.5（雷 2026-10-19 驳回后合并）：移动辰珠**不再是独立一层**，
+         它 = `#dialogue-layer[data-mode="movement"]`。本文件只剩"移动特有差异"的样式
+         （进度行 / 来源标 / 各息回看 / 提示行 / 模式切换时该藏/该露的几处），
+         外壳/文本区/输入行/遮罩/收起态**全部沿用** dialogue.css 与 characters.css 的既有规则。
+         ★为什么仍单独成件而不并进 dialogue.css：后者的版本串被登记为「历史值不动」
+           （movement-ui-wiring V5b 硬钉）⇒ 改了也会被浏览器缓存挡住。
+         ★此处**刻意不写版本串字面量**（V5b 按全文件计数，注释里的举例同样算命中）。 -->
+    <link rel="stylesheet" href="/public/css/main-window/movement-layer.css?v=69">
+    <!-- ★2026-10-26（TD-20261026-VOICE-NAV · 雷红线「CSS 别写成巨石」）：传音窗样式独立小件
+         ★30 处内联样式 → 本件（`messages.css`）· 与 movement-dialog.css / character-chronicle.css 同构 -->
+    <link rel="stylesheet" href="/public/css/main-window/messages.css?v=69">
+
+    <!-- GSAP for camera zoom and transitions -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+</head>
+<body data-page-node-id="jZ0YT3GPLYFtuHWRXyCZa9">
+    <div id="game-container" data-page-node-id="7jWteBt7DhfVrdpSJwGfbG">
+        <!-- 顶部 HUD -->
+        <div id="top-hud" data-page-node-id="BRPIxklTN6oH7DTRRV6Dvh">
+            <div class="hud-menu-btn" data-panel="menu" style="cursor: pointer;" data-page-node-id="ALNelcFqFtcczXBVJjkgBx">
+                <span data-page-node-id="0W1zyaYONkdtG7RlzVTxvQ"></span>
+                <span data-page-node-id="uCP9BfIQJuCb0KpPF0ALgn"></span>
+                <span data-page-node-id="mlMbWczRZwEyqrqpqGulEx"></span>
+            </div>
+            <div class="hud-divider" data-page-node-id="5KwjdpkDID0wtTD4MxdwFB"></div>
+            <div class="hud-item" data-page-node-id="y0WeuhuiWkifI0w5wgYM9h">
+                <span data-page-node-id="xXLSmUh2eFxYKiZPEIiXLc">🕐</span>
+                <span class="hud-text" id="hud-time" data-page-node-id="UqIjd210RFChMVkibR8Ovq">辰·巳刻</span>
+            </div>
+            <div class="hud-item" data-page-node-id="wvpH9kXh5O2ppW85hQB1FU">
+                <span class="hud-text-secondary" id="hud-date" data-page-node-id="AZXP4epXHI8GzsEAL1ufhI">三月初五</span>
+            </div>
+            <div class="hud-divider" data-page-node-id="oBRXwYSK5V7CljIpDYKAE2"></div>
+            <div class="hud-item" data-page-node-id="vWuIEXBBnUNaJ9h6dBp0P7">
+                <span data-page-node-id="QP2C2H9tjtsr6IKDYvxNCa">🌧️</span>
+                <span class="hud-text" id="hud-hexagram" data-page-node-id="r55eDgf6jpsn53Bi0LlDyc">雷天大壮</span>
+            </div>
+            <div class="hud-divider" data-page-node-id="idAsKw8MXBuAbwqAKiOzS5"></div>
+            <div class="hexagram-badge" id="hud-element" data-page-node-id="4ZGcIIJyx2cPty7CsiGQqK">
+                <span style="font-size: 10px;" data-page-node-id="xDtXaZpttsNlrZ4CwpOf0u">木</span>
+            </div>
+            <div class="aura-indicator" data-page-node-id="qVXIpfihHnHHsQwrFppABT">
+                <div class="aura-dot" data-page-node-id="GMLwy8EZ5pC8wZARVf3Qzn"></div>
+                <span id="hud-aura" data-page-node-id="7ib324UR0TDgNCWWwLBXwt">气场充盈</span>
+            </div>
+        </div>
+
+        <!-- 背景层：始终全屏填充，不参与镜头缩放 -->
+        <div id="background-layer" data-page-node-id="IfWIVPIANmTczzdEdzKm6o"></div>
+
+        <!-- 粒子层（占位）：与背景一起，不参与缩放 -->
+        <div id="particle-layer" data-page-node-id="i80zwC2TGPpOa7r3iWrVId">
+            <div class="particle" style="left: 10%; animation-duration: 1.2s; animation-delay: 0s;" data-page-node-id="FGnDmP06x1xOO4qcwWBdXK"></div>
+            <div class="particle" style="left: 25%; animation-duration: 1.5s; animation-delay: 0.3s;" data-page-node-id="peVE9DeefYZ4yclrPZqwhT"></div>
+            <div class="particle" style="left: 40%; animation-duration: 1.1s; animation-delay: 0.7s;" data-page-node-id="pfMgZiLhfTDRwSWWVrGXvt"></div>
+            <div class="particle" style="left: 55%; animation-duration: 1.3s; animation-delay: 0.2s;" data-page-node-id="wlNRhF1fMuKt3IvYvavTOp"></div>
+            <div class="particle" style="left: 70%; animation-duration: 1.4s; animation-delay: 0.5s;" data-page-node-id="TjH2NvRbhJ1XyLy4S1OGld"></div>
+            <div class="particle" style="left: 85%; animation-duration: 1.2s; animation-delay: 0.8s;" data-page-node-id="cUF6DRgmwsRfltsnWNSwdl"></div>
+            <div class="particle" style="left: 15%; animation-duration: 1.6s; animation-delay: 0.4s;" data-page-node-id="GQXo0PnmwBsdeGKqY4GzKi"></div>
+            <div class="particle" style="left: 35%; animation-duration: 1.3s; animation-delay: 0.9s;" data-page-node-id="aTGNQCmpXaPDv99QN6eiba"></div>
+            <div class="particle" style="left: 60%; animation-duration: 1.5s; animation-delay: 0.1s;" data-page-node-id="RbUfKDhw0LDtOlbbaqK5RF"></div>
+            <div class="particle" style="left: 80%; animation-duration: 1.2s; animation-delay: 0.6s;" data-page-node-id="LGKeCbrh8OfgfazR9hMNEm"></div>
+        </div>
+
+        <div class="vignette" data-page-node-id="WxkWpZ6FR8snR2E1BdRgux"></div>
+
+        <!-- 天气色调层：与地图窗口共用 WeatherRenderer，通过 CSS class 切换雨/雪/暴雨氛围 -->
+        <div id="weather-tone-layer" data-page-node-id="xHCkgMGZ4bPafIELN5kAcH"></div>
+
+        <!-- 角色舞台：仅角色层参与镜头缩放 -->
+        <div id="stage-wrapper" data-page-node-id="iCgPHWc9juMvbynCx0PcF1">
+            <div id="character-layer" data-page-node-id="vtHsQBoITNZus6KNJFD9If"></div>
+        </div>
+
+        <!-- 底部导航：Phase 4 四入口（场景 / 角色 / 经历 / 设置），可折叠 -->
+        <div id="bottom-nav" data-page-node-id="zg2sEWqErXv4GGryBb01SG">
+            <div class="nav-toggle" id="nav-toggle-btn" title="展开/收起导航" data-page-node-id="k8A3EUHMvnVn02qSGwL6pN">☰</div>
+            <div class="nav-item" data-panel="scene" id="nav-scene" data-page-node-id="yIJjsF6e7R8gLK9EYv71gG">
+                <div class="nav-icon" data-page-node-id="KpjyBDgXwz63wuvzouyvo1">🗺️</div>
+                <div class="nav-label" data-page-node-id="OXv20dsG4NLkbK9YAP0MON">场景</div>
+            </div>
+            <div class="nav-item" data-panel="character" id="nav-character" data-page-node-id="QXzDwqx4a6jUFcB6G7IyYk">
+                <div class="nav-icon" data-page-node-id="C00G5Gs1RFEy3dqNVwP59p">👥</div>
+                <div class="nav-label" data-page-node-id="J7IC8hyQrJjbKaUYWQgBeu">角色</div>
+            </div>
+            <div class="nav-item" data-panel="experience" id="nav-experience" data-page-node-id="2HPWms7UBBYBBJsITuZQoo">
+                <div class="nav-icon" data-page-node-id="hamllka0sSvS3BDBW4Bp8F">📜</div>
+                <div class="nav-label" data-page-node-id="F7rD4D0kPHmbGhgStyCjJX">经历</div>
+            </div>
+            <div class="nav-item" data-panel="settings" id="nav-settings" data-page-node-id="L00ByUIL1gv9ghFNw7MF3l">
+                <div class="nav-icon" data-page-node-id="qhciobDIe9A19I3LC08bAp">⚙️</div>
+                <div class="nav-label" data-page-node-id="6XLWmpdWhcNILAm2BH9H0M">设置</div>
+            </div>
+            <!-- TD-MAINFACTION-20260910：第 6 入口「⚔ 势力」→ #panel-faction（玩家视角三闸门） -->
+            <div class="nav-item" data-panel="faction" id="nav-faction">
+                <div class="nav-icon">⚔</div>
+                <div class="nav-label">势力</div>
+            </div>
+            <div class="nav-item" id="nav-map" data-page-node-id="KUNbtnaHB684pQK3JHJRHs">
+                <div class="nav-icon" data-page-node-id="RXeV4ELHbT6awCNdUDhaRP">🗺️</div>
+                <div class="nav-label" data-page-node-id="2dA8p6CRtO186oAoolMcng">地图</div>
+            </div>
+            <!-- ★2026-10-26（TD-20261026-VOICE-NAV · 雷实测报「传音按钮藏在菜单栏操作好麻烦」）：
+                 传音入底部导航——★**不再有"藏在菜单里"的第二次点击**。★来信提示 = 角标（红点·未读数）。 -->
+            <div class="nav-item" id="nav-messages" title="传音">
+                <div class="nav-icon">📨<span class="nav-badge" id="nav-messages-badge" style="display:none;">0</span></div>
+                <div class="nav-label">传音</div>
+            </div>
+        </div>
+
+        <!-- 对话层：半透明覆盖在 CG 上 ⇒ ★★C1.5（雷 2026-10-19）起**它也是移动辰珠的展开态层**。
+             ★为什么合并：雷驳回「还是在新建一个对话框体…没有用到我们成熟 main-window.html 的
+               对话框架构」。★真相是**模式差异，不是层差异** ⇒ 同一个容器切 `data-mode`：
+                 data-mode="dialogue"（默认）= 对话珠；data-mode="movement" = 移动辰珠。
+             ★唯一的写方 = `movement-layer.js` 的 `setLayerMode()`；CSS 只按这个属性分叉，
+               JS 的模式闸读 `state.layerMode`（同一判据的两种载体，不各认一份）。
+             ★移动特有的**附加元素**（进度行/来源标/各息回看/提示行）留在这里但默认隐藏
+               （`movement-layer.css` 只在 data-mode="movement" 时放出来），不另立层。 -->
+        <div id="dialogue-layer" data-mode="dialogue" data-page-node-id="HEzk3xReICYJgt2HTFDMGD">
+            <!-- TD-TOUCHMOOD §十四（雷 2026-09-22）：收起/展开对话框。
+                 ★收起后本层不再覆盖屏幕下部 ⇒ **立绘下半身（初/二爻点位）与名字标签同时解锁**，
+                   故它是「下半身点位可用」的前提，不只是"好看"。 -->
+            <button id="dialogue-collapse-btn" class="dialogue-collapse-btn" type="button" title="收起对话框（看立绘）">▾</button>
+            <!-- P1-3: 辰刻时间轴 -->
+            <div class="time-axis" id="time-axis" data-page-node-id="sJLDJwwYWF6mUGswglllnB">
+                <div class="axis-line" data-page-node-id="PB71BQzIxU9H7Kcq5sS4nI"></div>
+                <div class="axis-marks" data-page-node-id="nRHWkkaio6ddx5V2fTm2GN">
+                    <span class="mark" data-shi="0" data-page-node-id="m3l7XTZqqxsbFnyG7FWITB">子</span>
+                    <span class="mark" data-shi="1" data-page-node-id="WA2o4Ug7pQ8UuFk3igDrpg">丑</span>
+                    <span class="mark" data-shi="2" data-page-node-id="GbaEEmoQAJsDVDJT8o3GUL">寅</span>
+                    <span class="mark" data-shi="3" data-page-node-id="QEPeV4sVdCPAtBZBUC2zBK">卯</span>
+                    <span class="mark" data-shi="4" data-page-node-id="VekDhteTwUDGo6e599GqpI">辰</span>
+                    <span class="mark" data-shi="5" data-page-node-id="3ztDAo0V5DYq2r0QNuQ91f">巳</span>
+                    <span class="mark" data-shi="6" data-page-node-id="FO5kiMztpUJRLS4aeOfJVu">午</span>
+                    <span class="mark" data-shi="7" data-page-node-id="OmNE3HvGZXGZgJ2EHCTRQu">未</span>
+                    <span class="mark" data-shi="8" data-page-node-id="vwGq4UmZQnRxWR7xhBifAH">申</span>
+                    <span class="mark" data-shi="9" data-page-node-id="PdEb2BXog2PNqMoeg5KpyN">酉</span>
+                    <span class="mark" data-shi="10" data-page-node-id="Hqm3jmOaOqHDA5dObuvDbR">戌</span>
+                    <span class="mark" data-shi="11" data-page-node-id="DD8Nyy7k9i0GMbttxshzqA">亥</span>
+                </div>
+                <div class="axis-pointer" id="time-axis-pointer" data-page-node-id="REN6PRAwD0p0kiviXY75GD"></div>
+                <!-- 轻改（2026-08-18 实测回馈）：时间轴可发现性——常驻提示「点击可推进时间」 -->
+                <div class="axis-hint" id="time-axis-hint" data-page-node-id="SWzqM9mAZnBlugpTH54oRj">⏱ 时辰 · 点击推进 ▴</div>
+            </div>
+            <div class="dialogue-box" data-page-node-id="Uxi51E3g9VwoCJUU8TttMT">
+                <div class="dialogue-content" data-page-node-id="13aeT8HjLv00J8HqoeKIHM">
+                    <div class="dialogue-header" data-page-node-id="LRIiJHnNB3ccv0GzKF9l9w">
+                        <!-- ★★P2-D（雷 2026-10-19）· 移动模式的**身份提示行**
+                             雷的判据：「★**speaker-name 显示真说话人**（不是"行路 · 与银蕊同行"）……
+                                但**行路与XX同行也需要提示**，可以**放在界面上显示提示**。」
+                             ⇒ `.speaker-name` 只放"谁在说"（旁白 / 银蕊 / 角色名）；
+                               「行路 · 与X同行」搬到这里（一行提示，不是正文的一部分）。
+                             ★为什么不复用 `#movement-notice`：那是**瞬时告知**（抵达 / 冲突 / 没来得及回应），
+                               会被下一句话清掉；而"与谁同行"是**整程不变的身份**。两者生命周期不同，
+                               共用一个槽位 ⇒ 冲突提示一出现，玩家就看不到自己在跟谁走。
+                             ★为什么放在 `.dialogue-header` 内：同一层里的一行（C1.5 铁律：不再新建框体），
+                               `flex-basis:100%` 让它独占一行（见 movement-layer.css §2）。
+                             ★空串不占高：内容由 JS 写（`MV.titleWithCompanion`），CSS `:empty` 兜底。 -->
+                        <div class="movement-hint" id="movement-hint"></div>
+                        <!-- ★★P4（雷 2026-10-20 中午）· 「第 N 息」
+                             雷原话：「虽然我要求隐去开发的**息数详细数据**，但**经过的息还是应该显示**，
+                                不然容易造成**体验上的迷茫**，还是说，你加了我没看到？」
+                             ⇒ ★P2-B 当时撤过头了：连"走到第几息"一起删了。这里只放回 **N**：
+                               · **不写** `M`（估算总息）· **不写**「已行几成」· **不写**「尚余几息」
+                               —— 那三样是**开发读数**，观测台（`beads.js:1058` 的「N/M 息」）与
+                                 `[MOVE-侦察]` console 行里各有一份，玩家界面不需要。
+                             ★为什么与 `#movement-hint` **分成两个节点**（而不是拼成"… · 第 3 息"一行）：
+                               ① 生命周期不同：身份（与谁同行·往哪）**整程不变**；息号**每息变**
+                                  —— 与下面 `#movement-notice` 的分工同一个道理（合并 ⇒ 一处刷新覆盖另一处）。
+                               ② 判据单一：`movementHintText()` 只答"与谁同行"（既有锚
+                                  `movement-speaker-hint-anchors` D2/D3b 钉住那句逐字文案），
+                                  息号归 `movementBreathText()`；一个纯函数只答一个问题。
+                             ★文案由 JS 写（`render()` → `movementBreathText()`）；空串不占高（CSS `:empty`）。
+                             ★id 刻意**不叫** `movement-progress`：那枚 id 已被
+                               `tests/movement-player-ui-cleanup-anchors.test.js` O1 钉死"计数必须为 0"
+                               （= 开发读数**整行**不许回来）；这里是**玩家读数**（只有 N），不是同一件东西。 -->
+                        <div class="movement-breath" id="movement-breath"></div>
+                        <div class="speaker-name" data-page-node-id="3h7xYxjAYrWBd3lSnDrSA9">角色名</div>
+                        <div class="speaker-meta" data-page-node-id="uRHNKnt7UC5jaRmV6ossRu">
+                            <!-- ★★P2-B（雷 2026-10-19）· 三样"开发信息"已从玩家界面撤出：
+                                   「把移动框里那四样"**开发信息**"撤掉；这些**不用在 main-window.html 里看**，
+                                     这些是**观测台内看的东西**，我们的**观测台还得同步更新架构**的。」
+                                 ① 进度行（第 N/M 息 · 已行几成 · 尚余 N 息）
+                                 ② 本息来源标（[AI 叙事] / [规则·安检]）
+                                 ③ 各息回看折叠条（「各息叙事 · 共 N 段」+ 段数统计，原在下方 .dialogue-content 里）
+                             ★数据**没有消失**，只是搬去"看数据"的地方（观测台该从哪儿取，见各条下一行）：
+                               · 进度：`movementMeta.breathCount` / `movementMeta.maxBreaths`
+                                 （观测台 `js/observatory/beads.js:1058` 已在卡片头印「N/M 息」）
+                               · 来源标：`movementMeta.segments[].tagConfidence`（0.8=AI / 1.0=规则或模板）
+                                 （同上 `beads.js:1087-1099` 已画置信度条；标签判据唯一实现
+                                   = `public/js/main-window/movement-dialog.js` 的 `movementSegmentOrigin`）
+                               · 各息回看 / 段数：`movementMeta.segments[]`（`beads.js:1075-1104` 整列）
+                               · 纳象/验象的内部审计（C 的埋点）：`metadata.breathSecurity[]`
+                             ★为什么**连节点一起删**（而不是"留着用 CSS 永藏"）：节点留着，迟早有人为了调试
+                               把某条 display 改回来；删掉后"想看一眼"只剩观测台一条路 ⇒ 与雷的口径结构一致。
+                             ★判据由 `tests/movement-player-ui-cleanup-anchors.test.js` O1 把守
+                               （三个 id 计数必须为 0；反事实：塞回去必红）。 -->
+                            <div class="resonance-label" data-page-node-id="MOOPnsRAnmknzxOtDrTwfX">
+                                <span data-page-node-id="LAcajjBD7sYBEBVcHXr8zY">缘相</span>
+                                <div class="resonance-dots" data-page-node-id="Sh5NQHyvpFZpCfFC4LL3QN">
+                                    <div class="resonance-dot active" data-page-node-id="OJATsGcgnoWlvKj8C3AFmq"></div>
+                                    <div class="resonance-dot active" data-page-node-id="gRKSOKAUecYN5lQj0XhGl2"></div>
+                                    <div class="resonance-dot active" data-page-node-id="7ZZGLg775njID6GbvbcbEx"></div>
+                                </div>
+                            </div>
+                            <div class="emotion-tag" id="dialogue-emotion" data-page-node-id="17s6dWxtAjG7ifgRjkVeFM">情绪：凝重</div>
+                            <!-- AIVOICE · GALGAME 式「重听本条配音」按钮 -->
+                            <button id="dialogue-voice-replay" class="voice-replay-btn" title="重听本条配音" data-page-node-id="prVkQOQlyfm9g8Vt3UplFi">🔊</button>
+                            <!-- ★T-10 / G3：同行路程回看入口（📜）——与重听并排同一 .speaker-meta；常显（对话/移动两模式共用） -->
+                            <button id="dialogue-journey-index" class="voice-replay-btn journey-index-btn" title="同行路程（回看与 NPC 同行的路）">📜</button>
+                        </div>
+                    </div>
+                    <div class="dialogue-text" id="dialogue-text" data-page-node-id="cfX4VuvYcsGSj3lJzWIcDK">
+                        对话文本区域……
+                    </div>
+                    <!-- 加载态遮罩：AI 生成期间显示，解决响应 30-60s 无反馈问题
+                         ★C1.5：移动辰珠**复用这一块**（不另建遮罩）。两种模式的文案都在 HTML 里静态写着，
+                           由 CSS 按 data-mode 二选一 ⇒ 文字不靠 JS 注入（也就不会"每调一次多一层 …"）。
+                           `.loading-dots` 三点始终留在 HTML 里，任何模式都不重建节点。 -->
+                    <div class="dialogue-loading-overlay hidden" id="dialogue-loading" data-page-node-id="ORx3TZUSMrXIq2hOchuZMV">
+                        <span class="dialogue-loading" data-page-node-id="oSs0l5awO7QCDBmAYhtVj7"><span class="loading-label-dialogue">AI 正在思考</span><span class="loading-label-movement">这一息正在写</span><span class="loading-dots" data-page-node-id="FHNxRqyQKBjqrhXcZT9FtN">...</span></span>
+                    </div>
+                    <div class="continue-indicator" data-page-node-id="DFk5SnKG03i98614orAhE9">
+                        <span data-page-node-id="BCAE9I0ohvZ9BpCvOQtGFR">▼ 点击继续</span>
+                    </div>
+                    <!-- TD-PRESENCE-20260822 F1（雷定音 C 方案·前端在场校验）：无人在场提示条——
+                         在场角色为空时常驻显示；不堵输入，可对天地独白（后端 prompt 层已按在场过滤） -->
+                    <div id="presence-hint" class="presence-hint hidden" data-page-node-id="1LfCgvCcMynmUNpTr7qIzX">此处无人在场，你的话只有天地听见</div>
+                    <!-- ═══ V-24 P2（TD-20261214-V24-P2 W-3/W-5）：类别提示（她说完后出现一行"类别词"）═══
+                         ★判据/词表全在 `quick-actions.js`（静态规则表；≤4 词、每词 ≤4 字、不出整句）。
+                         ★点击只填输入框（Q3 定音），不发送；`interactions.js` 的翻页 handler 已排除本 id。 -->
+                    <div id="category-hints" class="category-hints hidden" data-page-node-id="v24CategoryHints"></div>
+                    <!-- ═══ 移动模式附加块（不是新层：默认 display:none，data-mode="movement" 才放出来）═══
+                         ★为什么留在这里而不是另建容器：雷驳回「还是在新建一个对话框体」——
+                           移动与对话的差异是**模式差异**（两个按钮/一行瞬时提示）。
+                           共用同一个 .dialogue-content 才能保证折叠/立绘/加载/显影/配音**天然一致**。
+                         ★★P2-B：「各息回看」那一块（`#movement-segments`）已**撤出玩家界面** ——
+                           完整段列表在观测台（`movementMeta.segments[]`），本层不再有折叠条。 -->
+                    <!-- ★ 节制的如实告知（抵达 / 没来得及回应 / 冲突重试）——一句话，不弹窗
+                         与"身份提示行"的分工见 `.dialogue-header` 里的 P2-D 注释：
+                         本行是**瞬时**的（说完就清），`#movement-hint` 是**整程**的（与谁同行）。
+                         ★为什么两者不合并成一个槽：生命周期不同，合并后一处覆盖另一处。 -->
+                    <div class="movement-notice hidden" id="movement-notice"></div>
+                    <!-- ═══ V-24 P2（TD-20261214-V24-P2 W-2/W-3）：快捷动作条（输入框上方一条）═══
+                         ★按钮由 `quick-actions.js` 用 `textContent` 动态画（玩家可自设文本 ⇒ 不拼 HTML）。
+                         ★点一下 = 发送一次真实动作文本（正常一息、正常落史）；空输入提交 = 触发第一条。
+                         ★移动模式整条隐藏（CSS `[data-mode="movement"]` + JS `state.layerMode` 双闸）。 -->
+                    <div id="quick-actions" class="quick-actions hidden" data-page-node-id="v24QuickActions"></div>
+                    <div class="dialogue-input-row" data-page-node-id="q51kbXtMoc6d995go0FPgE">
+                        <input type="text" id="dialogue-input" placeholder="输入消息，按回车发送…" data-page-node-id="1iAMJUxG2PF5E9U94fSz4s" />
+                        <!-- TD-QMZ-006（雷定音 2026-08-10）：结束对话显式封珠按钮——对话进行中可见（state.dialogueMeta 存在），点击调 closeCurrentDialogue
+                             ★C1.5：移动模式下**同一枚按钮**改文案为「到此为止」（title「到此为止（封珠并抵达）」）——
+                               两者语义同族（封珠并推进），故不新增按钮；改动只在文案，结构零变化。
+                               可见性仍由 hud.js 单点拥有（该处加了模式闸，见 hud.js 的 ★C1.5 注释）。 -->
+                        <!-- ★★V-25 W-1/W-2（TD-20261214-V25-INVITEFIX）：独立「邀她同行」入口（对话输入区·结束旁）。
+                             · 点它 = 选目的地 → 带 `playerInvite` 触发 `/close`（同一轮收束+判定）。
+                             · 结束对话 = 直接封珠（不再弹邀约卡）；两个入口互不替代。
+                             · 可见性只由 hud.js `updateHUD` 拥有：对话展开中 + 她未在邀你 + 本场有可邀者；
+                               她已在邀你（pendingDestination.characterId）⇒ 隐藏（她的邀请优先）。
+                             · 移动模式下不显示（`inDialogue` 为假）；sealing/在途由 `applySealingLock` 禁用。 -->
+                        <button id="dialogue-invite" class="hidden" title="邀在场的人同行（封珠后同行）" data-page-node-id="v25InviteEntry">邀她同行</button>
+                        <button id="dialogue-close" class="hidden" title="结束当前对话（封珠并推进 1 辰）" data-page-node-id="3TGcgvxHUHSxPjdYJhDhKr">结束对话</button>
+                        <!-- ★C1.5：移动模式下**同一枚**发送按钮改文案为「继续」（空输入 = 沉默继续，照后端语义）。
+                             ★不改对话语义：两个模式的点击处理各自先判 `state.layerMode`，互不越界（interactions.js）。 -->
+                        <button id="dialogue-send" data-page-node-id="fyZtQEnwqKUuFOq1VZFAEy">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ═══ 移动辰珠「展开态层」旧容器已删（TD-20261019 MOVE-QMZ C1.5 · 雷 2026-10-19 驳回）═══
+             ★原移动层容器（连同它自己的文本区/输入框/折叠钮/两按钮/遮罩/显影标记）与对话层是
+               **两套兄弟 DOM**：视觉像、状态各一套 ⇒ 语音/折叠/加载三处只能各写一份，
+               正是雷说的"体验感的割裂"。
+             ★现在**只剩一层**：移动 = `#dialogue-layer[data-mode="movement"]`（见上方对话层注释）。
+             ★本注释刻意不写那个已删容器的 id 字面量：写在这里，后来者 grep 到就会照着建回来 ——
+               判据由 tests/movement-layer-merge-anchors.test.js N1（旧 id 计数 = 0）把守。 -->
+        <!-- 时间轴展开面板：2026-08-18 移出 #dialogue-layer——该层 overflow:hidden
+             （FIX-2026-0724）会裁剪 top 负值的绝对定位子元素（时间轴自 07-24 起被裁，
+             不可见且不可点）。面板作为其兄弟节点，bottom 由 time-axis.js 按对话框实时高度锚定 -->
+        <div class="time-axis-expanded" id="time-axis-expanded" data-page-node-id="7tRUmStGCpjvT8aFMGtBb6">
+            <div class="ta-unit" data-page-node-id="orGoDHY8nCoROkABWGBnt6"><span class="ta-value" id="ta-origin" data-page-node-id="D7gJZgFTc3GLmyguHcWZ77">1</span><span class="ta-label" data-page-node-id="Ec1CSGHvlgLyijeJjzZwQt">元</span></div>
+            <div class="ta-unit" data-page-node-id="J02xl9jFAG30091xOhzXyW"><span class="ta-value" id="ta-epoch" data-page-node-id="DKBI0ywEAR8Mmp6weDWMQa">1</span><span class="ta-label" data-page-node-id="r1JQO1mbPeUKB4rzq27zuB">会</span></div>
+            <div class="ta-unit" data-page-node-id="IgGGuWtrlrEb1mxioa2IN5"><span class="ta-value" id="ta-cycle" data-page-node-id="8RQAU3EeD5Qe7mNXUpCBr2">1</span><span class="ta-label" data-page-node-id="E7VspTdcuKOWFV0yCBPHhN">运</span></div>
+            <div class="ta-unit" data-page-node-id="ANndZkzOm4KqwoFayDzQwp"><span class="ta-value" id="ta-era" data-page-node-id="t1TBrXXBjehkAsPjAsyi3o">1</span><span class="ta-label" data-page-node-id="gIIICZYjBI1r9aXxbc4qvz">世</span></div>
+            <div class="ta-unit" data-page-node-id="Mn5tRPBDFnGPHZTu6tO5so"><span class="ta-value" id="ta-year" data-page-node-id="mdWeZp7jpzszWI7Zna78nf">1</span><span class="ta-label" data-page-node-id="5bxoYY3LdJxDxrv0CfxSmQ">年</span></div>
+            <div class="ta-unit" data-page-node-id="9QBDfPKh2pcJqpYRJMQ8ui"><span class="ta-value" id="ta-month" data-page-node-id="SEMpLQx83IompCVM5FxOrr">1</span><span class="ta-label" data-page-node-id="GUuvldYQeK7ICHSehRxHDo">月</span></div>
+            <div class="ta-unit" data-page-node-id="K4OKUilkse6nOz9vNw0xeB"><span class="ta-value" id="ta-day" data-page-node-id="5wdJNCaFWoWrmo8UEHbkkx">1</span><span class="ta-label" data-page-node-id="HvfgnptcW1ypK9NCOkkmB7">日</span></div>
+            <div class="ta-unit" data-page-node-id="GHr7daPk4QDaw1F6Fj4uaE"><span class="ta-value" id="ta-hour" data-page-node-id="4Ix5VjQK1oPAPXoiZ8NkBf">0</span><span class="ta-label" data-page-node-id="70xUY7XVdhs6KJ76F0EUYQ">时</span></div>
+            <div class="ta-divider" data-page-node-id="0NEx6RXNiXGehCOtb6U0Qs"></div>
+            <div class="ta-controls" data-page-node-id="VBloKmGHanKwGIaQ7hKI9d">
+                <div class="ta-controls-label" data-page-node-id="9nCsjnlJAHKHVC5p9gtmhJ">推进时间</div>
+                <div class="ta-buttons" data-page-node-id="Zmvifr8j1BSBSB4Xxje1U4">
+                    <button class="ta-btn" data-advance="1" data-page-node-id="LXvOqkn8z1MFUQSzWPMhoE">+1辰</button>
+                    <button class="ta-btn" data-advance="2" data-page-node-id="zSxH5U4DmHRLFTrROqofwR">+2辰</button>
+                    <button class="ta-btn" data-advance="6" data-page-node-id="YuV5D4UmRjL9Xq5y6COT0Q">+6辰</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧浮动系统按钮 -->
+    <div id="right-floaters" data-page-node-id="t9WBHbFLg9j9Lum6n8u7DN">
+        <div class="floater-btn" id="btn-auto" title="自动播放" data-page-node-id="XbetZyqaze2ishNZG6RCdZ">A</div>
+        <div class="floater-btn" title="跳过" data-page-node-id="LpJZEHvS1JdkiwxRccWJj4">»</div>
+        <div class="floater-btn" data-panel="history" title="历史回看" data-page-node-id="5MlXckAdx2R2H9VMEA8d9C">☰</div>
+        <div class="floater-btn" id="btn-camera" title="镜头缩放" data-page-node-id="98xNhF1orgRWQ15OCGj6FY">🎥</div>
+        <div class="floater-btn" data-panel="settings" title="快速设置" data-page-node-id="AvPVJWCgY4RaFRaoAVRY6U">⚙️</div>
+    </div>
+
+    <!-- P1-4: 场景切换全屏过渡遮罩 -->
+    <div id="scene-transition-overlay" data-page-node-id="bonqdrmOswwFJmCEmqV7fE">
+        <div class="transition-hex-title" id="transition-hex-title" data-page-node-id="Tgkrw4ykZAxHgiKMxk6qnu"></div>
+    </div>
+
+    <!-- 面板遮罩 -->
+    <div class="panel-overlay" id="panel-overlay" data-page-node-id="ROHa47DyaON6AgNrERqJxH"></div>
+
+    <!-- 菜单面板（顶部 HUD 菜单按钮触发） -->
+    <div class="panel panel-left" id="panel-menu" data-page-node-id="YGLzYjMc4VQBdrVB8Updu5">
+        <div class="panel-header" data-page-node-id="103hl0bXOkKbsj064UaFIs">
+            <div class="panel-title" data-page-node-id="l3dE4XgIWtUIrFShjaGYwR">☰ 菜单</div>
+            <button class="panel-close" data-close data-page-node-id="i2H8UkYTlW7EJ2a2laQ9QP">×</button>
+        </div>
+        <div class="panel-body" data-page-node-id="dZfkBhaHH7ExB7IhFjzGwQ">
+            <div class="panel-placeholder" data-page-node-id="ZZLz3tEDQs9PC64tETDFFU">
+                <span class="icon" data-page-node-id="I4gLhahKd5nJ3iUE6a21sg">☰</span>
+                <div data-page-node-id="ZhrjWagq2s9X3GehOksaLQ">菜单面板（占位）</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 场景面板（右侧滑出） -->
+    <div class="panel panel-right" id="panel-scene" data-page-node-id="V8564kZpF3XnnsHu943b6Z">
+        <div class="panel-header" data-page-node-id="0H7Zb2ypvkuhPp7IjdUbqT">
+            <div class="panel-title" data-page-node-id="obazDDGANsEi1FbreEBQFe">🗺️ 场景</div>
+            <button class="panel-close" data-close data-page-node-id="AzLBtjnYEMu2EuwT0tNWK2">×</button>
+        </div>
+        <div class="panel-body" data-page-node-id="bURRJjPDqtgzVZuDYRG2ba">
+            <div class="panel-placeholder" data-page-node-id="KtM6N4tjtf12KAjIycEdrF">
+                <span class="icon" data-page-node-id="X0CAYEVanFGZlVLyTIuYE6">🗺️</span>
+                <div data-page-node-id="wOemVeXkZwfDRLOwivXxEB">场景面板加载中…</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 角色面板（左侧滑出） -->
+    <div class="panel panel-left" id="panel-character" data-page-node-id="s66N2yVCECXCLvKvxoyR9s">
+        <div class="panel-header" data-page-node-id="IfQz02ADDBBbkgYHn8Svq9">
+            <div class="panel-title" data-page-node-id="HWtOwEwJV0gHSKHu0xlbhV">👥 角色</div>
+            <button class="panel-close" data-close data-page-node-id="QWTjEW8dJTtu0DwgHXmdEC">×</button>
+        </div>
+        <div class="panel-body" data-page-node-id="F4mwbxUNKfrfYOAZ5nqrw8">
+            <div class="panel-placeholder" data-page-node-id="O5vEWkNoDClWUrPNACkQxj">
+                <span class="icon" data-page-node-id="49jpav6ystwj5ONUwYotvB">👥</span>
+                <div data-page-node-id="lITnWwaWoQ13ISnRoJELkt">角色面板加载中…</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 势力面板（左侧滑出·TD-MAINFACTION-20260910·玩家视角三闸门） -->
+    <div class="panel panel-left" id="panel-faction">
+        <div class="panel-header">
+            <div class="panel-title">⚔ 势力</div>
+            <button class="panel-close" data-close>×</button>
+        </div>
+        <div class="panel-body">
+            <div class="panel-placeholder">
+                <span class="icon">⚔</span>
+                <div>势力面板加载中…</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 经历面板（底部居中弹出） -->
+    <div class="panel panel-center" id="panel-experience" data-page-node-id="CWCVsa0t7noHTFsPXGxZaH">
+        <div class="panel-header" data-page-node-id="QQ4oH1NbZX83GOdnsDUv6I">
+            <div class="panel-title" data-page-node-id="6LXp6vILNaypG11s4li7R4">📜 经历</div>
+            <button class="panel-close" data-close data-page-node-id="ACQhs1GdXEzPAb0LQkVuD3">×</button>
+        </div>
+        <div class="panel-body" data-page-node-id="QT5E1ANXtqFd96ttX98Q1X">
+            <div class="panel-placeholder" data-page-node-id="9MUlwqGGRWy3jHvu4300Vz">
+                <span class="icon" data-page-node-id="ICHAj7QJkFOCVrTa3EcP1E">📜</span>
+                <div data-page-node-id="WFSYtlum9wJ9ARJ1Wx6v1u">经历面板加载中…</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 设置面板（右侧滑出） -->
+    <div class="panel panel-right" id="panel-settings" data-page-node-id="hKElJgQx5Kinlobi6Kiyyd">
+        <div class="panel-header" data-page-node-id="munHrxwVr95ZKKGfPJBvBv">
+            <div class="panel-title" data-page-node-id="ikaGrq7us9xgFKVoaZ5Roe">⚙️ 设置</div>
+            <button class="panel-close" data-close data-page-node-id="oCdQxPHba1DqjUnEpsEnrf">×</button>
+        </div>
+        <div class="panel-body" data-page-node-id="FGuSNlhJ47SQONfU8Gkyaj">
+            <div class="panel-placeholder" data-page-node-id="gWg4kSrrZWXJpZTkx3q7ZS">
+                <span class="icon" data-page-node-id="j74xD9SUUBQJfElqFd5lJB">⚙️</span>
+                <div data-page-node-id="cgxeCCWWmItQdKuVmkPJqp">设置面板加载中…</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 历史面板 -->
+    <div class="panel panel-left" id="panel-history" style="width: 360px;" data-page-node-id="ajEwI3LUbE1oPc2MbAIEFH">
+        <div class="panel-header" data-page-node-id="AbWTeEhy4Nse6Spoftezn3">
+            <div class="panel-title" data-page-node-id="xXZQV8h9et7qNps9HBRvai">◀ 历史</div>
+            <button class="panel-close" data-close data-page-node-id="X3yHsVNGJ1Rqacc47Oeur0">×</button>
+        </div>
+        <div class="panel-body" data-page-node-id="IqB0T9IsnLeQ5nzBdhO0dK">
+            <div class="panel-placeholder" data-page-node-id="5zpMZsCAZ9jPq43ONu3pXS">
+                <span class="icon" data-page-node-id="448SSjf6dLqYi3DtevcjGh">◀</span>
+                <div data-page-node-id="vf866PuoocNM4cju6bhBBN">历史面板（占位）</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 登录覆盖层：未登录或 token 过期时显示 -->
+    <div id="login-overlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.92);z-index:99998;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:'Microsoft YaHei',sans-serif;" data-page-node-id="V8vY0OiVzbNs5oxqsMtGTG">
+        <div style="text-align:center;max-width:360px;padding:40px 20px;" data-page-node-id="WTH3Vi3aBnjnCgbcpAnRBa">
+            <div style="font-size:28px;margin-bottom:8px;color:#8a6d3b;" data-page-node-id="toAQqTobSMmKt4A77rseuf">⚔️</div>
+            <h2 style="font-size:22px;margin-bottom:8px;font-weight:normal;" data-page-node-id="M844LG4eJBeOLBSHQWWVf7">需要登录</h2>
+            <p style="color:#aaa;font-size:14px;margin-bottom:24px;" data-page-node-id="9j8bsjFY8xujSBhcyK3m1Q">您的会话已过期，请重新登录以继续游戏</p>
+            <form id="login-overlay-form" style="display:flex;flex-direction:column;gap:12px;" data-page-node-id="E5GXas90ZaaAQGN1gQZerJ">
+                <input type="text" id="overlay-username" placeholder="用户名" value="admin" style="padding:10px 14px;border:1px solid #333;border-radius:6px;background:#1a1a2e;color:#fff;font-size:14px;outline:none;" data-page-node-id="VJh4U2GxFXYL5nbwbQbYUR">
+                <input type="password" id="overlay-password" placeholder="密码" value="admin123" style="padding:10px 14px;border:1px solid #333;border-radius:6px;background:#1a1a2e;color:#fff;font-size:14px;outline:none;" data-page-node-id="8lCBa8KHiOzI7FpXAyYzV5">
+                <button type="submit" style="padding:10px 14px;border:none;border-radius:6px;background:#8a6d3b;color:#fff;font-size:14px;cursor:pointer;margin-top:4px;" data-page-node-id="pRA1zhXe7pO3VOhXjRJfNa">登录并继续</button>
+            </form>
+            <p id="login-overlay-error" style="color:#e74c3c;font-size:13px;margin-top:12px;min-height:18px;" data-page-node-id="4By9cW3agzWSO8ZqwzrUJ6"></p>
+            <a href="/login.html" style="color:#8a6d3b;font-size:13px;text-decoration:none;margin-top:16px;display:inline-block;" data-page-node-id="ZGBdWAWU5u8FUzXqO6Ob89">前往完整登录页 →</a>
+        </div>
+    </div>
+
+    <!-- ES Module fallback：若模块加载失败则显示提示 -->
+    <script>
+        window.addEventListener('error', function (e) {
+            if (e.message && e.message.includes('Failed to load module script')) {
+                console.error('[MainWindow] ES Module 加载失败', e);
+                var fallback = document.createElement('div');
+                fallback.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;z-index:99999;font-family:sans-serif;text-align:center;padding:20px;';
+                fallback.innerHTML = '<div>主窗口加载失败，请刷新重试。<br>MainWindow failed to load. Please refresh.</div>';
+                document.body.appendChild(fallback);
+            }
+        });
+    </script>
+
+    <!-- 实时同步通道（主窗口与地图窗口） -->
+    <script src="/public/js/shared/map-channel.js?v=17"></script>
+    <!-- 共享天气渲染器（主窗口 HUD 与地图窗口共用天气解析与色调层） -->
+    <script src="/public/js/shared/weather-renderer.js?v=1"></script>
+    <!-- ES Module 入口 -->
+    <script src="/public/js/shared/constitution-editor.js?v=1"></script>
+    <!-- ★P-8（A 案·快照法）纯函数核心：必须先于 message-window.js 加载（classic script ⇒ window.MsgReadCore） -->
+<script src="/public/js/main-window/msg-read-core.js?v=1"></script>
+<script type="module" src="/public/js/main-window/main.js?v=69"></script>
+</body>
+</html>
+

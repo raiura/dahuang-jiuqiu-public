@@ -1,0 +1,1975 @@
+/**
+ * Object Editor CSS — 应物编辑器样式 v2.0
+ * 大荒九丘 · 应物系统
+ *
+ * 视觉升级：
+ * - 左侧列表卡片化，增加图标与状态色彩
+ * - 编辑器分区卡片化，阴影+圆角增强层次
+ * - 五行/八卦选择器放大，交互反馈增强
+ * - 六态显示视觉化（进度条式状态指示）
+ */
+
+/* ========== 布局 ========== */
+
+.object-layout {
+    display: flex;
+    gap: 0;
+    height: 100%;
+    min-height: 600px;
+    background: var(--bg-primary, #1a1a2e);
+}
+
+.object-sidebar {
+    width: 280px;
+    min-width: 240px;
+    border-right: 1px solid var(--border, rgba(255,255,255,0.08));
+    background: linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.15) 100%);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.object-sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border, rgba(255,255,255,0.08));
+    background: rgba(138, 109, 59, 0.06);
+}
+
+.object-sidebar-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--primary-light, #d4a574);
+    letter-spacing: 1px;
+}
+
+.object-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+}
+
+.object-empty {
+    padding: 40px 16px;
+    text-align: center;
+    color: var(--text-secondary, #888);
+    font-size: 13px;
+}
+
+/* ========== 列表项（卡片化） ========== */
+
+.object-list-item {
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    border: 1px solid transparent;
+    background: rgba(255,255,255,0.03);
+    position: relative;
+    overflow: hidden;
+}
+
+.object-list-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: transparent;
+    transition: background 0.25s;
+    border-radius: 10px 0 0 10px;
+}
+
+.object-list-item:hover {
+    background: rgba(138, 109, 59, 0.08);
+    border-color: rgba(138, 109, 59, 0.15);
+    transform: translateX(2px);
+}
+
+.object-list-item:hover::before {
+    background: rgba(138, 109, 59, 0.4);
+}
+
+.object-list-item.active {
+    background: rgba(138, 109, 59, 0.12);
+    border-color: rgba(138, 109, 59, 0.3);
+    box-shadow: 0 2px 12px rgba(138, 109, 59, 0.15);
+}
+
+.object-list-item.active::before {
+    background: var(--primary, #8a6d3b);
+}
+
+.object-list-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary, #e8e8e8);
+    margin-bottom: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.object-list-name::before {
+    content: '📦';
+    font-size: 13px;
+    opacity: 0.8;
+}
+
+.object-list-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+}
+
+.object-hex {
+    color: var(--text-secondary, #999);
+    font-size: 11px;
+    font-family: 'Segoe UI Emoji', sans-serif;
+}
+
+.object-vis {
+    font-size: 11px;
+    margin-left: auto;
+    opacity: 0.7;
+}
+
+/* ========== 编辑器 ========== */
+
+.object-editor {
+    flex: 1;
+    padding: 24px 28px;
+    overflow-y: auto;
+    background: var(--bg-primary, #1a1a2e);
+}
+
+.object-editor-placeholder {
+    text-align: center;
+    padding: 100px 20px;
+    color: var(--text-secondary, #888);
+}
+
+.object-editor-placeholder div {
+    font-size: 48px !important;
+    margin-bottom: 16px;
+    opacity: 0.5;
+}
+
+.object-editor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border, rgba(255,255,255,0.08));
+}
+
+.object-editor-header h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--primary-light, #d4a574);
+    letter-spacing: 1px;
+}
+
+.object-editor-actions {
+    display: flex;
+    gap: 10px;
+}
+
+/* ========== 表单元素 ========== */
+
+.object-form-group {
+    margin-bottom: 20px;
+}
+
+.object-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary, #bbb);
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+}
+
+/* ========== 折叠面板（卡片化） ========== */
+
+.object-section {
+    border: 1px solid var(--border, rgba(255,255,255,0.06));
+    border-radius: 12px;
+    margin-bottom: 16px;
+    background: rgba(255,255,255,0.02);
+    overflow: hidden;
+    transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.object-section:hover {
+    border-color: rgba(138, 109, 59, 0.15);
+}
+
+.object-section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary, #e8e8e8);
+    user-select: none;
+    transition: all 0.2s;
+    background: rgba(138, 109, 59, 0.04);
+}
+
+.object-section-header:hover {
+    background: rgba(138, 109, 59, 0.08);
+    color: var(--primary-light, #d4a574);
+}
+
+.object-section-toggle {
+    font-size: 10px;
+    color: var(--text-secondary, #888);
+    transition: transform 0.25s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    background: rgba(138, 109, 59, 0.1);
+}
+
+.object-section-body {
+    padding: 16px 20px 20px 24px;
+    animation: obFadeIn 0.25s ease;
+}
+
+@keyframes obFadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.object-section-readonly {
+    border-color: rgba(255,255,255,0.04);
+}
+
+.object-section-readonly .object-section-header {
+    background: rgba(0,0,0,0.1);
+    color: var(--text-secondary, #aaa);
+}
+
+.object-section-hint {
+    font-size: 11px;
+    color: var(--text-secondary, #999);
+    margin-left: auto;
+    font-weight: normal;
+    background: rgba(138, 109, 59, 0.08);
+    padding: 3px 10px;
+    border-radius: 10px;
+}
+
+/* ========== 名称输入（突出显示） ========== */
+
+#obName {
+    font-size: 16px;
+    padding: 10px 14px;
+    border: 1px solid rgba(138, 109, 59, 0.25);
+    border-radius: 8px;
+    background: rgba(138, 109, 59, 0.04);
+    transition: all 0.25s;
+}
+
+#obName:focus {
+    border-color: var(--primary, #8a6d3b);
+    box-shadow: 0 0 0 3px rgba(138, 109, 59, 0.15);
+    background: rgba(138, 109, 59, 0.08);
+}
+
+/* ========== 五行选择器（大圆） ========== */
+
+.object-wuxing-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.object-wuxing-option {
+    cursor: pointer;
+}
+
+.object-wuxing-option input {
+    display: none;
+}
+
+.ob-wx-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid var(--border, rgba(255,255,255,0.12));
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-secondary, #888);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    background: rgba(255,255,255,0.02);
+}
+
+.object-wuxing-option:hover .ob-wx-circle {
+    border-color: rgba(138, 109, 59, 0.3);
+    transform: scale(1.08);
+}
+
+.object-wuxing-option input:checked + .ob-wx-circle {
+    border-color: var(--primary, #8a6d3b);
+    background: rgba(138, 109, 59, 0.2);
+    color: var(--primary-light, #d4a574);
+    box-shadow: 0 4px 16px rgba(138, 109, 59, 0.25);
+    transform: scale(1.1);
+}
+
+/* 五行颜色 */
+.wx-金 { color: #e8c8a0; }
+.wx-木 { color: #7bc87b; }
+.wx-水 { color: #64b5f6; }
+.wx-火 { color: #ef7060; }
+.wx-土 { color: #a1887f; }
+
+.object-wuxing-option input:checked + .ob-wx-circle.wx-金 { border-color: #e8c8a0; background: rgba(232,200,160,0.2); box-shadow: 0 4px 16px rgba(232,200,160,0.2); }
+.object-wuxing-option input:checked + .ob-wx-circle.wx-木 { border-color: #7bc87b; background: rgba(123,200,123,0.2); box-shadow: 0 4px 16px rgba(123,200,123,0.2); }
+.object-wuxing-option input:checked + .ob-wx-circle.wx-水 { border-color: #64b5f6; background: rgba(100,181,246,0.2); box-shadow: 0 4px 16px rgba(100,181,246,0.2); }
+.object-wuxing-option input:checked + .ob-wx-circle.wx-火 { border-color: #ef7060; background: rgba(239,112,96,0.2); box-shadow: 0 4px 16px rgba(239,112,96,0.2); }
+.object-wuxing-option input:checked + .ob-wx-circle.wx-土 { border-color: #a1887f; background: rgba(161,136,127,0.2); box-shadow: 0 4px 16px rgba(161,136,127,0.2); }
+
+/* ========== 八卦选择器（大网格） ========== */
+
+.object-hexagram-row {
+    display: flex;
+    gap: 32px;
+}
+
+.object-trigram-col {
+    flex: 1;
+}
+
+.object-trigram-label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-secondary, #999);
+    margin-bottom: 10px;
+    text-align: center;
+    letter-spacing: 2px;
+}
+
+.object-trigram-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.object-trigram-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 6px;
+    border: 2px solid var(--border, rgba(255,255,255,0.1));
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    background: rgba(255,255,255,0.02);
+}
+
+.object-trigram-cell:hover {
+    border-color: rgba(138, 109, 59, 0.4);
+    background: rgba(138, 109, 59, 0.08);
+    transform: translateY(-2px);
+}
+
+.object-trigram-cell.selected {
+    border-color: var(--primary, #8a6d3b);
+    background: rgba(138, 109, 59, 0.18);
+    box-shadow: 0 4px 16px rgba(138, 109, 59, 0.2);
+    transform: translateY(-2px) scale(1.05);
+}
+
+.ob-tg-symbol {
+    font-size: 24px;
+    color: var(--primary-light, #d4a574);
+    line-height: 1.2;
+    margin-bottom: 2px;
+}
+
+.object-trigram-cell.selected .ob-tg-symbol {
+    color: var(--primary, #d4a574);
+    text-shadow: 0 0 8px rgba(212, 165, 116, 0.3);
+}
+
+.ob-tg-name {
+    font-size: 12px;
+    color: var(--text-secondary, #888);
+    margin-top: 2px;
+}
+
+.object-trigram-cell.selected .ob-tg-name {
+    color: var(--primary-light, #d4a574);
+    font-weight: 500;
+}
+
+/* 卦象结果 */
+.object-hex-result {
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: linear-gradient(90deg, rgba(138, 109, 59, 0.12), rgba(138, 109, 59, 0.05));
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--primary-light, #d4a574);
+    text-align: center;
+    border: 1px solid rgba(138, 109, 59, 0.15);
+    letter-spacing: 1px;
+}
+
+/* ========== 皇极锚点网格 ========== */
+
+.object-huangji-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+.object-huangji-cell {
+    display: flex;
+    flex-direction: column;
+}
+
+.object-huangji-label {
+    font-size: 11px;
+    color: var(--text-secondary, #999);
+    margin-bottom: 6px;
+    text-align: center;
+    letter-spacing: 2px;
+}
+
+.object-huangji-input {
+    text-align: center;
+    padding: 8px 4px;
+    font-size: 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.03);
+    transition: all 0.2s;
+}
+
+.object-huangji-input:focus {
+    border-color: rgba(138, 109, 59, 0.4);
+    background: rgba(138, 109, 59, 0.06);
+    box-shadow: 0 0 0 2px rgba(138, 109, 59, 0.1);
+}
+
+/* ========== 象位势 ========== */
+
+.object-shi-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.object-shi-option {
+    cursor: pointer;
+}
+
+.object-shi-option input {
+    display: none;
+}
+
+.object-shi-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 20px;
+    border: 2px solid var(--border, rgba(255,255,255,0.1));
+    font-size: 14px;
+    color: var(--text-secondary, #888);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    background: rgba(255,255,255,0.02);
+}
+
+.object-shi-option:hover .object-shi-circle {
+    border-color: rgba(138, 109, 59, 0.3);
+    transform: scale(1.05);
+}
+
+.object-shi-option input:checked + .object-shi-circle {
+    border-color: var(--primary, #8a6d3b);
+    background: rgba(138, 109, 59, 0.2);
+    color: var(--primary-light, #d4a574);
+    box-shadow: 0 4px 12px rgba(138, 109, 59, 0.2);
+    transform: scale(1.08);
+}
+
+.object-shi-custom {
+    font-size: 12px;
+    min-width: 60px;
+}
+
+.object-shi-input {
+    margin-top: 10px;
+    max-width: 320px;
+}
+
+/* ========== 六态只读区（视觉化升级） ========== */
+
+.object-current-state {
+    padding: 16px 20px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(0,0,0,0.2), rgba(0,0,0,0.1));
+    border: 1px solid rgba(255,255,255,0.06);
+    position: relative;
+    overflow: hidden;
+}
+
+.object-current-state::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    border-radius: 10px 0 0 10px;
+}
+
+.object-current-state .object-state-name {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary, #e8e8e8);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+}
+
+.object-current-state .object-state-desc {
+    font-size: 13px;
+    color: var(--text-secondary, #999);
+}
+
+/* 六态颜色条 */
+.state-1::before { background: linear-gradient(180deg, #66bb6a, #4caf50); }
+.state-2::before { background: linear-gradient(180deg, #9ccc65, #8bc34a); }
+.state-3::before { background: linear-gradient(180deg, #ffa726, #ff9800); }
+.state-4::before { background: linear-gradient(180deg, #ff7043, #ff5722); }
+.state-5::before { background: linear-gradient(180deg, #e8c8a0, #d4a574); }
+.state-6::before { background: linear-gradient(180deg, #b0b0b0, #9e9e9e); }
+
+.object-state-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(138, 109, 59, 0.15);
+    color: var(--primary-light, #d4a574);
+    letter-spacing: 1px;
+}
+
+.object-state-badge.state-1 { background: rgba(76,175,80,0.2); color: #81c784; }
+.object-state-badge.state-2 { background: rgba(139,195,74,0.2); color: #aed581; }
+.object-state-badge.state-3 { background: rgba(255,152,0,0.2); color: #ffb74d; }
+.object-state-badge.state-4 { background: rgba(255,87,34,0.2); color: #ff8a65; }
+.object-state-badge.state-5 { background: rgba(212,165,116,0.2); color: #e8c8a0; }
+.object-state-badge.state-6 { background: rgba(158,158,158,0.2); color: #bdbdbd; }
+
+/* 六态进度条 */
+.object-state-track {
+    display: flex;
+    gap: 4px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed rgba(255,255,255,0.06);
+}
+
+.object-state-step {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.06);
+    transition: all 0.4s;
+    position: relative;
+}
+
+.object-state-step.active {
+    background: linear-gradient(90deg, var(--step-color, #8a6d3b), var(--step-color-light, #d4a574));
+    box-shadow: 0 0 8px var(--step-color-glow, rgba(138,109,59,0.3));
+}
+
+.object-state-step::after {
+    content: attr(data-label);
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: var(--text-secondary, #666);
+    white-space: nowrap;
+}
+
+.object-state-step.active::after {
+    color: var(--text-primary, #ccc);
+    font-weight: 500;
+}
+
+/* 历史记录 */
+.object-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.object-history-empty {
+    padding: 24px;
+    text-align: center;
+    color: var(--text-secondary, #888);
+    font-size: 13px;
+    background: rgba(0,0,0,0.08);
+    border-radius: 10px;
+    border: 1px dashed rgba(255,255,255,0.06);
+}
+
+.object-history-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: rgba(0,0,0,0.06);
+    border-radius: 8px;
+    font-size: 12px;
+    border: 1px solid rgba(255,255,255,0.04);
+    transition: all 0.2s;
+}
+
+.object-history-item:hover {
+    background: rgba(138, 109, 59, 0.06);
+    border-color: rgba(138, 109, 59, 0.1);
+}
+
+.object-history-time {
+    color: var(--text-secondary, #888);
+    font-size: 11px;
+    min-width: 120px;
+}
+
+.object-history-reason {
+    color: var(--text-secondary, #888);
+    font-size: 11px;
+    margin-left: auto;
+    background: rgba(255,255,255,0.04);
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+/* ========== 显象设置 ========== */
+
+.object-vis-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    color: var(--text-primary, #e8e8e8);
+    cursor: pointer;
+    padding: 4px 0;
+}
+
+.object-vis-label input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--primary, #8a6d3b);
+    cursor: pointer;
+}
+
+.object-vis-hint {
+    margin-top: 12px;
+    padding: 12px 16px;
+    background: linear-gradient(90deg, rgba(138, 109, 59, 0.06), rgba(138, 109, 59, 0.02));
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--text-secondary, #999);
+    line-height: 1.7;
+    border-left: 3px solid rgba(138, 109, 59, 0.3);
+}
+
+/* ========== 场景选择器 ========== */
+
+#obInitialScene {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.03);
+    color: var(--text-primary, #e0e0e0);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+#obInitialScene:focus {
+    border-color: rgba(138, 109, 59, 0.4);
+    box-shadow: 0 0 0 2px rgba(138, 109, 59, 0.1);
+}
+
+/* ========== 按钮 ========== */
+
+.object-editor-actions .btn {
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.object-editor-actions .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+/* ========== 加载遮罩 ========== */
+
+.object-loading-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    border-radius: 12px;
+    backdrop-filter: blur(4px);
+}
+
+.object-loading-spinner {
+    padding: 20px 28px;
+    background: var(--bg-primary, #1a1a2e);
+    border-radius: 12px;
+    font-size: 14px;
+    color: var(--primary-light, #d4a574);
+    border: 1px solid var(--border, rgba(255,255,255,0.1));
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+
+/* ========== 响应式 ========== */
+
+@media (max-width: 768px) {
+    .object-layout {
+        flex-direction: column;
+    }
+    .object-sidebar {
+        width: 100%;
+        max-height: 220px;
+        border-right: none;
+        border-bottom: 1px solid var(--border, rgba(255,255,255,0.1));
+    }
+    .object-huangji-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .object-hexagram-row {
+        flex-direction: column;
+        gap: 20px;
+    }
+    .object-trigram-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+    .object-editor {
+        padding: 16px 20px;
+    }
+}
+/* ========== V2.1 新增样式：六爻卡片 + 帮助文本 + 卦辞展示 ========== */
+
+/* 帮助文本 tooltip */
+.object-help-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    margin-left: 6px;
+    font-size: 11px;
+    color: var(--text-secondary, #8b9bb4);
+    background: rgba(255,255,255,0.06);
+    border-radius: 50%;
+    cursor: help;
+    transition: all 0.2s ease;
+}
+
+.object-help-icon:hover {
+    color: var(--primary-light, #d4a574);
+    background: rgba(212, 165, 116, 0.15);
+}
+
+/* 先天炁自动推导提示 */
+.object-element-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    padding: 6px 10px;
+    background: rgba(76, 175, 80, 0.08);
+    border: 1px solid rgba(76, 175, 80, 0.15);
+    border-radius: 6px;
+    font-size: 11px;
+    color: #81c784;
+}
+
+.object-hint-text {
+    flex: 1;
+}
+
+.object-override-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 12px;
+    font-size: 11px;
+    color: var(--text-secondary, #8b9bb4);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.object-override-label input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--primary, #c9a86c);
+}
+
+/* 卦辞区域 */
+.object-hexagram-text {
+    margin-top: 12px;
+    padding: 12px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border, rgba(255,255,255,0.08));
+    border-radius: 8px;
+}
+
+.object-hex-text-original {
+    font-style: italic;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+/* 卦象结果增强 */
+.object-hex-main {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--primary-light, #d4a574);
+    margin-bottom: 4px;
+}
+
+.object-hex-original {
+    font-size: 13px;
+    color: var(--text-secondary, #8b9bb4);
+    font-style: italic;
+    margin-bottom: 4px;
+}
+
+.object-hex-position {
+    font-size: 11px;
+    color: rgba(139, 155, 180, 0.6);
+}
+
+/* 六爻编辑器 */
+.object-yao-hint {
+    font-size: 11px;
+    color: var(--text-secondary, #8b9bb4);
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    background: rgba(138, 109, 59, 0.06);
+    border-radius: 6px;
+    border-left: 2px solid var(--primary, #c9a86c);
+}
+
+.object-yao-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.object-yao-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border, rgba(255,255,255,0.08));
+    border-radius: 8px;
+    padding: 10px 12px;
+    transition: all 0.2s ease;
+}
+
+.object-yao-card:hover {
+    border-color: rgba(212, 165, 116, 0.2);
+    background: rgba(255,255,255,0.04);
+}
+
+.object-yao-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.object-yao-position {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary-light, #d4a574);
+    font-family: 'Noto Serif SC', serif;
+}
+
+.object-yao-index {
+    font-size: 11px;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.object-yao-input {
+    width: 100%;
+    min-height: 48px;
+    resize: vertical;
+}
+
+/* 象位势说明 */
+.object-shi-hint {
+    font-size: 11px;
+    color: var(--text-secondary, #8b9bb4);
+    margin-bottom: 8px;
+    padding: 4px 8px;
+    background: rgba(138, 109, 59, 0.06);
+    border-radius: 4px;
+}
+
+/* 六态推进说明 */
+.object-liutai-intro {
+    margin-bottom: 16px;
+    padding: 10px 12px;
+    background: rgba(76, 175, 80, 0.05);
+    border: 1px solid rgba(76, 175, 80, 0.1);
+    border-radius: 8px;
+}
+
+.object-liutai-intro p {
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    color: #81c784;
+}
+
+.object-liutai-flow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.object-flow-item {
+    font-size: 10px;
+    color: var(--text-secondary, #8b9bb4);
+    padding: 2px 8px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.06);
+}
+
+/* 皇极锚字段提示 */
+.object-huangji-cell .form-input {
+    position: relative;
+}
+
+.object-huangji-cell label {
+    position: relative;
+}
+
+/* 响应式：六爻卡片 */
+@media (max-width: 768px) {
+    .object-yao-list {
+        gap: 6px;
+    }
+    .object-yao-card {
+        padding: 8px 10px;
+    }
+    .object-liutai-flow {
+        flex-direction: column;
+        gap: 4px;
+    }
+    .object-element-hint {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+}
+/* ═══════════════════════════════════════════════════════════════════════
+ * Y-5 追加（TD-20261108-YINGWU-Y5 · 2026-11-08 小地道）
+ * 编辑面重写新增类族 —— 全部沿用本文件既有变量与视觉语言（金褐 #8a6d3b /
+ * --primary-light #d4a574 / 半透明黑底 / 10-12px 圆角），不重造设计语言。
+ *  · ownership-*      18 类：归属卡 / 易主史 / 变更对话框（此前全仓零 CSS）
+ *  · objectFormType-*  5 类：物态分类单选（此前全仓零 CSS）
+ *  · .ob-bearer-timeline / .ob-bearer-*：承载链时间轴（可编辑）
+ *  · .ob-bead-tree：来历珠入口卡（珠树占位）
+ *  · .ob-* 辅助类：标题/子标题/侧栏工具条/只读注/来源 badge/字段网格
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 侧栏工具条（搜索 + 已隐藏开关） ── */
+.ob-sidebar-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border, rgba(255,255,255,0.08));
+    background: rgba(0,0,0,0.12);
+}
+
+.ob-search-input {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 12px;
+    border-radius: 8px;
+}
+
+.ob-hidden-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-secondary, #8b9bb4);
+    cursor: pointer;
+    user-select: none;
+}
+
+.ob-hidden-toggle input[type="checkbox"] {
+    accent-color: var(--primary, #8a6d3b);
+    cursor: pointer;
+}
+
+.ob-sidebar-count {
+    padding: 8px 12px;
+    font-size: 10px;
+    color: var(--text-secondary, #8b9bb4);
+    border-top: 1px solid var(--border, rgba(255,255,255,0.08));
+    background: rgba(0,0,0,0.18);
+    letter-spacing: 0.4px;
+}
+
+/* 软删（isVisible=false）项：可辨识的"已隐藏"形态（BUG-06） */
+.object-list-item.ob-list-item-hidden {
+    opacity: 0.55;
+    border-style: dashed;
+}
+
+.object-list-item.ob-list-item-hidden .object-list-name::before {
+    content: '🚫';
+}
+
+/* ── 编辑器标题区 ── */
+.ob-editor-title {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.ob-editor-sub {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ob-sub-item code {
+    font-size: 11px;
+    color: var(--primary-light, #d4a574);
+    background: rgba(138, 109, 59, 0.12);
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
+.ob-required {
+    color: #e94560;
+}
+
+.ob-name-group {
+    margin-bottom: 18px;
+}
+
+/* ── 六 tab 条（沿用 settings.css 的 .tabs/.tab-btn/.tab-content） ── */
+.ob-tabs {
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 18px;
+}
+
+.ob-tabs .tab-btn {
+    padding: 9px 10px;
+    font-size: 13px;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+.ob-tab-wrapper {
+    min-height: 240px;
+}
+
+/* ── 折叠段（沿用 settings-components.css 的 .config-section 三件套） ── */
+/* ★只作用于应物编辑面（#objectEditor 内）——`.config-section` 是 settings 公共类，
+ *   全局加 hover/cursor 会连带改到角色编辑器/提示词页的折叠段（令 §2.3「不碰其它页面」） */
+#objectEditor .config-section .config-section-header {
+    cursor: pointer;
+    user-select: none;
+}
+
+#objectEditor .config-section .config-section-header:hover {
+    background: rgba(138, 109, 59, 0.16);
+}
+
+.config-section.ob-collapsed .config-section-body {
+    display: none;
+}
+
+.config-section-hint {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ob-toggle-caret {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+    color: var(--text-secondary, #8b9bb4);
+    background: rgba(138, 109, 59, 0.16);
+    border-radius: 4px;
+    transition: transform 0.2s ease;
+}
+
+/* ── 只读注 / 摘要行 / 来源 badge ── */
+.ob-readonly-note {
+    margin: 4px 0 10px;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ob-readonly-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ob-readonly-row .ob-readonly-note {
+    margin: 0;
+}
+
+.ob-source-badge {
+    margin-left: 8px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 500;
+    border-radius: 10px;
+    border: 1px solid transparent;
+}
+
+.ob-source-badge.is-template {
+    color: var(--text-secondary, #8b9bb4);
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.ob-source-badge.is-instance {
+    color: #81c784;
+    background: rgba(76, 175, 80, 0.16);
+    border-color: rgba(76, 175, 80, 0.35);
+}
+
+.ob-empty-hint {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+/* ── 字段网格（承载链 / 新增表单通用） ── */
+.ob-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.ob-field > span {
+    font-size: 10px;
+    color: var(--text-secondary, #8b9bb4);
+    letter-spacing: 0.3px;
+}
+
+.ob-field .form-input {
+    padding: 7px 9px;
+    font-size: 12px;
+    border-radius: 8px;
+}
+
+.ob-field-wide {
+    grid-column: 1 / -1;
+}
+
+/* ── 候选过滤（Y-5c 件④）：过滤框 + 「无匹配·可手写」提示 ── */
+.ob-cand-filter {
+    margin-bottom: 4px;
+    font-size: 12px;
+}
+
+.ob-cand-filter::placeholder {
+    color: var(--text-secondary, #8b9bb4);
+    opacity: 0.72;
+}
+
+.ob-cand-filter-hint {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--primary-light, #d4a574);
+}
+
+/* ── 初始归属行 ── */
+.ob-owner-row {
+    display: flex;
+    gap: 8px;
+}
+
+.ob-owner-row #obInitialOwnerType {
+    width: 120px;
+    flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * ownership-* · 归属卡 / 易主史 / 变更对话框（18 类）
+ * 此前 JS 里引用了这 18 个类，但全仓零 CSS ⇒ 归属区一直是裸文本。
+ * ═══════════════════════════════════════════════════════════════════════ */
+.ownership-current {
+    margin: 12px 0 18px;
+    padding: 14px 16px;
+    background: linear-gradient(135deg, rgba(138, 109, 59, 0.12), rgba(138, 109, 59, 0.04));
+    border: 1px solid rgba(138, 109, 59, 0.25);
+    border-radius: 10px;
+}
+
+.ownership-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+}
+
+.ownership-label {
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ownership-type-badge {
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-primary, #e8e8e8);
+}
+
+.ownership-type-badge.type-unowned { background: rgba(158, 158, 158, 0.2); color: #bdbdbd; }
+.ownership-type-badge.type-character { background: rgba(212, 165, 116, 0.2); color: #e8c8a0; }
+.ownership-type-badge.type-player { background: rgba(100, 181, 246, 0.18); color: #90caf9; }
+.ownership-type-badge.type-world { background: rgba(138, 109, 59, 0.25); color: var(--primary-light, #d4a574); }
+
+.ownership-id {
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 11px;
+    color: var(--primary-light, #d4a574);
+    word-break: break-all;
+}
+
+.ownership-time {
+    font-size: 11px;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ownership-history {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ownership-history-loading {
+    padding: 10px 12px;
+    font-size: 11px;
+    color: var(--text-secondary, #8b9bb4);
+    background: rgba(0, 0, 0, 0.16);
+    border-radius: 8px;
+}
+
+.ownership-no-save {
+    margin: 8px 0;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: #ffb74d;
+    background: rgba(255, 152, 0, 0.08);
+    border: 1px dashed rgba(255, 152, 0, 0.3);
+    border-radius: 8px;
+}
+
+.ownership-history-empty {
+    padding: 10px 12px;
+    font-size: 11px;
+    color: var(--text-secondary, #8b9bb4);
+    background: rgba(0, 0, 0, 0.16);
+    border-radius: 8px;
+}
+
+.ownership-history-item {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    transition: background 0.2s ease;
+}
+
+.ownership-history-item:hover {
+    background: rgba(138, 109, 59, 0.1);
+}
+
+.ownership-history-time {
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ownership-history-reason {
+    padding: 1px 8px;
+    border-radius: 8px;
+    background: rgba(138, 109, 59, 0.18);
+    color: var(--primary-light, #d4a574);
+}
+
+.ownership-history-from,
+.ownership-history-to {
+    font-family: Consolas, 'Courier New', monospace;
+    color: var(--text-primary, #e8e8e8);
+}
+
+.ownership-history-arrow {
+    color: var(--primary, #8a6d3b);
+}
+
+.ownership-dialog h4 {
+    margin: 0 0 14px;
+    font-size: 15px;
+    color: var(--primary-light, #d4a574);
+    letter-spacing: 0.5px;
+}
+
+.ownership-dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 2px 2px;
+}
+
+.ownership-dialog-form > label {
+    font-size: 11px;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ownership-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * objectFormType-* · 物态分类单选（5 类·此前全仓零 CSS）
+ * ═══════════════════════════════════════════════════════════════════════ */
+.object-formType-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.object-formType-option {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.02);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.object-formType-option:hover {
+    border-color: rgba(138, 109, 59, 0.3);
+    background: rgba(138, 109, 59, 0.06);
+    transform: translateY(-1px);
+}
+
+.object-formType-option input[type="radio"] {
+    display: none;
+}
+
+.object-formType-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.object-formType-badge.formType-tangible {
+    color: #e8c8a0;
+    background: rgba(232, 200, 160, 0.12);
+    border-color: rgba(232, 200, 160, 0.3);
+}
+
+.object-formType-badge.formType-intangible {
+    color: #90caf9;
+    background: rgba(100, 181, 246, 0.12);
+    border-color: rgba(100, 181, 246, 0.3);
+}
+
+.object-formType-option input[type="radio"]:checked + .object-formType-badge.formType-tangible {
+    border-color: #e8c8a0;
+    box-shadow: 0 0 0 2px rgba(232, 200, 160, 0.18);
+    background: rgba(232, 200, 160, 0.22);
+}
+
+.object-formType-option input[type="radio"]:checked + .object-formType-badge.formType-intangible {
+    border-color: #90caf9;
+    box-shadow: 0 0 0 2px rgba(100, 181, 246, 0.18);
+    background: rgba(100, 181, 246, 0.22);
+}
+
+.object-formType-desc {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * .ob-bearer-timeline · 承载链时间轴（模板级 bearerHistory·可编辑）
+ * ═══════════════════════════════════════════════════════════════════════ */
+.ob-bearer-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 6px 0 18px;
+}
+
+.ob-bearer-empty {
+    padding: 22px 16px;
+    text-align: center;
+    color: var(--text-secondary, #8b9bb4);
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+}
+
+.ob-bearer-empty > div {
+    font-size: 22px;
+    opacity: 0.7;
+    margin-bottom: 6px;
+}
+
+.ob-bearer-item {
+    position: relative;
+    padding: 12px 14px 12px 20px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 10px;
+    transition: border-color 0.2s ease;
+}
+
+.ob-bearer-item::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 14px;
+    bottom: 14px;
+    width: 2px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(212, 165, 116, 0.7), rgba(138, 109, 59, 0.15));
+}
+
+.ob-bearer-item:hover {
+    border-color: rgba(138, 109, 59, 0.3);
+}
+
+.ob-bearer-item-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 11px;
+}
+
+.ob-bearer-seq {
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ob-bearer-type {
+    padding: 1px 8px;
+    border-radius: 8px;
+    background: rgba(212, 165, 116, 0.16);
+    color: var(--primary-light, #d4a574);
+    font-weight: 600;
+}
+
+.ob-bearer-arrow {
+    color: var(--text-secondary, #8b9bb4);
+    font-size: 10px;
+}
+
+.ob-bearer-id {
+    font-family: Consolas, 'Courier New', monospace;
+    color: var(--text-primary, #e8e8e8);
+    word-break: break-all;
+}
+
+.ob-bearer-span {
+    margin-left: auto;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ob-bearer-del {
+    flex-shrink: 0;
+}
+
+.ob-bearer-item-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+}
+
+.ob-bearer-add {
+    margin-top: 6px;
+    padding: 14px 16px;
+    background: rgba(0, 0, 0, 0.18);
+    border: 1px solid rgba(138, 109, 59, 0.22);
+    border-radius: 10px;
+}
+
+.ob-bearer-add-title {
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--primary-light, #d4a574);
+}
+
+.ob-bearer-add-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.ob-bearer-add-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+/* ── Y-5d 件②：承载起/止合并一行 + 「插入…」下拉（只写一次文本·随后复位）
+ *  布局：一行「起 [文本] [插入…] → 止 [文本] [插入…]」；窄屏自动换行堆叠。
+ *  语义：下拉=插入器、输入框=权威（数据仍是 bearerHistory.from/.to 字符串）。 */
+.ob-bearer-era-row {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ob-bearer-era-row > .ob-field {
+  /* ★Y-4d #9（2026-11-09 雷允准）：起止框不再被挤到 ~90px ——
+     给"理想宽度 240px / 最小 180px"，窄视口自动换行而不是无限压缩。 */
+  flex: 1 1 240px;
+  min-width: 180px;
+}
+
+.ob-bearer-era-arrow {
+    padding-bottom: 9px;
+    font-size: 12px;
+    color: var(--primary, #8a6d3b);
+}
+
+.ob-era-insert-row {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+}
+
+.ob-era-insert-row > input.form-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ob-era-insert-row .ob-era-insert {
+    flex: 0 0 auto;
+    width: 56px;
+    max-width: 56px;
+    padding: 7px 2px;
+    font-size: 10px;
+    text-align: center;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ob-bearer-era-hint {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ob-bearer-add-actions .ob-readonly-note {
+    margin: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * .ob-bead-tree · 来历珠入口卡（珠树占位·本批只入口不产珠）
+ * ═══════════════════════════════════════════════════════════════════════ */
+.ob-bead-tree {
+    margin: 6px 0 14px;
+    padding: 16px 18px;
+    font-size: 12px;
+    line-height: 2;
+    background: radial-gradient(circle at 12% 20%, rgba(138, 109, 59, 0.18), rgba(0, 0, 0, 0.3));
+    border: 1px solid rgba(138, 109, 59, 0.28);
+    border-radius: 12px;
+}
+
+.ob-bead-node {
+    color: var(--text-primary, #e8e8e8);
+    font-weight: 500;
+}
+
+.ob-bead-branch {
+    padding-left: 18px;
+    color: var(--primary-light, #d4a574);
+}
+
+.ob-bead-leaf {
+    padding-left: 36px;
+    color: var(--text-secondary, #8b9bb4);
+    font-size: 11px;
+}
+
+.ob-bead-tree code {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--primary-light, #d4a574);
+    font-size: 11px;
+}
+
+/* 响应式：窄屏时六 tab 与承载链头自动换行 */
+@media (max-width: 900px) {
+    .config-section-hint {
+        display: none;
+    }
+    .ob-bearer-span {
+        margin-left: 0;
+        flex-basis: 100%;
+    }
+}
+/* ── 布局适配：V3 工作台里编辑区只有 ~590px（48 activity + 260 sidebar + 320 right panel 夹出）
+ *   ⇒ 侧栏收窄 + 编辑区可收缩 + 头部换行不挤压按钮。 */
+.object-editor {
+    min-width: 0;             /* ★flex item 默认 min-width:auto ⇒ 内容 min-content 会撑破容器 */
+}
+
+.object-editor-header {
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.object-editor-actions {
+    flex-shrink: 0;
+}
+
+.object-editor-actions .btn {
+    white-space: nowrap;
+}
+
+/* 无形之物：沿用 base 的 ::before 图标位，只换符（不在名字里重复拼图标） */
+.object-list-item.ob-item-intangible .object-list-name::before {
+    content: '🔮';
+}
+
+@media (max-width: 1500px) {
+    .object-sidebar {
+        width: 240px;
+        min-width: 200px;
+    }
+    .object-sidebar-header {
+        padding: 12px 12px;
+    }
+    .object-editor {
+        padding: 18px 18px;
+    }
+    .ob-tabs .tab-btn {
+        padding: 8px 8px;
+        font-size: 12px;
+    }
+}
+/* 八卦盘两列在窄编辑区（~390px）放不下两格网格（每格 min-content ~240px）⇒ 换行堆叠，
+ * 否则内容会溢出 .object-editor 的盒子（基线图上右侧被裁）。 */
+.object-hexagram-row {
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.object-hexagram-row .object-trigram-col {
+    min-width: 200px;
+}
+/* 六 tab 在窄编辑区放不下单行（6×nowrap > 396px）⇒ 3×2 网格，标签不被裁。 */
+@media (max-width: 1500px) {
+    .ob-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+    }
+    .ob-tabs .tab-btn {
+        padding: 8px 4px;
+        font-size: 12px;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * Y-5b 追加（TD-20261108-YINGWU-Y5b · 2026-11-08 小地道）
+ * 编辑面体验补强新增类族 —— 沿用本文件既有变量与视觉语言，不重造：
+ *  · .ob-save-picker-*  ：左栏存档选择器（件①）
+ *  · .ob-save-badge     ：模板 / 档名 徽标（列表项 + 详情头部·件①）
+ *  · .ob-instance-*     ：显象 tab「本档当前场景/地点」只读行（件②）
+ *  · .ob-era-*          ：皇极锚「常用年代」下拉与八格网格（件③）
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 件① 存档选择器（左栏工具条最上方） ── */
+.ob-save-picker-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ob-save-picker-label {
+    flex-shrink: 0;
+    font-size: 10px;
+    letter-spacing: 0.4px;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ob-save-picker {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 7px 8px;
+    font-size: 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(138, 109, 59, 0.28);
+    background: rgba(0, 0, 0, 0.22);
+}
+
+.ob-save-picker:focus {
+    border-color: rgba(212, 165, 116, 0.55);
+    outline: none;
+}
+
+.ob-save-refresh {
+    flex-shrink: 0;
+    padding: 5px 8px;
+    font-size: 11px;
+    line-height: 1;
+}
+
+.ob-save-picker-hint {
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--text-secondary, #8b9bb4);
+    word-break: break-all;
+}
+
+/* ── 件① 模板 / 档名 徽标 ── */
+.ob-save-badge {
+    padding: 1px 7px;
+    font-size: 9px;
+    font-weight: 500;
+    line-height: 1.7;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    max-width: 84px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+}
+
+.ob-save-badge.is-template {
+    color: var(--text-secondary, #8b9bb4);
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.ob-save-badge.is-save {
+    color: #90caf9;
+    background: rgba(100, 181, 246, 0.16);
+    border-color: rgba(100, 181, 246, 0.35);
+}
+
+/* ── 件② 显象 tab：本档当前场景/地点（只读） ── */
+.ob-instance-location {
+    padding: 9px 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-primary, #e8e8e8);
+    background: rgba(0, 0, 0, 0.18);
+    border: 1px dashed rgba(138, 109, 59, 0.3);
+    border-radius: 8px;
+    word-break: break-all;
+}
+
+/* ── 件③ 皇极锚「常用年代」 ── */
+.ob-huangji-wrap {
+    display: block;
+}
+
+.ob-era-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.ob-era-row .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.ob-era-label {
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+.ob-era-preset {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 7px 9px;
+    font-size: 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(138, 109, 59, 0.28);
+    background: rgba(0, 0, 0, 0.22);
+}
+
+.ob-era-preset:focus {
+    border-color: rgba(212, 165, 116, 0.55);
+    outline: none;
+}
+
+.ob-era-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+.ob-era-hint {
+    margin-top: 10px;
+    font-size: 10px;
+    line-height: 1.6;
+    color: var(--text-secondary, #8b9bb4);
+}
+
+@media (max-width: 1200px) {
+    .ob-era-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+
+
+/* ══════════════════════════════════════════════════════════════
+   ★Y-5e：年代选择面板（八层 + 时间轴滑块 + 范围校验）
+   ══════════════════════════════════════════════════════════════ */
+.ob-era-open { flex: 0 0 auto; min-width: 34px; padding: 6px 8px; }
+.ob-era-panel {
+  position: fixed; inset: 0; z-index: 10050;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(4, 6, 12, 0.62); backdrop-filter: blur(2px);
+}
+.ob-era-panel[hidden] { display: none !important; }
+.ob-era-panel-box {
+  width: min(680px, calc(100vw - 48px)); max-height: calc(100vh - 64px); overflow: auto;
+  background: #141927; border: 1px solid rgba(122, 162, 247, 0.28); border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55); color: #d8def0;
+}
+.ob-era-panel-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border-bottom: 1px solid rgba(122, 162, 247, 0.18);
+  font-weight: 600;
+}
+.ob-era-panel-target { margin-left: auto; color: #8fa4c8; font-weight: 400; font-size: 12px; }
+.ob-era-panel-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.ob-era-panel-row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #9fb0cf; }
+.ob-era-panel-row .form-input { flex: 1; }
+.ob-era-panel-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.ob-era-cell { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9fb0cf; }
+.ob-era-panel-slider { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #9fb0cf; }
+.ob-era-panel-slider input[type="range"] { flex: 1; accent-color: #7aa2f7; }
+.ob-era-panel-preview { min-height: 20px; font-size: 13px; color: #9ece6a; }
+.ob-era-panel-error { font-size: 12px; color: #f7768e; }
+.ob-era-panel-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px; border-top: 1px solid rgba(122, 162, 247, 0.18); }
+@media (max-width: 720px) {
+  .ob-era-panel-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   ★Y-4d #9：窄视口（≤1366）承载起/止行改**上下堆叠**（原单行压缩到 ~90px 会截断）
+   ══════════════════════════════════════════════════════════════ */
+@media (max-width: 1366px) {
+  .ob-bearer-era-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ob-bearer-era-row > .ob-field {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .ob-bearer-era-arrow {
+    display: none;
+  }
+}

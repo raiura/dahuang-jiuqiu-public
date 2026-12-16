@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大荒九丘 - AI设置中心</title>
+    <!-- V3 公共 CSS 基线层：变量 / reset / 工具类 -->
+    <link rel="stylesheet" href="public/css/core/core.css">
+    <link rel="stylesheet" href="public/css/settings.css">
+    <link rel="stylesheet" href="public/css/settings-workbench-layout.css">
+    <link rel="stylesheet" href="public/css/settings-world-guide.css">
+    <link rel="stylesheet" href="public/css/settings-character-editor.css">
+    <link rel="stylesheet" href="public/css/settings-components.css">
+    <link rel="stylesheet" href="public/css/settings-prompt-import-export.css">
+    <link rel="stylesheet" href="public/css/object-editor.css">
+</head>
+<body>
+    <!-- 背景动画 -->
+    <div class="bg-animation"></div>
+    <div class="particles" id="particles"></div>
+
+    <!-- 主容器：V3 六区工作台 -->
+    <div class="app-container workbench-container">
+        <!-- Activity Bar + Primary Sidebar -->
+                <div id="activityBar" class="activity-bar"></div>
+        <div id="primarySidebar" class="primary-sidebar">
+            <div id="primarySidebarContent" class="primary-sidebar__content"></div>
+            <div class="primary-sidebar__save-section user-only" id="saveSelectorSection" style="display: none;">
+                <div class="primary-sidebar__header">当前存档</div>
+                <div>
+                    <select id="saveSelector" style="width: 100%; padding: 8px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary); font-size: 13px;">
+                        <option value="">选择存档...</option>
+                    </select>
+                    <div id="saveInfo" style="margin-top: 8px; font-size: 11px; color: var(--text-secondary);"></div>
+                    <button data-action="createNewSave" style="width: 100%; margin-top: 8px; padding: 6px; background: var(--primary); border: none; border-radius: 6px; color: #fff; font-size: 12px; cursor: pointer;">
+                        ➕ 新建存档
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <main id="editorArea" class="editor-area">
+            <!-- ==================== 乾 · 总览 ==================== -->
+            <div class="domain-section" data-domain="world" id="domain-world">
+
+            <section class="page-section active" data-domain="world" id="page-dashboard">
+                <div class="page-header">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <h1 class="page-title" id="pageTitle">📊 创建新世界</h1>
+                        <span class="status-badge status-draft" id="gameStatus">草稿</span>
+                    </div>
+                    <div class="page-actions">
+                        <!-- SETTINGS-P3-2026-0723: V1 平台流按钮（viewToggle/preview/publish/unpublish）已删除 -->
+                        <!-- ★G-4a：返回首页 / 进入世界（编辑模式显示；无内联事件） -->
+                        <a class="btn btn-secondary admin-only" id="backToHomeBtn" href="index.html">🏠 首页</a>
+                        <a class="btn btn-secondary admin-only" id="enterWorldBtn" href="world-entrance.html" style="display: none;">▶ 进入世界</a>
+                        <button class="btn btn-primary admin-only" id="saveGameBtn" data-action="saveGame">
+                            <span>💾</span> 保存
+                        </button>
+                        <button class="btn btn-secondary admin-only" id="exportGameDataBtn" data-action="exportGameData">
+                            <span>📤</span> 导出
+                        </button>
+                        <button class="btn btn-secondary admin-only" id="importGameDataBtn" data-action="importGameData">
+                            <span>📥</span> 导入
+                        </button>
+                        <button class="btn btn-danger admin-only" id="deleteBtn" data-action="deleteGame" style="display: none;">
+                            <span>🗑️</span> 删除
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 管理员视图：世界编辑表单 -->
+                <div class="admin-view admin-only">
+                    <div class="content-grid">
+                        <!-- 基本信息 -->
+                        <!-- SETTINGS-P3-2026-0723: 假字段 gameSlug/gameGenre 与死字段「封面与背景」卡已删除 -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">📋 基本信息</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-group">
+                                    <label class="form-label">世界名称 *</label>
+                                    <input type="text" class="form-input" id="gameTitle" placeholder="输入世界名称">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">副标题</label>
+                                    <input type="text" class="form-input" id="gameSubtitle" placeholder="简短的副标题">
+                                </div>
+                                <input type="hidden" id="gameObjectId" value="">
+                            </div>
+                        </div>
+
+                        <!-- 世界描述 -->
+                        <!-- SETTINGS-P3-2026-0723: 假字段 gameOpening 已删除，仅保留可保存的活字段 -->
+                        <div class="card" style="grid-column: 1 / -1;">
+                            <div class="card-header">
+                                <h3 class="card-title">📝 世界描述</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-group">
+                                    <label class="form-label">简介</label>
+                                    <textarea class="form-textarea" id="gameDescription" rows="3" placeholder="介绍你的世界，吸引玩家来体验..."></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">世界观预览（作者参考 · 源自世界书）</label>
+                                    <!-- ★G-4b（雷 2026-11-13）：worldSetting 信息源自世界书，仅预览/作者参考；
+                                         不参与叙事，字段可删（删除不影响任何链）；此处改只读，禁止再当编辑源 -->
+                                    <textarea class="form-textarea" id="gameWorldSetting" rows="6" readonly placeholder="世界观预览（来自世界书条目，不参与叙事）"></textarea>
+                                    <div class="form-hint" id="worldSettingNarrativeHint">
+                                        ⚠ 仅预览·作者参考：内容源自世界书；当前未进入 AI 叙事（本字段可删，不影响任何链）——接线/迁移另批
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ★G-2：B 开场编排（作者面；真库可写后以真库为准） -->
+                    <div class="card" id="openingEditorCard" style="margin-top: 20px;">
+                        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                            <h3 class="card-title">🎬 开场编排 <span class="status-badge status-draft" id="openingSourceBadge">来源：加载中</span></h3>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn btn-sm btn-secondary" data-action="openingPreview">👁 预览</button>
+                                <button class="btn btn-sm btn-primary" data-action="openingSave">🎬 保存开场</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div id="openingEditorRoot">
+                                <p class="form-hint" id="openingEditorEmpty">开场配置加载中…</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SETTINGS-P3-2026-0723: world-overview 并入本页——真实统计（角色数/世界书计数） -->
+                    <div class="stats-grid" style="margin-top: 20px;">
+                        <div class="stat-card">
+                            <div class="stat-value" id="statCharacterCount">0</div>
+                            <div class="stat-label">世界角色</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="statWorldbookCount">0</div>
+                            <div class="stat-label">世界书条目</div>
+                        </div>
+                    </div>
+
+                    <!-- SETTINGS-P3-2026-0723: 角色预览卡（前3，原 world-overview 真实数据卡 + RightPanel 联动） -->
+                    <div class="card" style="margin-top: 20px;">
+                        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                            <h3 class="card-title">👤 主要角色</h3>
+                            <button class="btn btn-sm btn-primary" data-page="characters">管理角色</button>
+                        </div>
+                        <div class="card-body">
+                            <div id="worldOverviewCharacters">
+                                <p style="color: var(--text-secondary); text-align: center; padding: 40px;">暂无角色</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SETTINGS-P3-2026-0723: 世界书预览卡（前3，原 world-overview 真实数据卡 + RightPanel 联动） -->
+                    <div class="card" style="margin-top: 20px;">
+                        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                            <h3 class="card-title">📚 核心设定</h3>
+                            <button class="btn btn-sm btn-primary" data-page="worldbook">管理设定</button>
+                        </div>
+                        <div class="card-body">
+                            <div id="worldOverviewWorldbook">
+                                <p style="color: var(--text-secondary); text-align: center; padding: 40px;">暂无世界书条目</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SETTINGS-P3-2026-0723: dashboard 的 user-view 预览段（死 markup）已删除 -->
+            </section>
+
+            </div>
+
+            <!-- ==================== 离 · 世界书 ==================== -->
+            <div class="domain-section" data-domain="worldbook" id="domain-worldbook">
+
+            <section class="page-section" data-domain="worldbook" id="page-worldbook">
+                <div class="page-header">
+                    <h1 class="page-title">📚 世界书图书馆</h1>
+                    <div class="page-actions">
+                        <button class="btn btn-danger admin-only" data-action="resetWorldbook" title="清空所有世界书">🗑️ 重置</button>
+                        <button class="btn btn-primary admin-only" data-action="createNewWorldbook">+ 新建世界书</button>
+                    </div>
+                </div>
+                
+                <!-- 世界书管理器容器 -->
+                <div id="worldbookManagerContainer" style="height: calc(100vh - 250px); min-height: 500px;">
+                    <!-- WorldbookManagerUI 将渲染在这里 -->
+                </div>
+            </section>
+
+            </div>
+
+            <!-- ==================== 坎 · 时空 ==================== -->
+            <div class="domain-section" data-domain="time-space" id="domain-time-space">
+
+            <section class="page-section" data-domain="time-space" id="page-time-space">
+                <div class="page-header">
+                    <h1 class="page-title">⚡ 时空配置</h1>
+                    <p class="page-subtitle">配置游戏世界的历法、场景与角色日程</p>
+                </div>
+
+                <!-- 内部 Tab 切换 -->
+                <div class="tabs" id="timeSpaceTabs">
+                    <button class="tab active" data-timespace-tab="spacetime">🌐 时空体系</button>
+                    <button class="tab" data-timespace-tab="scenes">🗺️ 场景管理</button>
+                    <button class="tab" data-timespace-tab="schedules">📋 角色日程</button>
+                    <!-- ★TD-FACTIONREL-TL4（2026-09-18·令 §六 Q-1 A 案定音）：时空页第 4 tab——天下大势只读总览 + 跳编辑器 -->
+                    <button class="tab" data-timespace-tab="worldChronicle">📜 天下大势</button>
+                </div>
+
+                <div class="tab-content" id="timeSpaceTabContent">
+                    <!-- 时空体系面板（合并历法 + 皇极） -->
+                    <div id="ts-panel-spacetime" class="ts-tab-panel active">
+                        <div id="spacetimePanelContent">
+                            <!-- 由 settings-time-space.js 统一渲染 -->
+                        </div>
+                    </div>
+
+                    <!-- 场景管理面板 -->
+                    <div id="ts-panel-scenes" class="ts-tab-panel" style="display: none;">
+                        <div class="page-actions" style="margin-bottom: 20px; display: flex; justify-content: space-between;">
+                            <button class="btn btn-primary" data-action="openSceneEditor">+ 在地图编辑器中创建</button>
+                            <button class="btn btn-secondary" data-action="openSceneEditor">
+                                🗺️ 进入地图编辑器
+                            </button>
+                        </div>
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="table-container">
+                                    <table class="table" id="scenesTable">
+                                        <thead>
+                                            <tr><th>场景ID</th><th>名称</th><th>上级区域</th><th>准入模式</th><th>操作</th></tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                                <div id="scenesEmptyState" class="empty-state" style="display: none;">
+                                    <div class="empty-icon">🗺️</div>
+                                    <div class="empty-title">暂无场景</div>
+                                    <div class="empty-desc">点击"在地图编辑器中创建"添加第一个空间节点</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 角色日程面板 -->
+                    <div id="ts-panel-schedules" class="ts-tab-panel" style="display: none;">
+                        <div class="form-group" style="margin-bottom: 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                            <label class="form-label" style="margin: 0;">选择角色</label>
+                            <select class="form-select" id="scheduleCharacterSelect" data-schedule-change="character" style="flex: 1; min-width: 160px;">
+                                <option value="">请选择角色...</option>
+                            </select>
+                            <label class="toggle-switch" title="按存档隔离日程">
+                                <input type="checkbox" id="scheduleSaveIsolationToggle" data-schedule-change="isolation">
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span id="scheduleIsolationHint" style="font-size: 12px; color: var(--text-secondary);">关闭：该角色日程对所有存档生效</span>
+                        </div>
+                        <div id="scheduleEditorContainer" style="display: none;">
+                            <!-- 由 JS 动态注入完整的四层优先级编辑器 -->
+                        </div>
+                        <div id="scheduleEmptyState" class="empty-state">
+                            <div class="empty-icon">📋</div>
+                            <div class="empty-title">请先选择角色</div>
+                            <div class="empty-desc">从下拉菜单选择一个角色来编辑其日程安排（支持基础日程、特殊事件、创作者锁定、关系动态四层优先级）</div>
+                        </div>
+                    </div>
+
+                    <!-- ★TD-FACTIONREL-TL4：天下大势面板（只读总览·Q-1 A 案）——
+                         ★id 前缀机制硬约定 `ts-panel-<tabName>`（switchTimeSpaceTab 通用驱动·零分支改动） -->
+                    <div id="ts-panel-worldChronicle" class="ts-tab-panel" style="display: none;">
+                        <div id="worldChronicleContent">
+                            <!-- 由 settings-time-space.js initWorldChroniclePanel() 渲染 -->
+                        </div>
+                    </div>
+
+
+                </div>
+            </section>
+            </div>
+
+            <!-- ==================== 艮 · 提示词 ==================== -->
+            <div class="domain-section" data-domain="prompt" id="domain-prompt">
+
+            <section class="page-section" data-domain="prompt" id="page-prompts">
+                <div class="page-header">
+                    <h1 class="page-title">📝 提示词设置</h1>
+                    <div class="page-actions">
+                        <!-- SETTINGS-P2-2026-0722 Phase4：V1 模板加载已删，导出/导入/重置/保存作用于新双字段配置 -->
+                        <button class="btn btn-secondary" data-action="exportPromptConfig">📤 导出</button>
+                        <button class="btn btn-secondary" data-action="importPromptConfig">📥 导入</button>
+                        <button class="btn btn-secondary" data-action="resetPrompts">重置</button>
+                        <button class="btn btn-primary" data-action="savePrompts">保存</button>
+                    </div>
+                </div>
+                <div id="promptEditorContainer">
+                    <!-- SETTINGS-P2-2026-0722 Phase4：三卡结构（世界口吻 / 输出要求补充 / 系统内部 Prompt 只读）由 prompt-editor.js 渲染 -->
+                </div>
+
+            </section>
+
+            </div>
+
+            <!-- ==================== 🚪 · 导入 · 用户 ==================== -->
+            <div class="domain-section" data-domain="import-user" id="domain-import-user">
+
+            <!-- SETTINGS-P2-2026-0722: 💬 聊天界面设置页已整页删除，其本地存储键全工程无读取方 -->
+
+            <!-- ==================== 导入导出 ==================== -->
+            <section class="page-section" data-domain="import-user" id="page-import-export">
+                <div class="page-header">
+                    <h1 class="page-title">📤 导入导出</h1>
+                </div>
+                <div class="content-grid">
+                    <div class="card">
+                        <div class="card-header"><h3 class="card-title">🌍 世界数据</h3></div>
+                        <div class="card-body">
+                            <p style="color: var(--text-secondary); margin-bottom: 12px;">导出或导入整个世界的基本配置与角色数据。</p>
+                            <button class="btn btn-secondary" data-action="exportGameData">📤 导出世界数据</button>
+                            <button class="btn btn-primary" data-action="importGameData" style="margin-left: 8px;">📥 导入世界数据</button>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3 class="card-title">👤 角色数据</h3></div>
+                        <div class="card-body">
+                            <p style="color: var(--text-secondary); margin-bottom: 12px;">批量导入/导出 V2 格式角色。</p>
+                            <button class="btn btn-secondary" data-action="exportCharactersOnly">📤 导出角色</button>
+                            <button class="btn btn-primary" data-action="importCharactersBatch" style="margin-left: 8px;">📥 批量导入角色</button>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3 class="card-title">📝 提示词配置</h3></div>
+                        <div class="card-body">
+                            <p style="color: var(--text-secondary); margin-bottom: 12px;">导出/导入当前提示词模板配置。</p>
+                            <button class="btn btn-secondary" data-action="exportPromptConfig">📤 导出提示词</button>
+                            <button class="btn btn-primary" data-action="importPromptConfig" style="margin-left: 8px;">📥 导入提示词</button>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3 class="card-title">📖 世界书</h3></div>
+                        <div class="card-body">
+                            <p style="color: var(--text-secondary); margin-bottom: 12px;">导出/导入世界书条目。</p>
+                            <button class="btn btn-secondary" data-action="exportWorldbookEntries">📤 导出世界书</button>
+                            <button class="btn btn-primary" data-action="importWorldbookEntries" style="margin-left: 8px;">📥 导入世界书</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            </div>
+
+            <!-- SETTINGS-P2-2026-0722 + TD-2026-0725: 用户设置已拆分至 user-settings.html -->
+            <!-- SETTINGS-P2-2026-0722: 💾 存档·记忆 域（存档管理页 / 记忆管理页含记忆模态框）已整域撤出 settings；存档主战场在 world-entrance，记忆管理后端随 Phase 2 处理 -->
+
+            <!-- ==================== 👤 · 玩家 ==================== -->
+            <div class="domain-section" data-domain="player" id="domain-player">
+
+            <!-- TD-2026-0725: AI 配置 + Embedding 已拆分至 user-settings.html -->
+
+            <section class="page-section" data-domain="player" id="page-player-character">
+                <div class="page-header">
+                    <h1 class="page-title">👤 玩家角色</h1>
+                </div>
+                <div id="playerCharacterPageContainer">
+                    <!-- 由 settings-player-character.js 渲染 -->
+                </div>
+            </section>
+
+            </div>
+
+            <!-- ==================== 兑 · 角色 ==================== -->
+            <div class="domain-section" data-domain="character" id="domain-character">
+
+            <section class="page-section" data-domain="character" id="page-characters">
+                <div class="page-header">
+                    <h1 class="page-title">👥 世界角色</h1>
+                    <div class="page-actions">
+                        <button class="btn btn-secondary admin-only" data-action="exportCharactersOnly">导出</button>
+                        <button class="btn btn-secondary admin-only" data-action="importCharactersBatch">导入</button>
+                        <button class="btn btn-secondary admin-only" data-action="resetCharacters">重置</button>
+                        <button class="btn btn-secondary admin-only" data-action="fixCharacterImages" title="修复失效的外部图片地址">🔧 修复图片</button>
+                        <button class="btn btn-primary admin-only" data-modal-open="character">+ 新建角色</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <!-- AI 预设切换栏（角色编辑器专用） -->
+                    <div id="charPresetBar" class="admin-only" style="display:none;background:rgba(138,109,59,0.08);border:1px solid var(--border);border-radius:8px;padding:10px 16px;margin-bottom:12px;">
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <span style="font-size:12px;color:var(--text-secondary);white-space:nowrap;">🤖 AI 预设</span>
+                            <select id="charPresetSelect" data-char-change="onCharPresetChange" style="padding:4px 8px;background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);font-size:12px;min-width:180px;">
+                                <option value="">-- 未选择 --</option>
+                            </select>
+                            <span id="charPresetModel" style="font-size:11px;color:var(--text-secondary);"></span>
+                            <span id="charPresetHint" style="font-size:11px;color:#f1c40f;">💡 请在 AI 配置页创建预设，然后刷新此页面</span>
+                            <button class="btn btn-sm btn-secondary" data-char-action="toggleCharPresetPrompt" style="margin-left:auto;">📋 提示词</button>
+                        </div>
+                        <div id="charPresetPrompt" style="display:none;margin-top:8px;">
+                            <div id="charPresetPromptNote" style="font-size:11px;color:var(--primary-light);margin-bottom:6px;">
+                                📋 以下为参考提示词预览，内容会根据当前角色的本命卦动态生成，非固定模板
+                            </div>
+                            <textarea class="form-textarea" rows="6" readonly style="font-family:monospace;font-size:11px;background:rgba(0,0,0,0.3);">选择预设后自动显示六爻推导提示词</textarea>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="characters-grid" id="originalCharacterList">
+                            <!-- 动态生成 -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+            </div>
+
+            <!-- ==================== 巽 · 应物 ==================== -->
+            <div class="domain-section" data-domain="object" id="domain-object">
+
+            <section class="page-section" data-domain="object" id="page-objects">
+                <div class="page-header">
+                    <h1 class="page-title">📦 应物管理</h1>
+                    <p class="page-subtitle">应物是不会说话的角色。三定其炁、锚、势，六态由映照驱动。</p>
+                    <div class="page-actions">
+                        <button class="btn btn-primary admin-only" data-action="obCreateNew">+ 新建应物</button>
+                    </div>
+                </div>
+                <div id="objectsPanelContainer">
+                    <!-- 由 settings-objects.js 渲染 -->
+                </div>
+            </section>
+
+            </div>
+
+            <!-- ==================== 坤 · 势力（TD-FACTION-P1） ==================== -->
+            <div class="domain-section" data-domain="faction" id="domain-faction">
+
+            <section class="page-section" data-domain="faction" id="page-factions">
+                <div class="page-header">
+                    <h1 class="page-title">☷ 势力管理</h1>
+                    <p class="page-subtitle">势力者，亲附之象——壳子与核心的相合。势力卦象=首领本命卦直取；未入势力的角色为散修。</p>
+                    <div class="page-actions">
+                        <button class="btn btn-primary admin-only" data-action="fcCreateNew">+ 新建势力</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-body" style="padding-top: 12px;">
+                        <p class="form-hint">提示：未入势力的角色为「散修」，可在角色编辑中选择势力或保持散修。首领变更会触发势力卦象重算（首领本命卦直取）。</p>
+                    </div>
+                </div>
+                <div id="factionsPanelContainer">
+                    <!-- 由 settings-factions.js 渲染 -->
+                </div>
+            </section>
+
+            </div>
+
+            <!-- ==================== 震 · 图库 ==================== -->
+            <div class="domain-section" data-domain="gallery" id="domain-gallery">
+
+            <section class="page-section" data-domain="gallery" id="page-gallery">
+                <div class="page-header">
+                    <h1 class="page-title">🖼️ 图库管理 V2.0</h1>
+                    <div class="page-actions">
+                        <button class="btn btn-primary admin-only" data-modal-open="galleryV2">+ 添加CG</button>
+                    </div>
+                </div>
+                
+                <!-- V2 图库网格 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🎨 角色CG拓展库</h3>
+                        <p class="form-hint">提示词驱动的智能CG系统，支持自定义角色名，根据场景自动匹配</p>
+                    </div>
+                    <div class="card-body">
+                        <div id="galleryV2List" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px;">
+                            <!-- 动态生成 -->
+                            <div class="empty-state" style="padding: 40px; text-align: center; grid-column: 1/-1;">
+                                <div class="empty-icon" style="font-size: 48px;">🖼️</div>
+                                <p>暂无CG图片</p>
+                                <p style="font-size: 13px; color: var(--text-secondary); margin-top: 8px;">
+                                    点击"添加CG"创建你的第一个角色CG，支持选择已有角色或自定义角色名
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            </div>
+        </main>
+        <aside id="rightPanel" class="right-panel" data-collapsed="true"></aside>
+        <div id="bottomPanel" class="bottom-panel" data-collapsed="true"></div>
+        <footer id="statusBar" class="status-bar"></footer>
+    </div>
+
+    <!-- 世界书条目模态框（新版）-->
+    <div class="modal-overlay" id="worldbookModalOverlay" style="display: none;">
+        <div class="modal modal-lg" id="worldbookModal">
+        <div class="modal-header">
+            <h3 class="modal-title" id="wbModalTitle">编辑世界书条目</h3>
+            <button class="modal-close" data-modal-close="worldbookModal">&times;</button>
+        </div>
+        <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+            <!-- 基本信息 -->
+            <div class="form-group">
+                <label class="form-label">条目名称 *</label>
+                <input type="text" class="form-input" id="wbEntryName" placeholder="给这个知识起个名字">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">关键词 * <span style="color: var(--text-secondary); font-size: 12px;">(用逗号分隔)</span></label>
+                <input type="text" class="form-input" id="wbKeyword" placeholder="例如：落星峰, 主峰, 最高峰">
+            </div>
+            
+            <!-- 匹配设置 -->
+            <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="form-group">
+                    <label class="form-label">匹配模式</label>
+                    <select class="form-select" id="wbMatchType">
+                        <option value="contains">包含 (contains)</option>
+                        <option value="exact">精确匹配 (exact)</option>
+                        <option value="prefix">前缀匹配 (prefix)</option>
+                        <option value="suffix">后缀匹配 (suffix)</option>
+                        <option value="regex">正则表达式 (regex)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">优先级</label>
+                    <input type="number" class="form-input" id="wbPriority" value="100" min="0" max="1000">
+                    <span style="font-size: 12px; color: var(--text-secondary);">数值越大越优先 (0-1000)</span>
+                </div>
+            </div>
+            
+            <!-- 插入设置 -->
+            <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="form-group">
+                    <label class="form-label">插入位置</label>
+                    <select class="form-select" id="wbInsertPosition">
+                        <option value="system">系统级 (system)</option>
+                        <option value="character" selected>角色级 (character)</option>
+                        <option value="user">用户级 (user)</option>
+                        <option value="example">示例级 (example)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">分组</label>
+                    <select class="form-select" id="wbEntryGroup">
+                        <option value="默认">默认</option>
+                        <option value="地理">地理</option>
+                        <option value="人物">人物</option>
+                        <option value="组织">组织</option>
+                        <option value="历史">历史</option>
+                        <option value="物品">物品</option>
+                        <option value="事件">事件</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- 排除关键词 -->
+            <div class="form-group">
+                <label class="form-label">排除关键词 <span style="color: var(--text-secondary); font-size: 12px;">(包含这些词时不触发)</span></label>
+                <input type="text" class="form-input" id="wbExcludeKeys" placeholder="例如：不是, 假的">
+            </div>
+            
+            <!-- 内容 -->
+            <div class="form-group">
+                <label class="form-label">内容 *</label>
+                <textarea class="form-textarea" id="wbContent" rows="6" placeholder="输入匹配此关键词时注入的提示词内容...
+支持变量：{{user}} 玩家名, {{char}} 角色名, {{world}} 世界名, {{time}} 当前时间"></textarea>
+            </div>
+            
+            <!-- 选项开关 -->
+            <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+                <label class="form-check" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="wbConstant" style="width: 18px; height: 18px;">
+                    <span>恒常触发（不依赖关键词）</span>
+                </label>
+                <label class="form-check" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="wbCaseSensitive" style="width: 18px; height: 18px;">
+                    <span>区分大小写</span>
+                </label>
+            </div>
+            
+            <!-- 作者选项 -->
+            <div class="admin-only form-group" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border);">
+                <label class="form-check" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="wbAddToGlobal" style="width: 18px; height: 18px;">
+                    <span style="color: var(--primary-light);">添加到全局世界书（仅作者可见）</span>
+                </label>
+            </div>
+            
+            <!-- 测试区域 -->
+            <div class="form-group" style="margin-top: 20px; padding-top: 20px; border-top: 2px dashed var(--border);">
+                <label class="form-label">🧪 测试匹配</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" class="form-input" id="wbTestInput" placeholder="输入测试文本...">
+                    <button class="btn btn-secondary" data-modal-action="worldbook-test" style="white-space: nowrap;">测试</button>
+                </div>
+                <div id="wbTestResults" style="margin-top: 10px;"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" data-modal-close="worldbookModal">取消</button>
+            <button class="btn btn-primary" data-modal-action="worldbook-save">保存</button>
+        </div>
+        </div>
+    </div>
+
+    <!-- 角色模态框 -->
+    <!-- 角色编辑模态框 (增强版) -->
+    <div class="modal-overlay" id="characterModalOverlay" style="display: none;">
+        <div class="modal modal-lg" id="characterModal" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
+            <div class="modal-header">
+                <h3 class="modal-title">🎭 角色编辑器</h3>
+                <button class="modal-close" data-modal-close="characterModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- 基本信息 -->
+                <div style="background: rgba(138, 109, 59, 0.1); border-radius: 12px; padding: 20px; margin-bottom: 24px;">
+                    <h4 style="color: var(--primary-light); margin-bottom: 16px; font-size: 16px;">📝 基本信息</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div class="form-group">
+                            <label class="form-label">角色名称 *</label>
+                            <input type="text" class="form-input" id="charName" placeholder="例如：李青山">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">代表色</label>
+                            <div style="display: flex; gap: 10px; align-items: center;">
+                                <input type="color" id="charColorPicker" value="#8a6d3b" style="width: 50px; height: 40px; border: none; border-radius: 8px; cursor: pointer;">
+                                <input type="text" class="form-input" id="charColor" value="#8a6d3b" placeholder="#8a6d3b" style="flex: 1;">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top: 16px;">
+                        <label class="form-label">头像 URL</label>
+                        <input type="text" class="form-input" id="charAvatar" placeholder="https://example.com/avatar.jpg">
+                        <div id="charAvatarPreview" style="margin-top: 10px; display: none;">
+                            <img src="" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary);">
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top: 16px;">
+                        <label class="form-label" style="cursor: pointer;" data-char-action="toggleEmotionCGsPanel">基础表情 CG ▼</label>
+                        <div id="emotionCGsPanel" style="display: none; margin-top: 10px; padding: 12px; background: rgba(0,0,0,0.2); border-radius: 8px;">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div class="form-group">
+                                    <label class="form-label" style="font-size: 12px;">平静</label>
+                                    <input type="text" class="form-input" id="charEmotionCalm" placeholder="URL" data-emotion-input="charEmotionCalm" data-emotion-preview="previewEmotionCalm">
+                                    <div id="previewEmotionCalm" style="margin-top: 8px; display: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); height: 80px;">
+                                        <img src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" style="font-size: 12px;">开心</label>
+                                    <input type="text" class="form-input" id="charEmotionHappy" placeholder="URL" data-emotion-input="charEmotionHappy" data-emotion-preview="previewEmotionHappy">
+                                    <div id="previewEmotionHappy" style="margin-top: 8px; display: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); height: 80px;">
+                                        <img src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" style="font-size: 12px;">生气</label>
+                                    <input type="text" class="form-input" id="charEmotionAngry" placeholder="URL" data-emotion-input="charEmotionAngry" data-emotion-preview="previewEmotionAngry">
+                                    <div id="previewEmotionAngry" style="margin-top: 8px; display: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); height: 80px;">
+                                        <img src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" style="font-size: 12px;">悲伤</label>
+                                    <input type="text" class="form-input" id="charEmotionSad" placeholder="URL" data-emotion-input="charEmotionSad" data-emotion-preview="previewEmotionSad">
+                                    <div id="previewEmotionSad" style="margin-top: 8px; display: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); height: 80px;">
+                                        <img src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" style="font-size: 12px;">惊讶</label>
+                                    <input type="text" class="form-input" id="charEmotionSurprise" placeholder="URL" data-emotion-input="charEmotionSurprise" data-emotion-preview="previewEmotionSurprise">
+                                    <div id="previewEmotionSurprise" style="margin-top: 8px; display: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); height: 80px;">
+                                        <img src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" style="font-size: 12px;">受伤</label>
+                                    <input type="text" class="form-input" id="charEmotionHurt" placeholder="URL" data-emotion-input="charEmotionHurt" data-emotion-preview="previewEmotionHurt">
+                                    <div id="previewEmotionHurt" style="margin-top: 8px; display: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); height: 80px;">
+                                        <img src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" style="font-size: 12px;">害羞</label>
+                                    <input type="text" class="form-input" id="charEmotionShy" placeholder="URL" data-emotion-input="charEmotionShy" data-emotion-preview="previewEmotionShy">
+                                    <div id="previewEmotionShy" style="margin-top: 8px; display: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); height: 80px;">
+                                        <img src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" style="font-size: 12px;">严肃</label>
+                                    <input type="text" class="form-input" id="charEmotionSerious" placeholder="URL" data-emotion-input="charEmotionSerious" data-emotion-preview="previewEmotionSerious">
+                                    <div id="previewEmotionSerious" style="margin-top: 8px; display: none; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); height: 80px;">
+                                        <img src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top: 16px;">
+                        <label class="form-label" style="cursor: pointer;" data-char-action="toggleVoicePanel">角色音色（AIVOICE）▼</label>
+                        <div id="voicePanel" style="display: none; margin-top: 10px; padding: 12px; background: rgba(0,0,0,0.2); border-radius: 8px;">
+                            <div class="form-group">
+                                <label class="form-label" style="font-size: 12px;">提供商</label>
+                                <select id="charVoiceProvider" class="form-input" style="width:100%;">
+                                    <option value="mimo">小米 MiMo TTS（推荐）</option>
+                                    <option value="minimax">MiniMax Speech（预留适配）</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-top: 10px;">
+                                <label class="form-label" style="font-size: 12px;">音色 ID</label>
+                                <select id="charVoiceId" class="form-input" style="width:100%;">
+                                    <option value="">（随默认音色·旁白共用）</option>
+                                    <option value="冰糖">冰糖（中文女·御姐）</option>
+                                    <option value="茉莉">茉莉（中文女·少女）</option>
+                                    <option value="苏打">苏打（中文男·少年）</option>
+                                    <option value="白桦">白桦（中文男·沉稳）</option>
+                                    <option value="Mia">Mia（英文女）</option>
+                                    <option value="Chloe">Chloe（英文女）</option>
+                                    <option value="Milo">Milo（英文男）</option>
+                                    <option value="Dean">Dean（英文男）</option>
+                                </select>
+                                <small>留空则用语音配置的默认音色；选填后为角色专属声音</small>
+                            </div>
+                            <div class="form-group" style="margin-top: 10px;">
+                                <label class="form-label" style="font-size: 12px;">音色描述（P1 voicedesign·可选）</label>
+                                <input type="text" class="form-input" id="charVoiceDesign" placeholder="如：清冷如霜雪的御姐音·语速沉缓·尾音带气声">
+                            </div>
+                            <div class="form-group" style="margin-top: 10px;">
+                                <button type="button" class="btn btn-secondary" data-char-action="previewCharacterVoice">🔊 试听当前音色</button>
+                                <span id="voicePreviewResult" style="margin-left:8px;font-size:12px;"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;">
+                        <div class="form-group">
+                            <label class="form-label">触发关键词</label>
+                            <input type="text" class="form-input" id="charKeys" placeholder="用逗号分隔，如：雪儿,寒雪剑仙">
+                            <p class="form-hint">早期角色识别关键词；当前仅用于角色搜索/补全，<strong>不触发叙事</strong>（保留）。</p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">优先级</label>
+                            <input type="number" class="form-input" id="charPriority" value="100" min="0" max="1000">
+                            <p class="form-hint">数值越高越优先 (0-1000)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 初始状态设定 V3 · 仅保留心情（表情CG激活用） -->
+                <div style="background: rgba(138, 109, 59, 0.1); border-radius: 12px; padding: 20px; margin-bottom: 24px;">
+                    <h4 style="color: var(--primary-light); margin-bottom: 8px; font-size: 16px;">🎭 初始状态</h4>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 16px;">
+                        💡 角色首次登场时的默认心情，AI 会根据对话自动调用对应表情 CG。好感度与信任度由卦象相核的六爻 + 缘相动态演化，无需手动设定。
+                    </p>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div class="form-group">
+                            <label class="form-label">初始心情</label>
+                            <select class="form-select" id="charMood">
+                                <option value="平静">😌 平静</option>
+                                <option value="开心">😊 开心</option>
+                                <option value="悲伤">😔 悲伤</option>
+                                <option value="生气">😠 生气</option>
+                                <option value="惊讶">😲 惊讶</option>
+                                <option value="受伤">🤕 受伤</option>
+                                <option value="害羞">😳 害羞</option>
+                                <option value="严肃">😐 严肃</option>
+                            </select>
+                            <p class="form-hint">对应基础表情 CG 的 8 种情绪键</p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">图片填充方式</label>
+                            <select class="form-select" id="charImageFit">
+                                <option value="cover">Cover 填充</option>
+                                <option value="contain">Contain 适应</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 角色设定 (V3·卦象相核) -->
+                <div style="background: rgba(138, 109, 59, 0.1); border-radius: 12px; padding: 20px; margin-bottom: 24px;">
+                    <h4 style="color: var(--primary-light); margin-bottom: 16px; font-size: 16px;">🎨 角色设定 · V3 卦象相核</h4>
+                    
+                    <!-- V3 六标签页导航 -->
+                    <div style="display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-sm char-tab-btn active" data-tab="archive" data-char-tab="archive">📋 档案</button>
+                        <button type="button" class="btn btn-sm char-tab-btn" data-tab="congenital" data-char-tab="congenital">☯ 先天定命</button>
+                        <button type="button" class="btn btn-sm char-tab-btn" data-tab="liuyao" data-char-tab="liuyao">⚡ 六爻</button>
+                        <button type="button" class="btn btn-sm char-tab-btn" data-tab="xiangwu" data-char-tab="xiangwu">🔗 象物</button>
+                        <button type="button" class="btn btn-sm char-tab-btn" data-tab="guanfa" data-char-tab="guanfa">📐 观法</button>
+                        <button type="button" class="btn btn-sm char-tab-btn" data-tab="houtian" data-char-tab="houtian">🌓 后天·缘相</button>
+                        <button type="button" class="btn btn-sm char-tab-btn" data-tab="mingpan" data-char-tab="mingpan">☸ 先天命盘</button>
+                    </div>
+                    
+                    <!-- V3 档案面板 -->
+                    <div id="charTab-archive" class="char-tab-panel">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                            <div class="form-group">
+                                <label class="form-label">所属势力</label>
+                                <!-- TD-FACTION-P2：文本输入 → 必选下拉（势力列表/散修/自定义入口），由 character-v2-editor.js 填充 -->
+                                <select class="form-input" id="charFactionSelect"></select>
+                                <p class="form-hint" style="margin-top:4px;">必选：选势力或「散修」。首领改派请先在「坤·势力」面板交接首领位。</p>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">谱系称号（势力身份·可空）</label>
+                                <!-- TD-FACTIONREL-RANK：谱系称号下拉（依所属势力的 memberRoles 填充·身份层组织坐标·与潜龙珠关系互补独立） -->
+                                <select class="form-input" id="charFactionTitle">
+                                    <option value="">（无称号）</option>
+                                </select>
+                                <p class="form-hint" style="margin-top:4px;">称号在「坤·势力」面板的谱系里定义（宗主/长老/内门弟子…）。身份层坐标——不是潜龙珠关系（那是经历）。</p>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">叙事重要性</label>
+                                <!-- FACTION-T18：角色重要度独立于势力身份（importance 显式标记，GW-20260817-010 B方案） -->
+                                <select class="form-input" id="charImportance">
+                                    <option value="auto">自动（按势力/关系推导）</option>
+                                    <option value="core">核心（常驻演化·天天凝练）</option>
+                                    <option value="important">重要（批量凝练）</option>
+                                    <option value="background">背景（不演化·低频凝练）</option>
+                                </select>
+                                <p class="form-hint" style="margin-top:4px;">核心 NPC 建议「核心」——不随势力身份变动而丢失移动珠/凝练。</p>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">当前位置</label>
+                                <input type="text" class="form-input" id="charLocation" placeholder="例如：藏经阁">
+                            </div>
+                        </div>
+                        <p class="form-hint" style="margin-top:4px;">💡 角色性格、身世、外貌已由卦象相核的六爻 + 观法参数完整描述，无需重复填写。</p>
+                        <!-- 世界书（收入档案） -->
+                        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+                            <details><summary style="cursor:pointer;color:var(--primary-light);font-size:14px;">📚 角色专属世界书</summary>
+                            <div style="margin-top:12px;">
+                                <div class="form-group">
+                                    <label class="form-label">关联模式</label>
+                                    <select class="form-select" id="charLinkMode" data-char-change="updateLinkModeDisplay">
+                                        <option value="MANUAL">手动</option><option value="SUGGESTED">建议</option><option value="AUTO">自动</option><option value="DISABLED">禁用</option>
+                                    </select>
+                                </div>
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0;">
+                                    <span style="font-size:13px;">专属知识</span>
+                                    <button type="button" class="btn btn-sm btn-primary" data-char-action="addLorebookEntry">+ 添加条目</button>
+                                </div>
+                                <div id="charLorebookList"></div>
+                            <p class="form-hint" style="margin-top:8px;">作者辅助设定：给角色专属知识/设定；<strong>当前未接叙事</strong>（保留为作者层，勿当死码删除）。</p>
+                            </div>
+                            </details>
+                        </div>
+                    </div>
+                    
+                    <!-- V3 先天定命面板 -->
+                    <div id="charTab-congenital" class="char-tab-panel" style="display: none;">
+                        <div style="background: linear-gradient(135deg, rgba(138,109,59,0.15), rgba(79,70,229,0.1)); border:1px solid rgba(138,109,59,0.3); border-radius:12px; padding:20px; margin-bottom:16px;">
+                            <h5 style="color:var(--primary-light);margin-bottom:12px;font-size:14px;">☯ 先天定命 · 上卦+下卦 = 本命卦</h5>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px;">
+                                <div>
+                                    <label class="form-label">上卦（外壳·给世界看的样子）</label>
+                                    <div id="upperTrigramSelector" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
+                                </div>
+                                <div>
+                                    <label class="form-label">下卦（内核·独处时的真身）</label>
+                                    <div id="lowerTrigramSelector" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
+                                </div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:12px;padding:8px 12px;background:rgba(0,0,0,0.2);border-radius:8px;margin-bottom:8px;">
+                                <span style="font-size:24px;" id="v3HexagramDisplay">☵☵</span>
+                                <span style="font-size:16px;font-weight:bold;color:var(--primary-light);" id="v3HexagramNameDisplay">坎为水</span>
+                                <span style="font-size:11px;color:var(--text-secondary);margin-left:auto;">先天数：<b id="v3HexagramNum">6</b></span>
+                                <button type="button" class="btn btn-sm btn-secondary" data-char-action="refreshHexagramFromServer" title="从后端重新获取卦辞原文并刷新" style="margin-left:4px;">🔄 刷新卦辞</button>
+                            </div>
+                            <div style="display:flex;gap:8px;">
+                                <button type="button" class="btn btn-sm btn-secondary" data-char-action="syncTrigrams">一键同卦</button>
+                                <button type="button" class="btn btn-sm btn-secondary" data-char-action="randomTrigrams">🎲 随机</button>
+                            </div>
+                            <input type="hidden" id="charHexagramName">
+                            <input type="hidden" id="charHexagramSymbol">
+                            <input type="hidden" id="charHexagramUpper">
+                            <input type="hidden" id="charHexagramLower">
+                            <input type="hidden" id="charHexagramNumber" value="6">
+                            <input type="hidden" id="charHexagramPosition">
+                        </div>
+                        <div style="background:rgba(0,0,0,0.1);border:1px solid var(--border);border-radius:12px;padding:20px;">
+                            <h5 style="color:var(--primary-light);margin-bottom:12px;font-size:14px;">📜 卦辞与锚点</h5>
+                            <div class="form-group"><label class="form-label">卦辞原文</label><textarea class="form-textarea" id="charHexagramOriginal" rows="2" placeholder="元亨利贞..."></textarea></div>
+                            <div class="form-group"><label class="form-label">白话译文（相译）</label><textarea class="form-textarea" id="charHexagramTranslation" rows="2" placeholder="创始通达，适宜坚守..."></textarea></div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+                                <div class="form-group"><label class="form-label">气锚</label><input type="text" class="form-input" id="charHexagramQiAnchor" placeholder="刚健/柔顺..."></div>
+                                <div class="form-group"><label class="form-label">心锚</label><input type="text" class="form-input" id="charHexagramXinAnchor" placeholder="自强不息..."></div>
+                                <div class="form-group"><label class="form-label">形锚</label><input type="text" class="form-input" id="charHexagramXingAnchor" placeholder="天行健..."></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- V3 六爻面板 -->
+                    <div id="charTab-liuyao" class="char-tab-panel" style="display: none;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                            <span style="color:var(--primary-light);font-size:14px;">⚡ 六爻编辑器</span>
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" class="btn btn-sm btn-secondary" data-char-action="toggleAIDerive">🤖 AI 推导</button>
+                                <button type="button" class="btn btn-sm btn-purple" data-char-action="autoDeriveObservation" style="background:#9b59b6;color:#fff;">📐 推导观法</button>
+                            </div>
+                        </div>
+                        <!-- AI 六爻推导入口 -->
+                        <div id="aiYaoDerivePanel" style="display:none;background:rgba(0,0,0,0.2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;">
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label class="form-label">角色描述（AI 将自动拆解为六爻）</label>
+                                <textarea id="aiYaoDescription" class="form-textarea" rows="4" placeholder="描述角色的完整形象：她的童年经历、身体上的伤痕、习惯动作、核心执念…AI 将自动拆解为六爻。"></textarea>
+                            </div>
+                            <div id="aiYaoPresetInfo" style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;">
+                                📡 使用 AI 预设：<span id="aiYaoPresetName" style="color:var(--primary-light);">从下方预设栏选择</span>
+                            </div>
+                            <button class="btn btn-purple btn-sm" data-char-action="deriveSixYaoWithAI" style="background:#9b59b6;color:#fff;">🤖 开始推导</button>
+                            <span id="aiYaoStatus" style="font-size:11px;color:var(--text-secondary);margin-left:8px;"></span>
+                        </div>
+                        <div id="sixYaoEditor"><div style="color:var(--text-secondary);font-size:13px;">初始化中...</div></div>
+                    </div>
+                    
+                    <!-- V3 象物面板 -->
+                    <div id="charTab-xiangwu" class="char-tab-panel" style="display: none;">
+                        <div style="background:rgba(0,0,0,0.1);border:1px solid var(--border);border-radius:12px;padding:20px;">
+                            <h5 style="color:var(--primary-light);margin-bottom:12px;font-size:14px;">🔗 象物锚点</h5>
+                            <div id="objectAnchorsEditor"><div style="color:var(--text-secondary);font-size:13px;">初始化中...</div></div>
+                        <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
+                            <h5 style="color:var(--primary-light);margin-bottom:8px;font-size:14px;">🫀 近取诸身 · 应物</h5>
+                            <p style="color:var(--text-secondary);font-size:12px;margin:0 0 8px;">近身类体质/血脉应物（档级引用）。先在象物锚点里留文本，再按存档绑定具体应物。</p>
+                            <button type="button" class="btn btn-sm btn-primary" onclick="window.openNearBodyObjectsEditor && window.openNearBodyObjectsEditor()">选择 / 编辑近身应物（按存档）</button>
+                        </div>
+                        </div>
+                    </div>
+                    
+                    <!-- V3 观法面板 -->
+                    <div id="charTab-guanfa" class="char-tab-panel" style="display: none;">
+                        <div id="observationProtocolDisplay" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                            <div style="color:var(--text-secondary);font-size:13px;">选择本命卦后自动推导观法参数</div>
+                        </div>
+                    </div>
+                    
+                    <!-- V3 后天·缘相面板 -->
+                    <div id="charTab-houtian" class="char-tab-panel" style="display: none;">
+                        <div style="background:rgba(0,0,0,0.1);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px;">
+                            <h5 style="color:var(--primary-light);margin-bottom:12px;font-size:14px;">🌓 描述粒度</h5>
+                            <div class="form-group">
+                                <select class="form-select" id="charAcquiredDetailLevel">
+                                    <option value="full">完全展开（~600 tokens）</option>
+                                    <option value="medium">适度压缩（~300 tokens）</option>
+                                    <option value="minimal">最小展开（~100 tokens）</option>
+                                </select>
+                                <p class="form-hint">已半退役：强制导演/感知固定 full；本开关仅作作者面/兼容保留，不参与默认叙事。后续若要启用，只作为作者显式控制（不再走“后天默认设置”）。</p>
+                            </div>
+                        </div>
+                        <div style="background:rgba(0,0,0,0.1);border:1px solid var(--border);border-radius:12px;padding:20px;">
+                            <h5 style="color:var(--primary-light);margin-bottom:12px;font-size:14px;">🌐 缘相预览（与关联角色）</h5>
+                            <div id="resonancePreview"><div style="color:var(--text-secondary);font-size:13px;">🌗 缘相以<strong>卦象共振</strong>为叙事权威（RelationalService）；本数值预览已退役（去数值化宪章）。</div></div>
+                        </div>
+                    </div>
+                    
+                    <!-- V3 先天命盘面板 -->
+                    <div id="charTab-mingpan" class="char-tab-panel" style="display: none;">
+                        <div style="background:rgba(0,0,0,0.1);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px;">
+                            <h5 style="color:var(--primary-light);margin-bottom:12px;font-size:14px;">☸ 先天八字命盘</h5>
+                            
+                            <!-- 性别 & 修为 -->
+                            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;">
+                                <div class="form-group">
+                                    <label class="form-label">性别</label>
+                                    <select class="form-select" id="charGender">
+                                        <option value="unknown">未知</option>
+                                        <option value="male">男</option>
+                                        <option value="female">女</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">修为境界</label>
+                                    <input type="text" class="form-input" id="charCultivationRealm" placeholder="练气">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">阶位</label>
+                                    <input type="number" class="form-input" id="charCultivationStage" min="0" value="1">
+                                </div>
+                            </div>
+                            
+                            <!-- 皇极层级（ARC-01） -->
+                            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+                                <div class="form-group">
+                                    <label class="form-label">元</label>
+                                    <input type="number" class="form-input" id="charBirthOrigin" min="1" value="1" placeholder="元">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">会</label>
+                                    <input type="number" class="form-input" id="charBirthEpoch" min="1" value="1" placeholder="会">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">运</label>
+                                    <input type="number" class="form-input" id="charBirthCycle" min="1" value="1" placeholder="运">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">世</label>
+                                    <input type="number" class="form-input" id="charBirthEra" min="1" value="1" placeholder="世">
+                                </div>
+                            </div>
+                            
+                            <!-- 出生时间 -->
+                            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+                                <div class="form-group">
+                                    <label class="form-label">出生年</label>
+                                    <input type="number" class="form-input" id="charBirthYear" min="1" value="1">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">月</label>
+                                    <input type="number" class="form-input" id="charBirthMonth" min="1" max="12" value="1">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">日</label>
+                                    <input type="number" class="form-input" id="charBirthDay" min="1" max="30" value="1">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">时辰</label>
+                                    <!-- ★TD-CALIBER C-2（HOURCHEN·2026-09-13 雷定音「birthtime.time，用辰」）
+                                         改前 = 24 小时制**槽位偶数值** 0,2,4…22（写库后由引擎 ÷2 折辰）⇒ 真库出现
+                                         20/12/14 这类"不是辰位"的值。定音后 `birthTime.hour` **就是辰位 0..11**
+                                         ⇒ 本选择子的 value 必须与库内同坐标（否则编辑器选「戌时」写 20 ⇒ 后端按
+                                         0..11 校验直接短路，命盘落空）。value 与 HOUR_QI_TABLE 下标一一对应。 -->
+                                    <select class="form-select" id="charBirthHour">
+                                        <option value="0">子时 (23-1)</option><option value="1">丑时 (1-3)</option>
+                                        <option value="2">寅时 (3-5)</option><option value="3">卯时 (5-7)</option>
+                                        <option value="4">辰时 (7-9)</option><option value="5">巳时 (9-11)</option>
+                                        <option value="6">午时 (11-13)</option><option value="7">未时 (13-15)</option>
+                                        <option value="8">申时 (15-17)</option><option value="9">酉时 (17-19)</option>
+                                        <option value="10">戌时 (19-21)</option><option value="11">亥时 (21-23)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <!-- TD-B V4·B27：出生档案 · 潜龙珠（只读轻入口·D6 作者面）——内联 IIFE 免 v 参数管理（M8 权衡存照） -->
+                            <!-- TD-B2·B2-18（丙案）：区块读写全走模板层（__template__·角色过去正源·所有存档共享）——「没有找到存档」根除 -->
+                            <div id="qeBirthArchive" style="background:rgba(232,201,122,0.06);border:1px dashed rgba(232,201,122,0.35);border-radius:12px;padding:14px;margin-bottom:16px;">
+                                <h5 style="color:var(--primary-light);margin-bottom:8px;font-size:14px;">🐉 出生档案 · 潜龙珠 <span style="font-size:11px;color:#8a86a8;">（模板层 · 所有存档共享此过去）</span></h5>
+                                <div id="qeBASummary" style="font-size:12px;color:#b8b4d0;">打开角色后载入…</div>
+                                <div style="display:flex;gap:8px;margin-top:10px;">
+                                    <button type="button" class="btn btn-sm btn-secondary" id="qeBAOpenEditor">🐉 打开潜龙珠编辑器 →</button>
+                                    <button type="button" class="btn btn-sm btn-secondary" id="qeBAEnsure">↻ 确保框架齐备</button>
+                                </div>
+                            </div>
+                            <script>
+                            (function () {
+                                'use strict';
+                                var lastRenderedId = null;
+                                var lastSummaryText = '';   // 2026-09-02 雷实测抓获：lastRenderedId 门让同角色永不刷新（编辑器写珠后卡上事件数不涨）——改为同角色也轮询、内容变才改 DOM
+                                var TEMPLATE_SAVE_ID = '__template__';   // TD-B2·B2-18：模板层哨兵（与后端常量同值）
+                                function token() { return localStorage.getItem('galgame_token') || localStorage.getItem('token') || localStorage.getItem('auth_token') || ''; }
+                                function saveId() { return localStorage.getItem('galgame_current_save_id') || ''; }
+                                async function api(method, url, body) {
+                                    var res = await fetch(url, { method: method, headers: Object.assign({ 'Content-Type': 'application/json' }, token() ? { 'Authorization': 'Bearer ' + token() } : {}), body: body ? JSON.stringify(body) : undefined });
+                                    var json = null; try { json = await res.json(); } catch (e) {}
+                                    if (!res.ok || (json && json.success === false)) throw new Error((json && json.message) || ('HTTP ' + res.status));
+                                    return json && json.data !== undefined ? json.data : json;
+                                }
+                                async function refresh() {
+                                    var cid = window.editingCharacterId;
+                                    if (!cid) return;
+                                    if (cid !== lastRenderedId) { lastRenderedId = cid; lastSummaryText = ''; }
+                                    var box = document.getElementById('qeBASummary');
+                                    if (!box) return;
+                                    if (!lastSummaryText) box.textContent = '载入中…';
+                                    try {
+                                        var d = await api('GET', '/api/characters/' + cid + '/qianlong?saveId=' + encodeURIComponent(TEMPLATE_SAVE_ID) + '&from=card');
+                                        var g = d.groups || {};
+                                        var bits = [];
+                                        if ((g.frameworkHigh || []).length) bits.push('运会×' + g.frameworkHigh.length);
+                                        if ((g.eraFramework || []).length) bits.push('世×' + g.eraFramework.length);
+                                        if ((g.yearFramework || []).length) bits.push('年×' + g.yearFramework.length);
+                                        bits.push('事件×' + (g.eventBeads || []).length);
+                                        var tagN = (d.relationshipTags || []).length;
+                                        var text = '框架：' + bits.join(' · ') + ' ｜ 关系标签：' + tagN + ' 条';
+                                        if (text !== lastSummaryText) { lastSummaryText = text; box.textContent = text; }
+                                    } catch (e) {
+                                        box.textContent = '潜龙珠载入失败: ' + e.message;
+                                    }
+                                }
+                                setInterval(function () {
+                                    var p = document.getElementById('charTab-mingpan');
+                                    if (p && p.style.display !== 'none') refresh();
+                                }, 2000);
+                                document.addEventListener('click', function (ev) {
+                                    if (ev.target && ev.target.id === 'qeBAOpenEditor') {
+                                        var cid = window.editingCharacterId;
+                                        if (!cid) { alert('请先打开一个角色'); return; }
+                                        // TD-B2·B2-18：编辑器缺省模板层（免选档·?save= 不带=正源编辑）
+                                        window.open('qianlong-editor.html?characterId=' + cid, '_blank', 'width=1440,height=900');
+                                    }
+                                    if (ev.target && ev.target.id === 'qeBAEnsure') {
+                                        var cid2 = window.editingCharacterId;
+                                        if (!cid2) { alert('请先打开一个角色'); return; }
+                                        // TD-B2·B2-18：模板层 ensure（哨兵旁路·参照档由后端解析=最新活动档）
+                                        api('POST', '/api/characters/' + cid2 + '/qianlong/regenerate', { saveId: TEMPLATE_SAVE_ID })
+                                            .then(function (r) { alert(r.skipped ? '框架珠已齐备（幂等跳过）' : '新生 ' + r.created + ' 颗'); refresh(); })
+                                            .catch(function (e) { alert('失败: ' + e.message); });
+                                    }
+                                });
+                            })();
+                            </script>
+                            <div style="display:flex;gap:8px;margin-bottom:12px;">
+                                <button type="button" class="btn btn-sm btn-primary" data-char-action="deriveMingPanFrontend">🔮 排盘</button>
+                                <button type="button" class="btn btn-sm btn-secondary" data-char-action="clearMingPan">🗑️ 清空</button>
+                            </div>
+                            
+                            <div id="mingPanResult" style="display:none;">
+                                <div style="background:rgba(0,0,0,0.15);border:1px solid rgba(138,109,59,0.3);border-radius:10px;padding:16px;margin-bottom:12px;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                                        <span style="font-weight:bold;color:var(--primary-light);font-size:14px;">四柱八字</span>
+                                        <span style="font-size:11px;color:var(--text-secondary);" id="mingPanMethodTag"></span>
+                                    </div>
+                                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;text-align:center;margin-bottom:12px;">
+                                        <div><div style="font-size:11px;color:var(--text-secondary);">年柱</div><div style="font-size:18px;font-weight:bold;color:var(--primary-light);" id="mpYear"></div><div style="font-size:11px;color:var(--text-secondary);" id="mpYearNayin"></div></div>
+                                        <div><div style="font-size:11px;color:var(--text-secondary);">月柱</div><div style="font-size:18px;font-weight:bold;color:var(--primary-light);" id="mpMonth"></div><div style="font-size:11px;color:var(--text-secondary);" id="mpMonthNayin"></div></div>
+                                        <div><div style="font-size:11px;color:var(--text-secondary);">日柱</div><div style="font-size:18px;font-weight:bold;color:var(--primary-light);" id="mpDay"></div><div style="font-size:11px;color:var(--text-secondary);" id="mpDayNayin"></div></div>
+                                        <div><div style="font-size:11px;color:var(--text-secondary);">时柱</div><div style="font-size:18px;font-weight:bold;color:var(--primary-light);" id="mpHour"></div><div style="font-size:11px;color:var(--text-secondary);" id="mpHourNayin"></div></div>
+                                    </div>
+                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12px;">
+                                        <div><span style="color:var(--text-secondary);">命宫：</span><span id="mpMingGong" style="color:var(--primary-light);"></span></div>
+                                        <div><span style="color:var(--text-secondary);">身宫：</span><span id="mpShenGong" style="color:var(--primary-light);"></span></div>
+                                        <div><span style="color:var(--text-secondary);">起运：</span><span id="mpQiYun" style="color:var(--primary-light);"></span></div>
+                                        <div><span style="color:var(--text-secondary);">日主五行：</span><span id="mpDayElement" style="color:var(--primary-light);"></span></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 大限 -->
+                                <details>
+                                    <summary style="cursor:pointer;color:var(--text-secondary);font-size:13px;padding:4px 0;">📜 十二步大运</summary>
+                                    <div id="mpDaXianList" style="margin-top:8px;max-height:200px;overflow-y:auto;"></div>
+                                </details>
+                            </div>
+                            
+                            <div id="mingPanEmpty" style="color:var(--text-secondary);font-size:13px;text-align:center;padding:20px;">
+                                尚未设定命盘。选择性别、填写出生时间后点击「排盘」即可生成先天八字。
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 预览 -->
+                <div style="background: rgba(0, 0, 0, 0.2); border-radius: 12px; padding: 20px;">
+                    <h4 style="color: var(--primary-light); margin-bottom: 16px; font-size: 16px;">👀 提示词预览</h4>
+                    <div style="background: rgba(0, 0, 0, 0.3); border-radius: 8px; padding: 16px; font-family: monospace; font-size: 13px; line-height: 1.6; color: var(--text-secondary); max-height: 200px; overflow-y: auto;" id="charPromptPreview">
+                        点击「生成预览」查看AI提示词...
+                    </div>
+                    <button class="btn btn-secondary" data-char-action="generateCharacterPromptPreview" style="margin-top: 12px;">🔄 生成预览</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-modal-close="characterModal">取消</button>
+                <button class="btn btn-primary" data-modal-action="saveCharacter">💾 保存角色</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 图库V2 模态框 ==================== -->
+    <div class="modal-overlay" id="galleryV2Modal" style="display: none;">
+        <div class="modal modal-lg" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="galleryV2ModalTitle">➕ 添加CG</h3>
+                <button class="modal-close" data-modal-close="galleryV2Modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="galleryV2Form">
+                    <!-- 基础信息 -->
+                    <div style="background: rgba(138, 109, 59, 0.1); border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+                        <h4 style="color: var(--primary-light); margin-bottom: 16px; font-size: 14px;">📝 基础信息</h4>
+                        <div class="form-group">
+                            <label class="form-label">CG名称 *</label>
+                            <input type="text" class="form-input" id="g2_name" placeholder="例如：雪地战斗-拔剑">
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                            <div class="form-group">
+                                <label class="form-label">图片URL *</label>
+                                <input type="text" class="form-input" id="g2_url" placeholder="https://...">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">缩略图URL（可选）</label>
+                                <input type="text" class="form-input" id="g2_thumbnail" placeholder="https://...">
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;">
+                            <div class="form-group">
+                                <label class="form-label">CG类型</label>
+                                <select class="form-select" id="g2_type">
+                                    <option value="character_extended">✨ 角色拓展CG</option>
+                                    <option value="background">🌄 背景图</option>
+                                    <option value="character_default">👤 默认立绘</option>
+                                    <option value="scene_event">🎭 场景事件</option>
+                                    <option value="special_action">⚔️ 特殊动作</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">关联角色</label>
+                                <div style="display: flex; gap: 8px;">
+                                    <select class="form-select" id="g2_characterId" style="flex: 1;" data-gallery-change="characterSelect">
+                                        <option value="">🌐 通用CG（不绑定角色）</option>
+                                        <option value="__custom__">✏️ 自定义输入...</option>
+                                    </select>
+                                    <input type="text" class="form-input" id="g2_customCharacterName" 
+                                           placeholder="输入角色名" 
+                                           style="display: none; flex: 1;"
+                                           data-gallery-blur="customCharacter">
+                                </div>
+                                <p class="form-hint" id="g2_characterHint">选择角色或自定义输入，用于AI匹配场景</p>
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-top: 16px;">
+                            <label class="form-label">CG描述（给AI看的）</label>
+                            <textarea class="form-textarea" id="g2_description" rows="2" placeholder="描述这个CG的内容，帮助AI理解何时使用..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 触发条件配置 -->
+                    <div style="background: rgba(79, 70, 229, 0.1); border: 1px solid rgba(79, 70, 229, 0.3); border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+                        <h4 style="color: #818cf8; margin-bottom: 16px; font-size: 14px;">🎯 触发条件配置（核心）</h4>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                            <div class="form-group">
+                                <label class="form-label">触发模式</label>
+                                <select class="form-select" id="g2_triggerMode">
+                                    <option value="tag_match">🏷️ 标签匹配</option>
+                                    <option value="prompt_similarity">🧠 语义相似度</option>
+                                    <option value="ai_intent_recognition">🤖 AI意图识别</option>
+                                </select>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                <div class="form-group">
+                                    <label class="form-label">优先级</label>
+                                    <input type="number" class="form-input" id="g2_priority" value="100" min="0" max="1000">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">触发概率</label>
+                                    <input type="number" class="form-input" id="g2_probability" value="1.0" min="0" max="1" step="0.1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 16px;">
+                            <div class="form-group">
+                                <label class="form-label">场景关键词（逗号分隔）</label>
+                                <input type="text" class="form-input" id="g2_sceneKeywords" placeholder="例如：雪地, 战斗, 剑, 寒冷">
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px;">
+                                <div class="form-group">
+                                    <label class="form-label">情绪标签</label>
+                                    <input type="text" class="form-input" id="g2_emotions" placeholder="愤怒, 专注, 决绝">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">动作标签</label>
+                                    <input type="text" class="form-input" id="g2_actions" placeholder="拔剑, 攻击, 格挡">
+                                </div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px;">
+                                <div class="form-group">
+                                    <label class="form-label">关系状态</label>
+                                    <input type="text" class="form-input" id="g2_relationshipStates" placeholder="敌对, 竞争, 热恋">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">特殊标记</label>
+                                    <input type="text" class="form-input" id="g2_specialTags" placeholder="R18, 血腥, 浪漫">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 显示设置 -->
+                    <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+                        <h4 style="color: #34d399; margin-bottom: 16px; font-size: 14px;">🎬 显示设置</h4>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+                            <div class="form-group">
+                                <label class="form-label">显示位置</label>
+                                <select class="form-select" id="g2_displayMode">
+                                    <option value="character_center">角色中央</option>
+                                    <option value="character_left">角色左侧</option>
+                                    <option value="character_right">角色右侧</option>
+                                    <option value="fullscreen">全屏</option>
+                                    <option value="overlay">叠加层</option>
+                                    <option value="split_screen">分屏</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">进入动画</label>
+                                <select class="form-select" id="g2_animationEnter">
+                                    <option value="fade">淡入</option>
+                                    <option value="slide">滑动</option>
+                                    <option value="zoom">放大</option>
+                                    <option value="none">无</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">持续时间(ms)</label>
+                                <input type="number" class="form-input" id="g2_duration" value="500" step="100">
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-top: 12px;">
+                            <label class="form-label">图层顺序</label>
+                            <input type="number" class="form-input" id="g2_zIndex" value="10" style="width: 100px;">
+                        </div>
+                    </div>
+
+                    <!-- 约束条件 -->
+                    <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+                        <h4 style="color: #f87171; margin-bottom: 16px; font-size: 14px;">🔒 约束条件</h4>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                            <div class="form-group">
+                                <label class="form-label">最低好感度</label>
+                                <input type="number" class="form-input" id="g2_minFavor" value="0" min="0" max="100">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">最高好感度</label>
+                                <input type="number" class="form-input" id="g2_maxFavor" value="100" min="0" max="100">
+                            </div>
+                        </div>
+                        <div style="margin-top: 12px;">
+                            <label class="form-label" style="display: flex; align-items: center; gap: 8px;">
+                                <input type="checkbox" id="g2_cooldownEnabled" style="width: auto;">
+                                启用冷却时间
+                            </label>
+                            <input type="number" class="form-input" id="g2_cooldownDuration" value="30" style="width: 150px; margin-top: 8px;" placeholder="秒">
+                        </div>
+                    </div>
+
+                    <!-- 测试区域（核心功能） -->
+                    <div style="background: linear-gradient(135deg, rgba(138, 109, 59, 0.15), rgba(79, 70, 229, 0.15)); border: 2px solid var(--primary); border-radius: 12px; padding: 20px;">
+                        <h4 style="color: var(--primary-light); margin-bottom: 16px; font-size: 14px;">🧪 测试匹配效果（推荐）</h4>
+                        <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;">
+                            输入场景描述，测试这个CG是否能被正确触发。每行一个测试场景。
+                        </p>
+                        <div class="form-group">
+                            <textarea class="form-textarea" id="g2_testScenes" rows="3" placeholder="例如：
+雪地里，她拔出长剑，眼神中充满愤怒
+两人相拥在星空下，气氛浪漫
+战斗进入白热化，她身受重伤"></textarea>
+                        </div>
+                        <button type="button" class="btn btn-secondary" data-modal-action="galleryV2-test" style="width: 100%;">
+                            🧪 测试匹配效果
+                        </button>
+                        <div id="galleryV2TestResults" style="margin-top: 16px; display: none;">
+                            <!-- 测试结果 -->
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-modal-close="galleryV2Modal">取消</button>
+                <button class="btn btn-primary" data-modal-action="galleryV2-save">💾 保存CG</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 时间线存档查看模态框 -->
+    <div class="modal-overlay" id="timelineArchiveModalOverlay" style="display: none;">
+        <div class="modal modal-lg" id="timelineArchiveModal">
+            <div class="modal-header">
+                <h3 class="modal-title">📜 时间线存档</h3>
+                <button class="modal-close" data-modal-close="timelineArchiveModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="timelineArchiveContent" style="background: rgba(0,0,0,0.3); padding: 20px; border-radius: 8px; max-height: 400px; overflow-y: auto; font-family: monospace; font-size: 13px; white-space: pre-wrap;">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-modal-close="timelineArchiveModal">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 容器 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- 外部脚本 -->
+    <!-- 全局配置（必须在其他模块之前加载） -->
+    <script src="public/js/core/config.js"></script>
+    <script src="public/js/core/api.js"></script>
+    
+    <!-- 世界书引擎 2.0 (SillyTavern 风格多书本架构) - 必须在 settings-main 之前加载 -->
+    <!-- 基础配置必须先加载 -->
+    <script src="public/js/settings/modules/settings-config.js"></script>
+    
+    <script src="public/js/core/worldbookEngine.js"></script>
+    <script src="public/js/core/worldBook.js"></script>
+    <script src="public/js/core/worldbookLibrary.js"></script>
+    <script src="public/js/core/versionManager.js"></script>
+    <script src="public/js/services/worldbookManager.js"></script>
+    <script src="public/js/services/storageService.js"></script>
+    <script src="public/js/components/worldbookManagerUI.js"></script>
+    
+    <!-- 设置页面模块化系统 (新增) -->
+    <script src="public/js/settings/modules/settings-utils.js"></script>
+    <script src="public/js/settings/modules/settings-events.js"></script>
+    <script src="public/js/settings/modules/settings-core.js"></script>
+    <!-- TD-2026-0725: settings-user.js + user-settings-service.js 已拆分至 user-settings.html -->
+
+    <!-- Phase 1: 导航和存档模块（SETTINGS-P2-2026-0722: 存档管理页与记忆管理页的渲染脚本已随两页整删） -->
+    <script src="public/js/settings/modules/settings-save.js"></script>
+    <script src="public/js/settings/modules/settings-player-character.js"></script>
+    <script src="public/js/settings/modules/settings-navigation.js"></script>
+
+    <!-- Phase 2: 内容管理模块 -->
+    <!-- SETTINGS-P3-2026-0723: settings-world.js 已整删（world-overview 并入 dashboard，逻辑迁入 settings-core.js） -->
+    <script src="public/js/settings/modules/settings-character.js"></script>
+    <script src="public/js/settings/modules/settings-worldbook.js"></script>
+    <script src="public/js/settings/modules/settings-gallery.js"></script>
+
+    <!-- Phase 3 & 4: 配置和辅助模块 -->
+    <script src="public/js/settings/modules/settings-import-export.js"></script>
+    <!-- settings-ai-config.js 已废弃：AI 配置页已统一使用 AIConfigEditor + settings-user.js -->
+    <script src="public/js/settings/modules/settings-prompt.js"></script>
+    <!-- SETTINGS-P2-2026-0722: 聊天界面页脚本已随页整删 -->
+    
+    <!-- 新编辑器模块 -->
+    <script src="public/js/settings/prompt-editor.js"></script>
+    <script src="public/js/settings/prompt-editor/prompt-editor-import-export.js"></script>
+    <script src="public/js/core/ai-config-standard.js"></script>
+
+    <!-- AI 配置编辑器（拆分后的子模块，按依赖顺序加载） -->
+    <script src="public/js/settings/ai-config-editor/ai-config-editor.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-utils.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-data.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-preset-manager.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-connection.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-generation.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-module.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-presets.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-import-export.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-test.js"></script>
+    
+    <script src="public/js/settings/modules/settings-modal-manager.js"></script>
+    <!-- SETTINGS-P3-2026-0723: settings-huangji-timeline.js 已整删（Chronicle 统计块与时间线预览移出 settings） -->
+    <script src="public/js/settings/modules/settings-time-space.js"></script>
+    <script src="public/js/settings/modules/settings-schedule-editor.js"></script>
+    <script src="public/js/settings/settings-domain-manager.js"></script>
+    <script src="public/js/settings/settings-activity-bar.js"></script>
+    <script src="public/js/settings/settings-primary-sidebar.js"></script>
+    <script src="public/js/settings/settings-status-bar.js"></script>
+    <script src="public/js/settings/settings-right-panel.js"></script>
+    <script src="public/js/settings/settings-bottom-panel.js"></script>
+
+    <!-- auth-helpers 接入（V3 Phase 3）：从 main-window 体系统一认证入口 -->
+    <!-- 注意：auth-helpers.js 是 ES Module，需用 type="module" 加载；
+         本适配脚本将其暴露到 window.AuthHelpers 并接管 window.checkAuth，
+         同时备份 settings-core 的 legacy checkAuth 以保留用户信息回填。 -->
+    <script type="module" src="public/js/main-window/auth-helpers.js"></script>
+    <script type="module">
+        import * as AuthHelpers from './public/js/main-window/auth-helpers.js';
+        if (typeof window !== 'undefined') {
+            window.AuthHelpers = AuthHelpers;
+            // 备份 settings-core 提供的 legacy checkAuth（用户资料回填）
+            if (typeof window.checkAuth === 'function' && !window.__legacyCheckAuth) {
+                window.__legacyCheckAuth = window.checkAuth;
+            }
+            // 用 auth-helpers 统一接管认证检查入口
+            window.checkAuth = function authHelpersCheckAuth() {
+                if (typeof AuthHelpers.isAuthenticated === 'function' && !AuthHelpers.isAuthenticated()) {
+                    console.warn('[AuthHelpers] Not authenticated, redirecting to index.html');
+                    window.location.href = 'index.html';
+                    return;
+                }
+                // 认证通过时，仍调用 legacy checkAuth 完成用户名等 UI 回填
+                if (typeof window.__legacyCheckAuth === 'function') {
+                    window.__legacyCheckAuth();
+                }
+            };
+        }
+    </script>
+
+    <script src="public/js/settings/modules/settings-opening.js"></script>
+    <script src="public/js/settings/settings-main.js"></script>
+    <!-- Character Card V2.0 Editor Extension -->
+    <script src="public/js/core/trigram-core.js"></script>
+    <script src="public/js/settings/character-editor/character-editor-lorebook.js"></script>
+    <script src="public/js/settings/character-editor/character-editor-hexagram.js"></script>
+    <script src="public/js/settings/character-editor/character-editor-celestial.js"></script>
+    <script src="public/js/settings/character-editor/character-editor-mingpan.js"></script>
+    <script src="public/js/settings/character-editor/character-editor-ai-derive.js"></script>
+    <script src="public/js/shared/constitution-editor.js?v=1"></script>
+    <script src="public/js/settings/character-v2-editor.js"></script>
+    <script src="public/js/settings/modules/settings-objects.js"></script>
+    <script src="public/js/settings/modules/settings-factions.js"></script>
+    <!-- Gallery V2.0 Editor -->
+    <script src="public/js/settings/gallery-v2-editor.js"></script>
+</body>
+</html>

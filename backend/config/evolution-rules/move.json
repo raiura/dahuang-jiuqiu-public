@@ -1,0 +1,15 @@
+{
+  "ruleId": "move",
+  "scheduleAdherenceRate": 0.7,
+  "fallback": {
+    "globalRandomWhenNoLocation": true
+  },
+  "deviation": {
+    "useSceneTopology": true,
+    "respectWorldEventMoveInfluence": true
+  },
+  "outputs": {
+    "eventType": "move",
+    "narrativeDensity": "flesh"
+  }
+}

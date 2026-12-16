@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "description": "大荒九丘内置角色日程模板索引",
+  "templates": [
+    "sect_disciple",
+    "sect_elder",
+    "wandering_cultivator",
+    "merchant",
+    "hermit",
+    "village_commoner",
+    "faction_leader"
+  ]
+}
