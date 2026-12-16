@@ -47,7 +47,7 @@ start-dahuang.cmd
 
 结束时运行 `stop-dahuang.cmd`。AI 服务需要你在设置页自行配置；不要把真实密钥提交到仓库。
 
-便携使用说明见 [packaging/说明.txt](packaging/说明.txt)。
+便携使用说明见 [packaging/说明.txt](packaging/说明.txt)。AI 密钥与模型配置见 [AI API 配置指南](AI-CONFIGURATION.md)。
 
 ## 开发者怎么运行
 
@@ -67,6 +67,8 @@ npm start
 ```powershell
 node packaging/check-public-requires.js
 ```
+
+玩家配置 AI 请阅读 [AI API 配置指南](AI-CONFIGURATION.md)。
 
 它要求所有相对 `require` / `import` 都能解析到随仓文件。
 
