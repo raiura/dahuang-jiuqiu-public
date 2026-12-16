@@ -28,6 +28,8 @@ npm start
 
 请只在隔离测试库中测试；不要连接或修改作者生产库。便携打包逻辑见 `packaging/`。
 
+提交前运行 `node packaging/check-public-requires.js`，确认所有相对 require/import 都有随仓目标。
+
 ## 大荒九丘本体
 
 `data/world/` 只保留当前正式模板正本；历史备份、玩家存档、真实用户配置与清理档案不随仓分发。

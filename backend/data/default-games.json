@@ -1,0 +1,337 @@
+{
+  "version": "1.0",
+  "games": [
+    {
+      "game": {
+        "_id": "dahuang-jiuqiu-v3",
+        "title": "大荒九丘",
+        "subtitle": "坏空之纪 · 修仙末世",
+        "slug": "dahuang",
+        "cover": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='500'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231a1a2e'/%3E%3Cstop offset='50%25' stop-color='%2316213e'/%3E%3Cstop offset='100%25' stop-color='%230f3460'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect fill='url(%23g)' width='400' height='500'/%3E%3Ctext x='50%25' y='50%25' fill='%238a6d3b' font-family='Microsoft YaHei' font-size='24' text-anchor='middle'%3E大荒九丘%3C/text%3E%3C/svg%3E",
+        "background": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1920' height='1080'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231a1a2e'/%3E%3Cstop offset='50%25' stop-color='%2316213e'/%3E%3Cstop offset='100%25' stop-color='%230f3460'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect fill='url(%23g)' width='1920' height='1080'/%3E%3C/svg%3E",
+        "description": "这是一个灵气稀薄、充满劫灰的修仙末世。天地间的灵气混杂了\"劫灰\"，修行异常艰难且危险。九块漂浮在虚空中的巨大浮陆组成了这个世界，你将在这里开始你的修仙之旅。",
+        "worldSetting": "【世界名称】大荒九丘\n【时代背景】坏空之纪\n\n这是一个灵气稀薄、充满劫灰的修仙末世。天地间的灵气混杂了\"劫灰\"，修行异常艰难且危险。\n\n【九大浮陆】\n1. 中天轩辕丘 - 皇权中心，轩辕皇族统治\n2. 北寒落星丘 - 主角所在地，落星剑宗\n3. 西极极乐丘 - 魔道大本营\n4. 南荒妖灵丘 - 妖族聚居地\n5. 东海散仙丘 - 散修联盟\n\n【修行境界】\n练气 → 筑基 → 金丹 → 元婴 → 化神 → 反虚 → 真仙 → 金仙\n\n【核心设定】\n- 灵气熵增：灵气混杂劫灰，修行困难\n- 飞升断绝：仙界壁障阻隔，真仙被困\n- 人吃人的世界：修士成为他人的修炼资源",
+        "genre": "修仙",
+        "tags": ["修仙", "末世", "暗黑", "剧情丰富"],
+        "config": {
+          "openingMessage": "欢迎来到大荒九丘。这是一个灵气稀薄、充满劫灰的修仙末世。九块浮陆漂浮在虚空中，弱水天河分隔彼此。你站在北寒落星丘的风雪中，前方是未知的命运...",
+          "themeColor": "#8a6d3b",
+          "allowCustomCharacter": true,
+          "enableWorldbook": true,
+          "opening": {
+            "version": 2,
+            "_comment_arch": "★TD-20261016-OPENING-ARCH（丙案）：开场专用架构 —— 列表(config.opening.sequence[]) + 实例 + 一次性状态(data.intro)；★companionRef 仅【立绘展示】（★不再作门槛判据·负责人裁定乙案：门槛只留 sceneId）；★旧 config.prologue 保留 = 双读窗口（真机读侧 fallback·真库零写）；★P3a v2：新增 match/sceneRef/beads（出生地=开场地），establishedFact 双读窗口保留（P3c 删）",
+            "sequence": [
+              {
+                "id": "prologue",
+                "enabled": true,
+                "version": 1,
+                "match": { "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan" },
+                "sceneRef": "start",
+                "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+                "screens": [
+                { "id": "p1", "text": "坏空之纪。灵气里混着劫灰，修行如逆水行舟。\n飞升的路已经断了——真仙困在仙界，不得下临。\n于是修士互为薪柴。这一纪的世道，是人吃人。", "speaker": null, "emotionCG": null, "bg": null, "hold": 0 },
+                { "id": "p2", "text": "大荒九丘浮于虚空，弱水天河分隔彼此。\n你在北寒落星丘：终年风雪，冰龙脉将死未死，落星剑宗据其上。\n皇权在中天，魔道在西极，妖族在南荒，散修在东海——人间九丘，各安其势。", "speaker": null, "emotionCG": null, "bg": null, "hold": 0 },
+                { "id": "p3", "text": "北寒的星落镇，风雪封了山路。野味轩是镇上还亮着灯的地方：梁上挂着风干的妖兽肉与灵植根茎，酒气里混着血腥与野性。\n屋角最里的位置坐着个素白的女子，赤足踩着青砖，脚边卧着一只雪狐。她没有抬头，只把面前的酒碗往前推了半寸。\n「风雪把门吹开了三次。第三次，进来的是你。」", "speaker": "银蕊", "emotionCG": "calm", "bg": null, "hold": 0 },
+                { "id": "p4", "text": "「星落镇没什么可讲的：一条主街，三家铺子，一家酒肆。」\n「讲得下去的是镇外——落星剑宗建在一条快死的冰龙脉上。脉息一年薄过一年，剑气却一年盛过一年。入冬之后他们封了后山，说是试炼，实为埋人。」\n「再有半月就是宗门大比。北寒所有想改命的人都在往这儿赶——所以你来得不巧，也来得正好。」", "speaker": "银蕊", "emotionCG": "calm", "bg": null, "hold": 0 },
+                { "id": "p5", "text": "她终于抬起眼，眸色浅得像化雪的水。\n「我家小姐也在镇上。她姓轩辕，来北寒不是看雪，是为一件旧账。」\n「镇上另有个女医，姓林，问诊不收钱，收人情——你若身上有伤，找她。」\n「剑宗如今的宗主姓陆，年纪轻，手腕硬。镇上人说起她，都要压低声音。」\n她收回目光，指尖在碗沿上敲了一下：「我姓银，单名一个蕊。这几天，我就在这儿。」\n\n（灯影摇了一摇 · 故事从这里开始）", "speaker": "银蕊", "emotionCG": "calm", "bg": null, "hold": 0 }
+                ],
+                "companionRef": "银蕊",
+                "beads": [
+                  {
+                    "key": "scene_meet",
+                    "role": "scene",
+                    "eventType": "event_trigger",
+                    "beadType": "scene",
+                    "title": "序章既定事实",
+                    "summary": "玩家初次入世之夜，在星落镇·野味轩初见银蕊。",
+                    "flesh": "【开场既定事实】玩家角色初次入世之夜，北寒落星丘星落镇·野味轩。玩家进入野味轩时，屋角最里坐着银蕊——素白衣裙、赤足踩青砖、脚边卧着一只雪狐的天狐之女（轩辕霓裳的狐仙侍卫）。她没有抬头，只把酒碗往前推了半寸，说：「风雪把门吹开了三次。第三次，进来的是你。」她向玩家口述了近况：落星剑宗建在一条将死的冰龙脉上，脉息一年薄过一年、剑气一年盛过一年，入冬后封了后山（名为试炼，实为埋人）；半月后是宗门大比，北寒想改命的人都往星落镇赶；她提到自家小姐姓轩辕（来北寒不是看雪，是为一件旧账）、镇上有个姓林的女医（问诊不收钱，收人情）、剑宗如今的宗主姓陆（年纪轻，手腕硬）。她自称姓银、单名一个蕊，这几天都在野味轩。——以上为该存档开场已发生的既定事实：AI 续写时必须承认其发生过，不得当作未知、传闻或梦境处理。"
+                  },
+                  {
+                    "key": "yinrui_meet",
+                    "role": "companion",
+                    "eventType": "experience",
+                    "title": "初见玩家",
+                    "summary": "风雪封山之夜，野味轩里，她把酒碗推过去半寸。",
+                    "flesh": "【她的记忆】风雪封山之夜，野味轩。她坐在屋角最里：素白衣裙、赤足踩青砖、脚边卧着一只雪狐。玩家推门进来时，她没有抬头，只把面前的酒碗往前推了半寸，说：「风雪把门吹开了三次。第三次，进来的是你。」那晚她把镇上的近况讲给玩家听：落星剑宗建在一条将死的冰龙脉上，入冬后封了后山，半月后是宗门大比；她家小姐姓轩辕，是为一件旧账而来；镇上有个姓林的女医；剑宗宗主姓陆。她自称银蕊，这几天都在野味轩。"
+                  },
+                  {
+                    "key": "player_meet",
+                    "role": "player",
+                    "eventType": "yaobian",
+                    "title": "初见银蕊",
+                    "summary": "入世之夜，在星落镇·野味轩初见银蕊。"
+                  }
+                ]
+              },
+              {
+                "id": "generic",
+                "enabled": true,
+                "version": 1,
+                "match": { "any": true },
+                "sceneRef": "start",
+                "screens": [
+                { "id": "g1", "text": "坏空之纪。灵气里混着劫灰，修行如逆水行舟。\n飞升的路已经断了——真仙困在仙界，不得下临。\n于是修士互为薪柴。这一纪的世道，是人吃人。", "speaker": null, "emotionCG": null, "bg": null, "hold": 0 },
+                { "id": "g2", "text": "大荒九丘，浮于虚空，弱水天河分隔彼此。\n中天是皇权，北寒是剑宗，西极是魔道，南荒是妖族，东海是散修——人间九丘，各安其势。\n你落在其中一处，风雪或烟尘，都还没人替你开口。", "speaker": null, "emotionCG": null, "bg": null, "hold": 0 },
+                { "id": "g3", "text": "{{startScene}}有它自己的规矩：谁先开口，谁就先落下把柄。\n没有人多看你一眼——在这世道，谁也不比谁的命更贵。", "speaker": null, "emotionCG": null, "bg": null, "hold": 0 },
+                { "id": "g4", "text": "暗处有人低声道：「初来的，先记住——活下来，再谈别的。」\n（灯影摇了一摇 · 故事从这里开始）", "speaker": null, "emotionCG": null, "bg": null, "hold": 0 }
+                ],
+                "beads": [
+                  {
+                    "key": "scene_meet",
+                    "role": "scene",
+                    "eventType": "event_trigger",
+                    "beadType": "scene",
+                    "title": "序章既定事实",
+                    "summary": "玩家初入大荒九丘，于入世之夜听闻天地之势与九丘之分。",
+                    "flesh": "【开场既定事实】玩家初入大荒九丘。入世之夜，玩家已听闻：坏空之纪灵气混劫灰、飞升断绝、修士互为薪柴；九丘分立（中天皇权、北寒剑宗、西极魔道、南荒妖族、东海散修），各安其势；玩家落在{{startScene}}，此地自有一套规矩——先开口的人先落下把柄，没有人会多看一眼。此为玩家入世之夜已发生的既定事实：AI 续写时必须承认其发生过，不得当作未知、传闻或梦境处理。"
+                  }
+                ]
+              }
+            ]
+          },
+          "prologue": {
+            "version": 1,
+            "_comment_recap": "★TD-20260917-BATCHC1（甲案·存档态驱动）：sceneId/recapEntryName/recapCompanion 三字段供『序章既定事实』按**存档态**注入（不再依赖关键词召回）。recapEntryName 指向世界书里那条已写好的既定事实条目 ⇒ **文案不重写**（判例㉑）。",
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+            "recapEntryName": "开场·野味轩初遇",
+            "recapCompanion": "银蕊",
+            "screens": [
+              { "id": "p1", "text": "坏空之纪。灵气里混着劫灰，修行如逆水行舟。\n飞升的路已经断了——真仙困在仙界，不得下临。\n于是修士互为薪柴。这一纪的世道，是人吃人。", "speaker": null, "emotionCG": null, "bg": null, "hold": 0 },
+              { "id": "p2", "text": "大荒九丘浮于虚空，弱水天河分隔彼此。\n你在北寒落星丘：终年风雪，冰龙脉将死未死，落星剑宗据其上。\n皇权在中天，魔道在西极，妖族在南荒，散修在东海——人间九丘，各安其势。", "speaker": null, "emotionCG": null, "bg": null, "hold": 0 },
+              { "id": "p3", "text": "北寒的星落镇，风雪封了山路。野味轩是镇上还亮着灯的地方：梁上挂着风干的妖兽肉与灵植根茎，酒气里混着血腥与野性。\n屋角最里的位置坐着个素白的女子，赤足踩着青砖，脚边卧着一只雪狐。她没有抬头，只把面前的酒碗往前推了半寸。\n「风雪把门吹开了三次。第三次，进来的是你。」", "speaker": "银蕊", "emotionCG": "calm", "bg": null, "hold": 0 },
+              { "id": "p4", "text": "「星落镇没什么可讲的：一条主街，三家铺子，一家酒肆。」\n「讲得下去的是镇外——落星剑宗建在一条快死的冰龙脉上。脉息一年薄过一年，剑气却一年盛过一年。入冬之后他们封了后山，说是试炼，实为埋人。」\n「再有半月就是宗门大比。北寒所有想改命的人都在往这儿赶——所以你来得不巧，也来得正好。」", "speaker": "银蕊", "emotionCG": "calm", "bg": null, "hold": 0 },
+              { "id": "p5", "text": "她终于抬起眼，眸色浅得像化雪的水。\n「我家小姐也在镇上。她姓轩辕，来北寒不是看雪，是为一件旧账。」\n「镇上另有个女医，姓林，问诊不收钱，收人情——你若身上有伤，找她。」\n「剑宗如今的宗主姓陆，年纪轻，手腕硬。镇上人说起她，都要压低声音。」\n她收回目光，指尖在碗沿上敲了一下：「我姓银，单名一个蕊。这几天，我就在这儿。」\n\n（灯影摇了一摇 · 故事从这里开始）", "speaker": "银蕊", "emotionCG": "calm", "bg": null, "hold": 0 }
+            ]
+          }
+        }
+      },
+      "seed": {
+        "status": "published",
+        "visibility": "public",
+        "creator": null,
+        "creatorName": "系统",
+        "stats": {
+          "plays": 999,
+          "likes": 88,
+          "favorites": 66
+        }
+      }
+    }
+  ],
+  "characters": {
+    "defaultTemplate": {
+      "visual": {
+        "avatar": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='400'%3E%3Crect fill='%238a6d3b' width='300' height='400'/%3E%3Ctext x='50%25' y='50%25' fill='%23fff' font-family='Microsoft YaHei' font-size='20' text-anchor='middle'%3E角色%3C/text%3E%3C/svg%3E",
+        "cover": "",
+        "color": "#8a6d3b",
+        "emotionCGs": {}
+      },
+      "core": {
+        "description": "",
+        "personality": "",
+        "scenario": "",
+        "firstMessage": "",
+        "worldConnection": { "faction": "", "location": "" }
+      },
+      "activation": { "keys": [], "priority": 100, "enabled": true },
+      "examples": { "style": "", "dialogues": [] },
+      "lorebook": { "entries": [], "linkMode": "MANUAL", "linkedEntryIds": [] },
+      "injection": {
+        "characterNote": { "content": "", "depth": 0, "frequency": 1, "role": "system" },
+        "postHistory": { "content": "", "enabled": false }
+      },
+      "relationship": { "favor": 50, "trust": 50, "mood": "平静" },
+      "meta": { "description": "", "tags": [], "creator": "系统", "version": "2.0.0" }
+    },
+    "systemDefaults": [
+      {
+        "characterId": "lin-wan",
+        "name": "林婉",
+        "visual": {
+          "color": "#FF69B4",
+          "avatar": "https://origin.picgo.net/2026/06/30/linwan_calm47529100ed1ea53b.png",
+          "cover": "",
+          "emotionCGs": {
+            "calm": "https://origin.picgo.net/2026/06/30/linwan_calm47529100ed1ea53b.png",
+            "happy": "https://origin.picgo.net/2026/06/30/linwan_happy96c3c7d837835e60.png",
+            "angry": "https://origin.picgo.net/2026/06/30/linwan_angryf26798749f87f931.png",
+            "sad": "https://origin.picgo.net/2026/06/30/linwan_sad02911eca23bf2058.png",
+            "shy": "https://origin.picgo.net/2026/06/30/linwan_shyedfcc67568ce0f79.png",
+            "surprise": "https://origin.picgo.net/2026/06/30/linwan_surprise04911fe7b08b85c6.png",
+            "serious": "https://origin.picgo.net/2026/06/30/linwan_serious0fc3c017df5031f0.png",
+            "hurt": "https://origin.picgo.net/2026/06/30/linwan_hurtcebc8a56ea588783.png"
+          }
+        },
+        "core": {
+          "worldConnection": {
+            "faction": "合欢宗",
+            "location": "",
+            "rank": "member"
+          }
+        },
+        "activation": { "keys": ["林婉"] }
+      },
+      {
+        "characterId": "lu-cang-xue",
+        "name": "陆苍雪",
+        "visual": {
+          "color": "#87CEFA",
+          "avatar": "https://origin.picgo.net/2026/06/30/calm_00001_9355be608450a34f.png",
+          "cover": "",
+          "emotionCGs": {
+            "calm": "https://origin.picgo.net/2026/06/30/calm_00001_9355be608450a34f.png",
+            "happy": "https://origin.picgo.net/2026/06/30/happy_00001_5ba0cfb9a3b5a992.png",
+            "angry": "https://origin.picgo.net/2026/06/30/angry_00001_6abaec8b2c0b35ac.png",
+            "sad": "https://origin.picgo.net/2026/06/30/sad_00001_3f210870167963ee.png",
+            "shy": "https://origin.picgo.net/2026/06/30/shy_00001_e7302ab045b0162d.png",
+            "surprise": "https://origin.picgo.net/2026/06/30/surprise_00001_3310dc9133323984.png",
+            "serious": "https://origin.picgo.net/2026/06/30/serious_00001_6184fe816df767ee.png",
+            "hurt": "https://origin.picgo.net/2026/06/30/hurt_00001_53e2fdfcf0c0cd87.png"
+          }
+        },
+        "core": {
+          "worldConnection": {
+            "faction": "落星剑宗",
+            "location": "",
+            "rank": "member"
+          }
+        },
+        "activation": { "keys": ["陆苍雪"] }
+      },
+      {
+        "characterId": "xuan-yuan-ni-shang",
+        "name": "轩辕霓裳",
+        "visual": {
+          "color": "#FF4500",
+          "avatar": "https://origin.picgo.net/2026/12/06/xuanyuan_final36447067832817c3.png",
+          "cover": "",
+          "emotionCGs": {
+            "calm": "https://origin.picgo.net/2026/12/06/xuanyuan_calm4828498fd4716831.png",
+            "happy": "https://origin.picgo.net/2026/12/06/xuanyuan_happyfd427a475424dc67.png",
+            "angry": "https://origin.picgo.net/2026/12/06/xuanyuan_angry7dc320638be189a3.png",
+            "sad": "https://origin.picgo.net/2026/12/06/xuanyuan_sade2cb6a19debacc5a.png",
+            "shy": "https://origin.picgo.net/2026/12/06/xuanyuan_shy83db733e44b993e1.png",
+            "surprise": "https://origin.picgo.net/2026/12/06/xuanyuan_surprisedf23a666b0ab9cbd.png",
+            "serious": "https://origin.picgo.net/2026/12/06/xuanyuan_serious500cddab0b295825.png",
+            "hurt": "https://origin.picgo.net/2026/12/06/xuanyuan_hurtb684f511bc6b2953.png"
+          }
+        },
+        "core": {
+          "worldConnection": {
+            "faction": "落星剑宗",
+            "location": "",
+            "rank": "member"
+          }
+        },
+        "activation": { "keys": ["轩辕霓裳"] }
+      },
+      {
+        "characterId": "yin-rui",
+        "name": "银蕊",
+        "visual": {
+          "color": "#C0C0C0",
+          "avatar": "https://origin.picgo.net/2026/07/01/yinrui_calm_v7_00001_a3b9caf58a6002bc.png",
+          "cover": "",
+          "emotionCGs": {
+            "calm": "https://origin.picgo.net/2026/07/01/yinrui_calm_v7_00001_a3b9caf58a6002bc.png",
+            "happy": "https://origin.picgo.net/2026/07/01/yinrui_happy_v7_00001_8c56de9bd7599be4.png",
+            "angry": "https://origin.picgo.net/2026/07/01/yinrui_angry_v7_00001_522ff56283bd0ab4.png",
+            "sad": "https://origin.picgo.net/2026/07/01/yinrui_sad_v7_00001_7c6f45bd37d3fcdb.png",
+            "shy": "https://origin.picgo.net/2026/07/01/yinrui_shy_v7_00001_a1753a631e4a14df.png",
+            "surprise": "https://origin.picgo.net/2026/07/01/yinrui_surprise_v7_00001_7823265248780975.png",
+            "serious": "https://origin.picgo.net/2026/07/01/yinrui_serious_v7_00001_6468c146df2ac83e.png",
+            "hurt": "https://origin.picgo.net/2026/07/01/yinrui_hurt_v16_00001_1885d067f9d18cdf.png"
+          }
+        },
+        "core": {
+          "worldConnection": {
+            "faction": "落星剑宗",
+            "location": "",
+            "rank": "member"
+          }
+        },
+        "activation": { "keys": ["银蕊"] }
+      }
+    ],
+    "newGameDefaults": [
+      {
+        "characterId": "guide",
+        "name": "向导",
+        "visual": { "color": "#FF69B4" },
+        "core": {
+          "description": "这是一个友好的向导角色，会帮助玩家了解这个世界。",
+          "personality": "友好、热情、乐于助人"
+        }
+      },
+      {
+        "characterId": "companion",
+        "name": "伙伴",
+        "visual": { "color": "#87CEFA" },
+        "core": {
+          "description": "这是一个陪伴玩家的伙伴角色，会随玩家一起冒险。",
+          "personality": "忠诚、勇敢、乐观"
+        }
+      },
+      {
+        "characterId": "mentor",
+        "name": "导师",
+        "visual": { "color": "#FF4500" },
+        "core": {
+          "description": "这是一个睿智的导师角色，会在关键时刻给予指导。",
+          "personality": "睿智、沉稳、经验丰富"
+        }
+      }
+    ]
+  },
+  "worldbookEntries": [
+    {
+      "name": "坏空之纪",
+      "keys": ["坏空", "劫灰", "末世", "灵气", "熵增"],
+      "content": "这是一个灵气稀薄、充满劫灰的修仙末世。天地间的灵气混杂了\"劫灰\"，修行异常艰难且危险。飞升之路已经断绝，真仙以上的存在被困在仙界，无法降临。修士们为了资源相互厮杀，是一个真正\"人吃人\"的世界。",
+      "group": "世界观",
+      "priority": 100,
+      "enabled": true
+    },
+    {
+      "name": "大荒九丘",
+      "keys": ["大荒", "九丘", "浮陆", "弱水天河"],
+      "content": "大荒九丘由九块漂浮在虚空中的巨大浮陆组成，被\"弱水天河\"分隔。包括：中天轩辕丘（皇权中心）、北寒落星丘（落星剑宗）、西极极乐丘（魔道大本营）、南荒妖灵丘（妖族聚居地）、东海散仙丘（散修联盟）等。",
+      "group": "地理",
+      "priority": 95,
+      "enabled": true
+    },
+    {
+      "name": "落星谷",
+      "keys": ["落星谷", "落星", "山谷", "北寒"],
+      "content": "落星谷是北寒落星丘的圣地，终年被冰雪覆盖。这里是主角陆苍雪修炼的地方，谷中埋藏着一条正在死去的\"冰龙脉\"，散发出精纯的冰系灵气。",
+      "group": "地理",
+      "priority": 90,
+      "enabled": true
+    },
+    {
+      "name": "轩辕皇族",
+      "keys": ["轩辕", "皇族", "神朝", "皇帝", "传送阵"],
+      "content": "轩辕皇族统治中天轩辕丘，掌握着通往其他八丘的传送阵。他们维持着脆弱的平衡，但也因垄断资源而备受争议。皇族血脉中流淌着上古真龙之力。",
+      "group": "势力",
+      "priority": 85,
+      "enabled": true
+    },
+    {
+      "name": "落星剑宗",
+      "keys": ["落星剑宗", "剑宗", "北寒"],
+      "content": "北寒落星丘的正道领袖门派，以剑修为主。宗门建立在死去的冰龙脉之上，擅长冰系剑法。当代宗主是一位化神期大能。",
+      "group": "势力",
+      "priority": 85,
+      "enabled": true
+    },
+    {
+      "name": "修行境界",
+      "keys": ["练气", "筑基", "金丹", "元婴", "化神", "反虚", "真仙", "金仙", "境界"],
+      "content": "【修行境界】练气 → 筑基 → 金丹 → 元婴 → 化神 → 反虚 → 真仙 → 金仙。由于坏空之纪的影响，化神以上突破极为困难，真仙以上更是被困仙界无法降临。",
+      "group": "设定",
+      "priority": 80,
+      "enabled": true
+    }
+  ]
+}
