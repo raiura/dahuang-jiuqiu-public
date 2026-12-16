@@ -197,6 +197,18 @@ function getCharacterAvatarGradient(name = '') {
     return `linear-gradient(135deg, ${colors[index][0]}, ${colors[index][1]})`;
 }
 
+function isImageUrl(value) {
+    const url = String(value || '').trim();
+    if (!url || /^linear-gradient\(/i.test(url)) return false;
+    return /^https?:\/\//i.test(url)
+        || /^data:image\//i.test(url)
+        || /^blob:/i.test(url)
+        || url.startsWith('/')
+        || url.startsWith('./')
+        || url.startsWith('../')
+        || /^assets\//i.test(url);
+}
+
 const EMOTION_KEY_MAP = {
     '平静': 'calm', '冷静': 'calm', '淡定': 'calm', '安宁': 'calm',
     '开心': 'happy', '高兴': 'happy', '快乐': 'happy', '愉悦': 'happy',
@@ -430,7 +442,7 @@ export async function loadScenePanel() {
                 const name = c.characterName || c.name || '无名';
                 const activity = c.activity || c.currentActivity || '在此地逗留';
                 const portraitUrl = getCharacterPortraitUrl(c, c.emotion || '平静') || getCharacterAvatarGradient(name);
-                const isImage = portraitUrl.startsWith('http') || portraitUrl.startsWith('/public/');
+                const isImage = isImageUrl(portraitUrl);
                 const avatarStyle = isImage
                     ? `background-image:url('${portraitUrl}');background-size:350% auto;background-position:center 12%`
                     : `background:${portraitUrl}`;
@@ -839,7 +851,7 @@ async function renderCharacterPanelContent(container, characters, selectedId) {
             const id = c._id || c.id;
             const name = c.name || '无名';
             const portraitUrl = getCharacterPortraitUrl(c, c.emotion || '平静') || getCharacterAvatarGradient(name);
-            const isImage = portraitUrl.startsWith('http') || portraitUrl.startsWith('/public/');
+            const isImage = isImageUrl(portraitUrl);
             const avatarStyle = isImage
                 ? `background-image:url('${portraitUrl}');background-size:350% auto;background-position:center 12%`
                 : `background:${portraitUrl}`;
@@ -903,8 +915,8 @@ async function renderCharacterPanelContent(container, characters, selectedId) {
     const activity = stateInfo.currentActivity || stateInfo.activity || '在此地静候';
     const portraitUrl = getCharacterPortraitUrl(detail, emotion) || getCharacterAvatarGradient(name);
     const cardPortraitUrl = getCharacterPortraitUrl(detail, emotion) || getCharacterAvatarGradient(name);
-    const isPortraitImage = portraitUrl.startsWith('http') || portraitUrl.startsWith('/public/');
-    const isCardImage = cardPortraitUrl.startsWith('http') || cardPortraitUrl.startsWith('/public/');
+    const isPortraitImage = isImageUrl(portraitUrl);
+    const isCardImage = isImageUrl(cardPortraitUrl);
     const portraitBgStyle = isPortraitImage ? `background-image:url('${portraitUrl}');background-size:cover;background-position:center top;opacity:0.85` : `background:${portraitUrl}`;
     const cardAvatarStyle = isCardImage
         ? `background-image:url('${cardPortraitUrl}');background-size:350% auto;background-position:center 12%`
