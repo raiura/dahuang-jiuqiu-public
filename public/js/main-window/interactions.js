@@ -180,18 +180,44 @@ function reportSealResult(result, { inviteAsked = false } = {}) {
     }
 }
 
-// P1: 把历史记录按日期分组（返回 [[date, items], ...]，按日期倒序；组内按时间升序）
+function getHistoryGameTime(item) {
+    const value = item?.worldState?.gameTime || item?.gameTime || item?.worldState?.time || null;
+    if (!value || [value.year, value.month, value.day].some(v => v == null || !Number.isFinite(Number(v)))) return null;
+    return value;
+}
+
+function historyTimePart(value, width) {
+    return String(Number(value) || 0).padStart(width, '0');
+}
+
+function getHistoryGameGroup(item) {
+    const gameTime = getHistoryGameTime(item);
+    if (!gameTime) return { key: 'unknown', label: '游戏时间未载', sortKey: '' };
+    const key = `${historyTimePart(gameTime.year, 12)}-${historyTimePart(gameTime.month, 2)}-${historyTimePart(gameTime.day, 2)}`;
+    return { key, label: `${Number(gameTime.year)}年${Number(gameTime.month)}月${Number(gameTime.day)}日`, sortKey: key };
+}
+
+function getHistoryGameItemSortKey(item) {
+    const gameTime = getHistoryGameTime(item);
+    if (!gameTime) return '';
+    return [
+        historyTimePart(gameTime.year, 12), historyTimePart(gameTime.month, 2), historyTimePart(gameTime.day, 2),
+        historyTimePart(gameTime.hour, 2), historyTimePart(gameTime.minute, 2), historyTimePart(gameTime.second, 2)
+    ].join('-');
+}
+
+// F3：游戏时间决定折叠与组内顺序；现实时间只保留为条目数据。
 function groupHistoryByDate(history) {
     const groups = new Map();
     for (const item of history) {
-        const key = getHistoryDateKey(item.timestamp);
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(item);
+        const group = getHistoryGameGroup(item);
+        if (!groups.has(group.key)) groups.set(group.key, { label: group.label, sortKey: group.sortKey, items: [] });
+        groups.get(group.key).items.push(item);
     }
-    // 日期倒序：最新日期在前；组内按 timestamp 升序，确保同一日内从早到晚排列
-    return Array.from(groups.entries())
-        .map(([date, items]) => [date, items.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0))])
-        .sort((a, b) => b[0].localeCompare(a[0]));
+    return Array.from(groups.values())
+        .map(group => [group.label, group.items.sort((a, b) => getHistoryGameItemSortKey(a).localeCompare(getHistoryGameItemSortKey(b))), group.sortKey])
+        .sort((a, b) => b[2].localeCompare(a[2]))
+        .map(([label, items]) => [label, items]);
 }
 
 export function togglePanel(panelName) {
@@ -600,7 +626,7 @@ async function refreshHistoryBeforeOpen() {
 }
 
 // P1-6: 渲染历史回看面板（最近 20 条对话）
-function loadHistoryPanel() {
+export function loadHistoryPanel() {
     const container = document.querySelector('#panel-history .panel-body');
     if (!container) return;
 
@@ -745,11 +771,12 @@ function renderHistoryItem(item, realIndex) {
         ? '<span class="history-offline-tag" title="这条记录未同步到后端（可能是真丢：发送后未落库）">未同步</span>'
         : '';
     const timeStr = item.timestamp ? new Date(item.timestamp).toLocaleTimeString() : '';
+    const realTimeTitle = item.timestamp ? `现实时间：${new Date(item.timestamp).toLocaleString()}` : '';
     return `
         <div class="history-item ${item.role}" data-index="${realIndex}">
             <div class="history-meta">
                 <span class="history-speaker">${escapeHtml(item.speaker)}</span>
-                <span class="history-time">${timeStr}</span>
+                <span class="history-time" title="${realTimeTitle}">${timeStr}</span>
                 ${pendingTag}
                 ${offlineTag}
                 ${actionBtn}

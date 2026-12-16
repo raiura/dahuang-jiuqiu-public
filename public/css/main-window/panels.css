@@ -1475,3 +1475,9 @@
     font-size: 11px;
     line-height: 1.4;
 }
+/* F6：贴底横排导航展开时，不再套用旧侧栏的280px左补偿。 */
+@media (max-width: 600px) {
+    #dialogue-layer.nav-expanded {
+        padding-left: 20px;
+    }
+}

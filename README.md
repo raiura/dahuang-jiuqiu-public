@@ -47,7 +47,7 @@
 start-dahuang.cmd
 ```
 
-结束时运行 `stop-dahuang.cmd`。AI 服务需要你在设置页自行配置；不要把真实密钥提交到仓库。
+启动后浏览器应打开 `http://127.0.0.1:3100`；若未自动打开，请手动访问该地址。结束时运行 `stop-dahuang.cmd`。AI 服务需要你在设置页自行配置；不要把真实密钥提交到仓库。
 
 便携使用说明见 [packaging/说明.txt](packaging/说明.txt)。AI 密钥与模型配置见 [AI API 配置指南](AI-CONFIGURATION.md)。
 

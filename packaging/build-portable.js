@@ -48,6 +48,10 @@ async function buildPortablePackage({ outDir, zip = true } = {}) {
     for (const file of ['start-dahuang.cmd', 'stop-dahuang.cmd']) copyFile(path.join(ROOT, file), path.join(output, file));
     // MIT 要求许可声明随副本分发，便携包必须自带 LICENSE
     copyFile(path.join(ROOT, 'LICENSE'), path.join(output, 'LICENSE'));
+    for (const file of ['README.md', 'AI-CONFIGURATION.md', 'PUBLIC-CONTENT.md']) {
+      if (fs.existsSync(path.join(ROOT, file))) copyFile(path.join(ROOT, file), path.join(output, file));
+    }
+    copyFile(path.join(ROOT, 'packaging', '说明.txt'), path.join(output, 'packaging', '说明.txt'));
     for (const file of ['index.html', 'world-entrance.html', 'settings.html', 'customizable-game.html', 'game-editor.html', 'user-settings.html', 'login.html', 'world-guide.html', 'galgame_framework.html', 'dialogue-bead-observatory.html', 'map-window.html', 'qianlong-editor.html', 'scene-editor.html', 'experience-editor.html', 'user-character.html', 'world-anchor-editor.html']) {
       if (fs.existsSync(path.join(ROOT, file))) copyFile(path.join(ROOT, file), path.join(output, file));
     }
@@ -57,7 +61,7 @@ async function buildPortablePackage({ outDir, zip = true } = {}) {
     copyFile(mongodSource, path.join(output, 'runtime', 'mongodb', 'bin', 'mongod.exe'));
     const config = {
       port: 3100, mongoUri: 'mongodb://127.0.0.1:27017/dhjq_portable', mongoPort: 27017,
-      startMongo: true, mongodPath: 'runtime/mongodb/bin/mongod.exe', openBrowser: false, healthTimeoutMs: 120000,
+      startMongo: true, mongodPath: 'runtime/mongodb/bin/mongod.exe', openBrowser: true, healthTimeoutMs: 120000,
       storyPack: 'stories/dahuang-jiuqiu', storyInstall: 'run/story-install.json',
     };
     fs.mkdirSync(path.join(output, 'config'), { recursive: true });

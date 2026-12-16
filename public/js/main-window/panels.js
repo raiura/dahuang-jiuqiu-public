@@ -142,6 +142,10 @@ const ELEMENT_LABELS = { metal: '金', wood: '木', water: '水', fire: '火', e
 //       面板只保留 renderYaoLines（本命卦象六爻 + 当前变卦一行）与 renderHoutianSummary（形相一行摘要）。
 
 function renderFiveElements(fiveElements = {}) {
+    const hasAnyValue = ['metal', 'wood', 'water', 'fire', 'earth'].some(key => Number(fiveElements[key]) > 0);
+    if (!hasAnyValue) {
+        return '<div class="element-empty" data-empty="true">暂无五行数据</div>';
+    }
     const keys = ['metal', 'wood', 'water', 'fire', 'earth'];
     return keys.map(key => {
         const value = Math.max(0, Math.min(1, fiveElements[key] || 0));

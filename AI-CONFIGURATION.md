@@ -2,11 +2,13 @@
 
 大荒九丘的 AI 对话需要使用你自己的模型服务。工程不内置任何真实或测试密钥，也不替你承担 API 费用。
 
-配置页面：
+便携 ZIP 默认配置页面：
 
 ```text
-http://localhost:3000/user-settings.html
+http://localhost:3100/user-settings.html
 ```
+
+源码开发模式默认是 `http://localhost:3000/user-settings.html`；如果你修改过端口，以启动窗口显示的实际地址为准。
 
 如果页面打不开，先确认本地后端已经启动，并已注册/登录自己的本地账户。
 
@@ -23,7 +25,7 @@ http://localhost:3000/user-settings.html
 ## 二、首次配置
 
 1. 启动大荒九丘并登录。
-2. 打开 `http://localhost:3000/user-settings.html`。
+2. 按你的运行方式打开上述配置页面。
 3. 找到「🤖 AI 配置」。
 4. 选择模型提供商。
 5. 选择模型；没有所需模型时，选择「✏️ 自定义模型...」并填写准确模型 ID。

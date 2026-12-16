@@ -1,25 +1,39 @@
-大荒九丘 · 公开便携工程
-======================
+大荒九丘 · Windows 便携实测包
+==========================
 
-一、启动与停止
-  1. 解压正式发布到的 Windows 便携 ZIP。
-  2. 双击 start-dahuang.cmd，等待健康检查通过后打开浏览器。
-  3. 结束时运行 stop-dahuang.cmd，确认后端与 mongod 均已停止。
+一、你不需要安装什么
+  · 不需要安装 Node.js。
+  · 不需要安装 MongoDB，也不需要卸载便携包里的 mongod；它只在解压目录内运行。
+  · 需要 Windows 10/11 64 位、约 1 GB 空闲磁盘。
+  · AI 对话需要联网，并由你自己配置模型服务；包内不含任何真实或测试 API 密钥。
 
-二、AI 配置
-  · 本仓与便携包不内置任何真实或测试密钥。
-  · 请在设置页配置你自己的 AI 服务；密钥只保存在本机，不上传到本仓。
-  · AI 对话需要网络；没有配置时可以阅读代码与本体的非 AI 部分。
+二、首次启动
+  1. 把 ZIP 完整解压到一个普通本地目录，例如 D:\DHJQ-Test。不要直接在压缩包里运行。
+  2. 双击 start-dahuang.cmd。首次启动会初始化本地数据库和故事包，可能需要 1～2 分钟。
+  3. 健康检查通过后浏览器应自动打开 http://127.0.0.1:3100；没有打开就手动访问。
+  4. 首次进入先注册一个本地账号。账号、存档与配置只保存在这台电脑的解压目录中。
+  5. 若 Windows 安全软件询问，请核对进程来自本解压目录；不要为了运行而关闭全部安全防护。
 
-三、数据位置
-  · data\mongo：本机 MongoDB 数据。
-  · config\local.env：本机生成的运行配置，不得提交。
-  · logs\backend.log 与 logs\mongo.log：运行日志。
+三、配置 AI（要真对话时必做）
+  1. 登录后打开 http://127.0.0.1:3100/user-settings.html。
+  2. 在「AI 配置」中填写你的 API Key、OpenAI 兼容 Base URL 和准确模型 ID。
+  3. 点击「测试连接」，成功后再点击「保存配置」。测试成功不等于已经保存。
+  4. 返回主界面发起一次真实对话。详细步骤见 ZIP 根目录 AI-CONFIGURATION.md。
 
-四、备份与重置
-  · 先停止，再备份整个 data 目录。
-  · 不要直接删除存档或数据库文件；重置前必须确认备份。
+四、结束与再次打开
+  · 玩完双击 stop-dahuang.cmd，确认本地后端与 mongod 停止。
+  · 下次直接再次运行 start-dahuang.cmd，不要删除 data 或 config。
 
-五、开发者检查
-  · 在公开仓根目录运行：node packaging/check-public-requires.js
-  · 所有相对 require/import 必须能解析到随仓文件，否则不得发布。
+五、数据、备份与日志
+  · data\mongo：本机 MongoDB 数据与存档。
+  · config\local.env：首次启动生成的本机配置与 JWT 密钥，不要分享。
+  · logs\backend.log 与 logs\mongo.log：启动或运行失败时提供这两个文件；先脱敏。
+  · 备份前先停止游戏，再复制整个 data 与 config 目录。
+  · 不要直接删除数据库文件；需要重置时先确认备份，再联系作者确认步骤。
+
+六、常见问题
+  · 浏览器没打开：手动访问 http://127.0.0.1:3100。
+  · 启动超时：查看 logs\backend.log 与 logs\mongo.log。
+  · 提示端口占用：先运行 stop-dahuang.cmd；若仍有占用，记录提示并反馈，不要结束陌生进程。
+  · 提示缺少 VCRUNTIME / MSVC 运行库：安装微软官方 Visual C++ Redistributable 2015-2022 x64 后再启动。
+  · AI 未配置：可以先看非 AI 页面；真角色对话必须先完成第三部分。

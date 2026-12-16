@@ -568,7 +568,11 @@ export function renderOpeningNarration(scene = null, openingMessage = '', charac
                 || stateChar?.name || stateChar?.characterName
                 || '某人';
             const activity = s.activity || '';
-            const location = s.location || '';
+            const location = formatScheduleLocation(
+                s,
+                state.currentSceneId || state.save?.data?.worldState?.currentLocation || '',
+                state.currentScene?.name || state.currentScene?.sceneName || ''
+            );
             if (activity) {
                 return `${escapeHtml(name)}正在${location ? escapeHtml(location) + ' ' : ''}${escapeHtml(activity)}`;
             }
@@ -588,6 +592,12 @@ export function renderOpeningNarration(scene = null, openingMessage = '', charac
         textEl.innerHTML = narration;
         scrollDialogueToBottom(textEl);
     }
+}
+
+function formatScheduleLocation(schedule, currentSceneId, currentSceneName) {
+    if (schedule.locationName) return schedule.locationName;
+    if (schedule.location && schedule.location === currentSceneId) return currentSceneName || '';
+    return '';
 }
 
 /**

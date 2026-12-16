@@ -412,6 +412,11 @@ function logout() {
     window.location.href = 'login.html';
 }
 
+function getUserRoleLabel(user) {
+    if (!user) return '';
+    return (user.isAdmin === true || user.role === 'admin') ? '管理员' : '用户';
+}
+
 // ==================== 用户设置页初始化 ====================
 function initUserSettingsPage() {
     if (typeof document === 'undefined') return;
@@ -425,7 +430,7 @@ function initUserSettingsPage() {
         usernameEl.value = (window.currentUser && window.currentUser.username) || '';
     }
     if (roleEl) {
-        roleEl.value = (window.currentUser && (window.currentUser.role || window.currentUser.isAdmin ? '管理员' : '用户')) || '';
+        roleEl.value = getUserRoleLabel(window.currentUser);
     }
     if (bgEl) {
         bgEl.value = (window.userPersonalSettings && window.userPersonalSettings.prompts && window.userPersonalSettings.prompts.background) || '';
