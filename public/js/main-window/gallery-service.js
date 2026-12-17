@@ -87,14 +87,23 @@ export function getEmotionCGUrl(characterId, emotion = '') {
     }
     if (!char) return null;
 
-    const cgs = char.emotionCGs;
+    // ★V-30（2026-12-17 体验收口）：state.characterCache 存的是 Character 原始文档，
+    // 表情 CG 在 visual.emotionCGs（顶层只有 normalized 的 state.characters 才有）。
+    // 旧实现只读顶层 ⇒ 小头像恒回落 normalized avatar(calm)，不随情绪切换。
+    // 兼容两种形状：优先取非空顶层（normalized），否则取 raw visual；空对象不得遮住另一份。
+    const topCgs = char.emotionCGs;
+    const visualCgs = char.visual && char.visual.emotionCGs;
+    const cgs = (topCgs && typeof topCgs === 'object' && Object.keys(topCgs).length)
+        ? topCgs
+        : ((visualCgs && typeof visualCgs === 'object' && Object.keys(visualCgs).length) ? visualCgs : topCgs);
     if (cgs && typeof cgs === 'object') {
         const key = EMOTION_MAP[emotion.trim()] || 'calm';
         const cg = cgs[key] || cgs.calm || cgs[Object.keys(cgs)[0]];
         if (cg) return cg;
     }
 
-    return char.avatar || char.portrait || null;
+    // raw 文档的默认头像也在 visual.avatar；normalized 角色则以顶层 avatar 为主。
+    return char.avatar || char.visual?.avatar || char.portrait || null;
 }
 
 /**
