@@ -357,6 +357,8 @@ app.get('/health', (req, res) => {
   app.use('/api/user/character-card', authMiddleware.verifyToken, require('./routes/characterCard'));
   app.use('/api/user-character-observation', authMiddleware.verifyToken, require('./routes/userCharacterObservation'));
   app.use('/api/user/settings', authMiddleware.verifyToken, require('./routes/userSettings'));
+  // SETTINGS-BOOKIO S1：完整书本导出（管理员登录；只读库→临时 story-pack→ZIP；不改旧 worldbook 写口）
+  app.use('/api/book', authMiddleware.verifyToken, require('./routes/bookExport'));
   // AIVOICE · TTS 代理（optionalAuth——无 userId 时可由 env 兜底，前端主窗口带 token）
   app.use('/api/voice', authMiddleware.optionalAuth, require('./routes/voice'));
   app.use('/api/user/saves', authMiddleware.verifyToken, require('./routes/userSaves'));

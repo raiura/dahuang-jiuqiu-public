@@ -20,7 +20,6 @@ export async function initWorldLoader(globalState) {
         globalState.scenes = scenes;
         globalState.worldbook = worldbook;
         globalState.chapters = extractChapters(worldbook);
-        renderWorldOverview(globalState);
         renderCharacterTab(globalState);
         renderGeographyTab(globalState);
     } catch (err) {
@@ -69,8 +68,11 @@ async function loadCharacters(globalState) {
         // 3. 格式化玩家自定义角色，使其与 NPC 字段兼容
         // UserCharacter 字段: name, title, gender, age, race, origin, cultivation, avatar, color, core, congenital...
         // Character 字段: name, faction, description, visual.avatar, image, personality, scenario...
+        // ★2026-12-17 UI：角色卡展示完整 CG。visual.avatar 若是 .th.png（160x160 裁切缩略），
+        // 改用 visual.emotionCGs.calm 的高清原图；正常高清 avatar 保持原选图，玩家角色无 visual 走原 fallback。
         const normalizeAvatar = (c) =>
-            c.visual?.avatar || c.image || c.avatar || c.avatarUrl || c.portrait || '';
+            (typeof window !== 'undefined' && window.DHCharacterDisplayImage?.resolveCharacterCardImage?.(c))
+            || c.visual?.avatar || c.image || c.avatar || c.avatarUrl || c.portrait || '';
 
         const formattedPlayers = players.map(p => ({
             _id: p._id || p.id,
@@ -173,83 +175,6 @@ function extractChapters(worldbook) {
     }
 
     return [];
-}
-
-/**
- * 渲染世界概览
- * 
- * FIX (2026-06-27): 概览页角色列表区分玩家自定义角色和 NPC
- * 优先展示玩家自定义角色，NPC 作为补充
- */
-function renderWorldOverview(globalState) {
-    const game = globalState.currentGame;
-    const scenes = (globalState.scenes || []).slice(0, 6);
-    const characters = globalState.characters || [];
-    const worldbook = globalState.worldbook || [];
-
-    // 分离玩家自定义角色和 NPC
-    const players = characters.filter(c => c._isUserCharacter);
-    const npcs = characters.filter(c => !c._isUserCharacter);
-    
-    // 概览页最多展示 4 个角色：优先玩家自定义角色，不足则补充 NPC
-    const displayCharacters = players.slice(0, 4);
-    if (displayCharacters.length < 4) {
-        displayCharacters.push(...npcs.slice(0, 4 - displayCharacters.length));
-    }
-
-    // 世界背景：优先 game.worldSetting，否则取 worldbook setting 类型条目内容
-    let worldLore = game?.worldSetting || '';
-    if (!worldLore && worldbook.length > 0) {
-        const settingEntries = worldbook.filter(e => e.entryType === 'setting');
-        worldLore = settingEntries.map(e => e.content).join('\n\n').substring(0, 300);
-    }
-    const loreHtml = worldLore
-        ? `<div class="wg-overview-section">
-                <h3>📖 世界背景</h3>
-                <p class="wg-overview-lore">${escapeHtml(worldLore)}</p>
-           </div>`
-        : '';
-
-    const container = document.getElementById('tab-overview');
-    if (!container) return;
-
-    container.innerHTML = `
-        <div class="wg-overview-card">
-            <div class="wg-overview-header">
-                <h2>🌍 ${escapeHtml(game?.title || '未知世界')}</h2>
-                <div class="wg-overview-tags">
-                    ${(game?.tags || []).map(t => `<span class="wg-tag">${escapeHtml(t)}</span>`).join('')}
-                </div>
-            </div>
-            <p class="wg-overview-desc">${escapeHtml(game?.description || '暂无描述')}</p>
-
-            ${loreHtml}
-
-            <div class="wg-overview-section">
-                <h3>🗺️ 地理速览</h3>
-                <div class="wg-scene-mini-list">
-                    ${scenes.length > 0 ? scenes.map(s => `
-                        <div class="wg-scene-mini">
-                            <span class="wg-scene-icon">${escapeHtml(s.icon || '📍')}</span>
-                            <span class="wg-scene-name">${escapeHtml(s.name)}</span>
-                        </div>
-                    `).join('') : '<p class="wg-empty">暂无场景数据</p>'}
-                </div>
-            </div>
-
-            <div class="wg-overview-section">
-                <h3>👤 主要角色 ${players.length > 0 ? `(我的角色 ${players.length} 人)` : ''}</h3>
-                <div class="wg-character-mini-list">
-                    ${displayCharacters.length > 0 ? displayCharacters.map(c => `
-                        <div class="wg-character-mini ${c._isUserCharacter ? 'wg-mini-player' : ''}">
-                            <img class="wg-character-avatar" src="${escapeHtml(c.avatarUrl || '/assets/placeholder-avatar.svg')}" alt="${escapeHtml(c.name)}">
-                            <span class="wg-character-name">${c._isUserCharacter ? '👤 ' : '🎭 '}${escapeHtml(c.name)}</span>
-                        </div>
-                    `).join('') : '<p class="wg-empty">暂无角色数据</p>'}
-                </div>
-            </div>
-        </div>
-    `;
 }
 
 /**
@@ -368,6 +293,3 @@ function escapeHtml(str) {
     div.textContent = str;
     return div.innerHTML;
 }
-
-// 导出
-export { renderWorldOverview };

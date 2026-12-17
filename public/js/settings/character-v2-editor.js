@@ -59,6 +59,66 @@ function _trim(id) { return _val(id, '').trim(); }
 function _int(id, fallback) { return parseInt(_val(id, fallback)) || fallback; }
 function _bool(id) { const el = document.getElementById(id); return el ? el.checked : false; }
 
+// ===== 出生时间书锚提示/校验（与 user-character.html 共用 shared/birth-time-guide.js） =====
+const _charBirthTimeBookState = { gid: '', startTime: null, loaded: false };
+function _charBirthBookGid() {
+    if (window.gameId) return String(window.gameId);
+    try {
+        const params = new URLSearchParams(window.location.search);
+        return params.get('id') || params.get('world') || '';
+    } catch (_) { return ''; }
+}
+function _setCharBirthTimeHint(text) {
+    const hint = document.getElementById('charBirthTimeHint');
+    if (hint) hint.textContent = text;
+}
+async function loadCharacterBookStartTime(gid, force) {
+    if (!gid || !window.DHBirthTimeGuide) return null;
+    if (!force && _charBirthTimeBookState.gid === gid && _charBirthTimeBookState.loaded) return _charBirthTimeBookState.startTime;
+    try {
+        const calendar = await window.DHBirthTimeGuide.fetchBookCalendar(gid);
+        const startTime = (calendar && calendar.startTime) || null;
+        _charBirthTimeBookState.gid = gid;
+        _charBirthTimeBookState.startTime = startTime;
+        _charBirthTimeBookState.loaded = true;
+        return startTime;
+    } catch (_) {
+        _charBirthTimeBookState.gid = gid;
+        _charBirthTimeBookState.startTime = null;
+        _charBirthTimeBookState.loaded = false;
+        return null;
+    }
+}
+async function refreshCharacterBirthTimeHint(forceGid) {
+    const gid = forceGid || _charBirthBookGid();
+    if (!window.DHBirthTimeGuide) { _setCharBirthTimeHint('出生时间提示模块未加载，请刷新页面重试。'); return null; }
+    if (!gid) { _setCharBirthTimeHint('未确定本书（所属游戏），无法显示开场时间；出生时间不得晚于本书开场时间。'); return null; }
+    _setCharBirthTimeHint('正在读取本书开场时间…');
+    const startTime = await loadCharacterBookStartTime(gid, true);
+    if (gid !== _charBirthBookGid()) return startTime;
+    _setCharBirthTimeHint(window.DHBirthTimeGuide.birthTimeHint(startTime));
+    return startTime;
+}
+async function validateCharacterBirthTimeAgainstBook(birthTime, gidOverride) {
+    if (!birthTime || !window.DHBirthTimeGuide) return true;
+    const gid = gidOverride || _charBirthBookGid();
+    if (!gid) return true;
+    let startTime = (_charBirthTimeBookState.gid === gid && _charBirthTimeBookState.loaded) ? _charBirthTimeBookState.startTime : null;
+    if (_charBirthTimeBookState.gid !== gid || !_charBirthTimeBookState.loaded) startTime = await loadCharacterBookStartTime(gid, true);
+    const verdict = window.DHBirthTimeGuide.validateBirthTime(birthTime, startTime);
+    if (!verdict.ok) {
+        if (typeof showToast === 'function') showToast(verdict.message, 'error');
+        else alert(verdict.message);
+        return false;
+    }
+    return true;
+}
+window.CharacterEditorBirthTime = {
+    refreshHint: refreshCharacterBirthTimeHint,
+    validate: validateCharacterBirthTimeAgainstBook,
+    getStartTime: loadCharacterBookStartTime
+};
+
 function switchCharTab(tabName) {
     window.CharacterEditorState.currentCharTab = tabName;
     document.querySelectorAll('.char-tab-btn').forEach(btn => { btn.classList.toggle('active', btn.dataset.tab === tabName); });
@@ -104,6 +164,7 @@ window.openCharacterModal = function(characterId) {
     console.log('[Character V2] openCharacterModal called, ID:', characterId, 'count:', globalCharacters.length);
 
     window.editingCharacterId = characterId;
+    if (window.CharacterEditorBirthTime) window.CharacterEditorBirthTime.refreshHint();
     ['Lorebook','Hexagram','Celestial','Mingpan'].forEach(m => { const mod = window['CharacterEditor'+m]; if (mod) mod.reset(); });
 
     const s = window.CharacterEditorState;
@@ -275,19 +336,39 @@ function populateCharacterFormV2(char) {
     if (typeof updateTrustLevel === 'function') updateTrustLevel(char.relationship?.trust || char.trust || 50);
 }
 
-function _deriveMingPanIfNeeded() {
-    let data = window.CharacterEditorMingpan ? window.CharacterEditorMingpan.getData() : { mingPan: null };
-    if (data.mingPan) return data.mingPan;
-    const by = _int('charBirthYear', 0), bm = _int('charBirthMonth', 0), bd = _int('charBirthDay', 0);
-    if (by > 0 && bm > 0 && bd > 0) {
-        const birthTime = {
-            origin: Math.max(1, _int('charBirthOrigin', 1)), epoch: Math.max(1, _int('charBirthEpoch', 1)),
-            cycle: Math.max(1, _int('charBirthCycle', 1)), era: Math.max(1, _int('charBirthEra', 1)),
-            year: by, month: bm, day: bd, hour: _int('charBirthHour', 0)
-        };
-        return window.CharacterEditorMingpan.deriveMingPan(birthTime, _val('charGender', 'unknown'), _val('charCultivationRealm', ''));
+/** 表单当前出生时间是否等于已缓存命盘的 birthTime（八维）。 */
+function _sameBirthTime(a, b) {
+    if (!a || !b) return false;
+    if (window.DHBirthTimeGuide && typeof window.DHBirthTimeGuide.compareTime === 'function') {
+        const na = window.DHBirthTimeGuide.normalizeTime(a);
+        const nb = window.DHBirthTimeGuide.normalizeTime(b);
+        return !!(na && nb) && window.DHBirthTimeGuide.compareTime(na, nb) === 0;
     }
-    return null;
+    return ['origin', 'epoch', 'cycle', 'era', 'year', 'month', 'day', 'hour']
+        .every(k => Number(a[k] || (k === 'hour' ? 0 : 1)) === Number(b[k] || (k === 'hour' ? 0 : 1)));
+}
+
+/**
+ * P3 F1/F2 窄修：保存前必须校验**当前表单**的出生时间，并且校验通过后才派生/替换命盘。
+ * - 不先调 deriveMingPan 再校验（否则错值被缓存，改对后再次保存仍用旧错值）；
+ * - 已缓存命盘 + 表单改成另一合法值时，重新派生，不能“报成功却保存旧命盘/丢修改”。
+ * 留空保留既有 currentMingPan（显式清空按钮才置 null），是既有语义。
+ */
+async function _prepareMingPanForSave(globalGameId) {
+    const mod = window.CharacterEditorMingpan;
+    const current = mod ? mod.getData().mingPan : null;
+    const formBirth = mod && typeof mod.readBirthTimeFromForm === 'function' ? mod.readBirthTimeFromForm() : null;
+    if (!formBirth) return { ok: true, mingPan: current };
+    if (window.CharacterEditorBirthTime) {
+        const ok = await window.CharacterEditorBirthTime.validate(formBirth, globalGameId);
+        if (!ok) return { ok: false, mingPan: null };
+    }
+    if (current && current.birthTime && _sameBirthTime(formBirth, current.birthTime)) return { ok: true, mingPan: current };
+    if (mod && typeof mod.deriveMingPan === 'function') {
+        const derived = mod.deriveMingPan(formBirth, _val('charGender', 'unknown'), _val('charCultivationRealm', ''));
+        return { ok: true, mingPan: derived };
+    }
+    return { ok: true, mingPan: current };
 }
 
 function _ensureCelestial() {
@@ -306,17 +387,18 @@ window.saveCharacter = async function() {
     const name = _trim('charName');
     if (!name) { if (typeof showToast === 'function') showToast('请输入角色名称', 'error'); else alert('请输入角色名称'); return; }
 
-    const hexData = window.CharacterEditorHexagram ? window.CharacterEditorHexagram.getData() : {};
-    const loreData = window.CharacterEditorLorebook ? window.CharacterEditorLorebook.getData() : {};
-    const objectAnchors = _ensureCelestial();
-    const mingPan = _deriveMingPanIfNeeded();
-
-    let globalGameId = window.gameId;
     const charId = window.editingCharacterId;
+    let globalGameId = window.gameId;
     if (!globalGameId) {
         const urlParams = new URLSearchParams(window.location.search);
         globalGameId = urlParams.get('id') || urlParams.get('world') || 'draft';
     }
+    const hexData = window.CharacterEditorHexagram ? window.CharacterEditorHexagram.getData() : {};
+    const loreData = window.CharacterEditorLorebook ? window.CharacterEditorLorebook.getData() : {};
+    const objectAnchors = _ensureCelestial();
+    const preparedMingPan = await _prepareMingPanForSave(globalGameId);
+    if (!preparedMingPan.ok) return;
+    const mingPan = preparedMingPan.mingPan;
     let globalCharacters = window.characters || [];
     if (!Array.isArray(globalCharacters)) globalCharacters = [];
 

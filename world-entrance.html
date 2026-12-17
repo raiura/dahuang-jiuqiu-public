@@ -22,7 +22,6 @@
         <nav class="wg-sidebar">
             <button data-tab="saves" class="active">💾 存档</button>
             <button data-tab="newgame">➕ 新游戏</button>
-            <button data-tab="overview">🌍 世界概览</button>
             <button data-tab="characters">👤 角色</button>
             <button data-tab="geography">🗺️ 地理</button>
         </nav>
@@ -39,7 +38,6 @@
             <!-- 页签内容区 -->
             <div class="wg-tab-content" id="tab-saves"></div>
             <div class="wg-tab-content hidden" id="tab-newgame"></div>
-            <div class="wg-tab-content hidden" id="tab-overview"></div>
             <div class="wg-tab-content hidden" id="tab-characters"></div>
             <div class="wg-tab-content hidden" id="tab-geography"></div>
         </main>
@@ -48,6 +46,7 @@
     <!-- 错误容器 -->
     <div id="wg-error-container"></div>
 
+    <script src="public/js/shared/character-display-image.js"></script>
     <script type="module" src="public/js/world-entrance/world-entrance.js"></script>
 </body>
 </html>

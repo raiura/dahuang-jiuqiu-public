@@ -96,7 +96,8 @@ function rejectSealPending(res, gate = {}) {
  *   ③ **目的地**（W-4）：有 `toSceneName` ⇒ 复用 S2 唯一翻译口
  *      `DialogueService._resolveInviteDestination`（→ `_resolveDestinationSceneId`；唯一命中才用，
  *      多命/无命/域名 ⇒ 拒 + 针，**不猜 id、不回落到前端给的 sceneId**）；
- *      只有 `sceneId` ⇒ 原样收下（前端"可及列表"已是地点）。
+ *      只有 `sceneId` ⇒ 权威目的地照用该 id；若它不是当前场景，用 `SceneNameResolver` 补一个展示名
+ *      （供玩家邀约合成输入说「同往<地名>」）；同场不补、名称解析失败不阻断（合成句回落通用句）。
  *      ★同场归一（`sceneId===当前场景 ⇒ toScene:null`）在服务层做：那里才有幕间的 `fromScene`。
  *
  * 为什么闸在路由：`400 + 针` 需要 HTTP 面；且位次在 sealing 锁/任何写副作用之前（400 不留半截锁）。
@@ -162,6 +163,18 @@ async function validatePlayerInvite({ playerInvite, gameId, saveId } = {}) {
     }
     sceneId = String(resolved.sceneId);
     toSceneName = rawName;
+  }
+  // ★2026-12-17（玩家邀约输入正确性）：前端从可及列表选去处时只传 sceneId；
+  //   合成玩家输入要能说「邀她同往<地名>」，所以在此补展示名（权威 id 仍是 sceneId）。
+  //   同场（就在这儿）保持 null：本就不需要说“同往某处”，也避免把「同场」当专名。
+  if (!toSceneName && sceneId) {
+    const curSceneId = String((sharedBead && ((sharedBead.spacetime && sharedBead.spacetime.sceneId) || sharedBead.sceneId)) || '');
+    if (String(sceneId) !== curSceneId) {
+      try {
+        const nm = await require('../services/sceneNameResolver').resolve(gameId, sceneId);
+        if (nm && nm !== '某处') toSceneName = String(nm).trim() || null;
+      } catch (_) { /* 名称解析失败不阻断邀请；合成输入回落通用句 */ }
+    }
   }
   return { ok: true, playerInvite: { characterId: charId, sceneId: sceneId || null, toSceneName } };
 }

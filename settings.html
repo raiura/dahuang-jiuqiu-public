@@ -318,6 +318,15 @@
                     <h1 class="page-title">📤 导入导出</h1>
                 </div>
                 <div class="content-grid">
+                    <div class="card" id="complete-book-export-card">
+                        <div class="card-header"><h3 class="card-title">📦 完整书本</h3></div>
+                        <div class="card-body">
+                            <p style="color: var(--text-secondary); margin-bottom: 12px;">从当前生产库导出完整故事包（世界/角色/场景/日程/物件/势力/模板叙事 + 本地化 CG/图片，含 manifest/hash）；供便携版更新书本内容。导出只读，不改动任何现存数据。</p>
+                            <button class="btn btn-primary" id="exportCompleteBookBtn" data-action="exportCompleteBook">📦 导出完整书本（ZIP）</button>
+                            <span id="completeBookExportStatus" style="margin-left: 10px; color: var(--text-secondary);"></span>
+                            <p style="color: var(--text-secondary); margin-top: 10px; font-size: 12px;">旧版单项导入导出保留过渡，不再作为完整书本入口；完整书本导入将在后续接入。</p>
+                        </div>
+                    </div>
                     <div class="card">
                         <div class="card-header"><h3 class="card-title">🌍 世界数据</h3></div>
                         <div class="card-body">
@@ -492,7 +501,6 @@
         </main>
         <aside id="rightPanel" class="right-panel" data-collapsed="true"></aside>
         <div id="bottomPanel" class="bottom-panel" data-collapsed="true"></div>
-        <footer id="statusBar" class="status-bar"></footer>
     </div>
 
     <!-- 世界书条目模态框（新版）-->
@@ -1008,7 +1016,7 @@
                             <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
                                 <div class="form-group">
                                     <label class="form-label">出生年</label>
-                                    <input type="number" class="form-input" id="charBirthYear" min="1" value="1">
+                                    <input type="number" class="form-input" id="charBirthYear" min="1" value="" placeholder="大荒历绝对年（百万级）">
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">月</label>
@@ -1035,6 +1043,7 @@
                                     </select>
                                 </div>
                             </div>
+                            <div class="help-text" id="charBirthTimeHint" style="margin-bottom:12px;">本书开场时间读取中…；出生时间不得晚于本书开场时间（晚于会负龄、无法生成框架珠），错误会提示你重新填写。</div>
                             
                             <!-- TD-B V4·B27：出生档案 · 潜龙珠（只读轻入口·D6 作者面）——内联 IIFE 免 v 参数管理（M8 权衡存照） -->
                             <!-- TD-B2·B2-18（丙案）：区块读写全走模板层（__template__·角色过去正源·所有存档共享）——「没有找到存档」根除 -->
@@ -1141,6 +1150,7 @@
                             </div>
                         </div>
                     </div>
+                </div>
                     
                     <!-- 预览 -->
                 <div style="background: rgba(0, 0, 0, 0.2); border-radius: 12px; padding: 20px;">
@@ -1395,6 +1405,7 @@
     <!-- 设置页面模块化系统 (新增) -->
     <script src="public/js/settings/modules/settings-utils.js"></script>
     <script src="public/js/settings/modules/settings-events.js"></script>
+    <script src="public/js/shared/character-display-image.js"></script>
     <script src="public/js/settings/modules/settings-core.js"></script>
     <!-- TD-2026-0725: settings-user.js + user-settings-service.js 已拆分至 user-settings.html -->
 
@@ -1410,7 +1421,7 @@
     <script src="public/js/settings/modules/settings-gallery.js"></script>
 
     <!-- Phase 3 & 4: 配置和辅助模块 -->
-    <script src="public/js/settings/modules/settings-import-export.js"></script>
+    <script src="public/js/settings/modules/settings-import-export.js?v=20261217-bookio-s1"></script>
     <!-- settings-ai-config.js 已废弃：AI 配置页已统一使用 AIConfigEditor + settings-user.js -->
     <script src="public/js/settings/modules/settings-prompt.js"></script>
     <!-- SETTINGS-P2-2026-0722: 聊天界面页脚本已随页整删 -->
@@ -1439,7 +1450,6 @@
     <script src="public/js/settings/settings-domain-manager.js"></script>
     <script src="public/js/settings/settings-activity-bar.js"></script>
     <script src="public/js/settings/settings-primary-sidebar.js"></script>
-    <script src="public/js/settings/settings-status-bar.js"></script>
     <script src="public/js/settings/settings-right-panel.js"></script>
     <script src="public/js/settings/settings-bottom-panel.js"></script>
 
@@ -1481,6 +1491,7 @@
     <script src="public/js/settings/character-editor/character-editor-mingpan.js"></script>
     <script src="public/js/settings/character-editor/character-editor-ai-derive.js"></script>
     <script src="public/js/shared/constitution-editor.js?v=1"></script>
+    <script src="public/js/shared/birth-time-guide.js?v=1"></script>
     <script src="public/js/settings/character-v2-editor.js"></script>
     <script src="public/js/settings/modules/settings-objects.js"></script>
     <script src="public/js/settings/modules/settings-factions.js"></script>

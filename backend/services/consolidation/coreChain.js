@@ -925,7 +925,16 @@ module.exports = {
     // 单珠退化摘要：避免为稀疏场景调用 AI
     if (toCondense.length === 1) {
       const b = toCondense[0];
-      const fallback = b.summary || b.flesh || '暂无场景摘要';
+      const baseFallback = b.summary || b.flesh || '暂无场景摘要';
+      // ★D-2 A（2026-12-17 · P3 M1-R）：单珠分支绕过 buildSceneCondensePrompt；
+      //   闭珠结果沿用同一格式拼入退化摘要，避免单珠场景消费断裂；无键时逐字不变。
+      const closeOutcomeLines = (b.ownerType === 'scene' && b.eventType === 'dialogue')
+        ? (typeof modelProvider.buildDialogueCloseOutcomeLines === 'function'
+          ? modelProvider.buildDialogueCloseOutcomeLines(b.metadata) : [])
+        : [];
+      const fallback = closeOutcomeLines.length
+        ? `${baseFallback}\n${closeOutcomeLines.join('\n')}`
+        : baseFallback;
       const yaoProfile = this._aggregateYaoProfile(toCondense, targetLayer);
       const beadManifest = this._aggregateBeadManifest(toCondense);
       // ★E-1甲（TD-20260929-SCENEAURA §二 甲案·2026-09-30 EXACT1A 批）：**退化支同样生成向量**。
@@ -1125,4 +1134,3 @@ module.exports = {
 
   __meta: { domain: 'A·珠子主链（辰→日/月/年）与场景凝练', source: 'consolidationEngine.js#80~700', baseline: '662c9f79（W1 后体检版·3373 行）', batch: 'S1（QIXI-B2 增 _consolidateStandard/_mergeMixedDayCondensation ⇒ 7 方法；TD-20261115-VOICE-DAYSEC 增 _condenseMessageBeads ⇒ 8 方法）', methods: 8 }
 };
-

@@ -25,7 +25,8 @@ function renderCharacterList() {
         const charId = char._id || char.id || index;
         
         // V3 格式（V1 数据已全部丢弃）
-        const avatar = char.visual?.avatar || '';
+        // ★2026-12-17 UI：展示完整角色 CG；visual.avatar 若是 .th.png 缩略图，改取高清 calm CG。
+        const avatar = (window.DHCharacterDisplayImage?.resolveCharacterCardImage?.(char)) || char.visual?.avatar || '';
         const color = char.visual?.color || '#8a6d3b';
         const traits = char.activation?.keys || [];
         const personality = char.core?.personality || '';

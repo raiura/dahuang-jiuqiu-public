@@ -33,14 +33,284 @@ export function initNewGameTab(globalState) {
     }
 }
 
+function getStartPointBadgeLabels(scene, recommendedId) {
+    if (!scene) return [];
+    const badges = [];
+    if (scene.sceneId === recommendedId) badges.push('推荐');
+    else if (scene.isStartScene) badges.push('默认出生点');
+    const openingId = scene.opening?.instanceId || '';
+    if (openingId === 'prologue') badges.push('序章');
+    else if (openingId === 'generic') badges.push('通用开场');
+    else if (openingId) badges.push('有开场');
+    else badges.push('直入');
+    return badges;
+}
+
+function renderStartPointBadges(scene, recommendedId) {
+    return getStartPointBadgeLabels(scene, recommendedId)
+        .map(text => `<span class="wg-startpoint-badge">${escapeHtml(text)}</span>`)
+        .join('');
+}
+
+function escapeAttr(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/'/g, '&#39;');
+}
+
+/**
+ * ★B1（TD-20261217-WORLD-ENTRANCE-B1）：只读的出生点地图选择器。
+ * 数据完全来自 state.startScenes（候选 allowlist）+ state.scenes（全量 parentRef/x/y）；
+ * 不调用 /world-map、不新造 API、不写库。确认仍只回填既有 #newgame-scene。
+ */
+function openStartPointPicker({ allScenes, candidates, recommendedId, selectedId, triggerEl, onSelect }) {
+    const existingModal = document.getElementById('newgame-startpoint-map-modal');
+    if (existingModal) {
+        if (typeof existingModal._wgPickmapClose === 'function') existingModal._wgPickmapClose();
+        else existingModal.remove();
+    }
+    const allList = Array.isArray(allScenes) ? allScenes : [];
+    const candidateList = Array.isArray(candidates) ? candidates : [];
+    const candidateIds = new Set(candidateList.map(c => c.sceneId).filter(Boolean));
+    const candidateById = new Map(candidateList.map(c => [c.sceneId, c]));
+    const allById = new Map(allList.map(s => [s.sceneId, s]));
+    const rootScene = allList.find(s => !s.parentRef) || allList.find(s => s.depth === 1) || allList[0] || null;
+    const fallbackCandidate = candidateById.get(selectedId)
+        || candidateById.get(recommendedId)
+        || candidateList.find(c => c.isStartScene)
+        || candidateList[0]
+        || null;
+    const fallbackScene = fallbackCandidate ? allById.get(fallbackCandidate.sceneId) : null;
+    let currentParentId = fallbackScene?.parentRef || fallbackCandidate?.parentPath || '';
+    if (!currentParentId) currentParentId = rootScene?.sceneId || '';
+    if (!allById.has(currentParentId)) currentParentId = rootScene?.sceneId || '';
+    let pendingId = null;
+
+    const hasCandidateDescendant = (scene) => candidateList.some(c =>
+        c.sceneId && c.sceneId !== scene.sceneId && c.sceneId.startsWith(scene.sceneId + '/')
+    );
+    const isRelevant = (scene) => candidateIds.has(scene.sceneId) || hasCandidateDescendant(scene);
+
+    const modal = document.createElement('div');
+    modal.id = 'newgame-startpoint-map-modal';
+    modal.className = 'wg-pickmap-modal';
+    modal.innerHTML = `
+        <div class="wg-pickmap-dialog" role="dialog" aria-modal="true" aria-labelledby="newgame-pickmap-title">
+            <div class="wg-pickmap-header">
+                <div>
+                    <h3 class="wg-pickmap-title" id="newgame-pickmap-title">🗺 选择出生点</h3>
+                    <div class="wg-pickmap-breadcrumb" id="newgame-pickmap-breadcrumb"></div>
+                </div>
+                <button type="button" class="wg-pickmap-close" id="newgame-pickmap-close" aria-label="关闭地图选点">✕</button>
+            </div>
+            <div class="wg-pickmap-canvas" id="newgame-pickmap-canvas"></div>
+            <div class="wg-pickmap-footer">
+                <div class="wg-pickmap-preview" id="newgame-pickmap-preview"></div>
+                <div class="wg-pickmap-actions">
+                    <button type="button" class="wg-btn-secondary" id="newgame-pickmap-up">← 返回上级</button>
+                    <button type="button" class="wg-btn-primary" id="newgame-pickmap-confirm" disabled>✓ 选这里</button>
+                </div>
+            </div>
+        </div>`;
+    document.body.appendChild(modal);
+
+    const breadcrumbEl = modal.querySelector('#newgame-pickmap-breadcrumb');
+    const canvasEl = modal.querySelector('#newgame-pickmap-canvas');
+    const previewEl = modal.querySelector('#newgame-pickmap-preview');
+    const upBtn = modal.querySelector('#newgame-pickmap-up');
+    const confirmBtn = modal.querySelector('#newgame-pickmap-confirm');
+    const closeBtn = modal.querySelector('#newgame-pickmap-close');
+
+    const close = () => {
+        document.removeEventListener('keydown', onKey);
+        modal.remove();
+        triggerEl?.focus?.();
+    };
+    modal._wgPickmapClose = close;
+    const onKey = (e) => {
+        if (e.key === 'Escape') {
+            e.stopPropagation();
+            close();
+        }
+    };
+    document.addEventListener('keydown', onKey);
+
+    const renderPreview = () => {
+        const pending = candidateById.get(pendingId);
+        if (!pending) {
+            previewEl.textContent = '点击地图上的可出生地点，再按「选这里」';
+            confirmBtn.disabled = true;
+            return;
+        }
+        previewEl.innerHTML = `
+            <strong>${escapeHtml(pending.sceneName || pending.sceneId)}</strong>
+            <span class="wg-pickmap-preview-path">${escapeHtml(pending.parentPath || '')}</span>
+            <span class="wg-startpoint-badges">${renderStartPointBadges(pending, recommendedId)}</span>`;
+        confirmBtn.disabled = false;
+    };
+
+    const render = () => {
+        canvasEl.classList.remove('is-grid');
+        canvasEl.scrollTop = 0;
+        const chain = [];
+        let cursor = allById.get(currentParentId);
+        const seen = new Set();
+        while (cursor && !seen.has(cursor.sceneId)) {
+            seen.add(cursor.sceneId);
+            chain.unshift(cursor);
+            cursor = cursor.parentRef ? allById.get(cursor.parentRef) : null;
+        }
+        breadcrumbEl.innerHTML = chain.map((s, i) => {
+            const sep = i > 0 ? '<span class="wg-pickmap-sep" aria-hidden="true">›</span>' : '';
+            return i === chain.length - 1
+                ? `${sep}<span class="wg-pickmap-crumb is-current" aria-current="location">${escapeHtml(s.sceneName || s.sceneId)}</span>`
+                : `${sep}<button type="button" class="wg-pickmap-crumb" data-startpoint-crumb="${escapeAttr(s.sceneId)}">${escapeHtml(s.sceneName || s.sceneId)}</button>`;
+        }).join('');
+
+        const parentScene = allById.get(currentParentId);
+        upBtn.disabled = !parentScene?.parentRef;
+        const children = allList.filter(s => s.parentRef === currentParentId && isRelevant(s));
+        if (children.length === 0) {
+            canvasEl.innerHTML = '<div class="wg-pickmap-empty">这里没有可继续进入的地点</div>';
+            renderPreview();
+            return;
+        }
+
+        // local x/y 是同一父级画布坐标：每层按本层 min-max 归一，避免跨层混坐标；
+        // 缺坐标/重合时退化为等距格，不阻断地图选择。
+        const pts = children.map(s => ({ s, x: Number(s.x), y: Number(s.y) }));
+        const numeric = pts.every(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+        const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        const minY = Math.min(...ys), maxY = Math.max(...ys);
+        const useCoords = numeric && (maxX > minX || maxY > minY);
+        const at = (p, i) => {
+            if (!useCoords) return { left: 12 + (i % 4) * 25, top: 18 + Math.floor(i / 4) * 25 };
+            return {
+                left: 8 + ((p.x - minX) / (maxX - minX || 1)) * 84,
+                top: 8 + ((p.y - minY) / (maxY - minY || 1)) * 84
+            };
+        };
+        canvasEl.innerHTML = pts.map((p, i) => {
+            const s = p.s;
+            const candidate = candidateById.get(s.sceneId);
+            const isCandidate = !!candidate;
+            const hasChildren = allList.some(c => c.parentRef === s.sceneId && isRelevant(c));
+            const pos = at(p, i);
+            const nodeCls = [
+                'wg-pickmap-node',
+                isCandidate ? 'is-candidate' : 'is-parent',
+                s.sceneId === selectedId ? 'is-current' : '',
+                s.sceneId === pendingId ? 'is-pending' : ''
+            ].filter(Boolean).join(' ');
+            const attr = isCandidate
+                ? `data-startpoint-candidate="${escapeAttr(s.sceneId)}"`
+                : `data-startpoint-parent="${escapeAttr(s.sceneId)}"`;
+            const badges = isCandidate
+                ? `<span class="wg-pickmap-node-badges">${renderStartPointBadges(candidate, recommendedId)}</span>`
+                : '<span class="wg-pickmap-node-sub">进入此区域 →</span>';
+            return `
+                <div class="wg-pickmap-pin" style="left:${pos.left}%;top:${pos.top}%">
+                    <button type="button" class="${nodeCls}" ${attr}>
+                        <span class="wg-pickmap-node-name">${escapeHtml(s.sceneName || s.sceneId)}</span>
+                        ${badges}
+                    </button>
+                    ${hasChildren && isCandidate ? `<button type="button" class="wg-pickmap-drill" data-startpoint-parent="${escapeAttr(s.sceneId)}">下级 →</button>` : ''}
+                </div>`;
+        }).join('');
+        // 坐标型绝对定位会随窄屏/密集层出界或互相盖住（P3 首轮）：量真实 bbox，
+        // 任一出界或重叠就退到可滚动的自适应网格（仍可逐层导航/选择，不牺牲可用性）。
+        const c = canvasEl.getBoundingClientRect();
+        const rects = [...canvasEl.querySelectorAll('.wg-pickmap-node, .wg-pickmap-drill')]
+            .map(el => el.getBoundingClientRect());
+        let needsGrid = rects.some(r =>
+            r.left < c.left - 0.5 || r.right > c.right + 0.5 || r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5
+        );
+        if (!needsGrid) {
+            for (let i = 0; i < rects.length && !needsGrid; i += 1) {
+                for (let j = i + 1; j < rects.length; j += 1) {
+                    const a = rects[i], b = rects[j];
+                    if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5
+                        && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) {
+                        needsGrid = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (needsGrid) canvasEl.classList.add('is-grid');
+        renderPreview();
+    };
+
+    canvasEl.addEventListener('click', (e) => {
+        const candidateBtn = e.target.closest('[data-startpoint-candidate]');
+        if (candidateBtn && canvasEl.contains(candidateBtn)) {
+            const id = candidateBtn.dataset.startpointCandidate;
+            if (candidateIds.has(id)) {
+                pendingId = id;
+                render();
+            }
+            return;
+        }
+        const parentBtn = e.target.closest('[data-startpoint-parent]');
+        if (parentBtn && canvasEl.contains(parentBtn)) {
+            currentParentId = parentBtn.dataset.startpointParent;
+            pendingId = null;
+            render();
+        }
+    });
+    breadcrumbEl.addEventListener('click', (e) => {
+        const crumb = e.target.closest('[data-startpoint-crumb]');
+        if (crumb && breadcrumbEl.contains(crumb)) {
+            currentParentId = crumb.dataset.startpointCrumb;
+            pendingId = null;
+            render();
+        }
+    });
+    upBtn.addEventListener('click', () => {
+        const parentId = allById.get(currentParentId)?.parentRef;
+        if (parentId && allById.has(parentId)) {
+            currentParentId = parentId;
+            pendingId = null;
+            render();
+        }
+    });
+    confirmBtn.addEventListener('click', () => {
+        if (!pendingId || !candidateIds.has(pendingId)) return;
+        onSelect(pendingId);
+        close();
+    });
+    closeBtn.addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    render();
+    closeBtn.focus();
+}
+
 /**
  * 渲染新游戏页签
  */
 function renderNewGameTab(globalState, container) {
     const game = globalState.currentGame;
     const chapters = globalState.chapters || [];
-    const characters = globalState.characters || [];
+    // ★world-entrance 甲（雷 2026-12-17）：新游戏只用玩家自定义角色，不混 NPC。
+    //   `world-loader` 的 globalState.characters 同时装着 NPC 和玩家 UC（玩家标 _isUserCharacter）；
+    //   角色页签会分组，新游戏下拉必须显式筛玩家，避免把「NPC 当主角」的旧后端路径带进新入口。
+    const characters = (globalState.characters || []).filter(c => c && c._isUserCharacter);
     const scenes = globalState.startScenes || globalState.scenes || [];
+    // ★B0（TD-20261217-WORLD-ENTRANCE-DEEP-P2）：loadStartScenes 此前只回 scenes，把接口的
+    //   data.recommended 丢了。默认出生点优先 recommended；无推荐才退 isStartScene/第一候选。
+    const recommendedId = globalState.startSceneRecommended || '';
+    const defaultStartScene = scenes.find(s => s.sceneId === recommendedId)
+        || scenes.find(s => s.isStartScene)
+        || scenes[0]
+        || null;
+    const defaultStartSceneId = defaultStartScene?.sceneId || '';
+    const createPlayerHref = `user-character.html?gameId=${encodeURIComponent(
+        globalState.currentGame?._id || globalState.currentGameId || ''
+    ).replace(/'/g, '%27')}`;
 
     let chapterHtml = '';
     if (chapters.length > 0) {
@@ -68,12 +338,14 @@ function renderNewGameTab(globalState, container) {
     const characterSelectHtml = characters.length > 0
         ? `<select class="wg-select-world" id="newgame-character">
                 <option value="">选择你的角色...</option>
-                ${characterOptions}
+                <optgroup label="玩家自定义角色">
+                    ${characterOptions}
+                </optgroup>
            </select>`
         : `<div class="wg-empty-state wg-empty-characters">
-                <p>当前世界暂无可用角色</p>
-                <button class="wg-btn-primary" onclick="window.location.href='settings.html?id=${globalState.currentGameId}&page=characters'">
-                    ⚙️ 前往世界编辑器创建角色
+                <p>还没有可用的玩家自定义角色</p>
+                <button class="wg-btn-primary" onclick="window.location.href='${createPlayerHref}'">
+                    👤 创建玩家自定义角色
                 </button>
            </div>`;
 
@@ -86,9 +358,19 @@ function renderNewGameTab(globalState, container) {
                 ${characterSelectHtml}
             </div>
             <h3>选择出生点</h3>
+            <div class="wg-startpoint-card" id="newgame-startpoint-card">
+                <div class="wg-startpoint-label">当前出生点</div>
+                <div class="wg-startpoint-value">
+                    <strong id="newgame-startpoint-name"></strong>
+                    <span class="wg-startpoint-badges" id="newgame-startpoint-badges"></span>
+                </div>
+                <div class="wg-startpoint-path" id="newgame-startpoint-path"></div>
+            </div>
+            ${scenes.length > 0 ? `<button type="button" class="wg-btn-secondary wg-startpoint-map-btn" id="newgame-startpoint-map-btn" aria-haspopup="dialog">🗺 在地图上选择出生点</button>` : ''}
+            <label class="wg-startpoint-select-label" for="newgame-scene">更换出生点（列表）</label>
             <select class="wg-select-world" id="newgame-scene">
                 <option value="">自动选择...</option>
-                ${scenes.map(s => `<option value="${s.sceneId}" ${s.isStartScene ? 'selected' : ''}>${s.isStartScene ? '⭐ ' : ''}${escapeHtml(s.sceneName)} ${s.parentPath ? '(' + s.parentPath + ')' : ''}</option>`).join('')}
+                ${scenes.map(s => `<option value="${escapeHtml(s.sceneId)}" ${s.sceneId === defaultStartSceneId ? 'selected' : ''}>${(s.sceneId === recommendedId || s.isStartScene) ? '⭐ ' : ''}${escapeHtml(s.sceneName)} ${s.parentPath ? '(' + escapeHtml(s.parentPath) + ')' : ''}</option>`).join('')}
             </select>
             <button class="wg-btn-primary wg-btn-start" id="btn-start-newgame" disabled>
                 ▶ 开始游戏
@@ -107,6 +389,45 @@ function renderNewGameTab(globalState, container) {
 
     // 绑定角色选择
     container.querySelector('#newgame-character')?.addEventListener('change', () => checkStartEnabled(container));
+
+    // B0：选择卡跟 select 的真实当前值同步；不改变 #newgame-scene / startNewGame 的契约。
+    const sceneSelect = container.querySelector('#newgame-scene');
+    const startpointName = container.querySelector('#newgame-startpoint-name');
+    const startpointPath = container.querySelector('#newgame-startpoint-path');
+    const startpointBadges = container.querySelector('#newgame-startpoint-badges');
+    const updateStartpointCard = () => {
+        if (!startpointName || !startpointPath || !startpointBadges) return;
+        const selected = scenes.find(s => s.sceneId === sceneSelect?.value)
+            // 值为“自动选择”时，展示后端会用的推荐/默认候选，避免空白误导。
+            || (!sceneSelect?.value ? defaultStartScene : null);
+        if (!selected) {
+            startpointName.textContent = '未配置出生点';
+            startpointPath.textContent = '';
+            startpointBadges.innerHTML = '';
+            return;
+        }
+        startpointName.textContent = selected.sceneName || selected.sceneId || '未命名地点';
+        startpointPath.textContent = selected.parentPath ? `所属：${selected.parentPath}` : '';
+        startpointBadges.innerHTML = renderStartPointBadges(selected, recommendedId);
+    };
+    sceneSelect?.addEventListener('change', updateStartpointCard);
+    updateStartpointCard();
+
+    // B1：地图选点。确认仍只写回既有 #newgame-scene 并派发 change，B0 选择卡与 startNewGame 共用它。
+    container.querySelector('#newgame-startpoint-map-btn')?.addEventListener('click', (e) => {
+        openStartPointPicker({
+            allScenes: globalState.scenes || [],
+            candidates: scenes,
+            recommendedId,
+            selectedId: sceneSelect?.value || '',
+            triggerEl: e.currentTarget,
+            onSelect: (sceneId) => {
+                if (!sceneSelect) return;
+                sceneSelect.value = sceneId;
+                sceneSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
+    });
 
     // 绑定开始按钮
     container.querySelector('#btn-start-newgame')?.addEventListener('click', () => startNewGame(globalState));
@@ -135,6 +456,11 @@ async function startNewGame(globalState) {
         showError('请选择章节和角色');
         return;
     }
+    const selectedCharacter = (globalState.characters || []).find(c => (c._id || c.id) === characterId);
+    if (!selectedCharacter || !selectedCharacter._isUserCharacter) {
+        showError('新游戏只能选择玩家自定义角色');
+        return;
+    }
 
     try {
         // 后端使用 game._id 作为外键，而非 slug
@@ -144,7 +470,7 @@ async function startNewGame(globalState) {
 
         // 根据章节名与角色名生成存档名，避免全部显示为「新游戏」
         const chapterName = selectedCard?.querySelector('.wg-chapter-name')?.textContent?.trim() || '新游戏';
-        const characterName = globalState.characters?.find(c => (c._id || c.id) === characterId)?.name || '';
+        const characterName = selectedCharacter.name || '';
         const saveName = characterName ? `${chapterName} · ${characterName}` : chapterName;
 
         const newSave = await saveApi.create({
@@ -186,6 +512,12 @@ function renderSaveList(saves, container, globalState) {
         const sceneThumb = sceneImage
             ? `<div class="wg-save-scene-thumb" style="background-image: url('${escapeHtml(sceneImage)}')"></div>`
             : `<div class="wg-save-scene-thumb wg-save-scene-icon">${escapeHtml(sceneIcon)}</div>`;
+        // ★V-B（TD-20261217-WORLD-ENTRANCE-DEEP-P2）：worldVersion 是开档时的书本模板版本快照
+        //   （0=未快照/1=首版），预留版本机制未上线前不显示≤1的噪声；仅 >1 显示，数据不动。
+        const worldVersion = Number(save.worldVersion);
+        const worldVersionChip = worldVersion > 1
+            ? `<span class="wg-save-world-version" title="开档时的书本版本快照">📘 书本版本 v${worldVersion}</span>`
+            : '';
         return `
         <div class="wg-save-card" data-save-id="${save._id}">
             ${sceneThumb}
@@ -195,7 +527,7 @@ function renderSaveList(saves, container, globalState) {
                     <span class="wg-save-time">📅 ${formatDate(save.createdAt)}</span>
                     <span class="wg-save-scene">📍 ${escapeHtml(sceneName)}</span>
                     <span class="wg-save-time-huangji">🕐 ${escapeHtml(save.currentTime?.display || '未知时辰')}</span>
-                    <span class="wg-save-world-version">🌍 世界版本 v${save.worldVersion ?? '?'}</span>
+                    ${worldVersionChip}
                 </div>
             </div>
             <div class="wg-save-actions">

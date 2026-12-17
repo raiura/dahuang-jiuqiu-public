@@ -7,6 +7,16 @@
 
     let currentMingPan = null;
 
+    /** 新角色/无命盘默认：出生年留空=尚未排盘；不再默认 1（1 会被 100 万绝对年下限拒，且是错误契约）。 */
+    function resetBirthInputs() {
+        var defaults = { charBirthOrigin: 1, charBirthEpoch: 1, charBirthCycle: 1, charBirthEra: 1,
+            charBirthYear: '', charBirthMonth: 1, charBirthDay: 1, charBirthHour: 0 };
+        Object.keys(defaults).forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.value = defaults[id];
+        });
+    }
+
     function getState() {
         return global.CharacterEditorState || {};
     }
@@ -25,6 +35,7 @@
     function reset() {
         currentMingPan = null;
         syncToState();
+        resetBirthInputs();
     }
 
     function loadFromCharacter(char) {
@@ -53,22 +64,7 @@
             renderMingPanResult();
         } else {
             currentMingPan = null;
-            var originEl = document.getElementById('charBirthOrigin');
-            if (originEl) originEl.value = 1;
-            var epochEl = document.getElementById('charBirthEpoch');
-            if (epochEl) epochEl.value = 1;
-            var cycleEl = document.getElementById('charBirthCycle');
-            if (cycleEl) cycleEl.value = 1;
-            var eraEl = document.getElementById('charBirthEra');
-            if (eraEl) eraEl.value = 1;
-            var yearEl = document.getElementById('charBirthYear');
-            if (yearEl) yearEl.value = 1;
-            var monthEl = document.getElementById('charBirthMonth');
-            if (monthEl) monthEl.value = 1;
-            var dayEl = document.getElementById('charBirthDay');
-            if (dayEl) dayEl.value = 1;
-            var hourEl = document.getElementById('charBirthHour');
-            if (hourEl) hourEl.value = 0;
+            resetBirthInputs();
             renderMingPanEmpty();
         }
         syncToState();
@@ -244,40 +240,41 @@
         return currentMingPan;
     }
 
-    function deriveMingPanFrontend() {
-        var gender = document.getElementById('charGender')?.value || 'unknown';
+    /** 读取当前出生时间输入（不派生/不改 currentMingPan）；出生年留空 → null=尚未排盘。 */
+    function readBirthTimeFromForm() {
+        var yearEl = document.getElementById('charBirthYear');
+        if (!yearEl) return null;
+        var rawYear = String(yearEl.value == null ? '' : yearEl.value).trim();
+        if (!rawYear) return null;
+        var y = parseInt(rawYear, 10);
         var o = Math.max(1, parseInt(document.getElementById('charBirthOrigin')?.value) || 1);
         var e = Math.max(1, parseInt(document.getElementById('charBirthEpoch')?.value) || 1);
         var c = Math.max(1, parseInt(document.getElementById('charBirthCycle')?.value) || 1);
         var r = Math.max(1, parseInt(document.getElementById('charBirthEra')?.value) || 1);
-        var y = parseInt(document.getElementById('charBirthYear')?.value) || 1;
         var m = parseInt(document.getElementById('charBirthMonth')?.value) || 1;
         var d = parseInt(document.getElementById('charBirthDay')?.value) || 1;
         var h = parseInt(document.getElementById('charBirthHour')?.value) || 0;
+        return {origin:o, epoch:e, cycle:c, era:r, year: Number.isFinite(y) ? y : rawYear, month:m, day:d, hour:h};
+    }
+
+    async function deriveMingPanFrontend() {
+        var gender = document.getElementById('charGender')?.value || 'unknown';
         var realm = document.getElementById('charCultivationRealm')?.value || '';
-        var birthTime = {origin:o, epoch:e, cycle:c, era:r, year:y, month:m, day:d, hour:h};
+        var birthTime = readBirthTimeFromForm();
+        if (!birthTime) {
+            if (typeof global.showToast === 'function') global.showToast('请先填写出生年（大荒历绝对年，百万级），或留空表示尚未排盘。', 'error');
+            return null;
+        }
+        if (global.CharacterEditorBirthTime && typeof global.CharacterEditorBirthTime.validate === 'function') {
+            if (!(await global.CharacterEditorBirthTime.validate(birthTime))) return null;
+        }
         return deriveMingPan(birthTime, gender, realm);
     }
 
     function clearMingPan() {
         currentMingPan = null;
         syncToState();
-        var originEl = document.getElementById('charBirthOrigin');
-        if (originEl) originEl.value = 1;
-        var epochEl = document.getElementById('charBirthEpoch');
-        if (epochEl) epochEl.value = 1;
-        var cycleEl = document.getElementById('charBirthCycle');
-        if (cycleEl) cycleEl.value = 1;
-        var eraEl = document.getElementById('charBirthEra');
-        if (eraEl) eraEl.value = 1;
-        var yearEl = document.getElementById('charBirthYear');
-        if (yearEl) yearEl.value = 1;
-        var monthEl = document.getElementById('charBirthMonth');
-        if (monthEl) monthEl.value = 1;
-        var dayEl = document.getElementById('charBirthDay');
-        if (dayEl) dayEl.value = 1;
-        var hourEl = document.getElementById('charBirthHour');
-        if (hourEl) hourEl.value = 0;
+        resetBirthInputs();
         renderMingPanEmpty();
     }
 
@@ -349,6 +346,7 @@
         loadFromCharacter: loadFromCharacter,
         render: render,
         deriveMingPan: deriveMingPan,
+        readBirthTimeFromForm: readBirthTimeFromForm,
         getData: getData,
         _deriveMingPanFrontend: _deriveMingPanFrontend,
         deriveMingPanFrontend: deriveMingPanFrontend,

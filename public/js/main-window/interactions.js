@@ -67,6 +67,14 @@ function getHistoryDateKey(timestamp) {
     return formatHistoryDate(timestamp);
 }
 
+// ★D-4（2026-12-17·最小修复）：入口加载/打开失败时给玩家可见反馈；
+//   不改 V-25 显隐矩阵、不改结束/邀约两入口；取消不走这里。
+function showInvitePanelOpenFailure() {
+    import('./menu-panel.js?v=69')
+        .then((m) => m.showToast('邀约面板没打开，这次没有发出邀请；对话还在。', 'error'))
+        .catch(() => {});
+}
+
 /**
  * ★★V-14 P5 W-5/W-6（令 `TD-20261213-V14-P5` §三）→ **V-25 W-1/W-2（TD-20261214-V25-INVITEFIX）**：
  *   **「邀她同行」独立入口** 的选目的地 + 确认（只由「邀她同行」按钮调用；结束对话不再走此处）。
@@ -80,7 +88,7 @@ function getHistoryDateKey(timestamp) {
  *   ② 她已在邀你/已有去向意向（`hasHerInvitePending` = `state.pendingDestination.characterId` 非空；
  *      见 V-14 件7）——**她的邀请优先**（W-2 / D3 / W-3 一份意向一个兑现者）；
  *      ★真正的裁决仍在后端 `herInviteWins` 冲突闸（前端这条只是"她未邀你"的最佳努力，不冒充判据）；
- *   ③ 弹层模块加载失败 / 任何异常 ⇒ 中止（**不因入口出错而误封珠**）。
+ *   ③ 弹层模块加载失败 / 任何异常 ⇒ 中止并给失败提示（**不因入口出错而误封珠**）。
  *
  * @returns {Promise<{invite: Object}|null>}
  */
@@ -103,9 +111,13 @@ function promptPlayerInviteBeforeSeal() {
                     onSeal: (invite) => resolve(invite ? { invite } : null),
                     onCancel: () => resolve(null)
                 });
-                if (!opened) resolve(null);
+                if (!opened) {
+                    showInvitePanelOpenFailure();
+                    resolve(null);
+                }
             } catch (e) {
                 console.warn('[Interactions] 「邀她同行」入口加载失败（不封珠）:', e && e.message);
+                showInvitePanelOpenFailure();
                 resolve(null);
             }
         })();
@@ -126,9 +138,27 @@ function isInviteAnswerMissing(inviteAsked, data) {
 }
 
 /**
+ * ★2026-12-17（玩家邀约结果层）：`decline` / `counter` 是她的明确答复，必须给玩家一句
+ *   “她没答应”的结果，不能只落回通用「对话已结束」toast（否则速读时看起来像系统没反应）。
+ *   只用 `/close` 已回传的 `sealRound.inviteAnswer`（decision/line），不新增请求、不改回包。
+ * @param {Object|null} data `/close` 回包 data
+ * @returns {String} 空串 = 非 decline/counter（交回既有分流）
+ */
+function getInviteResultToastText(data) {
+    const ans = (data && data.sealRound && data.sealRound.inviteAnswer) ? data.sealRound.inviteAnswer : null;
+    const decision = String((ans && ans.decision) || '').trim().toLowerCase();
+    if (decision !== 'decline' && decision !== 'counter') return '';
+    const line = String((ans && ans.line) || '').trim();
+    const lead = decision === 'counter' ? '她没答应，改了口' : '她没答应';
+    return line ? `${lead}：${line}` : lead;
+}
+
+/**
  * ★★V-25 W-1/W-4（TD-20261214-V25-INVITEFIX）：**封珠结果统一收口**——
  *   「结束对话」（`inviteAsked:false`）与「邀她同行」（`inviteAsked:true`）共用同一套提示分流；
  *   邀约入口多一格：AI 缺块 ⇒「她没接这个话头」（`data.sealRound.inviteAnswer.decision` 为空）。
+ *   ★2026-12-17：明确答复 decline/counter ⇒「她没答应」（带她的原话）专属结果层；
+ *     不再只掉进通用「对话已结束」收尾提示。
  *   ★只做提示分流与既有文案（不新增写请求、不改回包形状）。
  * @param {Object|null} result `closeCurrentDialogue` 回包
  * @param {{inviteAsked?: boolean}} [options]
@@ -148,6 +178,7 @@ function reportSealResult(result, { inviteAsked = false } = {}) {
     const advanceResult = data?.advanceResult;
     const alreadyClosed = !!(data && (data.alreadyClosed === true || data.closed === false));
     const inviteMissing = isInviteAnswerMissing(inviteAsked, data);
+    const inviteResultTip = inviteAsked ? getInviteResultToastText(data) : '';
     // ★F-2'（既定顺序不变量）：**已封判定先于「封珠失败」兜底文案** —— 已封/真无会话静默退场，不掉进失败 toast。
     if (alreadyClosed) {
         // 形状②「已封」→「此段已封珠」；形状③「真无会话」→「当前无对话」；均静默退场。
@@ -170,6 +201,9 @@ function reportSealResult(result, { inviteAsked = false } = {}) {
         import('./menu-panel.js?v=69').then(m => m.showToast(tip, 'info')).catch(() => {});
     } else if (inviteMissing) {
         import('./menu-panel.js?v=69').then(m => m.showToast('她没接这个话头', 'info')).catch(() => {});
+    } else if (inviteResultTip) {
+        // ★明确答复（decline/counter）优先于通用收尾提示：让「她没答应」说出来。
+        import('./menu-panel.js?v=69').then(m => m.showToast(inviteResultTip, 'info')).catch(() => {});
     } else if (advanceResult && advanceResult.gameTime) {
         const hour = advanceResult.gameTime.hour;
         const shichen = getShichenName(hour);

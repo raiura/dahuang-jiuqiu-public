@@ -6,44 +6,6 @@
 import { state } from './state.js?v=69';
 
 /**
- * 从现有全局 SaveStateBridge / SessionManager 中恢复状态
- * 若全局不存在，则按传入的 saveData 初始化
- */
-export function restoreFromLegacy(saveData, saveId) {
-    const bridge = window.saveStateBridge;
-    const session = window.sessionManager;
-
-    if (bridge && typeof bridge.loadFromSave === 'function') {
-        bridge.loadFromSave(saveData, saveId);
-    }
-
-    if (session && typeof session.init === 'function') {
-        const gameId = saveData?.gameId || saveData?.game?._id;
-        session.init({
-            gameId,
-            saveId,
-            characterId: state.currentCharacterId,
-            userId: state.userId
-        });
-    }
-}
-
-/**
- * 把当前新版状态保存回后端存档
- */
-export async function dumpToLegacy(saveId) {
-    const bridge = window.saveStateBridge;
-    if (bridge && typeof bridge.dumpToSave === 'function') {
-        return bridge.dumpToSave({
-            gameId: state.gameId,
-            saveId,
-            characterId: state.currentCharacterId
-        });
-    }
-    return null;
-}
-
-/**
  * 解析 URL 参数中的 gameId / saveId / token
  */
 export function parseUrlParams() {

@@ -141,12 +141,6 @@
                 fn: typeof initBottomPanel === 'function'
                     ? () => initBottomPanel({ containerId: 'bottomPanel' })
                     : null
-            },
-            {
-                name: 'initStatusBar',
-                fn: typeof initStatusBar === 'function'
-                    ? () => initStatusBar({ containerId: 'statusBar' })
-                    : null
             }
         ];
         await runPhase('2.5-WorkbenchUI', tasks);
@@ -231,14 +225,11 @@
                 if (typeof restoreViewMode === 'function') restoreViewMode();
                 if (typeof loadPromptConfig === 'function') loadPromptConfig();
 
-                // 通知状态栏等监听者游戏数据已就绪
+                // 通知工作台面板等监听者游戏数据已就绪
                 try {
                     global.dispatchEvent(new CustomEvent('settings:gameDataLoaded'));
                 } catch (e) {
                     // 忽略不支持 CustomEvent 的环境
-                }
-                if (global.settingsStatusBar && typeof global.settingsStatusBar.update === 'function') {
-                    global.settingsStatusBar.update();
                 }
 
                 const page = new URLSearchParams(global.location.search).get('page');

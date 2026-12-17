@@ -16,6 +16,7 @@ const state = {
     saves: [],
     characters: [],
     scenes: [],
+    startSceneRecommended: null,
     isLoading: false,
     error: null
 };
@@ -48,7 +49,7 @@ async function init() {
         // 后端角色/场景/存档均以 game._id 作为外键，而非 slug
         const dbGameId = game._id || game.id;
 
-        const [savesRes, startScenes] = await Promise.all([
+        const [savesRes, startScenesRes] = await Promise.all([
             loadSaves(dbGameId),
             loadStartScenes(dbGameId)
         ]);
@@ -56,7 +57,10 @@ async function init() {
         state.saves = Array.isArray(saves) ? saves : [];
         // ★P3c：出生地候选单独一刀（可站 depth≥4 + opening 标记）⇒ 不与地理页全量 scenes 混用
         //   （world-loader 会用 worldApi.scenes 覆盖 state.scenes；故另存 startScenes）
-        state.startScenes = Array.isArray(startScenes) ? startScenes : [];
+        // ★B0（TD-20261217-WORLD-ENTRANCE-DEEP-P2）：推荐出生点也是同一接口的 data.recommended，
+        //   旧 loadStartScenes 只回 scenes 把 recommended 丢了；现在连同 scenes 一起回。
+        state.startScenes = Array.isArray(startScenesRes?.scenes) ? startScenesRes.scenes : [];
+        state.startSceneRecommended = startScenesRes?.recommended || null;
 
         renderHeader(game);
         renderActions(game);
@@ -108,10 +112,14 @@ async function loadStartScenes(gameId) {
             headers: token ? { Authorization: `Bearer ${token}` } : {}
         });
         const json = await res.json();
-        return (json?.data?.scenes) || [];
+        const data = json?.data || {};
+        return {
+            scenes: Array.isArray(data.scenes) ? data.scenes : [],
+            recommended: data.recommended || null
+        };
     } catch (err) {
         console.warn('[WorldEntrance] 出生场景加载失败:', err);
-        return [];
+        return { scenes: [], recommended: null };
     }
 }
 

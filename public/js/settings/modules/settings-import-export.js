@@ -181,6 +181,62 @@ async function importGameData() {
     input.click();
 }
 
+// ==================== 完整书本导出（SETTINGS-BOOKIO S1） ====================
+
+/**
+ * 从当前生产库导出完整 story-pack（含本地化 CG/图片）并下载 ZIP。
+ * 注意：不用 window.API——其默认 30s 超时不够打包 100MB+ 完整书；用 fetch + 同源登录头。
+ */
+async function exportCompleteBook() {
+    const btn = document.getElementById('exportCompleteBookBtn');
+    const status = document.getElementById('completeBookExportStatus');
+    const originalText = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ 正在打包完整书本…'; }
+    if (status) status.textContent = '读取生产库、整理完整书并本地化图片，请稍候…';
+    try {
+        const base = (typeof window.getAPIBase === 'function' ? window.getAPIBase() : (window.APP_CONFIG && window.APP_CONFIG.API_BASE) || (window.location.origin + '/api')).replace(/\/$/, '');
+        const headers = (typeof window.getAuthHeaders === 'function' ? window.getAuthHeaders() : {});
+        const response = await fetch(`${base}/book/export`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({})
+        });
+        if (!response.ok) {
+            let message = `HTTP ${response.status}`;
+            try {
+                const body = await response.json();
+                if (body && body.message) message = body.message;
+            } catch (_) { /* 非 JSON 错误体 */ }
+            throw new Error(message);
+        }
+        const blob = await response.blob();
+        let filename = `complete-book-${Date.now()}.zip`;
+        const disposition = response.headers.get('content-disposition') || '';
+        const matched = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^;"']+)/i);
+        if (matched && matched[1]) {
+            try { filename = decodeURIComponent(matched[1]); } catch (_) { filename = matched[1]; }
+        }
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        const mb = (blob.size / 1024 / 1024).toFixed(1);
+        if (status) status.textContent = `已生成 ${mb} MB`;
+        if (typeof showToast === 'function') showToast(`完整书本已导出（${mb} MB）`);
+    } catch (error) {
+        console.error('[Settings] 完整书本导出失败:', error);
+        if (status) status.textContent = '';
+        if (typeof showToast === 'function') showToast('完整书本导出失败：' + (error && error.message ? error.message : '未知错误'), 'error');
+        else if (typeof window.showToast === 'function') window.showToast('完整书本导出失败：' + (error && error.message ? error.message : '未知错误'), 'error');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = originalText; }
+    }
+}
+
 // ==================== 导入/导出按钮绑定 ====================
 function bindImportExportButtons() {
     if (typeof document === 'undefined') return;
@@ -201,6 +257,7 @@ function bindImportExportButtons() {
             if (!btn) return;
             const action = btn.dataset.action;
             const handlers = {
+                exportCompleteBook: typeof exportCompleteBook === 'function' ? exportCompleteBook : null,
                 exportGameData: typeof exportGameData === 'function' ? exportGameData : null,
                 importGameData: typeof importGameData === 'function' ? importGameData : null,
                 exportCharactersOnly: typeof exportCharactersOnly === 'function' ? exportCharactersOnly : null,
@@ -231,4 +288,5 @@ if (typeof document !== 'undefined') {
 if (typeof window !== 'undefined') {
     window.exportGameData = exportGameData;
     window.importGameData = importGameData;
+    window.exportCompleteBook = exportCompleteBook;
 }

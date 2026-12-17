@@ -45,15 +45,22 @@ router.get('/', async (req, res) => {
 
     // 批量查询场景名称，避免 N+1
     const sceneIds = saves.map(s => s.data?.worldState?.currentLocation).filter(Boolean);
-    const scenes = await Scene.find({ sceneId: { $in: sceneIds } }).lean();
-    const sceneMap = new Map(scenes.map(s => [s.sceneId, s]));
+    // S1（TD-20261217-WORLD-ENTRANCE-DEEP-P2）：列表是 lean 查询，Scene.name 是 virtual
+    //（lean 后不存在）⇒ 旧代码读 scene.name 恒 undefined，前端所有档显示「未知场景」。
+    // 这里改读真实字段 sceneName，并按 gameId 收口防跨书同 sceneId 碰撞；
+    // 图走现役 backgroundCG 字段（旧 backgroundImage/image 不是 Scene 的现役字段）。
+    const gameIds = [...new Set(saves.map(s => s.gameId).filter(Boolean))];
+    const scenes = await Scene.find({ gameId: { $in: gameIds }, sceneId: { $in: sceneIds } })
+      .select('gameId sceneId sceneName backgroundCG')
+      .lean();
+    const sceneMap = new Map(scenes.map(s => [`${s.gameId}|${s.sceneId}`, s]));
 
     // 手动分页和字段筛选（内存存储兼容）
     saves = saves.map(save => {
       const worldState = save.data?.worldState || {};
       const gameTime = worldState.gameTime || {};
       const sceneId = worldState.currentLocation;
-      const scene = sceneMap.get(sceneId);
+      const scene = sceneMap.get(`${save.gameId}|${sceneId}`);
 
       // 构造时辰显示文本
       let timeDisplay = '未知时辰';
@@ -74,8 +81,8 @@ router.get('/', async (req, res) => {
         createdAt: save.createdAt,
         updatedAt: save.updatedAt,
         currentScene: scene ? {
-          name: scene.name,
-          image: scene.backgroundImage || scene.image || '',
+          name: scene.sceneName || sceneId || '未知场景',
+          image: scene.backgroundCG?.thumbnail || scene.backgroundCG?.default || scene.backgroundCG?.levelView || '',
           icon: scene.icon || '📍'
         } : { name: sceneId || '未知场景', image: '', icon: '📍' },
         currentTime: { display: timeDisplay }

@@ -2896,6 +2896,9 @@ class DialogueBeadService {
         userId,
         sharedBeadId: sharedBead.entryId,
         presentCharacterIds: Array.from(characterBeads.keys()),
+        // ★P3 M2：无主元数据只归属给本次收束的主对话对象/被邀对象，不广播给旁观者。
+        stayCharacterId: stayCharacterId || null,
+        inviteCharacterId: (playerInvite && playerInvite.characterId) ? String(playerInvite.characterId) : null,
         gameTime: oldGameTime
       }).catch(err => Logger.error('[ChenCondense] 封珠即凝失败（不阻塞）:', err.message));
     } else {
@@ -3176,7 +3179,7 @@ class DialogueBeadService {
     }
   }
 
-  static async _scheduleChenCondense({ gameId, saveId, userId = null, sharedBeadId, presentCharacterIds = [], gameTime = null }) {
+  static async _scheduleChenCondense({ gameId, saveId, userId = null, sharedBeadId, presentCharacterIds = [], gameTime = null, stayCharacterId = null, inviteCharacterId = null }) {
     if (!gameId || !saveId || !sharedBeadId || !presentCharacterIds.length) {
       // TD-YAOENGINE-E2 静默守卫埋点（2026-08-22 雷实测抓获）：场景对话（ownerType=scene）无角色珠
       // → 本守卫静默 return 无日志，灰度期数针时对不上账。静默分支必须埋点。
@@ -3204,6 +3207,19 @@ class DialogueBeadService {
       Logger.info(`[ChenCondense] 共享珠无气血，跳过凝练: ${sharedBeadId}`);
       return;
     }
+    // ★D-2 A（2026-12-17）：只把封珠已写的决定摘要交给辰凝（metadata.stay / inviteDecision）；
+    //   不写新字段、不改 C-2/P5JUDGE D2；无相关键 ⇒ 不传新形参、prompt 逐字不变。
+    //   ★P3 M2：metadata 不带角色 id，不能把无主判定广播给全部在场角色；
+    //   仅当 owner 来自 closeDialogue 的 stayCharacterId / playerInvite.characterId 时才归属；
+    //   场中只一人时可把单人为其归属，多人且无 owner ⇒ 保守不注入（防旁观者误记）。
+    const rawCloseOutcomeMeta = (sharedBead?.metadata
+      && (sharedBead.metadata.stay || sharedBead.metadata.inviteDecision))
+      ? sharedBead.metadata : null;
+    const stayMetaForPrompt = rawCloseOutcomeMeta?.stay || null;
+    const inviteDecisionForPrompt = rawCloseOutcomeMeta?.inviteDecision || null;
+    const singlePresentId = presentCharacterIds.length === 1 ? String(presentCharacterIds[0]) : '';
+    const stayOwnerId = stayMetaForPrompt ? (stayCharacterId ? String(stayCharacterId) : singlePresentId) : '';
+    const inviteOwnerId = inviteDecisionForPrompt ? (inviteCharacterId ? String(inviteCharacterId) : singlePresentId) : '';
 
     // 新鲜读各角色珠（含封珠时刚挂上的 monologueRefs）
     const charBeads = await ChronicleV2.find({
@@ -3253,6 +3269,11 @@ class DialogueBeadService {
 
     for (const charId of presentCharacterIds) {
       try {
+        const charIdStr = String(charId);
+        const closeMetaForChar = {};
+        if (stayMetaForPrompt && stayOwnerId === charIdStr) closeMetaForChar.stay = stayMetaForPrompt;
+        if (inviteDecisionForPrompt && inviteOwnerId === charIdStr) closeMetaForChar.inviteDecision = inviteDecisionForPrompt;
+        const hasCloseMetaForChar = Object.keys(closeMetaForChar).length > 0;
         const charBead = charBeadByOwner.get(String(charId));
         if (!charBead) {
           Logger.warn(`[ChenCondense] 角色珠未找到，跳过: ${charId}`);
@@ -3269,7 +3290,8 @@ class DialogueBeadService {
           scene: sceneId,
           gameDate,
           // ★仅在真有见证时传键（零回归：无见证时 args 不含新键、prompt 与现状逐字相同）
-          ...(yaoWitnesses.length ? { yaoWitnesses } : {})
+          ...(yaoWitnesses.length ? { yaoWitnesses } : {}),
+          ...(hasCloseMetaForChar ? { beadMetadata: closeMetaForChar } : {})
         });
         if (!prompt) continue;
 

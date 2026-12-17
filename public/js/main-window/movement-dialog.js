@@ -1350,6 +1350,14 @@ async function runRespondChoice({ choice, customText, toScene, toSceneName = '',
         }
 
         if (data.decision === 'stayed') {
+            // ★V-29（2026-12-17 真机）：幕间 stay 不是"只改选择"。
+            // 后端的 resolveCompanionInterlude 会 expandOffstageMovement + updatePositions
+            // 让她离场（回该分支时已有 A 位置；日志「离场=chnv2_…」）。
+            // 旧前端只弹「你留了下来」就 return ⇒ 舞台还按旧 save/旧在场留着她，直到 F5。
+            // 她可以离开，但画面必须跟后端同一份新态：与 followed/meet_there 同用这一刷新入口。
+            if (data.interlude && data.interlude.resolved === true) {
+                refreshAfterExternalMove();
+            }
             openMovementDialog({
                 title: '你留了下来',
                 message: data.response || '你留在原地，目送他远去。',

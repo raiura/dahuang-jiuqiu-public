@@ -151,11 +151,13 @@
         if (charContainer && characters && characters.length > 0) {
             charContainer.innerHTML = `
                 <div class="character-showcase">
-                    ${characters.slice(0, 3).map(char => `
+                    ${characters.slice(0, 3).map(char => {
+                        const avatar = (window.DHCharacterDisplayImage?.resolveCharacterCardImage?.(char)) || char.visual?.avatar || '';
+                        return `
                         <div class="character-showcase-card" data-char-id="${char.id || char._id || ''}" style="--char-color: ${char.visual?.color || '#8a6d3b'}; cursor: pointer;">
                             <div class="character-showcase-image" style="height: 280px;">
-                                ${char.visual?.avatar ?
-                                    `<img src="${char.visual?.avatar}" alt="${char.name}" onerror="this.parentElement.innerHTML='<div class=&quot;character-showcase-placeholder&quot;>${char.name.charAt(0)}</div>'">` :
+                                ${avatar ?
+                                    `<img src="${avatar}" alt="${char.name}" onerror="this.parentElement.innerHTML='<div class=&quot;character-showcase-placeholder&quot;>${char.name.charAt(0)}</div>'">` :
                                     `<div class="character-showcase-placeholder">${char.name.charAt(0)}</div>`
                                 }
                             </div>
@@ -165,7 +167,8 @@
                                 <div class="character-showcase-desc" style="font-size: 13px; margin-top: 8px;">${char.prompt?.substring(0, 60) || ''}...</div>
                             </div>
                         </div>
-                    `).join('')}
+                    `;
+                    }).join('')}
                 </div>
             `;
         }

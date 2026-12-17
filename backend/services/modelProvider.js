@@ -25,6 +25,30 @@ const HOUR_NAMES = require('../utils/hour-name').HOUR_NAMES;
 const AI_BOOST_TOKENS = 50000;
 
 /**
+ * D-2 A（2026-12-17）：把封珠时已经写在共享珠 metadata 里的「去留 / 邀约判定」
+ * 投影成凝练 prompt 的只读事实行。
+ *
+ * - 只读，不新增写入、不改 C-2/P5JUDGE D2/V-22；
+ * - 任选键缺失 ⇒ 返回空数组（调用方 prompt 逐字不变）；
+ * - 不落台词原文（P5JUDGE D2 红线），只用已落库的 stay.reason / inviteDecision 枚举。
+ */
+function buildDialogueCloseOutcomeLines(metadata) {
+  if (!metadata || typeof metadata !== 'object') return [];
+  const lines = [];
+  const stay = (metadata.stay && typeof metadata.stay === 'object') ? metadata.stay : null;
+  if (stay) {
+    const decision = stay.stay === true ? '留下' : (stay.stay === false ? '离开' : '');
+    const reason = (typeof stay.reason === 'string') ? stay.reason.trim() : '';
+    if (decision) lines.push(`[对话闭珠·去留] ${decision}${reason ? `：${reason}` : ''}`);
+    else if (reason) lines.push(`[对话闭珠·去留] ${reason}`);
+  }
+  const inviteDecision = metadata.inviteDecision;
+  if (inviteDecision === 'decline') lines.push('[对话闭珠·邀约判定] 拒绝（decline）');
+  else if (inviteDecision === 'counter') lines.push('[对话闭珠·邀约判定] 反问/改口（counter）');
+  return lines;
+}
+
+/**
  * ModelProvider 凝练模型抽象层
  * 支持三种模式：
  * - cloud: 云端 API（硅基流动 / DeepSeek / 其他）
@@ -755,7 +779,16 @@ ${congenitalSixYaoText ? '【上一级显影·融合重画素材】（素材仅�
       const locationHint = b.metadata?.escalationType === 'spatial' && b.metadata?.childSceneId
         ? ` [子场景: ${b.metadata.childSceneId}]`
         : '';
-      return { summary: (text || '无摘要') + locationHint };
+      // ★D-2 A（2026-12-17）：共享对话珠 ownerType='scene' 的日凝练走场景链
+      //   （consolidateScene → buildSceneCondensePrompt）；只读 metadata.stay/inviteDecision，
+      //   无键时 summary/locationHint 与旧形逐字一致。
+      const closeOutcomeLines = (b.ownerType === 'scene' && b.eventType === 'dialogue')
+        ? buildDialogueCloseOutcomeLines(b.metadata)
+        : [];
+      return {
+        summary: (text || '无摘要') + locationHint
+          + (closeOutcomeLines.length ? `\n${closeOutcomeLines.join('\n')}` : '')
+      };
     }).filter(Boolean);
 
     if (validEntries.length === 0) {
@@ -800,7 +833,7 @@ ${lines}
    * @param {String} [params.gameDate] - 游戏内日期（YYYY-MM-DD）
    * @returns {Object|null} {system, user} 结构化 Prompt；无有效气血返回 null（调用方兜底）
    */
-  buildChenCondensePrompt({ character, segments = [], perceptions = [], monologueRefs = [], scene = '', gameDate = '', yaoWitnesses = [] } = {}) {
+  buildChenCondensePrompt({ character, segments = [], perceptions = [], monologueRefs = [], scene = '', gameDate = '', yaoWitnesses = [], beadMetadata = null } = {}) {
     const name = character?.name || '她';
     const charId = character?._id?.toString?.() || character?.id || '';
 
@@ -829,6 +862,13 @@ ${lines}
           + `前气「${w.preState || '?'}」→「${w.postState || '?'}」；路径卦=${w.pathHexagram || '-'}；`
           + `起止=${w.fromScene || '?'}→${w.toScene || '?'}`;
       }).join('\n')}`
+      : '';
+
+    // ★D-2 A（2026-12-17）：把共享珠封珠时已写的去留/邀约判定作为只读事实交给辰凝；
+    //   无相关 metadata ⇒ 空串，prompt 与既有形状逐字一致。
+    const closeOutcomeLines = buildDialogueCloseOutcomeLines(beadMetadata);
+    const closeOutcomeBlock = closeOutcomeLines.length
+      ? `\n\n【封珠结果（只读，不再推断）】\n${closeOutcomeLines.map(l => `- ${l}`).join('\n')}`
       : '';
 
     // 气血全文注入，她的发言以「我」标记（角色视角锚点）
@@ -895,7 +935,7 @@ ${lines}
       user: `【时间】${gameDate || '未知'}
 【场景】${scene || '未知'}
 【对话气血】—— 这场对话的原文（我的发言以「我」标记）
-${fleshLines}${perceptionBlock}${monologueBlock}${witnessUserBlock}
+${fleshLines}${perceptionBlock}${monologueBlock}${witnessUserBlock}${closeOutcomeBlock}
 
 请输出严格 JSON（summary + yaoVerdict + heardHint），不要解释，不要 markdown 代码块。`
     };
@@ -906,4 +946,6 @@ ${fleshLines}${perceptionBlock}${monologueBlock}${witnessUserBlock}
 //    供 `dialogueService` 等上层引用（2026-09-24：把"同值不同源"的两处 50000 收成一处）。
 const modelProviderInstance = new ModelProvider();
 modelProviderInstance.AI_BOOST_TOKENS = AI_BOOST_TOKENS;
+// ★D-2 A（2026-12-17）：场景凝练单珠退化支（coreChain）也要用同一份闭珠结果行格式。
+modelProviderInstance.buildDialogueCloseOutcomeLines = buildDialogueCloseOutcomeLines;
 module.exports = modelProviderInstance;

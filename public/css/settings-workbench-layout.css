@@ -1,6 +1,7 @@
 /**
- * Settings.html V3 · 六区工作台布局
- * Activity Bar + Primary Sidebar + Editor + Right Panel + Bottom Panel + Status Bar
+ * Settings.html V3 · 五区工作台布局
+ * Activity Bar + Primary Sidebar + Editor + Right Panel + Bottom Panel
+ * 2026-12-17：旧 Status Bar（未命名世界/模拟时辰/未选择存档）整条退役
  */
 
 /* ==================== 布局变量 ==================== */
@@ -9,14 +10,12 @@
     --primary-sidebar-width: 260px;
     --right-panel-width: 320px;
     --bottom-panel-height: 200px;
-    --status-bar-height: 24px;
 
     --activity-bar-bg: rgba(15, 15, 25, 0.98);
     --primary-sidebar-bg: rgba(22, 22, 36, 0.97);
     --editor-bg: transparent;
     --right-panel-bg: rgba(25, 25, 40, 0.96);
     --bottom-panel-bg: rgba(20, 20, 35, 0.98);
-    --status-bar-bg: rgba(15, 15, 25, 0.99);
 
     --activity-bar-border: rgba(138, 109, 59, 0.15);
     --panel-border: rgba(138, 109, 59, 0.12);
@@ -40,11 +39,10 @@
     display: grid;
     min-height: 100vh;
     grid-template-columns: var(--activity-bar-width) var(--primary-sidebar-width) 1fr auto;
-    grid-template-rows: 1fr auto var(--status-bar-height);
+    grid-template-rows: 1fr auto;
     grid-template-areas:
         "activity sidebar editor right"
-        "activity sidebar bottom right"
-        "status   status status status";
+        "activity sidebar bottom right";
 }
 
 /* ==================== Activity Bar ==================== */
@@ -384,53 +382,6 @@
     padding: 12px 16px;
 }
 
-/* ==================== Status Bar ==================== */
-.status-bar {
-    grid-area: status;
-    height: var(--status-bar-height);
-    background: var(--status-bar-bg);
-    border-top: 1px solid var(--panel-border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
-    font-size: 11px;
-    color: var(--text-secondary, #a0a0a0);
-    z-index: 110;
-}
-
-.status-bar__section {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.status-bar__item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-}
-
-.status-bar__world {
-    font-weight: 500;
-    color: var(--text-primary, #e8e8e8);
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.status-bar__domain {
-    color: var(--primary-light, #d4a574);
-    font-weight: 500;
-}
-
-.status-bar .status-badge {
-    font-size: 10px;
-    padding: 1px 6px;
-    border-radius: 4px;
-}
-
 /* ==================== 隐藏旧侧边栏 ==================== */
 .sidebar {
     display: none !important;
@@ -467,18 +418,17 @@ body.user-view .primary-sidebar__save-section {
 @media (max-width: 768px) {
     .app-container {
         grid-template-columns: var(--activity-bar-width) 1fr;
-        grid-template-rows: 1fr auto var(--status-bar-height);
+        grid-template-rows: 1fr auto;
         grid-template-areas:
             "activity editor"
-            "activity bottom"
-            "status   status";
+            "activity bottom";
     }
 
     .primary-sidebar {
         position: fixed;
         left: var(--activity-bar-width);
         top: 0;
-        bottom: var(--status-bar-height);
+        bottom: 0;
         transform: translateX(-100%);
         transition: transform 0.3s ease;
         z-index: 200;
@@ -746,35 +696,4 @@ body.user-view .primary-sidebar__save-section {
 
 .bottom-panel__test-result {
     color: var(--text-primary, #e8e8e8);
-}
-
-/* ==================== Status Bar 扩展 ==================== */
-
-.status-bar__time {
-    color: var(--primary-light, #d4a574);
-    cursor: pointer;
-    transition: color 0.2s ease;
-}
-
-.status-bar__time:hover {
-    color: #e8c79a;
-}
-
-.status-bar .status-badge {
-    font-size: 10px;
-    padding: 1px 6px;
-    border-radius: 4px;
-    border: 1px solid transparent;
-}
-
-.status-bar .status-published {
-    background: rgba(40, 167, 69, 0.15);
-    color: #4ade80;
-    border-color: rgba(74, 222, 128, 0.25);
-}
-
-.status-bar .status-draft {
-    background: rgba(255, 193, 7, 0.12);
-    color: #fbbf24;
-    border-color: rgba(251, 191, 36, 0.25);
 }

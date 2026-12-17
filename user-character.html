@@ -215,7 +215,7 @@
                     <select class="form-select" id="formBookGame" onchange="handleBookGameChange()">
                         <option value="">（未指定 · 三份名单均不加载）</option>
                     </select>
-                    <div class="help-text" id="bookGameHelp">选择后立即生效·无需刷新页面。未指定时本页不加载任何名单（防跨世界污染）。</div>
+                    <div class="help-text" id="bookGameHelp">选择后立即生效·无需刷新页面。未指定时只能填写姓名、性别等基础设定；出生年月、命盘、潜龙珠等高级设定须先选择一本书（同时不加载任何名单，防跨世界污染）。</div>
                 </div>
             </div>
 
@@ -427,6 +427,7 @@
                              此处讲明**量纲**（绝对年·不是"几岁"）与**量级**（百万级）；空=尚未排盘（不是坏值）。
                              C5 口径一致：元/会/运/世 保持 1（大荒历以「年」为绝对年序·高位纪元不用）⇒ 不在本批动它们。 -->
                         <div class="help-text">「年」填<b>大荒历绝对年</b>（百万级·即当下年份量级），<b>不是「几岁」</b>；留空＝尚未排盘（不生成命盘与来路珠，可稍后补填）。元/会/运/世 保持 1（大荒历以「年」为绝对年序·高位纪元不用）。推算命盘（八字、命宫、大限）</div>
+                        <div class="help-text" id="playerBirthTimeHint" style="color:var(--primary-light);">请先选择上方「📚 所属书籍（世界）」，随后显示本书开场时间与出生时间要求。</div>
                     </div>
                     <div class="form-group">
                         <label class="form-label">头像 URL</label>
@@ -622,6 +623,9 @@
                     <button type="button" class="btn btn-primary" onclick="savePreset()">💾 保存角色预设</button>
                 </div>
             </div>
+            <!-- ★TD-20261217-PLAYERCHAR-SAVE-UX：保存后「保存 → 框架珠确保」的可见状态区。
+                 空闲时 display:none 不占位；有状态才显示，aria-live 让读屏也能收到生成结果。 -->
+            <div id="playerBeadSaveStatus" class="help-text" role="status" aria-live="polite" aria-atomic="true" style="display:none; margin-top:8px;"></div>
         </div>
     </div>
 
@@ -629,10 +633,79 @@
 
     <script>
         const API_BASE = (typeof window !== 'undefined' && window.API_BASE) ? window.API_BASE : (window.location.origin + '/api');
+        const PLAYER_BOOK_REQUIRED_ADVANCED_MSG = '请先在上方「📚 所属书籍（世界）」选择一本书，再填写出生年月、命盘、潜龙珠等高级设定；不选书籍只能填写姓名、性别等基础设定。';
+        function flashBookRequiredForAdvanced() {
+            if (typeof showToast === 'function') showToast(PLAYER_BOOK_REQUIRED_ADVANCED_MSG, 'error');
+            const sel = document.getElementById('formBookGame');
+            try {
+                if (sel && typeof sel.focus === 'function') sel.focus();
+                if (sel && typeof sel.scrollIntoView === 'function') sel.scrollIntoView({ block: 'center' });
+            } catch (_) { /* 提示优先，不因滚动失败阻断 */ }
+            return false;
+        }
+        /** 高级设定的书上下文闸（async 解析链补全；空=未选书→提示并聚焦选择器）。 */
+        async function ensureBookForAdvanced() {
+            // pageGameIdState===null 时不直接信任 legacy localStorage 原值（可能未归一成 gid）；
+            // 统一走 resolvePageGameId() 的归一/来源链后再判（P3 反核观察项）。
+            if (pageGameIdState && pageGameIdState.gid) return true;
+            try { if (await resolvePageGameId()) return true; } catch (_) { /* 无书上下文按未选书提示 */ }
+            return flashBookRequiredForAdvanced();
+        }
+        /** 哪些数据属于必须选书后才能填/存的高级设定（姓名、性别、基础档案不在此列）。 */
+        function hasAdvancedPlayerSettings(data) {
+            if (!data) return false;
+            return !!(data.birthTime || data.mingPan || data.congenital || data.observationProtocol);
+        }
+        let playerBirthTimeBookState = { gid: '', startTime: null, loaded: false };
+        async function loadPlayerBirthTimeBookStartTime(gid, force) {
+            if (!gid || !window.DHBirthTimeGuide) return null;
+            if (!force && playerBirthTimeBookState.gid === gid && playerBirthTimeBookState.loaded) return playerBirthTimeBookState.startTime;
+            try {
+                const calendar = await window.DHBirthTimeGuide.fetchBookCalendar(gid);
+                const startTime = (calendar && calendar.startTime) || null;
+                playerBirthTimeBookState = { gid, startTime, loaded: true };
+                return startTime;
+            } catch (_) {
+                playerBirthTimeBookState = { gid, startTime: null, loaded: false };
+                return null;
+            }
+        }
+        async function refreshPlayerBirthTimeHint(gid) {
+            const hint = document.getElementById('playerBirthTimeHint');
+            if (!hint) return;
+            if (!gid) {
+                playerBirthTimeBookState = { gid: '', startTime: null, loaded: false };
+                hint.textContent = '请先选择上方「📚 所属书籍（世界）」，随后显示本书开场时间与出生时间要求。';
+                return;
+            }
+            hint.textContent = '正在读取本书开场时间…';
+            const startTime = await loadPlayerBirthTimeBookStartTime(gid, true);
+            if (gid !== playerBeadGameIdSync()) return;
+            hint.textContent = window.DHBirthTimeGuide
+                ? window.DHBirthTimeGuide.birthTimeHint(startTime)
+                : '出生时间提示模块未加载，请刷新页面重试。';
+        }
+        async function validatePlayerBirthTimeAgainstBook(birthTime) {
+            if (!birthTime || !window.DHBirthTimeGuide) return true;
+            const gid = playerBeadGameIdSync();
+            if (!gid) return true; // 未选书由书前置门禁拦住
+            let startTime = (playerBirthTimeBookState.gid === gid && playerBirthTimeBookState.loaded)
+                ? playerBirthTimeBookState.startTime : null;
+            if (playerBirthTimeBookState.gid !== gid || !playerBirthTimeBookState.loaded) {
+                startTime = await loadPlayerBirthTimeBookStartTime(gid, true);
+            }
+            const verdict = window.DHBirthTimeGuide.validateBirthTime(birthTime, startTime);
+            if (!verdict.ok) {
+                if (typeof showToast === 'function') showToast(verdict.message, 'error');
+                return false;
+            }
+            return true;
+        }
         let currentCharacterId = null; // 当前编辑的角色ID
         let characterList = []; // 用户的所有角色
         let originalData = null; // 用于检测变更
         let characterCardData = {}; // V3 完整角色卡（含 congenital / mingPan）
+        let playerBeadOwnerEpoch = 0; // ★保存UX窄修：切角色代际；旧任务回来不得写新角色状态/按钮
         let currentObjectAnchors = { nearBody: '', farObject: '', celestial: null, geographic: '' }; // 象物锚点
 
         // === 工具函数 ===
@@ -724,7 +797,9 @@
             }
         }
 
-        async function loadCharacterList() {
+        async function loadCharacterList(options) {
+            // ★TD-20261217-PLAYERCHAR-SAVE-UX：保存成功后只刷新列表数据，不把编辑面板切回选角色页。
+            const keepPanel = !!(options && options.keepPanel);
             try {
                 const res = await fetch(`${API_BASE}/user-characters`, { headers: getAuthHeaders() });
                 const result = await res.json();
@@ -736,16 +811,19 @@
                 }
                 
                 if (characterList.length === 0) {
-                    document.getElementById('activeCharName').innerHTML = '<span class="no-char">未创建角色</span>';
-                    showPanel('noCharacter');
+                    // keepPanel=保存后的后台刷新：空结果/瞬时抖动不得把正在编辑的人踢出编辑面或改标题。
+                    if (!keepPanel) {
+                        document.getElementById('activeCharName').innerHTML = '<span class="no-char">未创建角色</span>';
+                        showPanel('noCharacter');
+                    }
                     return;
                 }
                 
                 renderCharacterList();
-                showPanel('characterList');
+                if (!keepPanel) showPanel('characterList');
             } catch (error) {
                 console.error('[UserCharacter] 加载角色列表失败:', error);
-                showPanel('noCharacter');
+                if (!keepPanel) showPanel('noCharacter');
             }
         }
 
@@ -780,7 +858,11 @@
         }
 
         async function selectCharacter(characterId) {
+            playerBeadOwnerEpoch += 1;
             currentCharacterId = characterId;
+            setPlayerBeadSaveStatus('');   // 换角色：上一角色的「保存 → 框架珠」状态不沿用
+            const ensureBtn = document.getElementById('playerBeadEnsureBtn');
+            if (ensureBtn) ensureBtn.disabled = playerBeadEnsureInFlight.has(characterId);
             const char = characterList.find(c => c._id === characterId);
             if (!char) return;
             
@@ -834,7 +916,11 @@
         }
 
         function showCreateCharacterForm() {
+            playerBeadOwnerEpoch += 1;
             currentCharacterId = null;
+            setPlayerBeadSaveStatus('');   // 新建态：清掉上一角色的保存/生成状态
+            const ensureBtn = document.getElementById('playerBeadEnsureBtn');
+            if (ensureBtn) ensureBtn.disabled = false;
             originalData = null;
             characterCardData = {};
             currentObjectAnchors = { nearBody: '', farObject: '', celestial: null, geographic: '' };
@@ -1160,29 +1246,128 @@
          *     ★与页内另两处（`:1123` 打开编辑器 / `:1224-1225` 摘要 GET）**同源同值**（判例㉑：不许按来源各写一套）。
          *   ★C-1：未排盘（无 `birthTime`）⇒ `created=0` 是**正确**结果（不得报错、不得造珠）。
          */
-        async function ensurePlayerBeadFramework() {
-            if (!currentCharacterId) { alert('请先打开一个角色（新建态尚未落库，无潜龙珠可编）'); return; }
-            const gameId = playerBeadGameIdSync();
-            if (!gameId) { alert('未能确定所属书籍——模板层按"书"共享，请先在上方「📚 所属书籍（世界）」选择一本'); return; }
-            const btn = document.getElementById('playerBeadEnsureBtn');
-            if (btn) btn.disabled = true;
+        /** ★TD-20261217-PLAYERCHAR-SAVE-UX：保存/确保框架珠的同一个可见状态区。
+         *  空闲（空串）时 display:none 不占位；有状态才展开。 */
+        function setPlayerBeadSaveStatus(text) {
+            const el = document.getElementById('playerBeadSaveStatus');
+            if (!el) return;
+            const msg = text == null ? '' : String(text);
+            el.textContent = msg;
+            if (el.style) el.style.display = msg ? 'block' : 'none';
+        }
+
+        /** 当前角色是否已排盘：表单生辰优先；已载入/已派生的 mingPan.birthTime 同样算。
+         *  仅当表单与已载入命盘都没有生辰时，才判「尚未排盘」并不发 regenerate。 */
+        function playerBeadHasBirthTime() {
             try {
-                const res = await fetch(`${API_BASE}/user-characters/${encodeURIComponent(currentCharacterId)}/qianlong/regenerate`, {
-                    method: 'POST',
-                    headers: getAuthHeaders(),
-                    body: JSON.stringify({ saveId: PLAYER_BEAD_TEMPLATE_ID, gameId: gameId, ownerType: 'playerCharacter' })
-                });
-                let result = null;
-                try { result = await res.json(); } catch (_) { result = null; }
-                if (!res.ok || (result && result.success === false)) throw new Error((result && result.message) || ('HTTP ' + res.status));
-                const r = (result && result.data) || {};
-                showToast(r.skipped ? '框架珠已齐备（幂等跳过）' : ('✅ 新生 ' + (r.created || 0) + ' 颗框架珠（模板层）'), 'success');
-                refreshPlayerQianlongSummary();
-            } catch (e) {
-                showToast('确保框架齐备失败: ' + e.message, 'error');
-            } finally {
-                if (btn) btn.disabled = false;
+                const bt = parseBirthTime();
+                if (bt && bt.year) {
+                    // ★保存UX窄修：与后端 qianlongService.generateFrameworkBeads 的 neverPanned 同判据。
+                    // schema 默认签名（生年=1）且 year/day 两柱干空 = 从未排盘；不是"已排盘可生0颗"。
+                    if (Number(bt.year) !== 1) return true;
+                    const bazi = characterCardData?.mingPan?.bazi || {};
+                    return !!(bazi.year?.gan || bazi.day?.gan);
+                }
+            } catch (_) { /* DOM 异常时退到已载入数据判断 */ }
+            const card = characterCardData || {};
+            const saved = card.birthTime || (card.mingPan && card.mingPan.birthTime);
+            if (!saved || !saved.year) return false;
+            if (Number(saved.year) !== 1) return true;
+            const bazi = card.mingPan?.bazi || {};
+            return !!(bazi.year?.gan || bazi.day?.gan);
+        }
+
+        /** ensure 结果 → 状态区文案（保存后 / 手动两种口径；失败时保留「角色已保存」事实）。 */
+        function playerBeadEnsureStatusText(r, fromSave) {
+            if (!r) return '正在生成框架珠…';
+            if (r.reason === 'no-game' || r.reason === 'no-birth') {
+                return fromSave ? '已保存；尚未选书/未排盘，未生成框架珠' : '尚未选书/未排盘，未生成框架珠';
             }
+            if (r.reason === 'no-character') {
+                return fromSave ? '⚠ 角色已保存，但框架珠生成失败：缺少角色信息' : '尚未打开角色，未生成框架珠';
+            }
+            if (r.ok) {
+                if (r.skipped) return '✅ 框架珠已齐备，无需新增';
+                return '✅ 已生成 ' + (r.created || 0) + ' 颗框架珠';
+            }
+            return (fromSave ? '⚠ 角色已保存，但框架珠生成失败：' : '⚠ 框架珠生成失败：') + (r.error || '未知错误');
+        }
+
+        /** 进行中的 ensure 任务：按角色收口，同一角色只允许一个 regenerate 请求（防连点；失败可重试）。 */
+        const playerBeadEnsureInFlight = new Map();
+
+        async function ensurePlayerBeadFramework() {
+            // 保留无参签名（既有源码钉按此逐字定位）；保存后自动调用传 { fromSave: true }。
+            const options = arguments[0] || {};
+            const fromSave = !!(options && options.fromSave);
+            const targetCharacterId = options.characterId || currentCharacterId;
+            const statusEpoch = playerBeadOwnerEpoch;
+            const isCurrentTarget = () => currentCharacterId === targetCharacterId && playerBeadOwnerEpoch === statusEpoch;
+            const setStatusIfCurrent = (text) => { if (isCurrentTarget()) setPlayerBeadSaveStatus(text); };
+            if (!targetCharacterId) {
+                const r = { ok: false, reason: 'no-character' };
+                setPlayerBeadSaveStatus(playerBeadEnsureStatusText(r, fromSave));
+                return r;
+            }
+            if (playerBeadEnsureInFlight.has(targetCharacterId)) return playerBeadEnsureInFlight.get(targetCharacterId);
+            const gameId = playerBeadGameIdSync();
+            if (!gameId) {
+                const r = { ok: false, reason: 'no-game' };
+                setStatusIfCurrent(playerBeadEnsureStatusText(r, fromSave));
+                return r;
+            }
+            if (!playerBeadHasBirthTime()) {
+                const r = { ok: false, reason: 'no-birth' };
+                setStatusIfCurrent(playerBeadEnsureStatusText(r, fromSave));
+                return r;
+            }
+            const btn = document.getElementById('playerBeadEnsureBtn');
+            setStatusIfCurrent('正在生成框架珠…');
+            if (btn && isCurrentTarget()) btn.disabled = true;
+            // Promise.resolve().then(...) 让任务体在 in-flight 赋值之后才启动 ⇒ 即使 fetch 同步抛错，
+            // finally 也不会先于赋值清空 in-flight（否则一次同步失败会把按钮永久卡在「进行中」）。
+            const task = Promise.resolve().then(async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/user-characters/${encodeURIComponent(targetCharacterId)}/qianlong/regenerate`, {
+                        method: 'POST',
+                        headers: getAuthHeaders(),
+                        body: JSON.stringify({ saveId: PLAYER_BEAD_TEMPLATE_ID, gameId: gameId, ownerType: 'playerCharacter' })
+                    });
+                    let result = null;
+                    try { result = await res.json(); } catch (_) { result = null; }
+                    if (!res.ok || (result && result.success === false)) throw new Error((result && result.message) || ('HTTP ' + res.status));
+                    const r = (result && result.data) || {};
+                    if (r.skipped) {
+                        const out = { ok: true, skipped: true, created: 0 };
+                        setStatusIfCurrent(playerBeadEnsureStatusText(out, fromSave));
+                        if (isCurrentTarget()) {
+                            showToast('框架珠已齐备（幂等跳过）', 'success');
+                            refreshPlayerQianlongSummary();
+                        }
+                        return out;
+                    }
+                    const created = r.created || 0;
+                    const out = { ok: true, skipped: false, created: created };
+                    setStatusIfCurrent(playerBeadEnsureStatusText(out, fromSave));
+                    if (isCurrentTarget()) {
+                        showToast('✅ 新生 ' + created + ' 颗框架珠（模板层）', 'success');
+                        refreshPlayerQianlongSummary();
+                    }
+                    return out;
+                } catch (e) {
+                    const out = { ok: false, error: (e && e.message) || '未知错误' };
+                    setStatusIfCurrent(playerBeadEnsureStatusText(out, fromSave));
+                    if (isCurrentTarget()) showToast('确保框架齐备失败: ' + out.error, 'error');
+                    return out;
+                } finally {
+                    playerBeadEnsureInFlight.delete(targetCharacterId);
+                    if (btn && currentCharacterId === targetCharacterId) {
+                        btn.disabled = playerBeadEnsureInFlight.has(targetCharacterId);
+                    }
+                }
+            });
+            playerBeadEnsureInFlight.set(targetCharacterId, task);
+            return task;
         }
         window.ensurePlayerBeadFramework = ensurePlayerBeadFramework;
 
@@ -1934,9 +2119,10 @@
             if (helpEl) {
                 helpEl.textContent = !gameListOk
                     ? '书籍列表加载失败（点「📚 所属书籍」处守卫提示的「🔄 重试」可重试）。'
-                    : (cur ? '已就绪：势力 / 称号 / 关系名单均取自该书籍。'
-                           : '未指定书籍 → 势力 / 称号 / 关系名单均不加载（防跨世界污染）。');
+                    : (cur ? '已就绪：势力 / 称号 / 关系名单均取自该书籍；可填写出生年月、命盘、潜龙珠等高级设定。'
+                           : '未指定书籍 → 只能填写姓名、性别等基础设定；出生年月、命盘、潜龙珠等高级设定须先选择书籍（势力 / 称号 / 关系名单亦不加载，防跨世界污染）。');
             }
+            await refreshPlayerBirthTimeHint(cur);
         }
 
         /** 势力列表加载（带 gameId·缓存·失败留空且不回写档） */
@@ -2203,9 +2389,23 @@
         /* ========== PC-3b 结束 ========== */
 
         async function savePreset() {
+            // 每次保存先清掉上一次的「保存 → 框架珠」状态；保存失败时不得残留旧的生成成功提示。
+            setPlayerBeadSaveStatus('');
+            const saveEpoch = playerBeadOwnerEpoch;
             const data = collectFormData();
             if (!data.name) {
                 showToast('请填写角色名称', 'error');
+                return;
+            }
+
+            // 玩家角色不绑书（2026-09-10 口径不变），但出生年月/命盘/潜龙珠等高级设定须先有
+            // 「所属书籍（世界）」上下文。未选书时只允许保存姓名/性别等基础设定；不大改 UI，
+            // 用明确提示并聚焦书籍选择器（雷 2026-12-17 口径）。
+            if (hasAdvancedPlayerSettings(data) && !(await ensureBookForAdvanced())) {
+                return;
+            }
+            const birthTimeForBookCheck = data.birthTime || (data.mingPan && data.mingPan.birthTime) || null;
+            if (birthTimeForBookCheck && !(await validatePlayerBirthTimeAgainstBook(birthTimeForBookCheck))) {
                 return;
             }
 
@@ -2275,13 +2475,19 @@
                     });
                     const createResult = await createRes.json();
                     if (!createResult.success || !createResult.data) {
-                        showToast('创建角色失败: ' + (createResult.message || '未知错误'), 'error');
+                        if (currentCharacterId === null && playerBeadOwnerEpoch === saveEpoch) {
+                            showToast('创建角色失败: ' + (createResult.message || '未知错误'), 'error');
+                        }
                         return;
                     }
                     savedCharacterId = createResult.data._id;
-                    currentCharacterId = savedCharacterId;
                     justCreated = true;
-                    showToast('✅ 角色已创建', 'success');
+                    // ★保存UX三窄修：POST 在途可能已切到别的角色。仅仍在发起时的新建态才把
+                    //  全局 currentCharacterId 指向新 id；否则只后台完成 C 的 PUT，绝不覆盖 B。
+                    if (currentCharacterId === null && playerBeadOwnerEpoch === saveEpoch) {
+                        currentCharacterId = savedCharacterId;
+                        showToast('✅ 角色已创建', 'success');
+                    }
                 }
                 
                 // === V3: 通过 character-card API 保存（全局模式，无 saveId）===
@@ -2321,8 +2527,12 @@
                 
                 const result = await response.json();
                 if (result.success) {
-                    originalData = JSON.stringify(data);
-                    checkDirty();
+                    const saveStillCurrent = () => currentCharacterId === savedCharacterId && playerBeadOwnerEpoch === saveEpoch;
+                    // ★保存UX窄修：PUT 在途时可能已切到别的角色；旧请求回来不得改写新角色表单状态。
+                    if (saveStillCurrent()) {
+                        originalData = JSON.stringify(data);
+                        checkDirty();
+                    }
                     showToast('✅ 角色预设已保存', 'success');
                     console.log('[UserCharacter] V3 角色卡已保存（全局模式）');
 
@@ -2363,8 +2573,19 @@
                     }
                     // =====================================
 
-                    // 刷新角色列表（名称可能已变更）
-                    await loadCharacterList();
+                    // ★TD-20261217-PLAYERCHAR-SAVE-UX：刷新角色列表数据但**不切面板**（不丢 editor/currentCharacterId/表单），
+                    // 并在保存成功后自动触发既有 ensurePlayerBeadFramework()（不新增后端/生成器）。
+                    // 状态区如实区分「已保存但框架珠失败」「未选书/未排盘未生成」，不弹阻塞 alert。
+                    // ★保存UX窄修：自动 ensure 必须绑定本次保存的 savedCharacterId / 代际；切角色后旧请求不再动新角色的状态。
+                    const listRefresh = loadCharacterList({ keepPanel: true });
+                    let beadOutcome = null;
+                    if (saveStillCurrent()) {
+                        beadOutcome = await ensurePlayerBeadFramework({ fromSave: true, characterId: savedCharacterId });
+                    }
+                    await listRefresh;
+                    if (beadOutcome && saveStillCurrent()) {
+                        setPlayerBeadSaveStatus(playerBeadEnsureStatusText(beadOutcome, true));
+                    }
                 } else {
                     showToast('保存失败: ' + (result.message || '未知错误'), 'error');
                 }
@@ -2403,6 +2624,10 @@
         ];
 
         function switchHexTab(tabName) {
+            if (!(playerBeadGameIdSync() || (typeof window !== 'undefined' && typeof window.gameId === 'string' && window.gameId))) {
+                flashBookRequiredForAdvanced();
+                return;
+            }
             // 切换页签按钮
             ['congenital','liuyao','xiangwu','guanfa','mingpan'].forEach(t => {
                 const btnId = t === 'xiangwu' ? 'tabHexXiangwu' : 'tabHex' + t.charAt(0).toUpperCase() + t.slice(1);
@@ -2445,6 +2670,7 @@
         }
 
         async function deriveCongenital() {
+            if (!(await ensureBookForAdvanced())) return;
             const upper = document.getElementById('upperTrigram').value;
             const lower = document.getElementById('lowerTrigram').value;
             if (!upper || !lower) { showToast('请选择上下卦', 'error'); return; }
@@ -2478,6 +2704,7 @@
         }
 
         async function deriveFromVector() {
+            if (!(await ensureBookForAdvanced())) return;
             const testVector = {};
             TRIGRAMS.forEach((t, i) => {
                 testVector[t.name] = parseInt(document.getElementById(`slider${i}`).value) || 0;
@@ -2752,6 +2979,7 @@
         }
 
         async function submitAiAssist() {
+            if (!(await ensureBookForAdvanced())) return;
             if (!characterCardData.congenital?.hexagram?.name) {
                 showToast('请先完成卦象推导', 'error'); return;
             }
@@ -2848,6 +3076,8 @@
             //   ⇒ 此处必须显式判 null（否则 `birthTime.year` 直接 TypeError）。
             //   语义：未排盘 → 不预加载命盘（与 C2「未填不送」同口径）。
             if (!birthTime || !birthTime.year || !gender) return;
+            if (!(await ensureBookForAdvanced())) return;
+            if (!(await validatePlayerBirthTimeAgainstBook(birthTime))) return;
             try {
                 const res = await fetch(`${API_BASE}/user-character-observation/calculate-acquired`, {
                     method: 'POST', headers: getAuthHeaders(),
@@ -3137,6 +3367,7 @@
         }
     </script>
 <script src="/public/js/shared/constitution-editor.js?v=1"></script>
+<script src="/public/js/shared/birth-time-guide.js?v=1"></script>
 <script>
 // ★2026-11-17（雷裁·α·照 D7e 角色卡构型归位）：「近取诸身」入口函数——
 //   与角色卡 `character-v2-editor.js::openNearBodyObjectsEditor` 同构：

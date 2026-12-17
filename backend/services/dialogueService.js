@@ -143,10 +143,13 @@ const MANUAL_SEAL_LEGACY_SYNTHETIC_MESSAGE = '（起身，准备离开）';
  * ★★V-25 W-5（TD-20261214-V25-INVITEFIX · 令 §一 W-5）：**玩家邀她同行**的合成输入。
  *   病：玩家在封珠交接卡上选了「邀她同行」，收束正文却喂「（起身，准备离开）」⇒ 她答"你要走，我不拽你袖子"，
  *   与"邀她同行"语义冲突（真机 2026-12-14）。
- *   药：有玩家邀约（`runManualSealRound` 的 `playerInvite` 合法）⇒ 合成输入改「（起身，邀她同行）」；**只改这一支**
+ *   药：有玩家邀约（`runManualSealRound` 的 `playerInvite` 合法）⇒ 合成输入改「（起身，邀她同行）」；
+ *   ★2026-12-17：有目的地名（`toSceneName`）时改为「（起身，邀她同往<地名>）」，让玩家输入本身带上去处；**只改这一支**
  *   （`player_end` 默认见上（B3 后 = 中性句、kill 时 = 旧句）；`timeout` 仍旁白「（久无回应，此处安静下来）」逐字不变）。
  *   ★W-6 来源标 `player_invite` 与文本同判据（同一个 `inviteRequested`），不另算。
  *   ★★B3（令 B-4/B3-6）：邀约句也可由玩家改（同机制）；缺省回落本常量；兜底句不可改。
+ *   ★★2026-12-17：有玩家选定的目的地（`toSceneName`）时，默认邀约句带「同往<地名>」；
+ *      缺名/同场 ⇒ 仍回落本常量（不让「某处/同场」这类内部标签当地名）。
  */
 const PLAYER_INVITE_SYNTHETIC_MESSAGE = '（起身，邀她同行）';
 
@@ -211,16 +214,26 @@ function validateClosingAction(raw) {
  *     ③ 显式 `syntheticMessage`（玩家所选/自定义）⇒ 过 B-5 校验则采用；不合法 ⇒ **回落默认句**（`校验=拒`）；
  *     ④ 缺省/空白 ⇒ 按来源回落默认句（结束=中性句；邀约=邀约句）⇒ `校验=回落`。
  *   `自定义=` 口径：**最终采用**的是否玩家自定义句（拒/回落 ⇒ 否，文本=默认）；`校验=` ∈ 过|拒|回落。
- * @param {{syntheticMessage?:*, inviteRequested?:Boolean, origin?:String}} [p]
+ * @param {{syntheticMessage?:*, inviteRequested?:Boolean, origin?:String, inviteDestination?:String}} [p]
  * @returns {{text:String, custom:Boolean, verdict:'过'|'拒'|'回落', reason:String}}
  */
-function resolveClosingSyntheticMessage({ syntheticMessage = null, inviteRequested = false, origin = 'player_end' } = {}) {
+function resolveClosingSyntheticMessage({
+  syntheticMessage = null, inviteRequested = false, origin = 'player_end', inviteDestination = ''
+} = {}) {
   const isTimeout = origin === 'timeout';
   const killed = !isClosingActionEnabled();
   // 兜底不可改：只认固定旁白（且 kill 不影响兜底）
   if (isTimeout) return { text: TIMEOUT_SEAL_SYNTHETIC_MESSAGE, custom: false, verdict: '回落', reason: '' };
+  // ★2026-12-17：玩家选了目的地，合成输入必须让 AI 看见「邀她去哪儿」。
+  //   只在有真实地名时拼接；「某处/同场」是内部标签，不得进玩家口吻。
+  const destRaw = String(inviteDestination || '').trim();
+  const inviteDest = (destRaw && destRaw !== '某处' && destRaw !== '同场') ? destRaw : '';
+  const inviteFallbackText = inviteDest
+    ? `（起身，邀她同往${inviteDest}）`
+    : PLAYER_INVITE_SYNTHETIC_MESSAGE;
+  // kill 是回滚线：邀约也回旧通用句（不拼目的地）；正常开则用带目的地的邀约句。
   const fallbackText = inviteRequested
-    ? PLAYER_INVITE_SYNTHETIC_MESSAGE
+    ? (killed ? PLAYER_INVITE_SYNTHETIC_MESSAGE : inviteFallbackText)
     : (killed ? MANUAL_SEAL_LEGACY_SYNTHETIC_MESSAGE : MANUAL_SEAL_SYNTHETIC_MESSAGE);
   // kill ⇒ 旧行为：不发自定义、默认句回旧句（B3-7）
   if (killed) return { text: fallbackText, custom: false, verdict: '回落', reason: '' };
@@ -1519,7 +1532,8 @@ class DialogueService {
               currentSceneId: sceneContext?.sceneId || '',
               inviteAsk: options.inviteAsk,
               preData: directorSaveData,
-              beadEntryId: openBeadForStay?.entryId || null
+              beadEntryId: openBeadForStay?.entryId || null,
+              inviteUtterance: message
             });
             invitePrompt = await this._composeInvitePrompt(built, options, { characterId, saveId });
           }
@@ -1982,7 +1996,8 @@ class DialogueService {
           currentSceneId: String((ctx.worldState && ctx.worldState.currentLocation) || '') || '',
           inviteAsk: options.inviteAsk,
           preData: ctx.save?.data || null,
-          beadEntryId: null
+          beadEntryId: null,
+          inviteUtterance: message
         });
         invitePromptStd = await this._composeInvitePrompt(built, options, { characterId: stdCharIdInv, saveId });
       }
@@ -2918,7 +2933,7 @@ class DialogueService {
    *   · 目的地名（+1 读 `SceneNameResolver`；AI 只看名，不看 id）；
    *   · 下一辰日程 + 在办（复用 `_buildStayMaterial`，`probeState:false` ⇒ 不冒 `去留-*` 针）；
    *   · 势（`HoutianStateEngine.readYaoForces` **只读**；`qualitativePower` 只取 `side` 定性，`force` 数值不进 prompt）；
-   *   · 玩家邀约语（D4 合成「（邀她同行）」，单源 = `inviteAnswerMarker.buildMaterialBlock` 默认）；
+   *   · 玩家邀约语（由调用方传本轮真实合成输入；缺省单源 = `inviteAnswerMarker.buildMaterialBlock` 默认「（邀她同行）」）；
    *   · 关系近事（已在既有 prompt 装配内，**不重复搬**）。
    *
    * 硬闸（D5：`creator_lock`/`interactable` **程序判、不进 AI**）：
@@ -2932,7 +2947,8 @@ class DialogueService {
    */
   static async _buildInviteMaterial({
     gameId = null, saveId = null, characterId = null, gameTime = null,
-    currentSceneId = null, inviteAsk = null, preData = null, beadEntryId = null
+    currentSceneId = null, inviteAsk = null, preData = null, beadEntryId = null,
+    inviteUtterance = null
   } = {}) {
     const InviteAnswer = require('./inviteAnswerMarker');
     const fields = {
@@ -3013,7 +3029,10 @@ class DialogueService {
       nextSceneName: fields.nextSceneName,
       nextSameScene: fields.nextSameScene,
       activeText: fields.activeText,
-      powerLabel: fields.powerLabel
+      powerLabel: fields.powerLabel,
+      ...(inviteUtterance != null && String(inviteUtterance).trim()
+        ? { inviteUtterance: String(inviteUtterance).trim() }
+        : {})
     });
     return { material, fields };
   }
@@ -4694,11 +4713,18 @@ class DialogueService {
     //   兜底传 `TIMEOUT_SEAL_SYNTHETIC_MESSAGE` 逐字不变（且**不可改**，B-6）。
     //   ★判据用 `playerInvite`（"玩家点了邀她同行"这个事实）而非 `inviteAsk`（judge 开关态）：
     //     judge kill 时 internalOptions 仍逐字旧（I-8），但玩家确实邀请了 ⇒ 合成输入/来源不撒谎。
+    //   ★2026-12-17：目的地名来自入口闸补出的 `playerInvite.toSceneName`（列表选址只有 sceneId 时由路由补名），
+    //     `resolveClosingSyntheticMessage` 据此把「同往<地名>」拼进玩家输入；缺名/同场保持通用句。
     // ★★B3（TD-20261214-B3-CLOSELEAVE · 令 B-1/B-3/B-5/B-6/B-7）：**选句单源** = resolveClosingSyntheticMessage
     //   （含自定义校验/回落/kill 旧行为/兜底不可改）；本调用点不再写死任何默认句。
     const inviteRequested = !!(playerInvite && typeof playerInvite === 'object' && !Array.isArray(playerInvite)
       && String(playerInvite.characterId || '').trim());
-    const synthResolved = resolveClosingSyntheticMessage({ syntheticMessage, inviteRequested, origin });
+    const inviteDestination = inviteRequested
+      ? String(playerInvite.toSceneName || '').trim()
+      : '';
+    const synthResolved = resolveClosingSyntheticMessage({
+      syntheticMessage, inviteRequested, origin, inviteDestination
+    });
     const synthMessage = synthResolved.text;
     const probePoint = (point, line) => {
       try { require('../utils/probeLogger').probe(point, line); } catch (_) { /* 埋点静默 */ }
