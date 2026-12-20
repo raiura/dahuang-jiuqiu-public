@@ -166,7 +166,7 @@ async function saveUserAIConfig() {
         // DC-01 Phase 3: 同步上下文配置到后端；标准格式尚未提供 UI 时，使用默认值。
         backendConfig.context = standard.context || config.context || {
             rawDialogue: { enabled: true, rounds: 3 },
-            tokenBudget: 5000
+            tokenBudget: 100000
         };
         // ★AICFG-G1（R-3·Lead 追加裁）：retry 回写段已摘除——config.retry?.maxAttempts/timeout
         // 是标准对象里不存在的键（恒走默认值），且 retry 全仓后端 0 消费 ⇒ 死代码回写。

@@ -3,7 +3,7 @@
  * Phase 4：场景 / 角色 / 经历 / 设置 面板内容填充
  */
 
-import { state, setState, isDialogueOpen } from './state.js?v=69';
+import { state, setState, isDialogueOpen } from './state.js?v=70';
 // ★★DLGLOCK L-5（TD-20261214-DLGLOCK §一 · 丙案）：对话展开中移动入口改为「结束并前往」。
 //   `endDialogueAndGo` = 预检 → 确认 → 手动收束轮封珠 → 原移动 的**唯一**编排口；
 //   `showDialogueMoveTimeLockToast` = L-4 统一提示（唯一文案，见 dialogue-service.js）。
@@ -11,9 +11,9 @@ import { state, setState, isDialogueOpen } from './state.js?v=69';
 import {
     endDialogueAndGo,
     showDialogueMoveTimeLockToast
-} from './dialogue-service.js?v=69';
+} from './dialogue-service.js?v=70';
 // ★2026-10-10（`TD-20261010-VOICE-TOKEN-UI`）：`getGameTime` 提为公共模块（★不重复实现）
-import { getGameTime } from './game-time.js?v=69';
+import { getGameTime } from './game-time.js?v=70';
 import {
     apiRequest,
     characterApi,
@@ -22,20 +22,22 @@ import {
     chronicleApi,
     settingsApi,
     saveApi
-} from './api.js?v=69';
-import { TYPEWRITER_SPEEDS } from './config.js?v=69';
-import { renderCharacters, triggerYaoChangeBlink, refreshOpeningNarration } from './renderer.js?v=69';
-import { loadStageSettingsPanel } from './stage-settings.js?v=69';
+} from './api.js?v=70';
+import { TYPEWRITER_SPEEDS } from './config.js?v=70';
+import { renderCharacters, triggerYaoChangeBlink, refreshOpeningNarration } from './renderer.js?v=70';
+import { loadStageSettingsPanel } from './stage-settings.js?v=70';
 // ★G3（TD-20261025-AICFG-G3）：弹层预设切换需 toast（复用既有 showToast，不另造提示件）
-import { renderMainMenu, resetMenuView, showToast } from './menu-panel.js?v=69';
-import { playSceneTransition } from './scene-transition.js?v=69';
-import { updateHUD, refreshCelestialData } from './hud.js?v=69';
-import { handleHeartbeatEvents } from './heartbeat-handler.js?v=69';
+import { renderMainMenu, resetMenuView, showToast } from './menu-panel.js?v=70';
+import { playSceneTransition } from './scene-transition.js?v=70';
+import { updateHUD, refreshCelestialData } from './hud.js?v=70';
+import { handleHeartbeatEvents } from './heartbeat-handler.js?v=70';
 // MASTER-20260915-CHARCHRONICLE 批一：角色志（深读层）模块——
 // 长文渲染函数已迁入 character-chronicle/render.js；本面板只留"当下快照"所需的两个摘要函数。
 // 依赖方向单向：panels.js → character-chronicle/*（模块内禁反向 import 本文件）。
-import { renderYaoLines, renderHoutianSummary } from './character-chronicle/render.js?v=69';
-import { openCharacterChronicle } from './character-chronicle/index.js?v=69';
+import { renderYaoLines, renderHoutianSummary } from './character-chronicle/render.js?v=70';
+import { openCharacterChronicle } from './character-chronicle/index.js?v=70';
+// 批1（TD-20261219-FRONTEND-SB1）：共用名录容器 · 势力适配器（依赖方向单向：panels.js → directory/faction-adapter.js）
+import { createFactionDirectory } from './directory/faction-adapter.js?v=70';
 
 // ===== 工具函数 =====
 
@@ -307,7 +309,7 @@ export function loadMenuPanel() {
  * @returns {Promise<void>}
  */
 function openMovementInviteDialogFor(targetSceneId, targetSceneName) {
-    return import('./movement-dialog.js?v=69')
+    return import('./movement-dialog.js?v=70')
         .then(m => m.openMovementInviteDialog({
             targetSceneId,
             targetSceneName: targetSceneName || '',
@@ -1077,6 +1079,9 @@ async function renderCharacterPanelContent(container, characters, selectedId) {
 }
 
 // ===== 势力面板（TD-MAINFACTION-20260910·玩家视角三闸门） =====
+// 批1（TD-20261219-FRONTEND-SB1）：以下 renderFactionRelationItem / renderFactionRelations /
+// renderFactionSummaryHtml / renderMyFactionCard / renderKnownFactionCard 五个旧渲染函数，
+// 自批1 起不再被 loadFactionPanel 调用（保留为未调用死代码，不删不改，待清理批处理）。
 
 // 甲层·明面关系一行（relationType + targetFactionName·用名非ID）——丙层内情（constraints）后端已过滤不达前端
 // 复用既有 .chronicle-tl-item 样式；置于折叠头内时由 .faction-summary 收敛为胶囊（样式见 panels.css 末）
@@ -1183,6 +1188,8 @@ function renderKnownFactionCard(faction) {
  * 数据源：factionPanelService（内部复用 relationNetService 单入口）——三闸门已在后端完成：
  *   甲·世界公开全给 / 乙·我方全给·他方仅一般结构 / 丙·经历关系（内情/身份桥）不给。
  * 空态与失败降级均有提示（宁缺勿破）。
+ * 批1（TD-20261219-FRONTEND-SB1）：改由「共用名录容器 + 势力适配器」承载（分组折叠 / 搜索 / 二级详情 /
+ *   返回恢复位置）；宿主、导出名与空态/错误文案原样保留；每次打开仍只发一次 GET /api/factions/panel。
  */
 export async function loadFactionPanel() {
     const container = document.querySelector('#panel-faction .panel-body');
@@ -1198,33 +1205,9 @@ export async function loadFactionPanel() {
             return;
         }
 
-        const params = new URLSearchParams({ gameId, view: 'player' });
-        if (saveId) params.set('saveId', saveId);
-        const result = await apiRequest(`/factions/panel?${params.toString()}`);
-        const panel = result?.data || result || {};
-        const factions = panel.factions || [];
-        if (!factions.length) {
-            container.innerHTML = '<div class="panel-empty">此界尚未立势力</div>';
-            return;
-        }
-
-        const myFactionId = panel.myFactionId || null;
-        const mine = myFactionId ? factions.find(f => f.factionId === myFactionId) : null;
-        const others = factions.filter(f => !mine || f.factionId !== mine.factionId);
-
-        // 我方未入势力时的说明（散修·非全知：只知世人皆知的公开层）
-        const mineHtml = mine
-            ? `<div class="section-label">我的势力</div>${renderMyFactionCard(mine)}`
-            : '<div class="panel-empty">你尚未入势力（散修）——所见皆为世人皆知的公开层</div>';
-        const othersHtml = others.length
-            ? others.map(renderKnownFactionCard).join('')
-            : '<div class="panel-empty">此界别无他方势力</div>';
-
-        container.innerHTML = `
-            ${mineHtml}
-            <div class="section-label">已知势力</div>
-            ${othersHtml}
-        `;
+        // 批1：名录容器接线（建容器 + 势力适配器；空态「此界尚未立势力 / 暂无势力数据」与错误「势力加载失败」文案由容器/适配器承载）
+        const directory = createFactionDirectory({ gameId, saveId });
+        await directory.mount(container);
     } catch (error) {
         console.error('[Panels] 加载势力面板失败:', error);
         container.innerHTML = '<div class="panel-error">势力加载失败</div>';
@@ -1342,7 +1325,7 @@ export async function loadSettingsPanel() {
         const effective = buildEffectiveAiConnectionDisplay(ai, presetsForDisplay);
         const ctx = ai.context || {};
         const rawDialogue = ctx.rawDialogue || {};
-        const tokenBudget = ctx.tokenBudget ?? 5000;
+        const tokenBudget = ctx.tokenBudget ?? 100000;
         const contextRounds = rawDialogue.rounds ?? 3;
 
         // ★G3（TD-20261025-AICFG-G3 · 事3）：预设下拉选项 = 预设名；选中项 = 当前 isDefault；
@@ -1534,7 +1517,7 @@ async function saveSettingsFromPanel() {
     const volume = parseInt(document.getElementById('setting-volume')?.value || '80', 10);
     const typewriterSpeed = document.getElementById('setting-typewriter-speed')?.value || 'medium';
     const contextRounds = parseInt(document.getElementById('setting-context-rounds')?.value || '3', 10);
-    const tokenBudget = parseInt(document.getElementById('setting-token-budget')?.value || '5000', 10);
+    const tokenBudget = parseInt(document.getElementById('setting-token-budget')?.value || '100000', 10);
     // ★G2：能力开关读勾选（!==false 口径；元素缺失按默认开）
     const capMovementEnabled = document.getElementById('setting-cap-movement')?.checked !== false;
 

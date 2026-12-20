@@ -1,7 +1,35 @@
 const Logger = require('../utils/logger');
 const YaoProfileBuilder = require('./yaoProfileBuilder');
-const { normalizeGameTime } = require('../utils/timeNormalizer');
+const { normalizeGameTime, isValidChenIndex } = require('../utils/timeNormalizer');
 const { probe } = require('../utils/probeLogger');
+
+/**
+ * I2b-OLDBUG-F4a：给 XiangshuField/fromCharacter 的时令 at 保留 raw hour 的「有/无」。
+ * normalizeGameTime 的旧契约把 0/缺/null 都折成 0（全局另批，不改）；此处只看 raw：
+ * 合法 int 0..11 才保留（0 是合法子时），否则 hour=undefined → 两源 + missing，不读钟。
+ */
+function _seasonAtForI2(rawWorldGameTime, normalizedGameTime) {
+  const rawHour = rawWorldGameTime && rawWorldGameTime.hour;
+  const valid = typeof rawHour === 'number' && Number.isInteger(rawHour) && rawHour >= 0 && rawHour <= 11;
+  return valid ? normalizedGameTime : { ...normalizedGameTime, hour: undefined };
+}
+
+/** Y-12：currentDate 的 hour 不把未知(null)折成子时0；只有合法十二辰才有 hourName。 */
+function _buildPromptCurrentDateForI2(gameTime) {
+  const validHour = isValidChenIndex(gameTime?.hour);
+  const PromptAssembler = validHour ? require('./promptAssembler') : null;
+  return {
+    origin: gameTime?.origin || 1,
+    epoch: gameTime?.epoch || 1,
+    cycle: gameTime?.cycle || 1,
+    era: gameTime?.era || 1,
+    year: gameTime?.year || 0,
+    month: gameTime?.month || 0,
+    day: gameTime?.day || 0,
+    hour: validHour ? gameTime.hour : null,
+    hourName: validHour ? (PromptAssembler.HOUR_NAMES?.[gameTime.hour] || '') : ''
+  };
+}
 
 /**
  * DialogueContextBuilder
@@ -367,11 +395,14 @@ class DialogueContextBuilder {
       // ★A3-CELESTIAL（BUG-20261215-A3-CELESTIAL）：有对象≠形状完整。
       //   composite-only 等半缺省输入只补缺层；派生为底、现存值优先，不无端重写既有天象。
       if (!candidateCelestial?.composite || !candidateCelestial?.layers?.hour) {
+        if (!isValidChenIndex(gameTime.hour)) {
+          Logger.warn('[buildPrompt] 天象派生跳过：gameTime.hour 未知（非十二辰），不假设子时');
+        } else {
         const regionPath = TimeEngine._resolveRegionPath(worldState);
         const celestialGameTime = {
           currentWeather: 'CLEAR',
           season: TimeEngine._deriveSeason(gameTime.month || 1),
-          hourIndex: gameTime.hour || 0,
+          hourIndex: gameTime.hour,
           day: gameTime.day || 1,
           month: gameTime.month || 1,
           lunarDay: gameTime.day || 1
@@ -387,15 +418,18 @@ class DialogueContextBuilder {
             hour: candidateCelestial.layers?.hour || derivedCelestial.layers?.hour
           }
         } : derivedCelestial;
+        }
       }
       let candidateMoment = null;
-      if (scene) {
+      if (scene && candidateCelestial) {
         candidateMoment = celestialEngine.deriveMomentHexagram(scene, candidateCelestial);
       }
       // 全部成功后才写入返回值，保证与天象相关的段落要么完整注入、要么整体跳过
-      celestial = candidateCelestial;
-      momentHexagram = candidateMoment;
-      Logger.info('[buildPrompt] 天象注入完成:', celestial.composite.trigram, celestial.composite.hexagram);
+      if (candidateCelestial) {
+        celestial = candidateCelestial;
+        momentHexagram = candidateMoment;
+        Logger.info('[buildPrompt] 天象注入完成:', celestial.composite.trigram, celestial.composite.hexagram);
+      }
     } catch (celestialErr) {
       Logger.warn('[buildPrompt] 天象注入失败，跳过:', celestialErr.message);
     }
@@ -561,24 +595,15 @@ class DialogueContextBuilder {
       const nayiaEng = require('./nayiaEngine');
 
       // ① currentDate（ARC-01：8 维）
-      const currentDate = {
-        origin: gameTime?.origin || 1,
-        epoch: gameTime?.epoch || 1,
-        cycle: gameTime?.cycle || 1,
-        era: gameTime?.era || 1,
-        year: gameTime?.year || 0,
-        month: gameTime?.month || 0,
-        day: gameTime?.day || 0,
-        hour: gameTime?.hour || 0,
-        hourName: PromptAssembler.HOUR_NAMES?.[gameTime?.hour] || ''
-      };
+      const currentDate = _buildPromptCurrentDateForI2(gameTime);
 
       // ② npcYaoProfile
       // ★TD-20260929-RESONANCE T-3=甲（单源取数）：本行 = **全仓唯一的 NPC 此刻卦象权威**
       //   （`YaoProfileBuilder.fromCharacter` ⇒ 此刻滑动卦 / charState.acquiredHexagram / getEffectiveHexagram）。
       //   下行 :687 的 `queryBead` 由**本对象包一层**得到，**不另造第二个 queryBead**、不另起一次查库。
       const charState = save?.data?.characterStates?.[character?._id?.toString()];
-      npcYaoProfile = YaoProfileBuilder.fromCharacter(character, { charState });
+      const seasonAt = _seasonAtForI2(worldState?.gameTime, gameTime);
+      npcYaoProfile = YaoProfileBuilder.fromCharacter(character, { charState, gameTime: seasonAt });
 
       // ③ sceneYaoProfile
       sceneYaoProfile = {
@@ -1661,5 +1686,9 @@ class DialogueContextBuilder {
     return buildObjectOriginLine({ gameId, saveId, objectId, maxChars });
   }
 }
+
+// I2b-OLDBUG-F4a：纯 helper 挂点（照同文件/测试挂点先例）；不另导出 module 形状。
+DialogueContextBuilder._seasonAtForI2 = _seasonAtForI2;
+DialogueContextBuilder._buildPromptCurrentDateForI2 = _buildPromptCurrentDateForI2;
 
 module.exports = DialogueContextBuilder;

@@ -4,11 +4,12 @@ const celestialEngine = require('./celestialEngine');
 const chronicleService = require('./chronicleService');
 const WorldHeartbeatScheduler = require('./worldHeartbeatScheduler');
 const config = require('../config');
-const { normalizeGameTime } = require('../utils/timeNormalizer');
+const { normalizeGameTime, isValidChenIndex } = require('../utils/timeNormalizer');
 const { TIME_HIERARCHY } = require('../config/time-hierarchy');
 const { Character } = require('../models');
 const ScheduleService = require('./scheduleService');
 const { probe } = require('../utils/probeLogger');
+const xiangshuShadow = require('./xiangshuShadow');
 
 /**
  * 时间推进引擎（皇极历 v1.1.0）
@@ -55,6 +56,12 @@ class TimeEngine {
     const worldState = saveData.worldState || {};
     // ARC-01: 归一化 gameTime，补全 origin/epoch/cycle/era 默认值
     const gameTime = normalizeGameTime(worldState.gameTime);
+    // I2b-OLDBUG3-F4：未知辰（null）不冒充子时；此函数必须从某辰推进，显式从子初 0 起步并留 warn。
+    // 真子时 raw hour=0 原样保留；第 1 次循环后照常到丑位 1。
+    if (gameTime.hour === null) {
+      Logger.warn('[TimeEngine] gameTime.hour 缺失/非法（十二辰 0..11）：推进自子初起算，原值不回填。');
+      gameTime.hour = 0;
+    }
     worldState.gameTime = gameTime;
     const session = options.session || null;
     // ★C-4（INV-20260929-CELWRITE §5.2·2026-09-29 T0 批·零行为变化）：本键**读 `config.features`·不读 `options`**——
@@ -757,11 +764,13 @@ class TimeEngine {
   static _buildGameTimeForCelestial(gameTime, worldState, oldCelestial) {
     const month = gameTime.month || 1;
     const currentWeather = oldCelestial?.layers?.day?.weatherCode || 'CLEAR';
+    // Y-12：未知辰不伪造子时0；无合法 hour 无法按十二辰推演（调用方尝试/降级）。
+    if (!isValidChenIndex(gameTime.hour)) return null;
 
     return {
       currentWeather,
       season: this._deriveSeason(month),
-      hourIndex: gameTime.hour || 0,
+      hourIndex: gameTime.hour,
       day: gameTime.day || 1,
       month,
       lunarDay: gameTime.day || 1
@@ -905,6 +914,18 @@ class TimeEngine {
       yaoProfile = undefined;
     }
 
+    // I4b-2 Faction shadow：只看首领本命 hexagram（不是当刻/不是加权）；过门后只读探针，不动 yaoProfile/珠。
+    if (task.eventType === 'faction_change') {
+      try {
+        const shadow = xiangshuShadow.readFactionShadow({
+          hexagram: task.payload?.data?.hexagram,
+          // 多辰 advance 时 builder 的 gameTime 是循环末辰；task.spacetime 才是该 Faction 事件自己的时刻。
+          at: task.spacetime || gameTime
+        });
+        if (shadow) probe('象数-shadow', xiangshuShadow.formatSubjectShadow(shadow));
+      } catch (_) { /* shadow 永不阻断主线 */ }
+    }
+
     return {
       eventType: task.eventType,
       ownerType: 'world',
@@ -954,6 +975,15 @@ class TimeEngine {
       Logger.warn(`${LOG_PREFIX} [Celestial] yaoProfile 构建失败:`, e.message);
       yaoProfile = YaoProfileBuilder.createEmpty('world');
     }
+
+    // I4b-2 World shadow：只取此刻 composite 卦；composite 缺则 null，不回落 layers.day。
+    try {
+      const shadow = xiangshuShadow.readWorldMomentShadow({
+        hexagram: newCelestial?.composite?.hexagram,
+        at: gameTime
+      });
+      if (shadow) probe('象数-shadow', xiangshuShadow.formatSubjectShadow(shadow));
+    } catch (_) { /* shadow 永不阻断主线 */ }
 
     return {
       eventType: 'celestial_change',
@@ -1231,10 +1261,15 @@ class TimeEngine {
     const regionPath = this._resolveRegionPath(worldState);
     // ARC-01: 归一化 gameTime，补全高阶层级默认值
     const gameTime = normalizeGameTime(worldState.gameTime);
+    // Y-12：缺缓存且辰未知——不拿子时0冒充，返回 null 由调用方诚实缺省。
+    if (!isValidChenIndex(gameTime.hour)) {
+      Logger.warn(`${LOG_PREFIX} getCurrentCelestial：gameTime.hour 未知，不推导天象（不假设子时）`);
+      return null;
+    }
     const celestialGameTime = {
       currentWeather: 'CLEAR',
       season: this._deriveSeason(gameTime.month || 1),
-      hourIndex: gameTime.hour || 0,
+      hourIndex: gameTime.hour,
       day: gameTime.day || 1,
       month: gameTime.month || 1,
       lunarDay: gameTime.day || 1

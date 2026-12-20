@@ -1,0 +1,429 @@
+/* 主窗口 · 名录容器（批1：TD-20261219-FRONTEND-SB1）
+   只放容器布局：粘性头/搜索条/分组头/选中态/返回键/开关/溢出保护（min-width:0、box-sizing:border-box）；
+   复用既有 CSS 令牌；不改旧 CSS（panels.css 等原样）。 */
+
+.dir-shell,
+.dir-shell * {
+    box-sizing: border-box;
+}
+
+.dir-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    color: var(--text-primary);
+    font-size: 13px;
+    overflow: hidden;
+}
+
+.dir-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    min-width: 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(138, 109, 59, 0.2);
+}
+
+.dir-back {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--gold-primary);
+    background: rgba(138, 109, 59, 0.14);
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.dir-back:hover {
+    background: rgba(138, 109, 59, 0.24);
+}
+
+.dir-back[hidden] {
+    display: none;
+}
+
+.dir-heading {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gold-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dir-toolbar {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 8px 0;
+}
+
+.dir-toolbar[hidden] {
+    display: none;
+}
+
+.dir-toolbar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.dir-search {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--text-primary);
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(138, 109, 59, 0.28);
+    border-radius: 8px;
+    outline: none;
+}
+
+.dir-search:focus {
+    border-color: var(--gold-secondary);
+    box-shadow: 0 0 0 2px var(--gold-glow);
+}
+
+.dir-count {
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.dir-group-filter {
+    width: 100%;
+    min-width: 0;
+    padding: 4px 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(138, 109, 59, 0.22);
+    border-radius: 8px;
+}
+
+.dir-scroll {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 2px;
+}
+
+.dir-list[hidden],
+.dir-detail[hidden] {
+    display: none;
+}
+
+.dir-note {
+    margin: 0 0 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    background: rgba(138, 109, 59, 0.08);
+    border-left: 2px solid rgba(138, 109, 59, 0.35);
+    border-radius: 4px;
+}
+
+.dir-group {
+    margin-bottom: 10px;
+    min-width: 0;
+}
+
+.dir-group-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding: 6px 4px;
+    font-size: 12px;
+    font-family: inherit;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(138, 109, 59, 0.14);
+    cursor: pointer;
+    text-align: left;
+}
+
+.dir-group-head:hover {
+    color: var(--gold-primary);
+}
+
+.dir-group-head:focus-visible,
+.dir-item:focus-visible,
+.dir-back:focus-visible {
+    outline: 1px solid rgba(138, 109, 59, 0.6);
+    outline-offset: 1px;
+}
+
+.dir-group-caret {
+    flex-shrink: 0;
+    width: 10px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--gold-secondary);
+}
+
+.dir-group-label {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dir-group-pinned > .dir-group-head {
+    color: var(--gold-primary);
+    border-bottom-color: rgba(212, 165, 116, 0.35);
+}
+
+.dir-group-count {
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.dir-group-body {
+    min-width: 0;
+}
+
+.dir-group-body[hidden] {
+    display: none;
+}
+
+.dir-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    margin-top: 6px;
+    padding: 8px;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background: rgba(0, 0, 0, 0.16);
+    border: 1px solid rgba(138, 109, 59, 0.16);
+    border-left: 3px solid rgba(138, 109, 59, 0.22);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.dir-item:hover {
+    background: rgba(138, 109, 59, 0.12);
+    border-color: rgba(138, 109, 59, 0.32);
+}
+
+.dir-item-mine {
+    border-left-color: var(--gold-primary);
+    background: rgba(138, 109, 59, 0.07);
+}
+
+.dir-item-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.dir-item-title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.dir-item-name {
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dir-item-mine .dir-item-name {
+    color: var(--gold-primary);
+}
+
+.dir-item-badge {
+    flex-shrink: 0;
+    padding: 1px 6px;
+    font-size: 10px;
+    color: var(--gold-primary);
+    background: rgba(138, 109, 59, 0.18);
+    border: 1px solid rgba(138, 109, 59, 0.35);
+    border-radius: 10px;
+}
+
+.dir-item-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dir-item-meta {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.dir-rel-badge {
+    padding: 1px 6px;
+    font-size: 10px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    background: rgba(138, 109, 59, 0.1);
+    border: 1px solid rgba(138, 109, 59, 0.2);
+    border-radius: 10px;
+}
+
+.dir-item-arrow {
+    font-size: 14px;
+    color: var(--gold-secondary);
+}
+
+.dir-detail {
+    min-width: 0;
+    padding-bottom: 8px;
+}
+
+.dir-detail-section {
+    margin-bottom: 12px;
+    min-width: 0;
+}
+
+.dir-detail-section .section-label {
+    margin-bottom: 6px;
+}
+
+.dir-overview-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    margin-bottom: 4px;
+}
+
+.dir-overview-name {
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.dir-type-tag {
+    padding: 1px 8px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    border: 1px solid rgba(138, 109, 59, 0.25);
+    border-radius: 10px;
+}
+
+.dir-badge {
+    padding: 1px 8px;
+    font-size: 10px;
+    border-radius: 10px;
+}
+
+.dir-badge-mine {
+    color: var(--gold-primary);
+    background: rgba(138, 109, 59, 0.18);
+    border: 1px solid rgba(138, 109, 59, 0.35);
+}
+
+.dir-badge-rogue {
+    color: var(--text-secondary);
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(138, 109, 59, 0.2);
+}
+
+.dir-leader {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.dir-relation-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.dir-relation-item {
+    padding: 4px 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    background: rgba(0, 0, 0, 0.15);
+    border: 1px solid rgba(138, 109, 59, 0.14);
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}
+
+.dir-roles-chain {
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--gold-secondary);
+    overflow-wrap: anywhere;
+}
+
+.dir-member-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+
+.dir-member {
+    padding: 2px 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    background: rgba(0, 0, 0, 0.15);
+    border: 1px solid rgba(138, 109, 59, 0.16);
+    border-radius: 6px;
+    cursor: default;
+    overflow-wrap: anywhere;
+}
+
+.dir-detail .panel-empty {
+    padding: 6px 0;
+    font-size: 11px;
+    text-align: left;
+}
+
+.dir-list .panel-empty {
+    padding: 24px 10px;
+    font-size: 12px;
+    text-align: center;
+}

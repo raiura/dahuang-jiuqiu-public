@@ -1,5 +1,6 @@
 const nayiaEngine = require('./nayiaEngine');
 const celestialEngine = require('./celestialEngine');
+const xiangshuField = require('./xiangshuField');
 const Logger = require('../utils/logger');
 const { getEffectiveHexagram } = require('./dialoguePromptBuilder');
 const HoutianStateEngine = require('./houtianStateEngine');
@@ -34,6 +35,8 @@ class YaoProfileBuilder {
       yaoOffsets: [],
       trajectory: [],
       wuxing: {
+        // I1 canonical 卦宫五行；baseElement 是 legacy（旧义=上卦/空），勿混。
+        palaceElement: '',
         baseElement: '',
         lines: Array.from({ length: 6 }, (_, i) => ({
           lineIndex: i,
@@ -68,7 +71,8 @@ class YaoProfileBuilder {
    * 同时确保 chronicle-v2 Schema 所需的所有字段均存在。
    *
    * @param {Object} character - character.js 文档或简化对象
-   * @param {Object} options - { charState, hexName, sceneHexagram, celestialOverride, nayiaData }
+   * @param {Object} options - { charState, hexName, sceneHexagram, celestialOverride, nayiaData, gameTime }
+   *   gameTime 可选（I2）：显式皇极历时间（hour=0..11），只用来产 seasonStrength 快照；不传不读系统钟。
    * @returns {Object}
    */
   static fromCharacter(character, options = {}) {
@@ -91,8 +95,9 @@ class YaoProfileBuilder {
     if (!hexName) {
       hexName = getEffectiveHexagram(character) || '';
     }
-    if (!hexName) hexName = '坎';
-
+    // I2b-OLDBUG4：缺卦不再写 '坎'（那会把缺值洗成真坎+水+时令）。留空 + 上下文默认，由读侧 missing 显名。
+    // 旧库若已有 hexagramFallback:true 的珠，xiangshuField 仍按旧标记挡假坎（兼容读）。
+    // ★不出早退：动爻偏移（charState.yaoHistory / acquired.yaoOffsets）不依赖 hex，无卦也须保留。
     profile.hexagram = hexName;
 
     // P-1 本命卦先天快照（三轨分离·P-1 快照写侧改造）：读 character.congenital.hexagram.name 本命卦（基础层·八定永不改），
@@ -117,7 +122,7 @@ class YaoProfileBuilder {
       }
     }
 
-    try {
+    if (hexName) try {
       const hexResult = nayiaEngine.deriveHexagram(hexName);
       if (hexResult) {
         const upperSym = hexResult.trigrams?.upper?.symbol || '';
@@ -127,6 +132,11 @@ class YaoProfileBuilder {
         profile.guestLine = hexResult.guestLine ?? -1;
 
         profile.wuxing.baseElement = hexResult.element || '';
+        profile.wuxing.palaceElement = hexResult.palaceElement || '';
+        if (options.gameTime) {
+          const seasonStrength = xiangshuField.seasonStrengthOf(options.gameTime, hexResult.palaceElement);
+          if (seasonStrength) profile.wuxing.seasonStrength = seasonStrength;
+        }
         if (Array.isArray(hexResult.lines) && hexResult.lines.length === 6) {
           profile.yaoArray = hexResult.lines.map(l => l.value ?? 0);
           profile.wuxing.lines = hexResult.lines.map((l, i) => ({
@@ -136,7 +146,7 @@ class YaoProfileBuilder {
             monthBaseline: 0.5,
             dayBaseline: 0.5
           }));
-          profile.nayia.mapId = hexResult.nayiaMap || '';
+        profile.nayia.mapId = hexResult.hexagram || hexName || '';
           profile.nayia.lines = hexResult.lines.map((l, i) => ({
             lineIndex: i,
             stemBranch: l.stemBranch || '',
@@ -204,6 +214,7 @@ class YaoProfileBuilder {
       profile.trajectory = [];
       profile.wuxing = {
         baseElement: nayiaResult.trigrams?.upper?.element || '',
+        palaceElement: nayiaResult.palaceElement || '',
         lines: nayiaResult.lines.map((l, i) => ({
           lineIndex: i,
           element: l.element || '',
@@ -218,8 +229,9 @@ class YaoProfileBuilder {
           lineIndex: i,
           stemBranch: l.stemBranch || '',
           relationType: l.relation || '',
-          isHost: l.lineIndex === hostLine,
-          isGuest: l.lineIndex === guestLine
+          // I2-OLDBUG-A：deriveHexagram.lines 不保证带 lineIndex；此处用 map 的 i 对齐。
+          isHost: i === hostLine,
+          isGuest: i === guestLine
         }))
       };
       profile.contextHint = 'scene';
@@ -249,6 +261,7 @@ class YaoProfileBuilder {
           profile.hexagram = hexName;
           profile.yaoArray = hexResult.lines.map(l => l.value ?? 0);
           profile.wuxing.baseElement = hexResult.element || '';
+          profile.wuxing.palaceElement = hexResult.palaceElement || '';
           profile.wuxing.lines = hexResult.lines.map((l, i) => ({
             lineIndex: i,
             element: l.element || '',
@@ -256,7 +269,7 @@ class YaoProfileBuilder {
             monthBaseline: 0.5,
             dayBaseline: 0.5
           }));
-          profile.nayia.mapId = hexResult.nayiaMap || '';
+          profile.nayia.mapId = hexResult.hexagram || hexName || '';
           profile.nayia.lines = hexResult.lines.map((l, i) => ({
             lineIndex: i,
             stemBranch: l.stemBranch || '',
@@ -299,6 +312,7 @@ class YaoProfileBuilder {
           const isCataclysm = options.isCataclysm ?? worldState?.isCataclysm ?? false;
           profile.yaoOffsets = [isCataclysm ? 5 : 0];
           profile.wuxing.baseElement = hexResult.element || '';
+          profile.wuxing.palaceElement = hexResult.palaceElement || '';
           profile.wuxing.lines = hexResult.lines.map((l, i) => ({
             lineIndex: i,
             element: l.element || '',
@@ -306,7 +320,7 @@ class YaoProfileBuilder {
             monthBaseline: 0.5,
             dayBaseline: 0.5
           }));
-          profile.nayia.mapId = hexResult.nayiaMap || '';
+          profile.nayia.mapId = hexResult.hexagram || hexName || '';
           profile.nayia.lines = hexResult.lines.map((l, i) => ({
             lineIndex: i,
             stemBranch: l.stemBranch || '',
@@ -332,14 +346,20 @@ class YaoProfileBuilder {
    */
   static fromFaction(faction, options = {}) {
     const profile = this.createEmpty('faction');
-    if (faction?.hexagram?.name || options.hexName) {
-      const hexName = faction?.hexagram?.name || options.hexName;
+    // I2-OLDBUG-B：真实 Faction.hexagram 是 String（首领本命卦）；兼容旧 wrong-shape 对象。
+    // 不改两个 null+options.hexName 的 caller，不实现 aggregationHint.weighted。
+    const factionHexName = typeof faction?.hexagram === 'string'
+      ? faction.hexagram
+      : (faction?.hexagram?.name || '');
+    const hexName = factionHexName || options.hexName || '';
+    if (hexName) {
       try {
         const hexResult = nayiaEngine.deriveHexagram(hexName);
         if (hexResult && hexResult.lines) {
           profile.hexagram = hexName;
           profile.yaoArray = hexResult.lines.map(l => l.value ?? 0);
           profile.wuxing.baseElement = hexResult.element || '';
+          profile.wuxing.palaceElement = hexResult.palaceElement || '';
         }
       } catch (e) {
         Logger.warn('[YaoProfileBuilder.fromFaction] 推导失败:', e.message);
@@ -420,14 +440,23 @@ class YaoProfileBuilder {
         month: spacetime.month,
         day: spacetime.day
       };
+      // I2：fromBeads 补齐第一颗珠的时辰（0..11）。只在合法辰位时带 hour；
+      // 无 hour / 非法 ⇒ 沿用 deriveWuxingStrength 的二源退化（月令+日辰），不静默假造 hour。
+      if (Number.isInteger(spacetime.hour) && spacetime.hour >= 0 && spacetime.hour <= 11) {
+        dateInput.hour = spacetime.hour;
+      }
 
       const targetElement = nayiaResult.trigrams?.upper?.element;
-      let strengthLevel = '休';
+      // I2b-OLDBUG-F4：无时令/推导失败不再假称合法「休」；用 neutral 占位并留 marker。
+      let strengthLevel = 'neutral';
+      let strengthFallback = !targetElement;
       if (targetElement) {
         try {
           const wuxingResult = celestialEngine.deriveWuxingStrength(dateInput, targetElement);
-          strengthLevel = wuxingResult?.strengthLevel || '休';
+          if (wuxingResult?.strengthLevel) strengthLevel = wuxingResult.strengthLevel;
+          else strengthFallback = true;
         } catch (e) {
+          strengthFallback = true;
           Logger.warn('[YaoProfileBuilder.fromBeads] deriveWuxingStrength 失败:', e.message);
         }
       }
@@ -587,6 +616,8 @@ class YaoProfileBuilder {
         trajectory,
         wuxing: {
           baseElement: targetElement || '',
+          palaceElement: nayiaResult.palaceElement || '',
+          ...(strengthFallback ? { strengthFallback: true } : {}),
           lines: wuxingLines
         },
         nayia: {

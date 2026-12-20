@@ -1,6 +1,7 @@
 const Logger = require('../utils/logger');
 const celestialEngine = require('./celestialEngine');
 const nayiaEngine = require('./nayiaEngine');
+const xiangshuField = require('./xiangshuField');
 const SceneNameResolver = require('./sceneNameResolver');
 // ★TD-20260929-CALGUARD（E-1）：层锚占位形态判别走**唯一入口**（原式为 `bead.spacetime?.hour === -1`）
 const { isLayerAnchorSpacetime } = require('../config/time-hierarchy');
@@ -1228,7 +1229,7 @@ class PromptAssembler {
       yaoOffsets: raw.yaoOffsets || [],
       hostLine: hostLine ?? -1,
       guestLine: guestLine ?? -1,
-      wuxing: raw.wuxing || { baseElement: '', lines: [] },
+      wuxing: raw.wuxing || { baseElement: '', palaceElement: '', lines: [] },
       nayia: raw.nayia || { mapId: '', lines: [] }
     };
   }
@@ -1250,8 +1251,10 @@ class PromptAssembler {
       parts.push(`应爻（客位）：${guestName}`);
     }
 
-    if (npc.wuxing?.baseElement) {
-      parts.push(`卦宫五行：${npc.wuxing.baseElement}`);
+    // I1 canonical：卦宫五行只认 palaceElement（旧 baseElement=legacy upper/空，不是卦宫）。
+    const palaceElement = npc.wuxing?.palaceElement || xiangshuField.palaceElementOf(npc.hexagram);
+    if (palaceElement) {
+      parts.push(`卦宫五行：${palaceElement}`);
     }
 
     if (npc.nayia?.lines && npc.nayia.lines.length > 0) {

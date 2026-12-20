@@ -8,9 +8,9 @@
  *   XS-3：时辰旺衰参与（旺相主动/休囚被动）
  *   XS-4：本批只算 NPC↔场景 单层（39 号会典 §5.2 气运压缩已完成）；NPC×NPC 双方留 P2
  *
- * 数据源（全部现成，纯查表无副作用）：
- *   - nayiaEngine.getRelationBetweenHexagrams（卦宫五行推导六亲缘相）
- *   - WUXING_RELATION_MAP（trigram-core.js，主体五行×客体五行→六亲）
+ * 数据源（I1b 起统一读面，纯查表无副作用）：
+ *   - xiangshuField.read（L1 facts：卦宫五行/纳甲→六亲、hourElement→hourRelation）
+ *   - 本层仍拥有 policy：LIUQIN_TENDENCY、HOUR_STANCE、templateKey
  *   - celestialEngine.deriveHourHexagram（时辰→五行，调用方传入 hourElement）
  *
  * 铁律：本服务纯函数、零 AI、零 DB——判定免费，凝练才花钱（D6/D7 定音）。
@@ -18,8 +18,7 @@
  * 调用方降级为无判定素材，不阻断珠子产出。
  */
 
-const nayiaEngine = require('./nayiaEngine');
-const { WUXING_RELATION_MAP } = require('../constants/trigram-core');
+const xiangshuField = require('./xiangshuField');
 
 // XS-2 定音：六亲 → 行为倾向（传统语义初版，实测标定调整）
 const LIUQIN_TENDENCY = {
@@ -65,24 +64,25 @@ class XiangshuJudgmentService {
     const sceneName = typeof sceneHexagram === 'string' ? sceneHexagram : sceneHexagram?.name;
     if (!npcName || !sceneName) return null;
 
-    // 卦宫五行推导六亲（nayiaEngine 纯函数——前置核查已确认无副作用）
-    const rel = nayiaEngine.getRelationBetweenHexagrams(npcName, sceneName);
-    if (!rel || !rel.playerAsSelf || rel.playerAsSelf === '未知') return null;
-
-    const relation = rel.playerAsSelf;
+    // I1b：facts 只从 XiangshuField 读（卦宫六亲/时辰五行关系）；policy 仍在本层。
+    const field = xiangshuField.read({
+      profile: { hexagram: npcName },
+      otherProfile: { hexagram: sceneName },
+      hourElement: hourElement || null
+    });
+    const relation = field.relation?.name || '';
+    if (!relation || relation === '未知') return null;
     const tendency = LIUQIN_TENDENCY[relation] || null;
 
     // XS-3：时辰旺衰修正（hourElement 缺失/非法时不参与，不阻断）
     let modifiers = null;
-    if (hourElement && WUXING_RELATION_MAP[hourElement]) {
-      const hourRelation = WUXING_RELATION_MAP[hourElement][rel.elementA] || null;
-      if (hourRelation) {
-        modifiers = {
-          hourElement,
-          hourRelation,
-          stance: HOUR_STANCE[hourRelation] || '平和'
-        };
-      }
+    const hourRelation = field.timing?.hourRelation || null;
+    if (hourRelation) {
+      modifiers = {
+        hourElement: field.timing.hourElement,
+        hourRelation,
+        stance: HOUR_STANCE[hourRelation] || '平和'
+      };
     }
 
     return {
@@ -90,7 +90,7 @@ class XiangshuJudgmentService {
       tendency,
       templateKey: tendency ? relation : 'default',
       modifiers,
-      elements: { npc: rel.elementA, scene: rel.elementB }
+      elements: { npc: field.self?.palaceElement || '', scene: field.other?.palaceElement || '' }
     };
   }
 
@@ -118,36 +118,44 @@ class XiangshuJudgmentService {
     const bName = typeof otherHexagram === 'string' ? otherHexagram : otherHexagram?.name;
     if (!aName || !bName) return null;
 
-    const relAB = nayiaEngine.getRelationBetweenHexagrams(aName, bName);
-    if (!relAB || !relAB.playerAsSelf || relAB.playerAsSelf === '未知') return null;
+    const fieldAB = xiangshuField.read({
+      profile: { hexagram: aName },
+      otherProfile: { hexagram: bName },
+      hourElement: hourElement || null
+    });
+    const relationAB = fieldAB.relation?.name || '';
+    if (!relationAB || relationAB === '未知') return null;
 
-    const relBA = nayiaEngine.getRelationBetweenHexagrams(bName, aName);
-    const relationAB = relAB.playerAsSelf;
-    const relationBA = (relBA?.playerAsSelf && relBA.playerAsSelf !== '未知') ? relBA.playerAsSelf : null;
+    const fieldBA = xiangshuField.read({
+      profile: { hexagram: bName },
+      otherProfile: { hexagram: aName }
+    });
+    const relationBA = fieldBA.relation?.name && fieldBA.relation.name !== '未知' ? fieldBA.relation.name : null;
 
     // 场景缘相（素材透传，XS-1 B+C：判定素材留观内叙事化）
     const sName = typeof sceneHexagram === 'string' ? sceneHexagram : sceneHexagram?.name;
     let sceneRelation = null;
     let sceneElement = undefined;
     if (sName) {
-      const relAS = nayiaEngine.getRelationBetweenHexagrams(aName, sName);
-      if (relAS?.playerAsSelf && relAS.playerAsSelf !== '未知') {
-        sceneRelation = relAS.playerAsSelf;
-        sceneElement = relAS.elementB;
+      const fieldAS = xiangshuField.read({
+        profile: { hexagram: aName },
+        otherProfile: { hexagram: sName }
+      });
+      if (fieldAS.relation?.name && fieldAS.relation.name !== '未知') {
+        sceneRelation = fieldAS.relation.name;
+        sceneElement = fieldAS.other?.palaceElement;
       }
     }
 
     // XS-3：时辰旺衰修正（对发起方 A；hourElement 缺失/非法时不参与，不阻断）
     let modifiers = null;
-    if (hourElement && WUXING_RELATION_MAP[hourElement]) {
-      const hourRelation = WUXING_RELATION_MAP[hourElement][relAB.elementA] || null;
-      if (hourRelation) {
-        modifiers = {
-          hourElement,
-          hourRelation,
-          stance: HOUR_STANCE[hourRelation] || '平和'
-        };
-      }
+    const hourRelation = fieldAB.timing?.hourRelation || null;
+    if (hourRelation) {
+      modifiers = {
+        hourElement: fieldAB.timing.hourElement,
+        hourRelation,
+        stance: HOUR_STANCE[hourRelation] || '平和'
+      };
     }
 
     return {
@@ -159,8 +167,8 @@ class XiangshuJudgmentService {
       templateKey: LIUQIN_TENDENCY[relationAB] ? relationAB : 'default',
       modifiers,
       elements: sceneElement !== undefined
-        ? { npc: relAB.elementA, other: relAB.elementB, scene: sceneElement }
-        : { npc: relAB.elementA, other: relAB.elementB }
+        ? { npc: fieldAB.self?.palaceElement || '', other: fieldAB.other?.palaceElement || '', scene: sceneElement }
+        : { npc: fieldAB.self?.palaceElement || '', other: fieldAB.other?.palaceElement || '' }
     };
   }
 }

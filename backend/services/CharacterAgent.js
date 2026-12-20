@@ -1198,6 +1198,13 @@ class CharacterAgent {
         Logger.debug(`[CharacterAgent] ${name} 按需天下/势力事实失败（降级零段）:`, wfErr.message);
       }
     }
+    // ★★TD-20261218-KNOWLEDGE-BRIDGE（雷 2026-12-18 甲案）：三族按需事实原本只拼进下面的 material（思考层），
+    //   对白两链只从 perception 渲染【角色感知】⇒ 补挂同一个 perception 对象（同 rosterSegment 先例）。
+    //   仅加法：空串照挂（渲染端 .trim() 后不出）；供给/三闸/段文字一字未改。
+    //   对白导演受 withDialogueOnDemandFacts 闸（默认 false）；移动叙事 prompt 逐字不变。
+    perception.mentionedPlacesSection = mentionedPlacesSection || '';
+    perception.mentionedRouteSection = mentionedRouteSection || '';
+    perception.mentionedWorldFactsSection = mentionedWorldFactsSection || '';
     const spatialCardSection = perception?.spatialCard ? '\n' + String(perception.spatialCard).trim() : '';
     if (perception?.spatialCard) {
       try {

@@ -13,6 +13,7 @@
 const models = require('../models');
 const Logger = require('../utils/logger');
 const { getHexagramLineBits, CONSTANTS: CE_CONSTS } = require('./celestialEngine');
+const xiangshuField = require('./xiangshuField');
 
 // ═══════════════════════════════════════════
 // 常量与预计算表
@@ -81,15 +82,20 @@ function normalizeYaoProfile(bead) {
   }
 
   // wuxing 适配：设计文档 wuxingProfile → 实际 Schema wuxing
+  // I1：palaceElement 只认 canonical 新字段；旧 baseElement 是 legacy（旧义=upper/空，
+  // 实测旧非空 591/591=upper），绝不能再拿它当卦宫。旧快照缺新字段时按 hexagram 读侧派生，不回写。
   let palaceElement = '';
   let lineElements = ['', '', '', '', '', ''];
   if (yp.wuxing) {
-    palaceElement = yp.wuxing.baseElement || yp.wuxing.palaceElement || '';
+    palaceElement = yp.wuxing.palaceElement || '';
     if (Array.isArray(yp.wuxing.lines) && yp.wuxing.lines.length === 6) {
       lineElements = yp.wuxing.lines.map(l => l.element || '');
     } else if (Array.isArray(yp.wuxing.lineElements) && yp.wuxing.lineElements.length === 6) {
       lineElements = yp.wuxing.lineElements;
     }
+  }
+  if (!palaceElement && hexagramName) {
+    palaceElement = xiangshuField.palaceElementOf(hexagramName);
   }
 
   return { hexagramName, yaoArray, yaoOffsets, palaceElement, lineElements, birthSnapshot: yp.birthSnapshot || null };
@@ -639,7 +645,8 @@ async function xiangResonance({ gameId, saveId, queryBead, options = {} }) {
 xiangResonance._internals = {
   computeTimeDecay,
   computeDecayForBead,
-  computeWeightedScore
+  computeWeightedScore,
+  normalizeYaoProfile
 };
 
 module.exports = xiangResonance;

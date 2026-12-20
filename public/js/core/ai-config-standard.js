@@ -324,7 +324,7 @@
                 systemPrompt: modConfig.systemPrompt,
                 context: {
                     rawDialogue: { enabled: true, rounds: 3 },
-                    tokenBudget: 5000
+                    tokenBudget: 100000
                 }
             },
             context: context

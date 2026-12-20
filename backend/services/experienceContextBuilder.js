@@ -6,6 +6,7 @@ const Crypto = require('crypto');
 //   ★此处**不反推来源**——反推 = 猜）。★它无副作用：`require` 不建连、不发查询、不写日志。
 const AIConfigResolver = require('../utils/aiConfigResolver');
 const ChronicleQueryEngineV2 = require('./chronicleQueryEngineV2');
+const xiangshuField = require('./xiangshuField');
 const ObjectModel = require('../models/object');
 const { diffInYears } = require('../config/time-hierarchy');
 const { normalizeGameTime } = require('../utils/timeNormalizer');
@@ -626,7 +627,7 @@ class ExperienceContextBuilder {
             yaoProfile: {
                 hexagram: sceneYaoProfile.hexagram,
                 wuxing: {
-                    baseElement: sceneYaoProfile.auraSignature?.element || ''
+                    palaceElement: xiangshuField.palaceElementOf(sceneYaoProfile.hexagram)
                 }
             }
         };
@@ -990,7 +991,7 @@ class ExperienceContextBuilder {
             yaoProfile: {
                 hexagram: sceneYaoProfile.hexagram,
                 wuxing: {
-                    baseElement: sceneYaoProfile.auraSignature?.element || ''
+                    palaceElement: xiangshuField.palaceElementOf(sceneYaoProfile.hexagram)
                 }
             }
         };
@@ -1509,7 +1510,7 @@ class ExperienceContextBuilder {
             yaoProfile: {
                 hexagram: objectYaoProfile.hexagram,
                 wuxing: {
-                    baseElement: objectYaoProfile.element || ''
+                    palaceElement: xiangshuField.palaceElementOf(objectYaoProfile.hexagram)
                 }
             }
         };
@@ -1808,7 +1809,7 @@ class ExperienceContextBuilder {
         const queryBead = {
             yaoProfile: {
                 hexagram: worldYaoProfile.hexagram,
-                wuxing: { baseElement: worldYaoProfile.element || '' }
+                wuxing: { palaceElement: xiangshuField.palaceElementOf(worldYaoProfile.hexagram) }
             }
         };
 
@@ -1861,7 +1862,7 @@ class ExperienceContextBuilder {
      * @param {String} userId - 用户 ID（可选，供 Embedding 读取配置）
      * @param {String} gameId - 游戏 ID（可选，供 xiangResonance 使用）
      * @param {Object} playerYaoProfile - 玩家先天+后天卦象侧写（用于第四层象数共振）
-     *   { congenitalHexagram, acquiredHexagram, wuxing: { baseElement } }
+     *   { congenitalHexagram, acquiredHexagram, wuxing: { palaceElement } }
      * @returns {Object} { sources: { exact, aura, pattern, xiang, final }, playerExperiences, experiences }
      */
     static async buildForPlayer(saveId, sceneContext, playerInput = null, userId = null, gameId = null, playerYaoProfile = null) {
@@ -2149,7 +2150,7 @@ class ExperienceContextBuilder {
         const queryBead = {
             yaoProfile: {
                 hexagram,
-                wuxing: { baseElement: playerYaoProfile.wuxing?.baseElement || '' }
+                wuxing: { palaceElement: playerYaoProfile.wuxing?.palaceElement || xiangshuField.palaceElementOf(hexagram) }
             }
         };
 

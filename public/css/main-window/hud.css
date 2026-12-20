@@ -214,6 +214,9 @@
 
 .nav-icon {
     font-size: 22px;
+    /* ★TD-20261219-FRONTEND-U1：图标/标签继承 body 1.6 行高会把展开态 .nav-item 撑到
+       72.8px > 导航 64px（实测溢出视口底部 4.89px）。收自身行高，不高于 63px 内容盒。 */
+    line-height: 1;
     color: rgba(176, 160, 128, 0.6);
     transition: all 0.2s;
 }
@@ -225,6 +228,8 @@
 
 .nav-label {
     font-size: 11px;
+    /* ★TD-20261219-FRONTEND-U1：同 .nav-icon，收紧行高消除展开态底部溢出。 */
+    line-height: 1.2;
     color: rgba(176, 160, 128, 0.5);
     transition: all 0.2s;
 }

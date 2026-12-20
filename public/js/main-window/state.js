@@ -3,7 +3,7 @@
  * Phase 1：从原型极简状态扩展为工程级状态
  */
 
-import { DEFAULT_ZOOM, DEFAULT_TYPEWRITER_SPEED } from './config.js?v=69';
+import { DEFAULT_ZOOM, DEFAULT_TYPEWRITER_SPEED } from './config.js?v=70';
 
 export const state = {
     // 视图状态

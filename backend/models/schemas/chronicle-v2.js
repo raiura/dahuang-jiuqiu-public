@@ -90,6 +90,15 @@ const BeadManifestSchema = new mongoose.Schema({
 
 const YaoProfileSchema = new mongoose.Schema({
   hexagram: { type: String, default: '' },
+  // I2-OLDBUG-D：builder 原已写这四键，但 strict 曾静默剥掉（characterId 补不回；
+  // symbol/hostLine/guestLine 靠 prompt 重 derive 掩盖）。现显式声明为可选持久字段。
+  // ⚠ hostLine/guestLine 不给 default -1：undefined 才触发 PromptAssembler 的 derive 降级。
+  characterId: { type: String },
+  symbol: { type: String },
+  hostLine: { type: Number },
+  guestLine: { type: Number },
+  // I2b-OLDBUG-F3：缺卦兼容占位（旧 hexagram='坎'）不得被新读面当成真卦；只在新写时标。
+  hexagramFallback: { type: Boolean },
   yaoArray: { type: [Number], default: [0, 0, 0, 0, 0, 0] },
   yaoOffsets: { type: [Number], default: [] },
   birthSnapshot: {
@@ -114,6 +123,12 @@ const YaoProfileSchema = new mongoose.Schema({
   }],
   wuxing: {
     baseElement: { type: String, default: '' },
+    // I1 canonical：卦宫五行。baseElement 是 legacy（旧义=上卦/空），不改义。
+    palaceElement: { type: String, default: '' },
+    // I2 时令快照（可选）：{ target, level, factors[] }；只由显式 gameTime 产出，不存 strengthScore。
+    seasonStrength: { type: mongoose.Schema.Types.Mixed },
+    // I2b-OLDBUG-F4：无时令/推导失败时 strengthLevel 用 neutral 占位，此标记区分「真 neutral 未算」。
+    strengthFallback: { type: Boolean },
     lines: {
       type: [{
         lineIndex: { type: Number, required: true },

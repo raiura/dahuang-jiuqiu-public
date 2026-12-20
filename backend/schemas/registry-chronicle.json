@@ -49,7 +49,7 @@
         "yaoArray": { "type": "Array<Number>", "authority": "computed", "required": false, "description": "六爻数值 [0阴/1阳]" },
         "yaoOffsets": { "type": "Array<Number>", "authority": "computed", "required": false, "description": "动爻偏移位置" },
         "trajectory": { "type": "Array<Object>", "authority": "computed", "required": false, "description": "变爻轨迹" },
-        "wuxing": { "type": "Object", "authority": "computed", "required": false, "description": "五行场 (baseElement + lines[6])" },
+        "wuxing": { "type": "Object", "authority": "computed", "required": false, "description": "五行场 (baseElement legacy upper/empty + palaceElement canonical 卦宫五行 + lines[6])" },
         "nayia": { "type": "Object", "authority": "computed", "required": false, "description": "纳甲系统 (mapId + lines[6])" },
         "contextHint": { "type": "String", "authority": "computed", "required": false, "enum": ["character","scene","object","world","faction","generic"] },
         "prophecyHint": { "type": "String", "authority": "computed", "required": false },

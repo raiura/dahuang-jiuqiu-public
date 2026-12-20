@@ -3,24 +3,24 @@
  * 封装 AI 对话生成、历史记录管理与 VRC 渲染
  */
 
-import { dialogueApi } from './api.js?v=69';
-import { state, setState, isSealingLocked } from './state.js?v=69';
-import { renderDialogue, triggerYaoChangeBlink, updateStageFocus } from './renderer.js?v=69';
-import { ingestVRC, getVRCSegmentSpeaker } from './vrc-adapter.js?v=69';
-import { getEmotionCGUrl } from './gallery-service.js?v=69';
+import { dialogueApi } from './api.js?v=70';
+import { state, setState, isSealingLocked } from './state.js?v=70';
+import { renderDialogue, triggerYaoChangeBlink, updateStageFocus } from './renderer.js?v=70';
+import { ingestVRC, getVRCSegmentSpeaker } from './vrc-adapter.js?v=70';
+import { getEmotionCGUrl } from './gallery-service.js?v=70';
 // ENABLE_MULTI_DIALOGUE_QUEUE：控制多句对话队列推进；PLACEHOLDER_AVATAR：旁白/无 CG 时的兜底头像
-import { PLACEHOLDER_AVATAR, ENABLE_MULTI_DIALOGUE_QUEUE, TYPEWRITER_SPEEDS } from './config.js?v=69';
+import { PLACEHOLDER_AVATAR, ENABLE_MULTI_DIALOGUE_QUEUE, TYPEWRITER_SPEEDS } from './config.js?v=70';
 // DESIGN-20260922-TOUCHMOOD 批1（锚 C）：情绪「唯一出处」——对话标签与舞台心境徽记**共用**，勿再内联回退
-import { resolveVisibleEmotion } from './emotion-source.js?v=69';
+import { resolveVisibleEmotion } from './emotion-source.js?v=70';
 // ★★V-24 P2（TD-20261214-V24-P2 W-5）：类别提示渲染/清理。
 //   ★只挂 `typewriteText`（显影收尾 + 瞬间档）与 `updateDialogueUI`（起始先清旧提示）**两处**，
 //     **禁进 `advanceDialogue`**（两套根由测试用 `new Function` 抽该函数体真跑、绑定清单固定 ⇒
 //     体内新增自由标识符必然 ReferenceError = v22b/p3 一起红；见 INV-V24-P1 R-a）。
 //   ★本模块 → quick-actions → movement-dialog → api/state，静态图无环；发送口仍由 interactions 注入。
-import { renderCategoryHints, hideCategoryHints } from './quick-actions.js?v=69';
+import { renderCategoryHints, hideCategoryHints } from './quick-actions.js?v=70';
 // ★★B3（TD-20261214-B3-CLOSELEAVE · 令 B-4/B-3）：结束/邀约动作句（可改）。默认句单源住 `closing-action.js`；
 //   本文件**不写死任何动作句字面**：缺省（默认）⇒ 不发 `syntheticMessage`，由后端回落默认句。
-import { getClosingActionForSend } from './closing-action.js?v=69';
+import { getClosingActionForSend } from './closing-action.js?v=70';
 
 // 【遗留探针已清理 · 2026-09-15】
 // 此处原有 `__dbgReport` 调试探针：#region debug-point helper + 8 处调用点，
@@ -201,11 +201,11 @@ export function willSealThisRound(meta) {
 }
 
 function refreshHUD() {
-    import('./hud.js?v=69').then(m => m.updateHUD()).catch(() => {});
+    import('./hud.js?v=70').then(m => m.updateHUD()).catch(() => {});
 }
 
 function showSealingToast(text, type = 'info') {
-    import('./menu-panel.js?v=69').then(m => m.showToast(text, type)).catch(() => {});
+    import('./menu-panel.js?v=70').then(m => m.showToast(text, type)).catch(() => {});
 }
 
 /**
@@ -313,7 +313,7 @@ export function startSealingPoll({ intervalMs = SEALING_POLL_MS } = {}) {
         }
         if (!state.saveId) return;
         try {
-            const { saveApi } = await import('./api.js?v=69');
+            const { saveApi } = await import('./api.js?v=70');
             const result = await saveApi.get(state.saveId); // 读存档（既有端点，不新增请求）
             const freshSave = result?.data || result;
             if (freshSave) setState({ save: freshSave });
@@ -462,7 +462,7 @@ export async function restoreActiveDialogueFromServer(saveId = state.saveId) {
     }
     // ④ 立即刷新 HUD：结束按钮常显可点（L-7；不等 30s 定时刷新）
     try {
-        const hudMod = await import('./hud.js?v=69');
+        const hudMod = await import('./hud.js?v=70');
         if (hudMod && typeof hudMod.updateHUD === 'function') hudMod.updateHUD();
     } catch (_) { /* 刷新失败静默：下一拍 HUD 自刷 */ }
     console.info(`[DialogueService] 逃生① 恢复 open 对话 phase=${restored.phase} 息=${restored.roundCount == null ? '-' : restored.roundCount} 入口=active`);
@@ -836,7 +836,7 @@ function buildAISettings() {
                     topP: selected.topP,
                     presencePenalty: selected.presencePenalty
                 },
-                context: selected.config?.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 5000 },
+                context: selected.config?.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 100000 },
                 chainOfThought: selected.config?.chainOfThought || null
             };
         }
@@ -851,7 +851,7 @@ function buildAISettings() {
             model: config.model || config.customModel,
             parameters: config.parameters || {},
             memory: config.memory || {},
-            context: config.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 5000 },
+            context: config.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 100000 },
             chainOfThought: config.chainOfThought || null
         };
     }
@@ -869,7 +869,7 @@ function buildAISettings() {
                 topP: preset.topP,
                 presencePenalty: preset.presencePenalty
             },
-            context: preset.config?.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 5000 },
+            context: preset.config?.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 100000 },
             chainOfThought: preset.config?.chainOfThought || null
         };
     }
@@ -1040,7 +1040,7 @@ export function displayDialogueItem(item, sourceResponse = null, segmentIndex = 
         const oldHex = window.__mainWindowState.save.data.worldState?.celestial?.composite?.hexagram;
         const newHex = worldState?.celestial?.composite?.hexagram;
         window.__mainWindowState.save.data.worldState = worldState;
-        import('./hud.js?v=69').then(m => m.updateHUD());
+        import('./hud.js?v=70').then(m => m.updateHUD());
         // P1-2: 卦象变化时触发角色头顶卦象角标闪烁
         if (newHex && newHex !== oldHex) {
             triggerYaoChangeBlink();
@@ -1835,7 +1835,7 @@ export const DIALOGUE_MOVE_TIME_LOCK_TIP = '对话中无法移动/推时，请�
 
 /** L-4 统一提示出口（time-control / panels / interactions 共用；失败静默——提示不是业务） */
 export function showDialogueMoveTimeLockToast() {
-    import('./menu-panel.js?v=69')
+    import('./menu-panel.js?v=70')
         .then((m) => { if (m && typeof m.showToast === 'function') m.showToast(DIALOGUE_MOVE_TIME_LOCK_TIP, 'info'); })
         .catch(() => { /* 提示失败静默 */ });
 }
@@ -1864,7 +1864,7 @@ function _confirmEndDialogueAndGo() {
     return new Promise((resolve) => {
         let settled = false;
         const done = (v) => { if (settled) return; settled = true; resolve(v); };
-        import('./movement-dialog.js?v=69').then((m) => {
+        import('./movement-dialog.js?v=70').then((m) => {
             if (!m || typeof m.openMovementDialog !== 'function') {
                 showDialogueMoveTimeLockToast();
                 done(false);
@@ -1975,7 +1975,7 @@ export async function endDialogueAndGo(options = {}) {
     } catch (e) {
         // ★不可逆点：对话已封（收束轮已跑、封珠内已推 1 辰），移动失败 ⇒ 如实明示 + 可重试（普通移动）
         _reportEndDialogueAndGo('封珠成-移动败', `原因=${(e && e.message) || '未知'}`);
-        import('./menu-panel.js?v=69')
+        import('./menu-panel.js?v=70')
             .then((m) => {
                 if (m && typeof m.showToast === 'function') {
                     m.showToast(`对话已结束，但移动失败：${(e && e.message) || '未知'}`, 'error');
@@ -2073,7 +2073,7 @@ export async function closeCurrentDialogue(closeReason = 'natural', options = {}
         const p5Dest = result && result.data && result.data.pendingDestination;
         if (p5Dest && p5Dest.initiator === 'player') {
             try {
-                const m = await import('./movement-dialog.js?v=69');
+                const m = await import('./movement-dialog.js?v=70');
                 if (m && typeof m.followPlayerInvite === 'function') {
                     await m.followPlayerInvite({
                         toScene: p5Dest.sceneId == null ? null : p5Dest.sceneId,
@@ -2153,8 +2153,8 @@ export async function _afterSeal(source, options = {}) {
     //   三路（手动 / 九息自动 / 已封幂等）都经本函数 ⇒ 一处覆盖三路。
     let sealSaveSynced = false;
     try {
-        const { saveApi } = await import('./api.js?v=69');
-        const { setState } = await import('./state.js?v=69');
+        const { saveApi } = await import('./api.js?v=70');
+        const { setState } = await import('./state.js?v=70');
         if (state.saveId) {
             const saveResult = await saveApi.get(state.saveId);
             const freshSave = saveResult?.data || saveResult;
@@ -2173,7 +2173,7 @@ export async function _afterSeal(source, options = {}) {
     //    ⇒ 必须重取在场角色（**唯一入口** panels.refreshStageCharacters；动态 import 防与 panels.js 成环；
     //    失败静默，绝不整页 reload）。★必须在对表**之后**（await 保序），否则仍按旧辰取在场。
     try {
-        const panelsMod = await import('./panels.js?v=69');
+        const panelsMod = await import('./panels.js?v=70');
         await panelsMod.refreshStageCharacters();
     } catch (e) {
         console.warn('[DialogueService] 封珠后刷新舞台角色失败（静默）:', e.message);
@@ -2185,7 +2185,7 @@ export async function _afterSeal(source, options = {}) {
     // ④ 触动提示卡有界轮询：封珠即凝是 fire-and-forget（AI 30~60s）⇒ 只能事后拉取。
     //    since 取封珠时刻 -5s 冗余（防客户端/服务端时钟微差）；失败静默。
     try {
-        const { startTouchWatch } = await import('./character-chronicle/touch-card.js?v=69');
+        const { startTouchWatch } = await import('./character-chronicle/touch-card.js?v=70');
         startTouchWatch({
             gameId: state.gameId,
             saveId: state.saveId,
@@ -2215,7 +2215,7 @@ export async function _afterSeal(source, options = {}) {
     });
 
     // ⑥ 刷新 HUD（清态之后再刷：按钮隐藏 + 「此段已封珠」回显；不等 30s 定时刷新）
-    import('./hud.js?v=69').then(m => m.updateHUD()).catch(() => {});
+    import('./hud.js?v=70').then(m => m.updateHUD()).catch(() => {});
 
     // 探针（source 的唯一用途）：三条路各报一次，P4 真机据此核对"自动封珠也走了出口"。
     console.info(`[DialogueService] 封珠出口 _afterSeal(${source})：舞台刷新+同行判定+触动轮询已触发`);
@@ -2271,7 +2271,7 @@ function maybeOpenMovementRespondDialog({ result, pinnedDestination, frontSceneI
     }
     const gameTime = result?.data?.advanceResult?.gameTime || null;
     const closedCount = Array.isArray(result?.data?.closedEntryIds) ? result.data.closedEntryIds.length : 0;
-    import('./movement-dialog.js?v=69')
+    import('./movement-dialog.js?v=70')
         .then(m => {
             // ★不传 `variant` 形参：弹层按 `pendingDestination.sceneId == null` 自判（INV §三-5）
             //   ⇒ `reopen()` /「继续想想」重开时自动保持空场景文案（形参在 reopen 路会丢）。

@@ -801,7 +801,8 @@ function normalizeInput(dateInput) {
 
   const month = Math.floor(parsed.month);
   const day = Math.floor(parsed.day);
-  const hour = parsed.hour !== undefined ? Math.floor(parsed.hour) : undefined;
+  // Y-12：null 是「未知辰」，不是子时0（Math.floor(null)=0）。与缺省 undefined 同路：不参与时辰层。
+  const hour = parsed.hour === undefined || parsed.hour === null ? undefined : Math.floor(parsed.hour);
 
   if (!Number.isFinite(month) || month < 1 || month > 12) return INVALID;
   if (!Number.isFinite(day) || day < 1 || day > 31) return INVALID;

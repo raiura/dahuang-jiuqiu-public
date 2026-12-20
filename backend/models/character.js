@@ -18,6 +18,7 @@ const {
   buildObservationPromptCard
 } = require('../services/dialoguePromptBuilder');
 const normalizeCharacterData = require('../utils/normalizeCharacterData');
+const { fiveElementsFromTrigramElements } = require('../utils/fiveElements');
 
 // ========== Character Card V2.0 Schema ==========
 // 统一使用V2格式，完全替代V1
@@ -535,19 +536,8 @@ const instanceMethods = {
     const lower = EIGHT_TRIGRAMS[lowerName];
     if (!upper?.element || !lower?.element) return null;
 
-    const WUXING_KEY_MAP = { '金': 'metal', '木': 'wood', '水': 'water', '火': 'fire', '土': 'earth' };
-    const upperKey = WUXING_KEY_MAP[upper.element];
-    const lowerKey = WUXING_KEY_MAP[lower.element];
-    if (!upperKey || !lowerKey) return null;
-
-    const result = { metal: 0, wood: 0, water: 0, fire: 0, earth: 0 };
-    if (upperKey === lowerKey) {
-      result[upperKey] = 1;
-    } else {
-      result[upperKey] = 0.55;
-      result[lowerKey] = 0.45;
-    }
-    return result;
+    // I1c：与 xiangshuField.fiveElementsOfHexagram 共用同一纯公式出口（避免双份漂移）。
+    return fiveElementsFromTrigramElements(upper.element, lower.element);
   }
 };
 

@@ -7,6 +7,11 @@
 
 const { TIME_HIERARCHY } = require('../config/time-hierarchy');
 
+/** 皇极历一日 = 十二辰：零基辰位 0..11；0 是合法子时（不是「缺省」）。 */
+function isValidChenIndex(value) {
+  return Number.isInteger(value) && value >= 0 && value <= 11;
+}
+
 /**
  * 归一化游戏时间（worldState.gameTime）
  * @param {Object} gt - 原始 gameTime
@@ -22,7 +27,7 @@ function normalizeGameTime(gt) {
       year: 3421,
       month: 1,
       day: 1,
-      hour: 0,
+      hour: null,
       elapsedHours: 0
     };
   }
@@ -35,7 +40,9 @@ function normalizeGameTime(gt) {
     year: gt.year || 1,
     month: gt.month || 1,
     day: gt.day || 1,
-    hour: gt.hour || 0,
+    // I2b-OLDBUG3-F4：缺/null/非整数/越界都是「未知辰」，不是子时0；
+    // 0..11 才是十二辰位（0 仍合法保留）。不把 hour=-1「映」哨兵或 24h 的12混入。
+    hour: isValidChenIndex(gt.hour) ? gt.hour : null,
     elapsedHours: gt.elapsedHours || 0
   };
 }
@@ -132,6 +139,7 @@ module.exports = {
   normalizeGameTime,
   normalizeBirthTime,
   normalizeSpacetime,
+  isValidChenIndex,
   isValidHighLayers,
   hasHighLayerSignificance
 };

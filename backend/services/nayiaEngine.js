@@ -354,6 +354,10 @@ function deriveHexagram(hexagramName) {
     return {
       hexagram: hexagramName,
       trigrams,
+      // I1: canonical 卦宫五行出口。baseElement 是 legacy 字段（旧义=upper/空），
+      // 不得把本值写回 baseElement；消费者改读 palaceElement。
+      palace,
+      palaceElement,
       lines,
       hostLine: shiYing.hostLine,
       guestLine: shiYing.guestLine,

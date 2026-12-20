@@ -100,7 +100,7 @@ class ScriptwriterAgent {
    * @param {String} [params.saveId] - TD-P6C 冷层场景记忆查询需要
    * @returns {Object} { scriptPrompt, crossResonance }
    */
-  static async writeScript({ characterPerceptions, playerMessage = '', sceneContext = {}, gameId = null, saveId = null, prevBeat = null, playerCharacter = null, ledger = null, sceneDialogueAgg = null, cognitionByCharId = null, playerRenown = null, sceneExperiences = null, mainDialogueCharacterId = null, withDirectorClaims = false, stayPrompt = null, invitePrompt = null }) {
+  static async writeScript({ characterPerceptions, playerMessage = '', sceneContext = {}, gameId = null, saveId = null, prevBeat = null, playerCharacter = null, ledger = null, sceneDialogueAgg = null, cognitionByCharId = null, playerRenown = null, sceneExperiences = null, mainDialogueCharacterId = null, withDirectorClaims = false, withDialogueOnDemandFacts = false, stayPrompt = null, invitePrompt = null }) {
     // 1. 检测跨角色错卦共振（纯位运算，确定性）
     const crossResonance = this._detectCrossResonance(characterPerceptions);
 
@@ -194,6 +194,8 @@ class ScriptwriterAgent {
       //   本参数缺省 false ⇒ `movementScriptBuilder` 共用 `_buildScriptPrompt` 时 Prompt 逐字不变
       //   （移动链无对应 Gate/剥块，不得被注入契约——否则 AI 会吐机器块而无人剥）。
       withDirectorClaims: withDirectorClaims === true,
+      // ★★TD-20261218-KNOWLEDGE-BRIDGE：按需事实三族只归对白导演；缺省 false ⇒ 移动共用本函数时 prompt 逐字不变。
+      withDialogueOnDemandFacts: withDialogueOnDemandFacts === true,
       // ★★P2B2-FIX S-1/S-3：收束轮机器锚 + 决断素材（`{isSealRound, roundIndex, maxRounds, material}`）。
       //   由 `dialogueService.buildPrompt` 在**异步边界**算好（本轮=既有 `isAtDialogueCeiling` 预读）；
       //   缺省 null ⇒ 逐字旧 Prompt（`DIALOGUE_STAY=off` 时调用方恒不传）。
@@ -396,7 +398,7 @@ ${lines.join('\n')}
     return require('./memoryGalleryFormatter').actionCognitionOf(p);
   }
 
-  static _buildScriptPrompt({ characterPerceptions, playerMessage, sceneContext, crossResonance, coldSceneMemory = '', prevBeat = null, playerCharacter = null, ledger = null, gameId = null, saveId = null, sceneDialogueAgg = null, cognitionByCharId = null, playerRenown = null, sceneExperiences = null, objectRecognizers = null, objectSpread = null, mainDialogueCharacterId = null, voiceWm = null, withDirectorClaims = false, stayPrompt = null, invitePrompt = null }) {
+  static _buildScriptPrompt({ characterPerceptions, playerMessage, sceneContext, crossResonance, coldSceneMemory = '', prevBeat = null, playerCharacter = null, ledger = null, gameId = null, saveId = null, sceneDialogueAgg = null, cognitionByCharId = null, playerRenown = null, sceneExperiences = null, objectRecognizers = null, objectSpread = null, mainDialogueCharacterId = null, voiceWm = null, withDirectorClaims = false, withDialogueOnDemandFacts = false, stayPrompt = null, invitePrompt = null }) {
     const lines = [];
     // ★P2B2-FIX S-1：去留决断契约单源（本文件**唯一一次** require——S-1 前它是 gate 内局部 require；
     //   旧锚 b2-8 的"本文件 require 计数 =1"因此仍成立）。缺省 on 即注入；kill(off/0/false) ⇒ 下面各支都不注入（旧 prompt 逐字）。
@@ -653,6 +655,18 @@ ${lines.join('\n')}
       //   位次 = 空间卡之后（与 standard 面同族同位·条件段·空则不出）。
       if (p.perception?.rosterSegment) {
         lines.push(String(p.perception.rosterSegment).trim());
+      }
+      // ★★TD-20261218-KNOWLEDGE-BRIDGE：按需事实三族（对白专属闸；缺省 false ⇒ 移动叙事共用本函数时逐字不变）
+      if (withDialogueOnDemandFacts === true) {
+        const onDemandSegs = DialoguePromptBuilder._onDemandFactSections(p.perception);
+        for (const seg of onDemandSegs) lines.push(seg);
+        if (onDemandSegs.length) {
+          try {
+            const od = p.perception || {};
+            require('../utils/probeLogger').probe('知识-注入-对白',
+              `面=对白导演 角色=${p.characterName || p.characterId || '-'} 地点=${od.mentionedPlacesSection ? 1 : 0} 道路=${od.mentionedRouteSection ? 1 : 0} 势力天下=${od.mentionedWorldFactsSection ? 1 : 0} 段长=${onDemandSegs.join('\n').length}`);
+          } catch (_) { /* 埋点不阻塞 */ }
+        }
       }
       if (p.perception?.currentActivity) {
         lines.push(`  她正在：${p.perception.currentActivity}`);

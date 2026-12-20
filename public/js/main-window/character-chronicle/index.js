@@ -23,9 +23,9 @@ import {
     renderChronicleEmpty,
     renderYaoBeadItem,
     renderMonologueItem
-} from './render.js?v=69';
+} from './render.js?v=70';
 // 批二：经历/独白页签懒加载需自行取数（变爻页签仍用 panels.js 透传的在手数据·零请求）
-import { chronicleApi } from '../api.js?v=69';
+import { chronicleApi } from '../api.js?v=70';
 
 const OVERLAY_ID = 'char-chron-overlay';
 

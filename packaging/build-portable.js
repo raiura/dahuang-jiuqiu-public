@@ -55,7 +55,7 @@ async function buildPortablePackage({ outDir, zip = true } = {}) {
       if (fs.existsSync(path.join(ROOT, file))) copyFile(path.join(ROOT, file), path.join(output, file));
     }
     copyFile(path.join(ROOT, 'packaging', '说明.txt'), path.join(output, 'packaging', '说明.txt'));
-    for (const file of ['index.html', 'world-entrance.html', 'settings.html', 'customizable-game.html', 'game-editor.html', 'user-settings.html', 'login.html', 'world-guide.html', 'galgame_framework.html', 'dialogue-bead-observatory.html', 'map-window.html', 'qianlong-editor.html', 'scene-editor.html', 'experience-editor.html', 'user-character.html', 'world-anchor-editor.html']) {
+    for (const file of ['index.html', 'world-entrance.html', 'settings.html', 'customizable-game.html', 'game-editor.html', 'user-settings.html', 'login.html', 'world-guide.html', 'dialogue-bead-observatory.html', 'map-window.html', 'qianlong-editor.html', 'scene-editor.html', 'experience-editor.html', 'user-character.html', 'world-anchor-editor.html']) {
       if (fs.existsSync(path.join(ROOT, file))) copyFile(path.join(ROOT, file), path.join(output, file));
     }
     const nodeSource = process.env.PORTABLE_NODE_PATH || 'D:\\Program Files\\nodejs\\node.exe';

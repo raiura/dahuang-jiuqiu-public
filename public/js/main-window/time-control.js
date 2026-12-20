@@ -7,12 +7,12 @@
  *   HUD 侧（`hud.js applyDialogueOpenLock`）真禁用 `#time-axis-expanded [data-advance]` 三按钮。
  */
 
-import { state, setState, isDialogueOpen } from './state.js?v=69';
-import { saveApi } from './api.js?v=69';
-import { updateHUD, refreshCelestialData } from './hud.js?v=69';
-import { loadScenePanel } from './panels.js?v=69';
-import { handleHeartbeatEvents } from './heartbeat-handler.js?v=69';
-import { showDialogueMoveTimeLockToast } from './dialogue-service.js?v=69';
+import { state, setState, isDialogueOpen } from './state.js?v=70';
+import { saveApi } from './api.js?v=70';
+import { updateHUD, refreshCelestialData } from './hud.js?v=70';
+import { loadScenePanel } from './panels.js?v=70';
+import { handleHeartbeatEvents } from './heartbeat-handler.js?v=70';
+import { showDialogueMoveTimeLockToast } from './dialogue-service.js?v=70';
 
 function getAdvanceButtons() {
     return document.querySelectorAll('#time-axis-expanded [data-advance]');

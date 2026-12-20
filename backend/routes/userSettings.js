@@ -45,7 +45,7 @@ router.get('/', async (req, res) => {
         customModel: aiConfig.customModel,
         parameters: aiConfig.parameters,
         memory: aiConfig.memory,
-        context: aiConfig.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 5000 },
+        context: aiConfig.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 100000 },
         retry: aiConfig.retry,
         apiKey: aiConfig.apiKey ? '***' : '', // 脱敏
         modules: aiConfig.modules || null,
@@ -152,7 +152,7 @@ router.get('/ai-config', async (req, res) => {
       customModel: aiConfig.customModel,
       parameters: aiConfig.parameters,
       memory: aiConfig.memory,
-      context: aiConfig.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 5000 },
+      context: aiConfig.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 100000 },
       retry: aiConfig.retry,
       apiKey: aiConfig.apiKey ? '***' : '',   // 脱敏（真实 key 在后端解密路径）
       modules: aiConfig.modules || null,
@@ -208,7 +208,7 @@ router.put('/ai-config', async (req, res) => {
       customModel: aiConfig.customModel,
       parameters: aiConfig.parameters,
       memory: aiConfig.memory,
-      context: aiConfig.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 5000 },
+      context: aiConfig.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 100000 },
       retry: aiConfig.retry,
       apiKey: maskKey(aiConfig.apiKey),
       modules: aiConfig.modules || null,

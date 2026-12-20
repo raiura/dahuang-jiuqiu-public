@@ -453,6 +453,21 @@ function buildUserCharacterPromptCard(userCharacter) {
  */
 class DialoguePromptBuilder {
   /**
+   * ★★TD-20261218-KNOWLEDGE-BRIDGE · 按需事实三族的对白唯一取段口（standard + 对白导演 共用）。
+   * 源 = perception.mentioned*Section（CharacterAgent 从同一轮已过三闸的结果挂上；不重查）。
+   * 顺序固定：提到的地点 → 道路 → 提到的势力/天下大势近况；空串/空白不返回。
+   * 移动叙事不调用（ScriptwriterAgent 侧由 withDialogueOnDemandFacts 闸，默认 false）。
+   */
+  static _onDemandFactSections(perception) {
+    const p = perception || {};
+    return [
+      p.mentionedPlacesSection,
+      p.mentionedRouteSection,
+      p.mentionedWorldFactsSection
+    ].map(s => String(s || '').trim()).filter(Boolean);
+  }
+
+  /**
    * 同步构建对话 Prompt。
    *
    * @param {Object} ctx - DialogueContextBuilder.build() 返回的上下文
@@ -1483,7 +1498,9 @@ class DialoguePromptBuilder {
           || currentCharLayer.perception.qianlongRoad?.length
           // ★★MEMORY-SEG P2（B-4 · 2026-12-13）：她记得的事单独也可开段——
           //   与上面「她的记忆/她的来路单独开段」同一族（门与渲染位同批落，防 N-11 失配模式）。
-          || currentCharLayer.perception.rememberedAnchors?.length));
+          || currentCharLayer.perception.rememberedAnchors?.length
+          // ★★TD-20261218-KNOWLEDGE-BRIDGE：只有按需事实、其余感知全空时也要开段。
+          || DialoguePromptBuilder._onDemandFactSections(currentCharLayer.perception).length > 0));
       if (hasPerception) {
         parts.push('【角色感知】');
         const currentTripText = require('./memoryGalleryFormatter').formatCurrentTripFact(currentCharLayer.perception.currentTrip);
@@ -1507,6 +1524,16 @@ class DialoguePromptBuilder {
         //   ★空则不出（rosterFactsService 身份闸+相关闸已判·条件段纪律与 peerSegment 同族）。
         if (currentCharLayer.perception.rosterSegment) {
           parts.push(String(currentCharLayer.perception.rosterSegment).trim());
+        }
+        // ★★TD-20261218-KNOWLEDGE-BRIDGE：按需事实三族（同源挂载 perception；空则不出；在名册之后、此刻之前）
+        const onDemandSegs = DialoguePromptBuilder._onDemandFactSections(currentCharLayer.perception);
+        for (const seg of onDemandSegs) parts.push(seg);
+        if (onDemandSegs.length) {
+          try {
+            const od = currentCharLayer.perception || {};
+            require('../utils/probeLogger').probe('知识-注入-对白',
+              `面=standard 角色=${currentCharLayer.characterName || currentCharId || '-'} 地点=${od.mentionedPlacesSection ? 1 : 0} 道路=${od.mentionedRouteSection ? 1 : 0} 势力天下=${od.mentionedWorldFactsSection ? 1 : 0} 段长=${onDemandSegs.join('\n').length}`);
+          } catch (_) { /* 埋点不阻塞 */ }
         }
         if (currentCharLayer.perception.thoughts?.present && !currentCharLayer.perception.thoughts.present.startsWith('【')) {
           parts.push(`此刻：${currentCharLayer.perception.thoughts.present}`);

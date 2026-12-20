@@ -1418,6 +1418,8 @@ function _getYaoProfileDefaults() {
     yaoOffsets: [],
     trajectory: [],
     wuxing: {
+      // I1 canonical 卦宫五行；baseElement 是 legacy（旧义=上卦/空）。
+      palaceElement: '',
       baseElement: '',
       lines: Array.from({ length: 6 }, (_, i) => ({
         lineIndex: i,
@@ -1478,6 +1480,7 @@ chronicleV2Schema.pre('init', function(data) {
   if (!yp.wuxing || !yp.wuxing.lines || yp.wuxing.lines.length === 0) {
     yp.wuxing = {
       baseElement: yp.wuxing?.baseElement || '',
+      palaceElement: yp.wuxing?.palaceElement || '',
       lines: _getYaoProfileDefaults().wuxing.lines
     };
   }

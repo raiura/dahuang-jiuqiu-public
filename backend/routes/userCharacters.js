@@ -6,6 +6,7 @@ const Logger = require('../utils/logger');
 const { probe } = require('../utils/probeLogger');
 // ★TD-BEADGUARD P2·B1/B2：出生年守**唯一一处**（derive-bazi 是「缺失→第1年」的第二个来源·同调此守）
 const { checkBirthYear, checkBirthTimeCastError } = require('../services/birthTimeGuard');
+const { enrichUserCharacterFiveElements } = require('../services/playerFiveElementsDisplay');
 
 const { validateBody } = require('../middleware/validator');
 const { userCharacterSchemas } = require('../validators');
@@ -60,7 +61,7 @@ router.get('/', async (req, res) => {
       Logger.info('[UserCharacter API] 角色详情:', characters.map(c => ({_id: c._id, name: c.name, userId: c.userId})));
     }
     
-    ResponseUtil.success(res, characters);
+    ResponseUtil.success(res, characters.map(enrichUserCharacterFiveElements));
   } catch (error) {
     Logger.error('获取用户角色失败:', error);
     ResponseUtil.error(res, '获取角色列表失败', 500);
@@ -82,7 +83,7 @@ router.get('/active', async (req, res) => {
       return ResponseUtil.error(res, '尚未创建角色', 404);
     }
     
-    ResponseUtil.success(res, character);
+    ResponseUtil.success(res, enrichUserCharacterFiveElements(character));
   } catch (error) {
     Logger.error('获取激活角色失败:', error);
     ResponseUtil.error(res, '获取角色失败', 500);
@@ -208,7 +209,7 @@ router.post('/', validateBody(userCharacterSchemas.createUserCharacter), async (
     } catch (_) { /* 埋点静默 */ }
 
     Logger.info(`用户 ${userId} 创建了新角色: ${name}, _id: ${character._id}`);
-    ResponseUtil.success(res, character, '角色创建成功', 201);
+    ResponseUtil.success(res, enrichUserCharacterFiveElements(character), '角色创建成功', 201);
   } catch (error) {
     // ── ★TD-PLAYERGUARD P2-7.6（2026-09-11 小地道·P3 `BY-4`）：转型失败 ⇒ **400 而非 500** ────────
     //   与写口 #1（`routes/characterCard.js` catch）**同一处翻译器**（判例⑲「不许按来源打补丁」）：
@@ -258,7 +259,7 @@ router.get('/:id', async (req, res) => {
       return ResponseUtil.error(res, '角色不存在', 404);
     }
     
-    ResponseUtil.success(res, character);
+    ResponseUtil.success(res, enrichUserCharacterFiveElements(character));
   } catch (error) {
     Logger.error('获取角色详情失败:', error);
     ResponseUtil.error(res, '获取角色详情失败', 500);
@@ -389,7 +390,7 @@ router.put('/:id', validateBody(userCharacterSchemas.updateUserCharacter), async
     }
 
     Logger.info(`用户 ${userId} 更新了角色: ${character.name}`);
-    ResponseUtil.success(res, character, '角色更新成功');
+    ResponseUtil.success(res, enrichUserCharacterFiveElements(character), '角色更新成功');
   } catch (error) {
     Logger.error('更新角色失败:', error);
     ResponseUtil.error(res, '更新角色失败: ' + error.message, 500);
@@ -446,7 +447,7 @@ router.post('/:id/activate', async (req, res) => {
       return ResponseUtil.error(res, '角色不存在', 404);
     }
     
-    ResponseUtil.success(res, character, '已切换至该角色');
+    ResponseUtil.success(res, enrichUserCharacterFiveElements(character), '已切换至该角色');
   } catch (error) {
     Logger.error('激活角色失败:', error);
     ResponseUtil.error(res, '激活角色失败', 500);
@@ -474,7 +475,7 @@ router.get('/:id/prompt', async (req, res) => {
     await character.save();
     
     const prompt = character.generatePrompt();
-    ResponseUtil.success(res, { prompt, character });
+    ResponseUtil.success(res, { prompt, character: enrichUserCharacterFiveElements(character) });
   } catch (error) {
     Logger.error('获取角色Prompt失败:', error);
     ResponseUtil.error(res, '获取角色设定失败', 500);

@@ -228,7 +228,11 @@ function toTotalYears(time) {
   const day = Math.max(1, time.day || 1);
   // ★`hour`（辰）= 零基辰位 0..11；哨兵「映」(-1) 归 0（见函数头 D4-1 注）。
   //   不做 `max(1)`：0 是合法辰位（子时），`max(1)` 会把它抬到 1（错）。
-  const hour = Math.max(0, time.hour || 0);
+  // Y-12：先验合法十二辰，非法 12/字符串/小数不再原样混入数值轴；缺/null 的数值投影按日初0计（只用于
+  // 连续轴差值，不把它当“该时刻是子时”的事实；展示/判定请看原 gameTime.hour）。
+  const hour = time.hour === -1
+    ? 0
+    : (Number.isInteger(time.hour) && time.hour >= 0 && time.hour <= 11 ? time.hour : 0);
 
   return (
     (origin - 1) * TIME_HIERARCHY.YEARS_PER_ORIGIN +

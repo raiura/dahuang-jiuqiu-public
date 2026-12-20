@@ -200,6 +200,8 @@ class ScheduleService {
    */
   static async _advanceGameTimeByOneHour(gameTime) {
     const gt = normalizeGameTime(gameTime);
+    // I2b-OLDBUG3-F4：未知辰 null 不进入 `null += 1` 的隐式 1；仅此派生推进显式从子初 0 起算。
+    if (gt.hour === null) gt.hour = 0;
 
     let calendar = null;
     try {

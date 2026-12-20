@@ -23,7 +23,7 @@
  *   · ★开它会**消耗 AI 调用**（每次爻变触发一次判定）。
  */
 
-import { settingsApi } from './api.js?v=69';
+import { settingsApi } from './api.js?v=70';
 
 /** ★后端权威字段名（与 `backend/models/userSettings.js` 的 `features.characterAutonomy` 逐字一致） */
 const FEATURE_KEY = 'characterAutonomy';

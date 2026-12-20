@@ -61,8 +61,10 @@ const userAIConfigSchema = new mongoose.Schema({
       enabled: { type: Boolean, default: true },
       rounds: { type: Number, min: 0, max: 50, default: 3 }
     },
-    // Phase 4 将取消 500 硬上限并接入 PromptAssembler
-    tokenBudget: { type: Number, min: 500, max: 1000000, default: 5000 }
+    // 2026-12-18：默认 5000 是 2026-07-14 DC-01 Phase 4 的旧默认（雷：早期遗留，不再合适）。
+    // 改 100000：雷 11-24 的经验是 >10 万 token 混淆上升；当前实测峰值 ~3.4 万，留 ~3 倍余量。
+    // 百万上下文模型时代仍以 10 万为「质量预算线」；max 1,000,000 与 AI_CONTEXT_MAX_TOKENS=640000 护栏不动。
+    tokenBudget: { type: Number, min: 500, max: 1000000, default: 100000 }
   },
   
   // 重试设置

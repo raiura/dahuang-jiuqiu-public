@@ -172,6 +172,9 @@
          tree-renderer.js 渲染前按唯一轴（QEAxis.totalOf）自排序——后端 `spacetime.year` 排序键
          对分层坐标珠失效（层内恒值）+ 归并同毫秒 createdAt ⇒ Mongo 并列序不确定 ⇒ 树乱序。
          ⇒ bump **v=32**。 -->
+    <!-- ★2026-11/12（TD-20261219-FRONTEND-U1 批次）：`tree-renderer.js` 在 v=32 后有两笔内容改动
+         （09-29 唯一轴收口 · 12-12 名册行双世标显示）但版本串未 bump ⇒ 本批补 bump **v=33**
+         （坑册#5「内容改动必 bump」）；同批同步 qianlong-faction-editor / qianlong-world-editor 两处硬钉。 -->
     <!-- ★2026-10-18（TD-20261018-EVENTSCENE ①c）：api.js 加 `loadScenes`（场景列表数据源）⇒ bump **v=33 → v=34**；
          bead-editor.js 加 world/faction 事件珠「发生地」场景选择（F-8 按丘分组·单入口 `buildSceneOptionsGrouped`）
          ⇒ bump **v=35 → v=36**（坑册#5：内容改动必 bump）。
@@ -183,7 +186,7 @@
          未改件（state/axis/tree-renderer/tags-panel/drill/regenerate/timeline/main）一律不动。 -->
     <script src="public/js/qianlong-editor/api.js?v=35"></script>
     <script src="public/js/qianlong-editor/axis.js?v=29"></script>
-    <script src="public/js/qianlong-editor/tree-renderer.js?v=32"></script>
+    <script src="public/js/qianlong-editor/tree-renderer.js?v=33"></script>
     <!-- ★2026-09-28（TD-20260928-ACTORS N-2d）：bead-editor.js 内容改动（世界事件珠「涉及人物」勾选列表
          + world 侧复用 loadCharacters）⇒ bump **v=34 → v=35**（坑册#5：内容改动必 bump）。
          未改件（state/api/axis/tree-renderer/tags-panel/drill/regenerate/timeline/main）一律不动。 -->

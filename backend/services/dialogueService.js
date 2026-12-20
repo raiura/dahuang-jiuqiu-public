@@ -1654,6 +1654,8 @@ class DialogueService {
           // ★F-42 C-lite B5（2026-11-27 P3 返工）：本处是**对话导演链**（有 Gate/剥块）⇒ 显式注入声明契约；
           //   `_buildScriptPrompt` 另被 `movementScriptBuilder` 共用（移动链无 Gate）⇒ 其缺省 false、Prompt 逐字不变。
           withDirectorClaims: true,
+          // ★★TD-20261218-KNOWLEDGE-BRIDGE：按需事实三族只给对白导演链；移动不传 ⇒ 默认 false ⇒ 逐字旧 prompt。
+          withDialogueOnDemandFacts: true,
           // ★P2B2-FIX S-1/S-3：收束轮机器锚 + 决断素材（缺省 null ⇒ 逐字旧 prompt）
           stayPrompt,
           // ★P5J I-2（additive）：邀约判定素材 + 契约（缺省 null ⇒ 逐字旧 prompt）

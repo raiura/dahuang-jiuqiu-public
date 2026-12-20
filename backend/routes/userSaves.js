@@ -21,6 +21,11 @@ const SealLock = require('../utils/sealLock');
 const { normalizeCultivation } = require('../models/schemas/cultivation');
 // TD-20261111-CHARACTERCARD-D4b（2026-11-11）：存档副本写口守卫——剥掉客户端回传的 data.userCharacter
 const { stripClientUserCharacter } = require('../services/saveUpdateGuard');
+const { enrichSaveUserCharacterFiveElements } = require('../services/playerFiveElementsDisplay');
+// ★★V-22d（`TD-20261214-V22D-INVITEGATE`）：DLGLOCK「对话中锁移动/推时」的**唯一前置闸**抽到共用位置——
+//   本文件（`/move`、`/time`）与 `routes/movement.js`（`/invite`）共用**同一函数**（令：不新造第二套判据）。
+//   ★本文件两处调用点/位次一字未动；函数体原样迁出（见 `services/dialogueMoveTimeLockGate.js`）。
+const { assertNoOpenDialogueForMoveTime } = require('../services/dialogueMoveTimeLockGate');
 
 /**
  * @GET /api/user/saves
@@ -712,7 +717,8 @@ router.get('/:id', async (req, res) => {
       return ResponseUtil.error(res, '存档不存在', 404);
     }
     
-    ResponseUtil.success(res, save);
+    // I5：玩家角色卡读的是档内 data.userCharacter 副本 —— 读时补静态本命五行，不写库/不回填。
+    ResponseUtil.success(res, enrichSaveUserCharacterFiveElements(save));
   } catch (error) {
     Logger.error('获取存档详情失败:', error);
     ResponseUtil.error(res, '获取失败', 500);
@@ -1097,54 +1103,6 @@ router.get('/:id/map-state', async (req, res) => {
     ResponseUtil.error(res, '获取失败', 500);
   }
 });
-
-/**
- * ★★DLGLOCK L-1/L-2（`TD-20261214-DLGLOCK` §一 · 乙案锁）：**对话展开中锁住移动/推时的唯一前置闸**。
- *
- * 【为什么】（`INV-20261214-DLG-MOVETIME` §〇·§三）`/move`、`/time` 原先走「先偷偷自动封珠再干自己的事」，
- *   与 INV-1（一辰一展开态）两套标准；且封珠那 1 辰被路由自己的 advance 覆盖（真机双证）、
- *   收束轮/去留/幕间/前端告知全缺位。令（雷 2026-12-14 定音）：**③ 自动封珠退役**，改为「锁 + 结束并前往」。
- *   ⇒ `/open` 早有同一道门（409 `DIALOGUE_OPEN_EXISTS`），本闸只是把 `/move` `/time` 接进**同一条门**
- *   （复用既有 code，**不新造错误码**）。
- *
- * 【判据】`DialogueBeadService.hasOpenDialogue(gameId, saveId)` —— **既有单读口**（内部
- *   `findOpenDialogueBeads`：`eventType:'dialogue'` 且 `phase != closed`，与 `/open` 的
- *   `crossDomainGuard` C-1 **同源**）。不裸查 `phase==='open'`（会命中 12 万颗默认 open 的非对话珠）。
- *
- * 【fail-open（令 §三 LK-7）】查询失败 ⇒ **放行 + 探针**（`对话中锁-闸 结果=fail-open`）。
- *   与 `sealLock.js:19`「锁是体验闸，不是主链」同纪律：宁可不挡一次，也不因读库故障把玩家卡死
- *   （`userSaves.heartbeat` 这类无 dialogueBeadService/ChronicleV2 桩的套件也靠这条保持绿）。
- *
- * 【位次】各入口都在「所有权读之后、任何副作用之前」调用：
- *   `/move` 在 `SealLock` 之后（有 sealing 锁时优先回 `seal_pending`，P2B 锚 A3 保持绿）；
- *   `/time` 在补上的 `SealLock` 之后。
- *
- * @param {{entry:'move'|'time', gameId:string|null, saveId:string}} p
- * @returns {Promise<{ok:boolean, code?:string, message?:string}>}
- */
-async function assertNoOpenDialogueForMoveTime({ entry, gameId, saveId } = {}) {
-  const tail = String(saveId || '').slice(-8);
-  try {
-    const DialogueBeadService = require('../services/dialogueBeadService');
-    const open = await DialogueBeadService.hasOpenDialogue(gameId, saveId);
-    if (!open) return { ok: true };
-    try {
-      probe('对话中锁-闸', `入口=${entry} 结果=拒 档=${tail}`);
-    } catch (_) { /* 埋点静默 */ }
-    return {
-      ok: false,
-      code: 'DIALOGUE_OPEN_EXISTS',   // ★复用既有 code（不新造；`/open` 同值）
-      message: '对话中无法移动/推时，请先结束对话'
-    };
-  } catch (e) {
-    // ★fail-open：读失败放行（锁是体验闸，不是主链）+ 留痕
-    Logger.warn(`[UserSaves] /${entry} 对话中锁闸查询失败（fail-open 放行）:`, e && e.message);
-    try {
-      probe('对话中锁-闸', `入口=${entry} 结果=fail-open 原因=${String((e && e.message) || '').slice(0, 80)} 档=${tail}`);
-    } catch (_) { /* 埋点静默 */ }
-    return { ok: true };
-  }
-}
 
 /**
  * @POST /api/user/saves/:id/move

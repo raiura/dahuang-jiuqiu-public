@@ -72,7 +72,11 @@ module.exports = {
       const wuxingLines = b.yaoProfile?.wuxing?.lines || [];
       for (const l of wuxingLines) {
         if (l.element) elementProfile[l.element] = (elementProfile[l.element] || 0) + 1;
-        if (l.strengthLevel) strengthProfile[l.strengthLevel] = (strengthProfile[l.strengthLevel] || 0) + 1;
+        // I2-OLDBUG-E：neutral 是「未算占位」，不是强度档；不得入 manifest.strengthProfile
+        // （否则观测计数把 30,732 条未算线误读成 neutral 强度）。合法休/相等五档不动。
+        if (l.strengthLevel && l.strengthLevel !== 'neutral') {
+          strengthProfile[l.strengthLevel] = (strengthProfile[l.strengthLevel] || 0) + 1;
+        }
       }
     }
 

@@ -4,9 +4,9 @@
  * 通过菜单面板 (#panel-menu) 访问
  */
 
-import { state, setState } from './state.js?v=69';
-import { renderCharacters } from './renderer.js?v=69';
-import { settingsApi } from './api.js?v=69';
+import { state, setState } from './state.js?v=70';
+import { renderCharacters } from './renderer.js?v=70';
+import { settingsApi } from './api.js?v=70';
 
 const STAGE_SETTINGS_IDS = {
     layoutMode: 'stage-layout-mode',

@@ -3,8 +3,8 @@
  * 对整个 #stage-wrapper 做缩放，模拟相机拉近/推远
  */
 
-import { ZOOM_LEVELS } from './config.js?v=69';
-import { state } from './state.js?v=69';
+import { ZOOM_LEVELS } from './config.js?v=70';
+import { state } from './state.js?v=70';
 
 let gsapReady = false;
 

@@ -267,9 +267,11 @@ async function collectInputs({ gameId, saveId, characterId, beadId, changedYao =
   let identityCard = '';
   let characterName = '';
   let cardCharacter = null;
+  let decisionCharacter = null;
   try {
     const { Character } = require('../models');
     const character = await Character.findById(characterId).lean();
+    decisionCharacter = character || null;
     characterName = character?.name || '';
     if (character) {
       cardCharacter = (st?.houtian || (Array.isArray(st?.yaoHistory) && st.yaoHistory.length))
@@ -346,6 +348,59 @@ async function collectInputs({ gameId, saveId, characterId, beadId, changedYao =
       + `同=${(herActualSceneId && herSceneId) ? (String(herActualSceneId) === String(herSceneId) ? '是' : '否') : '-'}`);
   } catch (_) { /* 埋点静默 */ }
 
+  // ★★I4a：此刻处境锚的「气运」只读事实（condition·不是 gate）：
+  //   复用 XiangshuField.read；有真实卦才读，缺失/抛错一律 null（fail-open·prompt 整行不出）。
+  //   不读/不改 decisionAutoWire、judge 的 no-change gate、writer、触发或任何概率。
+  function _readDecisionXiangshu() {
+    if (!decisionCharacter || !gt) return null;
+    try {
+      const lines = st?.houtian?.manifestationBaseline?.lines;
+      const stateHex = Array.isArray(lines) && lines.length === 6
+        ? (HoutianStateEngine.nameFromLines(lines) || '') : '';
+      const stateAcquired = st?.acquiredHexagram?.name || '';
+      const { getEffectiveHexagram } = require('./dialoguePromptBuilder');
+      const baseHex = getEffectiveHexagram(decisionCharacter) || '';
+      // fromCharacter OLDBUG4 后缺真卦不再伪造坎；这里仍先判候选，无真卦不读。
+      if (!stateHex && !stateAcquired && !baseHex) return null;
+      const YaoProfileBuilder = require('./yaoProfileBuilder');
+      const xiangshuField = require('./xiangshuField');
+      const profile = YaoProfileBuilder.fromCharacter(decisionCharacter, { charState: st });
+      // I1c：静态本命展示（只展示，不判定）；优先 character.congenital.fiveElements，缺失时按本命卦纯推导。
+      let identityDisplay = null;
+      let identityBasis = null;
+      const storedFive = xiangshuField.normalizeFiveElements(decisionCharacter?.congenital?.fiveElements);
+      if (storedFive) {
+        identityDisplay = { fiveElements: storedFive };
+        identityBasis = 'congenital.fiveElements';
+      }
+      else if (decisionCharacter?.congenital?.hexagram?.name) {
+        const derivedFive = xiangshuField.fiveElementsOfHexagram(decisionCharacter.congenital.hexagram.name);
+        if (derivedFive) {
+          identityDisplay = { fiveElements: derivedFive };
+          identityBasis = 'derived:congenital.hexagram';
+        }
+      }
+      const field = xiangshuField.read({ profile, at: gt, source: 'decisionJudge:characterState', identityDisplay });
+      // 卦名候选 truthy 也可能不可解（self=null/missing）——此时按 fail-open 不出气运。
+      if (!field || !field.self) return null;
+      // I4a/I1c 可见探针（只 facts/展示，不参与判定）：真机实测用；无 true hex 时不打。
+      const who = decisionCharacter?.name || characterId || '-';
+      const hourText = field.timing?.hourElement || '-';
+      const hourRel = field.timing?.hourRelation || '-';
+      const season = field.timing?.seasonStrength?.level || '-';
+      _probe('象数-决策', `角色=${who} 卦=${field.self.hexagram?.name || '-'}/${field.self.palaceElement || '-'} 时辰=${hourText}/${hourRel} 时令=${season} 缺=${field.missing?.length ? field.missing.join(',') : '-'} 源=${field.provenance?.source || '-'}`);
+      if (field.identityDisplay?.fiveElements) {
+        const f = field.identityDisplay.fiveElements;
+        _probe('象数-身份', `角色=${who} 五行=金${f.metal} 木${f.wood} 水${f.water} 火${f.fire} 土${f.earth} 源=${identityBasis || 'caller-supplied'}`);
+      }
+      return field;
+    } catch (e) {
+      Logger.warn('[DecisionJudge] 气运锚取数降级（不阻塞）:', e.message);
+      return null;
+    }
+  }
+  const xiangshu = _readDecisionXiangshu();
+
   return {
     userId: save.userId || null,                           // ★AI 配置取自该用户（与独白链同源·见 judge）
     characterName,                                         // ★从 Character 取（不再落到裸 ID）
@@ -385,6 +440,8 @@ async function collectInputs({ gameId, saveId, characterId, beadId, changedYao =
     // ★★T5 读账（件①）：六爻净势（**只读**·`readYaoForces` 的返回原样）——
     //   ★它含 `force`（数值）：只许留在输入/探针面，**不许**原样进 prompt（见 `_formatForceLines`）
     forceLines,
+    // ★★I4a：气运事实（可选）；缺 ⇒ null ⇒ prompt 不出气运段（不设门）。
+    xiangshu,
     // ★在场者：**本批未取**（显式登记·不编造）——★不许在此另造一套在场判定（判例㉑ 单口径）；
     //   P3b 接线时复用 `routes/scenes.js` 的同一口径（`applyDisplacementToPresence`）后填入。
     presentCharacters: null
@@ -446,8 +503,25 @@ function _formatForceLines(forceLines) {
  */
 const _seams = { formatForceLines: _formatForceLines };
 
+/** I4a：仅把 XiangshuField L1 facts 写成可选气运材料；无事实/缺项就不出，不伪造 stance/score。 */
+function _formatXiangshuLine(field) {
+  if (!field || !field.self) return '';
+  const parts = [];
+  if (field.self.palaceElement) parts.push(`卦宫五行：${field.self.palaceElement}`);
+  if (field.timing?.hourElement) {
+    const rel = field.timing.hourRelation ? `（${field.timing.hourRelation}）` : '';
+    parts.push(`时辰五行：${field.timing.hourElement}${rel}`);
+  }
+  const season = field.timing?.seasonStrength;
+  if (season?.level) {
+    const factors = (season.factors || []).map(f => f && f.reason).filter(Boolean).join('；');
+    parts.push(`时令：${season.level}${factors ? `（${factors}）` : ''}`);
+  }
+  return parts.length ? `【此刻气运】${parts.join('｜')}` : '';
+}
+
 function buildPrompt(inputs) {
-  const { characterName, hour, hourLabel, yaoChange, triggerBead, nowSchedule, player, recentBeads, identityCard, forceLines, known, spatialToPlayer, voiceRecent, herActiveAction, herActualSceneId, herActualSceneName } = inputs;
+  const { characterName, hour, hourLabel, yaoChange, triggerBead, nowSchedule, player, recentBeads, identityCard, forceLines, known, spatialToPlayer, voiceRecent, herActiveAction, herActualSceneId, herActualSceneName, xiangshu } = inputs;
   // ★缺锚必须**显式**（不许拿一个空表冒充材料·独白链"缺锚即幻觉"血案的同族纪律）
   const hasAnchor = Array.isArray(nowSchedule) && nowSchedule.length > 0;
   const scheduleTable = hasAnchor
@@ -469,6 +543,7 @@ function buildPrompt(inputs) {
   const herActualLine = (herActualSceneId && actualSceneName && actualSceneName !== '某处')
     ? `【她此刻实际所在】${actualSceneName}`
     : '';
+  const xiangshuLine = _formatXiangshuLine(xiangshu);
 
   const system = [
     '你是大荒九丘世界里的一名角色，此刻要决定一件事：**这一段的日程要不要改、改成什么**。',
@@ -545,6 +620,8 @@ function buildPrompt(inputs) {
       : []),
     `【此刻】游戏时辰 ${hour}（${hourLabel}）｜玩家在：${player.sceneName || '（未知）'}（${player.sceneId || '-'}）`
       + (spatialToPlayer ? `｜\n【到你那】${spatialToPlayer.text}` : ''),
+    // ★★I4a：气运材料只作可选 condition（无 field/缺项 ⇒ 整行不出）；不改其他段/不改 gate。
+    ...(xiangshuLine ? [xiangshuLine] : []),
     // ★★F-49 甲案：**她此刻实际所在**（权威位置·位移/行动到达/日程）——
     //   ★取不到 ⇒ 整行不出（见上 `herActualLine`）；★与日程不同时也不写对照（只陈述实际）。
     ...(herActualLine ? [herActualLine] : []),
@@ -766,7 +843,3 @@ module.exports = {
   _seams,
   _api: api                                              // ★测试注入缝（改 api._callModel 即 mock）
 };
-
-
-
-

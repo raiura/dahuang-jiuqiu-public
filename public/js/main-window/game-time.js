@@ -21,7 +21,7 @@
  * ★★本模块**只读**：不写 `state`、不折算历法（历法权威在 `config/time-hierarchy` 一处）。
  */
 
-import { state } from './state.js?v=69';
+import { state } from './state.js?v=70';
 
 /** 存档里的 `worldState`（取不到 ⇒ `{}`，★不抛） */
 export function getWorldState() {

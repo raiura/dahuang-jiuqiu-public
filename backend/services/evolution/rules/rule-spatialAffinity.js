@@ -5,6 +5,7 @@ const SceneTopologyService = require('../../sceneTopologyService');
 const SceneNameResolver = require('../../sceneNameResolver');
 const SaveStateService = require('../../saveStateService');
 const XiangshuJudgmentService = require('../../xiangshuJudgmentService');
+const xiangshuShadow = require('../../xiangshuShadow');
 const celestialEngine = require('../../celestialEngine');
 
 /**
@@ -44,6 +45,11 @@ class SpatialAffinityRule {
   static async execute(ctx) {
     const { gameId, saveId, npcId, npc, gameTime, allImportantNPCs = [] } = ctx;
     const cfg = SpatialAffinityRule.config?.rule || {};
+    // P1b 只读观测（概率重评）：不改概率/排序/随机数消费/写珠。
+    const p1bProbe = (messageOrBuilder) => {
+      try { probe('概率-样本', typeof messageOrBuilder === 'function' ? messageOrBuilder() : messageOrBuilder); } catch (_) { /* 观测不阻断：取值/拼串/落盘失败皆静默 */ }
+    };
+    const p1bFmt = (v) => (v === null || v === undefined) ? '-' : (typeof v === 'number' && Number.isFinite(v) ? String(Math.round(v * 10000) / 10000) : String(v));
 
     // GW-015 姊妹修复（2026-08-18 实证）：演化按日落地在跨天边界时辰（hour 0），
     // 而共位往往只在个别时辰窗发生（如实测 fixtures 全 NPC 仅时辰 9-11 齐聚野味轩）——
@@ -70,6 +76,7 @@ class SpatialAffinityRule {
       });
 
       const nearby = [];
+      const seen = { same_scene: 0, adjacent: 0, distant: 0 };
       for (const loc of otherLocs) {
         if (!loc.sceneId) continue;
         let distance = 'distant';
@@ -79,11 +86,12 @@ class SpatialAffinityRule {
           const edge = await SceneTopologyService.getEdge(loc.sceneId, myLoc.sceneId, gameId);
           if (edge) distance = 'adjacent';
         }
+        seen[distance] += 1;
         if (cfg.distanceThreshold?.[distance]) {
           nearby.push({ ...loc, distance });
         }
       }
-      return nearby.length > 0 ? { myLoc, nearby, hour } : null;
+      return { myLoc, nearby, hour, seen };
     };
 
     const currentHour = Number.isInteger(gameTime.hour) ? gameTime.hour : 0;
@@ -91,16 +99,48 @@ class SpatialAffinityRule {
     // 实证：边界时辰 adjacent 共位 + 0 活动珠 → 全候选跳过；同日晚市 same_scene 反而可产珠）
     let window_ = null;      // 最终选窗
     let adjacentFallback = null; // 暂存首个 adjacent 窗
+    let p1bNoWindowSeen = null; // 无窗时：当日「见过候选最多」那一窗的距离计数（只观测）
+    let p1bNoWindowHour = null;
+    // P1c · #7：全日 12 窗 seen 的窗口次汇总（只观测；同候选跨窗重复计窗次，不做 ID 去重）。
+    // 原选窗仍走「首个 same_scene，break 语义」；这里只让扫描继续跑完，选窗结果不被后续窗改。
+    const p1bDailySeen = { same_scene: 0, adjacent: 0, distant: 0 };
+    let p1bDailyWindowCount = 0;
+    const p1bSeenTotal = (s) => (s?.same_scene || 0) + (s?.adjacent || 0) + (s?.distant || 0);
     for (let h = 0; h < 12; h++) {
       const hour = h === 0 ? currentHour : (h === currentHour ? 0 : h);
-      const w = await findNearbyAt(hour);
+      let w = null;
+      try {
+        w = await findNearbyAt(hour);
+      } catch (err) {
+        // 选窗未定时照原标题抛错（原语义）；选窗已定后的补观测读失败不得反过来改变主链结果。
+        if (!window_) throw err;
+        break;
+      }
       if (!w) continue;
-      if (w.nearby.some(n => n.distance === 'same_scene')) { window_ = w; break; }
+      p1bDailyWindowCount += 1;
+      p1bDailySeen.same_scene += w.seen?.same_scene || 0;
+      p1bDailySeen.adjacent += w.seen?.adjacent || 0;
+      p1bDailySeen.distant += w.seen?.distant || 0;
+      if (window_) continue; // 选窗已定（原 break）；只继续补 #7 的全日观测，不再改 window_
+      if (w.nearby.length === 0) {
+        if (!p1bNoWindowSeen || p1bSeenTotal(w.seen) > p1bSeenTotal(p1bNoWindowSeen)) {
+          p1bNoWindowSeen = w.seen;
+          p1bNoWindowHour = w.hour;
+        }
+        continue;
+      }
+      if (w.nearby.some(n => n.distance === 'same_scene')) { window_ = w; continue; }
       if (!adjacentFallback) adjacentFallback = w;
     }
     if (!window_) window_ = adjacentFallback;
-    if (!window_) return null;
+    if (!window_) {
+      const s = p1bNoWindowSeen || { same_scene: 0, adjacent: 0, distant: 0 };
+      p1bProbe(() => `档=${saveId} 窗=- 远窗=${p1bNoWindowHour ?? '-'} 主体=${npcId}/${npc?.name || '-'} 邻近=0 同场=${s.same_scene || 0} 邻境=${s.adjacent || 0} 远=${s.distant || 0} 冷却=0 无判=0 无碰=0 可掷=0 胜者=- 情=- 关系=- 姿态=- 概率=- 随机=- 判=无窗 日窗=${p1bDailyWindowCount} 日同=${p1bDailySeen.same_scene} 日邻=${p1bDailySeen.adjacent} 日远=${p1bDailySeen.distant} | 候选=-`);
+      return null;
+    }
     const { myLoc, nearby } = window_;
+    const p1bSeen = window_.seen || { same_scene: 0, adjacent: 0, distant: 0 };
+    const p1bTrace = [];
     // 观测窗时辰：冷却判定、活动碰撞、珠子 spacetime 全部以此为准
     const effectiveGameTime = { ...gameTime, hour: window_.hour };
 
@@ -113,6 +153,11 @@ class SpatialAffinityRule {
       ? ((((t.year - 1) * 12 + ((t.month || 1) - 1)) * DAYS_PER_MONTH + ((t.day || 1) - 1)) * 12 + (t.hour || 0))
       : null;
     const nowAbs = absGameHours(effectiveGameTime);
+    const p1bLastGame = (t) => {
+      // 与 absGameHours 同一有效性口径；非法 month/day/hour 的 NaN/0 不能被显示成看似有效的时辰。
+      if (!t || !Number.isInteger(t.year) || !Number.isFinite(absGameHours(t))) return '-';
+      return `${t.year}-${p1bFmt(t.month || 1)}-${p1bFmt(t.day || 1)}/${p1bFmt(t.hour || 0)}`;
+    };
 
     // P2 判定素材（象数路径共享，零 AI 纯查表）：场景卦象 + 时辰五行（一次取齐）
     const sceneDoc = ctx.Scene
@@ -123,6 +168,11 @@ class SpatialAffinityRule {
     // 按关系倾向排序，优先取最极端的一条，避免同一 tick 输出过多珠子
     const scored = [];
     for (const other of nearby) {
+      // P1c · #6：每个 nearby 候选都带上「上次同对 socialMeta 珠时辰 / 与本次间隔 / 口径来源」。
+      // 只供观测；冷却判定仍走下面原来的分支与阈值。
+      let p1bLast = '-';
+      let p1bGap = '-';
+      let p1bGapSrc = '-';
       const recent = await ctx.ChronicleV2.findOne({
         gameId,
         saveId,
@@ -131,13 +181,35 @@ class SpatialAffinityRule {
         eventType: { $in: ['state_change', 'social'] },
         'metadata.socialMeta.relatedNPC': other.entityId
       }).sort({ 'spacetime.year': -1, 'spacetime.month': -1, 'spacetime.day': -1, 'spacetime.hour': -1 }).lean();
+      if (recent) p1bLast = p1bLastGame(recent.spacetime);
       if (recent && nowAbs !== null) {
         const beadAbs = absGameHours(recent.spacetime);
-        if (beadAbs !== null && nowAbs - beadAbs < cooldownHours) continue;
+        if (beadAbs !== null) {
+          const gap = nowAbs - beadAbs;
+          if (Number.isFinite(gap)) {
+            p1bGap = gap;
+            p1bGapSrc = 'game';
+            if (gap < cooldownHours) {
+              p1bTrace.push({ id: other.entityId, status: '冷却', distance: other.distance, lastGame: p1bLast, gapHours: p1bGap, gapSrc: p1bGapSrc, cooldownWindow: cooldownHours });
+              continue;
+            }
+          }
+        }
       } else if (recent && nowAbs === null) {
         // gameTime 缺年份等异常：回退真实时间冷却（防无限连发）
-        if (recent.createdAt && (Date.now() - new Date(recent.createdAt).getTime()) < cooldownHours * 60 * 60 * 1000) continue;
+        if (recent.createdAt) {
+          const gapMs = Date.now() - new Date(recent.createdAt).getTime();
+          if (Number.isFinite(gapMs)) {
+            p1bGap = gapMs / 3600000;
+            p1bGapSrc = 'wall';
+          }
+          if (gapMs < cooldownHours * 60 * 60 * 1000) {
+            p1bTrace.push({ id: other.entityId, status: '冷却', distance: other.distance, lastGame: p1bLast, gapHours: p1bGap, gapSrc: p1bGapSrc, cooldownWindow: cooldownHours });
+            continue;
+          }
+        }
       }
+      const p1bWithGap = (row) => ({ ...row, lastGame: p1bLast, gapHours: p1bGap, gapSrc: p1bGapSrc, cooldownWindow: cooldownHours });
 
       const sentiment = await this._classifySentiment({ saveId, npcId, otherId: other.entityId, cfg });
       const flagsProb = cfg.probability?.[sentiment];
@@ -147,6 +219,7 @@ class SpatialAffinityRule {
       // userSave.characterStates 子 Schema（布尔对象）剥除，生产上 _classifySentiment
       // 恒返回 neutral、本分支永不成立——唯一活路是路径B。保留待雷定音处置。
       if (flagsProb > 0) {
+        p1bTrace.push(p1bWithGap({ id: other.entityId, status: '可掷A', distance: other.distance, sentiment, prob: flagsProb }));
         scored.push({ ...other, sentiment, prob: flagsProb, judgment: null, needsJudgmentMeta: true });
         continue;
       }
@@ -160,7 +233,10 @@ class SpatialAffinityRule {
         sceneHexagram: sceneDoc?.hexagram,
         hourElement
       });
-      if (!judgment?.tendency) continue;
+      if (!judgment?.tendency) {
+        p1bTrace.push(p1bWithGap({ id: other.entityId, status: '无判', distance: other.distance, sentiment: 'judgmented', relation: judgment?.relation || null, stance: judgment?.modifiers?.stance || null }));
+        continue;
+      }
       // adjacent 距离的活动碰撞信号：对方当日在本场景有活动珠（same_scene 共位直通）
       if (other.distance !== 'same_scene') {
         const collision = await ctx.ChronicleV2.findOne({
@@ -173,20 +249,42 @@ class SpatialAffinityRule {
           'spacetime.month': gameTime.month,
           'spacetime.day': gameTime.day
         }).lean();
-        if (!collision) continue;
+        if (!collision) {
+          p1bTrace.push(p1bWithGap({ id: other.entityId, status: '无碰', distance: other.distance, sentiment: 'judgmented', relation: judgment.relation || null, stance: judgment.modifiers?.stance || null }));
+          continue;
+        }
       }
 
       // 概率：judgmented 基准 + 旺衰修正（主动发起 +，被动回应 −）
       const stance = judgment.modifiers?.stance || '平和';
       const stanceAdj = stance === '主动' ? 0.1 : (stance === '被动' ? -0.15 : 0);
       const prob = Math.max(0.05, (cfg.probability?.judgmented ?? 0.35) + stanceAdj);
+      p1bTrace.push(p1bWithGap({ id: other.entityId, status: '可掷B', distance: other.distance, sentiment: 'judgmented', relation: judgment.relation || null, stance, prob }));
       scored.push({ ...other, sentiment: 'judgmented', prob, judgment, otherDoc });
     }
-    if (scored.length === 0) return null;
+    const p1bLine = (fields) => {
+      const counts = {
+        cool: p1bTrace.filter(t => t.status === '冷却').length,
+        noJudge: p1bTrace.filter(t => t.status === '无判').length,
+        noColl: p1bTrace.filter(t => t.status === '无碰').length
+      };
+      const traceText = p1bTrace.map(t => [t.id, t.status, t.distance, t.sentiment || '-', t.relation || '-', t.stance || '-', p1bFmt(t.prob), t.lastGame || '-', p1bFmt(t.gapHours), t.gapSrc || '-', p1bFmt(t.cooldownWindow)].join(',')).join(';') || '-';
+      return `档=${saveId} 窗=${effectiveGameTime.year}-${effectiveGameTime.month}-${effectiveGameTime.day}/${window_.hour} 主体=${npcId}/${npc?.name || '-'} ` +
+        `邻近=${nearby.length} 同场=${p1bSeen.same_scene || 0} 邻境=${p1bSeen.adjacent || 0} 远=${p1bSeen.distant || 0} ` +
+        `冷却=${counts.cool} 无判=${counts.noJudge} 无碰=${counts.noColl} ${fields} ` +
+        `日窗=${p1bDailyWindowCount} 日同=${p1bDailySeen.same_scene} 日邻=${p1bDailySeen.adjacent} 日远=${p1bDailySeen.distant} | 候选=${traceText}`;
+    };
+    if (scored.length === 0) {
+      p1bProbe(() => p1bLine('可掷=0 胜者=- 情=- 关系=- 姿态=- 概率=- 随机=- 判=无可掷'));
+      return null;
+    }
 
     scored.sort((a, b) => b.prob - a.prob);
     const target = scored[0];
-    if (Math.random() >= target.prob) return null;
+    const roll = Math.random();
+    const rejected = roll >= target.prob;
+    p1bProbe(() => p1bLine(`可掷=${scored.length} 胜者=${target.entityId} 情=${target.sentiment || '-'} 关系=${target.judgment?.relation || '-'} 姿态=${target.judgment?.modifiers?.stance || '-'} 概率=${p1bFmt(target.prob)} 随机=${roll} 判=${rejected ? '拒' : '中'}`));
+    if (rejected) return null;
 
     // 边界暗卫 S2：路径B 候选已在循环内取过文档，胜者复用不二次查询
     const otherNPC = target.otherDoc || await ctx.Character.findById(target.entityId).lean();
@@ -206,6 +304,17 @@ class SpatialAffinityRule {
     const outputCfg = (target.sentiment === 'judgmented' && target.judgment?.templateKey && cfg.outputs?.byRelation?.[target.judgment.templateKey])
       || cfg.outputs?.[target.sentiment];
     if (!outputCfg) return null;
+
+    // ★★I4b-1 winner-only 只读 shadow：不改 target/judgment/summary/metadata/recordBead/Math.random。
+    //   facts 只收进一行既有 probeLogger（非 test 才落既有日志），抛错/缺卦一律不复写、不阻断。
+    try {
+      const shadow = xiangshuShadow.readNpcPairShadow({
+        aHex: npc?.congenital?.hexagram,
+        bHex: otherNPC?.congenital?.hexagram,
+        at: effectiveGameTime
+      });
+      if (shadow) probe('象数-shadow', xiangshuShadow.formatNpcPairShadow(shadow));
+    } catch (_) { /* shadow 永不阻断主线 */ }
 
     const summary = (outputCfg.summary || '')
       // 消费暗卫建议3：Character 缺 name 时回退占位词，ObjectId/entityId 永不进文案（F4 同族防御）
