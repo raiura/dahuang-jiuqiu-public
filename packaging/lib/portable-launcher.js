@@ -9,7 +9,7 @@ const net = require('net');
 const crypto = require('crypto');
 const os = require('os');
 
-const DEFAULTS = { port: 3100, mongoPort: 27017, mongoUri: 'mongodb://127.0.0.1:27017/dhjq_portable', healthTimeoutMs: 30000, openBrowser: true, startMongo: false };
+const DEFAULTS = { port: 3100, mongoPort: 27017, mongoUri: 'mongodb://127.0.0.1:27017/dhjq_portable', healthTimeoutMs: 30000, openBrowser: true, startMongo: false, mongoCacheSizeGB: 1 };
 function readPortableConfig(root) {
   const file = path.join(root, 'config', 'portable.json');
   let extra = {};
@@ -72,9 +72,13 @@ function buildBackendEnv(layout, extra = {}) {
 function buildStartPlan(layout, instanceToken = null) {
   const backend = { command: layout.nodePath, args: [layout.backendEntry], cwd: layout.backendDir, env: buildBackendEnv(layout, { DHJQ_HEALTH_TOKEN: instanceToken, DHJQ_PORTABLE_ROOT: layout.root }) };
   const mongodCommand = layout.config.mongodPath ? path.resolve(layout.root, layout.config.mongodPath) : (fs.existsSync(path.join(layout.root, 'runtime', 'mongodb', 'bin', 'mongod.exe')) ? path.join(layout.root, 'runtime', 'mongodb', 'bin', 'mongod.exe') : 'mongod');
+  // ★2026-12-22 MONGO-OOM：WiredTiger 默认按物理内存约一半分配缓存（23.7GB 机实测 11.6GB；本机旧包日志 cache_size=15845M），
+  // 小库也会把整机拖到 out of memory。便携包默认限制 1GB，可用 config/portable.json 的 mongoCacheSizeGB 覆写（>=0.25）。
+  const cacheRaw = Number(layout.config.mongoCacheSizeGB);
+  const mongoCacheSizeGB = Number.isFinite(cacheRaw) && cacheRaw >= 0.25 ? cacheRaw : DEFAULTS.mongoCacheSizeGB;
   const mongo = layout.config.startMongo ? {
     command: layout.nodePath,
-    args: [path.join(layout.root, 'packaging', 'portable', 'mongo-wrapper.js'), '--mongod', mongodCommand, '--dbpath', layout.mongoDataDir, '--port', String(layout.config.mongoPort), '--bind_ip', '127.0.0.1', '--logpath', path.join(layout.logDir, 'mongo.log')],
+    args: [path.join(layout.root, 'packaging', 'portable', 'mongo-wrapper.js'), '--mongod', mongodCommand, '--dbpath', layout.mongoDataDir, '--port', String(layout.config.mongoPort), '--bind_ip', '127.0.0.1', '--logpath', path.join(layout.logDir, 'mongo.log'), '--wiredTigerCacheSizeGB', String(mongoCacheSizeGB)],
     cwd: layout.root,
     env: buildBackendEnv(layout, { DHJQ_HEALTH_TOKEN: instanceToken, DHJQ_PORTABLE_ROOT: layout.root, DHJQ_MONGO_CONTROL: path.join(layout.runDir, 'mongod-control.json') }),
   } : null;

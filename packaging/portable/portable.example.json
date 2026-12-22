@@ -4,5 +4,6 @@
   "mongoPort": 27017,
   "startMongo": false,
   "openBrowser": true,
-  "healthTimeoutMs": 30000
+  "healthTimeoutMs": 30000,
+  "mongoCacheSizeGB": 1
 }

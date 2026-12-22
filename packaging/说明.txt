@@ -1,10 +1,11 @@
-大荒九丘 · Windows 便携实测包
+大荒九丘 · Windows 便携内测包
 ==========================
 
 一、你不需要安装什么
   · 不需要安装 Node.js。
   · 不需要安装 MongoDB，也不需要卸载便携包里的 mongod；它只在解压目录内运行。
-  · 需要 Windows 10/11 64 位；ZIP 约 800 MB，建议至少准备 4 GB 空闲磁盘。
+  · 需要 Windows 10/11 64 位；ZIP 约 890 MB，建议至少准备 4 GB 空闲磁盘。
+  · 便携包内置 MongoDB 默认把内存缓存限制为 1 GB（config\portable.json 的 mongoCacheSizeGB，最小 0.25），避免按电脑内存一半自动分配；正常游玩请给机器留出足够内存。
   · AI 对话需要联网，并由你自己配置模型服务；包内不含任何真实或测试 API 密钥。
 
 二、首次启动
@@ -37,3 +38,4 @@
   · 提示端口占用：先运行 stop-dahuang.cmd；若仍有占用，记录提示并反馈，不要结束陌生进程。
   · 提示缺少 VCRUNTIME / MSVC 运行库：安装微软官方 Visual C++ Redistributable 2015-2022 x64 后再启动。
   · AI 未配置：可以先看非 AI 页面；真角色对话必须先完成第三部分。
+  · 页面能打开，但保存配置、语音或读取存档报错：先运行 stop-dahuang.cmd，等它报告停止完成后重新 start-dahuang.cmd；仍不行请把 logs 下三件日志按《内测说明》发作者。

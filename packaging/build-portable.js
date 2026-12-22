@@ -67,6 +67,7 @@ async function buildPortablePackage({ outDir, zip = true } = {}) {
     const config = {
       port: 3100, mongoUri: 'mongodb://127.0.0.1:27017/dhjq_portable', mongoPort: 27017,
       startMongo: true, mongodPath: 'runtime/mongodb/bin/mongod.exe', openBrowser: true, healthTimeoutMs: 120000,
+      mongoCacheSizeGB: 1,
       storyPack: 'stories/dahuang-jiuqiu', storyInstall: 'run/story-install.json',
     };
     fs.mkdirSync(path.join(output, 'config'), { recursive: true });
