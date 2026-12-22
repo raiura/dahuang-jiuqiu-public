@@ -17,7 +17,7 @@
  * 关系变化由 Chronicle V2 叙事化记录 + 缘相标签承载。
  */
 
-import { renderParticles } from './particle-background.js?v=70';
+import { renderParticles, readQiConcentration } from './particle-background.js?v=70';
 import { renderCharacters } from './renderer.js?v=70';
 import { resolveBackdropCG } from './gallery-service.js?v=70';
 import { setState, state } from './state.js?v=70';
@@ -219,23 +219,32 @@ function _applyParticle(particleType) {
     if (!_isSceneEffectEnabled('sceneParticles')) return;
 
     // 粒子模块支持：rain/rainy/raining/storm/snow/snowy
-    // 灵气浓度和温度从 state 中获取默认值
-    const spiritualEnergy = state.currentCelestialData?.composite?.spiritualEnergy
-        || state.save?.data?.worldState?.celestial?.composite?.spiritualEnergy
-        || 0.5;
+    // ★XIANGSHU-P1-D：只读档内真浓度；0 不得被 || 吞掉，unknown 不取 0.5。
+    const qi = readQiConcentration(state.save?.data?.worldState);
     const temperature = state.save?.data?.worldState?.celestial?.layers?.day?.temperature || 20;
 
-    renderParticles(particleType, spiritualEnergy, temperature);
+    renderParticles(particleType, qi.value, temperature);
 }
 
 // ─── 场景层：光照 ────────────────────────────────────────
+
+// 后端会典49的既有契约是字符串标签；此处只把标签适配为既有暗化阴影，不改 API。
+const LIGHTING_INTENSITY = Object.freeze({
+    normal: 0,
+    warm_sunlight: 0,
+    harsh_noon: 0,
+    dusk_glow: 0.2,
+    ethereal_glow: 0.1,
+    cold_moonlight: 0.4,
+    dim_candle: 0.5
+});
 
 /**
  * 应用 VRC 光照覆盖。
  * 通过在 #background-layer 上叠加半透明渐变模拟时辰光照。
  * 后端根据时辰（子丑寅卯...） + qiField 推导光照参数。
  *
- * @param {Object|null} lighting - { color: string, intensity: number, direction: string }
+ * @param {Object|string|null} lighting - 权威字符串标签；兼容旧对象 { color, intensity, direction }
  *
  * TODO (Batch B): 精细化光照实现（使用 canvas 或 CSS gradient overlay）
  */
@@ -252,9 +261,23 @@ function _applyLighting(lighting) {
     const layer = document.getElementById('background-layer');
     if (!layer) return;
 
+    let resolvedLighting = lighting;
+    // P1-UI-CF-LIGHTING：反事实关掉这个字符串分支，真后端 cold_moonlight 锚必须转红。
+    if (typeof lighting === 'string') {
+        if (!Object.prototype.hasOwnProperty.call(LIGHTING_INTENSITY, lighting)) {
+            layer.dataset.lighting = 'unknown';
+            layer.style.boxShadow = 'none';
+            return;
+        }
+        layer.dataset.lighting = lighting;
+        resolvedLighting = { intensity: LIGHTING_INTENSITY[lighting] };
+    } else {
+        layer.dataset.lighting = 'custom';
+    }
+
     // 简单实现：通过 box-shadow inset 模拟环境光
-    const color = lighting.color || 'rgba(0,0,0,0)';
-    const intensity = lighting.intensity ?? 0;
+    const color = resolvedLighting.color || 'rgba(0,0,0,0)';
+    const intensity = resolvedLighting.intensity ?? 0;
     const alpha = Math.min(intensity * 0.3, 0.5); // 限制最大不透明度
 
     layer.style.boxShadow = intensity > 0

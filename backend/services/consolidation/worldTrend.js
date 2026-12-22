@@ -38,6 +38,60 @@ const WEIGHT_ORDER = ['catastrophe', 'faction_change', 'qi_tide', 'celestial_cha
 const SEVERITY_ORDER = { cataclysmic: 3, major: 2, minor: 1, normal: 0 };
 const DIM_LABEL_MAP = { catastrophe: '天灾', faction_change: '势力', qi_tide: '灵气', celestial_change: '天象', world_event: '人事' };
 
+// P1-WORLDMONTH：事件证据只读源珠；当前 Faction 不得在这里补成历史值。
+function _factionText(value) {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function _factionUsableName(value) {
+  const name = _factionText(value);
+  return name && name !== '未知势力' ? name : null;
+}
+
+function _factionTime(value) {
+  if (!value || typeof value !== 'object') return null;
+  const plain = typeof value.toObject === 'function' ? value.toObject() : value;
+  const out = {};
+  for (const [key, item] of Object.entries(plain)) {
+    if (key === '_doc' || key.startsWith('$') || item === undefined) continue;
+    out[key] = item;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function _buildFactionEvidence(bead) {
+  const factionName = _factionText(bead.metadata?._factionName || bead.data?.factionName);
+  const hexagram = _factionText(bead.yaoProfile?.hexagram || bead.data?.hexagram);
+  const source = _factionText(bead.source || bead.metadata?._source);
+  const entryId = _factionText(bead.entryId);
+  const asOf = _factionTime(bead.spacetime);
+  const missing = [];
+  if (!factionName) missing.push('factionName');
+  if (!hexagram) missing.push('eventHexagram');
+  if (!source) missing.push('eventSource');
+  if (!entryId) missing.push('eventEntryId');
+  if (!asOf) missing.push('eventAsOf');
+  return {
+    factionName,
+    hexagram,
+    event: { source, entryId, asOf },
+    day: null,
+    missing
+  };
+}
+
+function _compareFactionEvidence(a, b) {
+  const keys = ['origin', 'epoch', 'cycle', 'era', 'year', 'month', 'day', 'hour'];
+  const aTime = a.event?.asOf || a.day?.asOf || {};
+  const bTime = b.event?.asOf || b.day?.asOf || {};
+  for (const key of keys) {
+    const av = Number.isInteger(aTime[key]) ? aTime[key] : -1;
+    const bv = Number.isInteger(bTime[key]) ? bTime[key] : -1;
+    if (av !== bv) return av - bv;
+  }
+  return 0;
+}
+
 module.exports = {
   /**
    * World凝练主入口
@@ -71,18 +125,28 @@ module.exports = {
       // TD-FACTION-P3-3：faction_change 维度 → 预取势力实体（dynamics/hexagram 注入 ctx）
       // GW-017 已于 TD-TREND-W2-20260827 开闸（promptAssembler.js [势力] 行消费）——E 批 GAP-8 订正过期注释
       let factionCtx = null;
-      if (groups.faction_change && task?.gameId) {
-        try {
-          const { Faction } = require('../../models');
-          const entities = await Faction.find({ gameId: task.gameId }).lean();
-          factionCtx = new Map(entities.map(f => [f.name, f]));
-        } catch (e) {
-          Logger.warn('[ConsolidationEngine] 势力实体预取失败（不影响凝练）:', e.message);
+      let factionPrefetch = 'not-requested';
+      if (groups.faction_change) {
+        if (task?.gameId) {
+          try {
+            const { Faction } = require('../../models');
+            const entities = await Faction.find({ gameId: task.gameId }).lean();
+            factionCtx = new Map(entities.map(f => [f.name, f]));
+            factionPrefetch = 'current-ok';
+          } catch (e) {
+            factionPrefetch = 'current-failed';
+            Logger.warn('[ConsolidationEngine] 势力实体预取失败（不影响凝练）:', e.message);
+          }
+        } else {
+          factionPrefetch = 'missing-gameid';
         }
+      } else if (level === 'month' && validBeads.some(b => b.metadata?._dimensions?.faction_change?.count > 0)) {
+        // 真实月输入是 L2 world_event；事件证据自足，不再等一个不会出现的顶层 faction_change 组。
+        factionPrefetch = 'event-evidence-not-required';
       }
 
       // 3. 维度叙事提炼（第二层）
-      const dimensions = this._extractDimensionData(groups, level, { factionEntities: factionCtx });
+      const dimensions = this._extractDimensionData(groups, level, { factionEntities: factionCtx, factionPrefetch });
 
       // 4. 天下大势合成（第三层）
       const synthesis = this._synthesizeWorldNarrative(dimensions);
@@ -215,6 +279,7 @@ module.exports = {
           };
           // 合并所有同势力事件，按 factionName 分组
           const factionMap = {};
+          const factionEvidence = beads.map(_buildFactionEvidence);
           for (const b of beads) {
             const name = b.metadata?._factionName || b.data?.factionName || '未知势力';
             // W-D 兜底小修（TD-HUANGJI-V2-WD W4④·MASTER :83 捎带项·离昭清单 §2.5 契约暗礁）：
@@ -248,6 +313,14 @@ module.exports = {
               return item;
             }) };
           }
+          extra.factionEvidence = factionEvidence;
+          extra.missing = [...new Set(factionEvidence.flatMap(e => e.missing || []))];
+          try {
+            const { probe } = require('../../utils/probeLogger');
+            const named = factionEvidence.filter(e => _factionUsableName(e.factionName)).length;
+            const withHex = factionEvidence.filter(e => e.hexagram).length;
+            probe('世界月-势力日证', `sourceEvents=${beads.length} named=${named} missingName=${factionEvidence.length - named} eventHex=${withHex} missingHex=${factionEvidence.length - withHex} entryIds=${factionEvidence.map(e => e.event.entryId).filter(Boolean).slice(0, 4).join(',') || '无'} missing=${extra.missing.join('|') || '无'}`);
+          } catch (_) { /* 埋点静默 */ }
           break;
         }
 
@@ -259,10 +332,44 @@ module.exports = {
             return sb - sa;
           });
           const worst = sorted[0];
-          const level = worst.metadata?._catastropheLevel || worst.data?.level || 'major';
-          const affected = worst.data?.affectedRegions || ['大荒'];
-          summary = `${level}天灾，${Array.isArray(affected) ? affected.join('、') : affected}受难`;
-          extra = { level, affectedRegions: affected, chainDepth: worst.data?.chainDepth || 0 };
+          const signal = worst.metadata?.catastrophe?.signal;
+          const hasSignal = !!(signal && typeof signal === 'object');
+          const rawData = hasSignal
+            ? (signal.data && typeof signal.data === 'object' ? signal.data : {})
+            : (worst.data && typeof worst.data === 'object' ? worst.data : {});
+          const level = worst.metadata?._catastropheLevel || rawData.level || 'major';
+          const validAffected = Array.isArray(rawData.affectedRegions)
+            && rawData.affectedRegions.every(v => typeof v === 'string' && v.trim());
+          const affected = validAffected ? rawData.affectedRegions : null;
+          const hexagram = typeof rawData.celestialHexagram === 'string' && rawData.celestialHexagram.trim()
+            ? rawData.celestialHexagram
+            : null;
+          const chainDepth = Number.isFinite(rawData.chainDepth) && rawData.chainDepth >= 0
+            ? rawData.chainDepth
+            : null;
+          // 正文只认同一 worst 的公共 flesh；raw signal 不得反向掩盖写口丢失，也不跨珠借正文。
+          const body = typeof worst.flesh === 'string' && worst.flesh.trim() ? worst.flesh : null;
+          const missing = [];
+          if (!hasSignal) missing.push('legacy-unattributed');
+          if (!validAffected) missing.push('affectedRegions');
+          if (!hexagram) missing.push('celestialHexagram');
+          if (chainDepth === null) missing.push('chainDepth');
+          if (!body) missing.push('body');
+          const regionText = affected && affected.length ? `${affected.join('、')}受难` : '区域未知/未列';
+          summary = body
+            ? `${level}天灾，${body}`
+            : `${level}天灾，正文缺失，${regionText}`;
+          extra = {
+            level,
+            affectedRegions: affected,
+            chainDepth,
+            celestialHexagram: hexagram,
+            body,
+            sourceEntryId: worst.entryId || null,
+            sourceEntryIds: sorted.map(b => b.entryId).filter(Boolean),
+            bodySourceEntryId: body ? (worst.entryId || null) : null,
+            missing
+          };
           break;
         }
 
@@ -342,6 +449,94 @@ module.exports = {
         } else if (type === 'celestial_change') {
           summary = `天象${first.hexagram || '未知'}→${last.hexagram || '未知'}，${last.weather || '无变化'}`;
           extra = { startHexagram: first.hexagram, endHexagram: last.hexagram };
+        } else if (type === 'faction_change') {
+          summary = `${DIM_LABEL_MAP[type]}：${subs.length}日有记录，${first.summary || '...'}→${last.summary || '...'}`;
+
+          const refs = [];
+          for (const [groupType, beads] of Object.entries(groups)) {
+            for (const bead of beads) {
+              const dim = bead.metadata?._dimensions?.faction_change;
+              if (dim?.count > 0) refs.push({ dim, bead, groupType });
+            }
+          }
+          const evidence = [];
+          for (const ref of refs) {
+            for (const item of (Array.isArray(ref.dim.factionEvidence) ? ref.dim.factionEvidence : [])) {
+              const copied = {
+                ...item,
+                event: { ...(item.event || {}) },
+                day: {
+                  source: _factionText(ref.bead.source || ref.bead.metadata?._source),
+                  entryId: _factionText(ref.bead.entryId),
+                  asOf: _factionTime(ref.bead.spacetime)
+                },
+                missing: [...(item.missing || [])]
+              };
+              if (!copied.day.source && !copied.missing.includes('daySource')) copied.missing.push('daySource');
+              if (!copied.day.entryId && !copied.missing.includes('dayEntryId')) copied.missing.push('dayEntryId');
+              if (!copied.day.asOf && !copied.missing.includes('dayAsOf')) copied.missing.push('dayAsOf');
+              evidence.push(copied);
+            }
+          }
+
+          const names = new Set();
+          const changeTypes = new Map();
+          const noteName = (rawName, rawTypes = []) => {
+            const name = _factionUsableName(rawName);
+            if (!name) return;
+            names.add(name);
+            if (!changeTypes.has(name)) changeTypes.set(name, new Set());
+            for (const changeType of rawTypes) if (changeType) changeTypes.get(name).add(changeType);
+          };
+          for (const s of subs) {
+            noteName(s.factionName, s.changeTypes || []);
+            for (const f of (s.factions || [])) noteName(f.factionName, f.changeTypes || []);
+          }
+          for (const e of evidence) noteName(e.factionName);
+
+          const orderedNames = [...names];
+          if (orderedNames.length === 1) {
+            const name = orderedNames[0];
+            extra.factionName = name;
+            extra.changeTypes = [...(changeTypes.get(name) || [])];
+          } else if (orderedNames.length > 1) {
+            extra.factions = orderedNames.map(name => ({ factionName: name, changeTypes: [...(changeTypes.get(name) || [])] }));
+          }
+          extra.factionEvidence = evidence;
+
+          const missing = new Set(evidence.flatMap(e => e.missing || []));
+          if (orderedNames.length === 0) missing.add('factionName');
+          if (!groups.faction_change) {
+            for (const name of orderedNames) {
+              if (!evidence.some(e => _factionUsableName(e.factionName) === name && e.hexagram)) missing.add('eventHexagram');
+            }
+          }
+          extra.missing = [...missing];
+
+          const latestByName = new Map();
+          for (const e of evidence) {
+            const name = _factionUsableName(e.factionName);
+            if (!name || !e.hexagram) continue;
+            const previous = latestByName.get(name);
+            if (!previous || _compareFactionEvidence(e, previous) >= 0) latestByName.set(name, e);
+          }
+          if (latestByName.size > 0) {
+            extra.factionSituations = {};
+            for (const [name, e] of latestByName) {
+              extra.factionSituations[name] = {
+                hexagram: e.hexagram,
+                trend: '',
+                shiftReason: '',
+                timeBasis: 'event',
+                source: e.event?.source || null,
+                entryId: e.event?.entryId || null,
+                asOf: e.event?.asOf || null,
+                daySource: e.day?.source || null,
+                dayEntryId: e.day?.entryId || null,
+                dayAsOf: e.day?.asOf || null
+              };
+            }
+          }
         } else {
           summary = `${DIM_LABEL_MAP[type] || type}：${subs.length}日有记录，${first.summary || '...'}→${last.summary || '...'}`;
         }
@@ -369,8 +564,8 @@ module.exports = {
         ...extra
       };
 
-      // TD-FACTION-P3-3：月/年级 faction_change → 势力态势注入（消费端已通：promptAssembler [势力] 行·E 批 GAP-8 订正注释）
-      if (type === 'faction_change' && ctx.factionEntities) {
+      // 年级保留旧当前实体语义；本批只修 L2→L3，不把月级修复顺手扩到年。
+      if (type === 'faction_change' && level === 'year' && ctx.factionEntities) {
         const names = new Set();
         for (const s of subs) {
           if (s.factionName) names.add(s.factionName);
@@ -389,6 +584,47 @@ module.exports = {
             probe('势力-凝练注入', `level=${level} 势力=${Object.keys(situations).join('/')} hexagrams=${Object.values(situations).map(s => s.hexagram || '待定').join('/')}`);
           } catch (_) { /* 埋点静默 */ }
         }
+      }
+
+      // 旧直接 groups.faction_change 月输入兼容：只补没有事件证据的名字，并明示 current，绝不进入真实 world_event 月支。
+      if (type === 'faction_change' && level === 'month' && groups.faction_change && ctx.factionEntities) {
+        const names = new Set();
+        if (dimensions[type].factionName) names.add(dimensions[type].factionName);
+        for (const f of (dimensions[type].factions || [])) if (f.factionName) names.add(f.factionName);
+        const evidenceNames = new Set();
+        for (const item of (dimensions[type].factionEvidence || [])) {
+          const name = _factionUsableName(item?.factionName);
+          if (name) evidenceNames.add(name);
+        }
+        const situations = { ...(dimensions[type].factionSituations || {}) };
+        for (const name of names) {
+          // R01：逐名判证据。已有该名证据但 hex=null/missing 时，缺失本身就是事实，禁止 current 补成历史。
+          if (situations[name] || evidenceNames.has(name)) continue;
+          const e = ctx.factionEntities.get(name);
+          if (e) {
+            situations[name] = {
+              hexagram: e.hexagram || '',
+              trend: e.dynamics?.trend || 'stable',
+              shiftReason: e.dynamics?.shiftReason || '',
+              gameTime: e.dynamics?.gameTime || null,
+              timeBasis: 'production-current',
+              asOf: e.dynamics?.gameTime || null,
+              source: 'Faction.current',
+              entryId: null
+            };
+          }
+        }
+        if (Object.keys(situations).length > 0) dimensions[type].factionSituations = situations;
+      }
+
+      if (type === 'faction_change' && level === 'month') {
+        try {
+          const { probe } = require('../../utils/probeLogger');
+          const dim = dimensions[type];
+          const monthNames = dim.factionName ? 1 : (dim.factions || []).length;
+          const topWorldEvent = Object.values(groups).flat().filter(b => b.eventType === 'world_event').length;
+          probe('世界月-势力月承', `sourceDays=${subs.length} topWorldEvent=${topWorldEvent} prefetch=${ctx.factionPrefetch || 'not-requested'} names=${monthNames} evidence=${(dim.factionEvidence || []).length} situations=${Object.keys(dim.factionSituations || {}).length} monthNames=${monthNames} missing=${(dim.missing || []).join('|') || '无'}`);
+        } catch (_) { /* 埋点静默 */ }
       }
     }
 

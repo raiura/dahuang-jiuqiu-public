@@ -1,8 +1,8 @@
 const Logger = require('../utils/logger');
 const { probe } = require('../utils/probeLogger');
+const crypto = require('crypto');
 const models = require('../models');
 const coreMomentDetector = require('./coreMomentDetector');
-const condenserQueue = require('./condenserQueue');
 const scenePath = require('../utils/scenePath');
 const nayiaEngine = require('./nayiaEngine');
 const YaoProfileBuilder = require('./yaoProfileBuilder');
@@ -41,6 +41,20 @@ function getCondensationScheduler() {
     }
   }
   return CondensationScheduler;
+}
+
+// P0-A3：队列只在 fallback 调用期解析，切断 chronicle → queue → engine → object → chronicle 的 eager 环。
+let CondenserQueue = null;
+function getCondenserQueue() {
+  if (!CondenserQueue) {
+    try {
+      CondenserQueue = require('./condenserQueue');
+    } catch (e) {
+      Logger.warn('[ChronicleService] CondenserQueue 未加载: ' + (e?.message || e));
+      return null;
+    }
+  }
+  return CondenserQueue;
 }
 
 /**
@@ -401,7 +415,7 @@ class ChronicleService {
     if (needsRebuild && !bead.ownerType) {
       Logger.warn('[ChronicleService] yaoProfile 需要重建但 ownerType 缺失，跳过重建 — 调用方可能遗漏 ownerType。entryId:', bead.entryId || '(none)');
     }
-    if (needsRebuild && bead.ownerType) {
+    if (needsRebuild && bead.ownerType && data.__preserveMissingYaoProfile !== true) {
       try {
         // 防御性兜底：角色珠子若带有 characterAnchor 卦名，优先按角色本命卦构建完整 yaoProfile
         if (bead.ownerType === 'character' && bead.characterAnchor?.hexagramName) {
@@ -564,25 +578,167 @@ class ChronicleService {
       beads.push(bead);
     }
 
+    let created;
     try {
       // 使用 insertMany 批量写入
-      const created = session
+      created = session
         ? await models.ChronicleV2.insertMany(beads, { session, ordered: true })
         : await models.ChronicleV2.insertMany(beads, { ordered: true });
-
-      Logger.debug(`[ChronicleService] 批量记录珠子: ${created.length} 颗`);
-
-      // 异步触发凝练（不阻塞）
-      // 注意：此处仍逐条触发，因 _scheduleCondensation 为异步入队，压力可控；
-      // 若后续压测显示瓶颈，再优化为批量入队。
-      for (const bead of created) {
-        this._scheduleCondensation(bead, bead.userId);
-      }
-
-      return created;
     } catch (err) {
       Logger.error('[ChronicleService] 批量记录失败：', err.message);
+      await this._attachBatchFailureEvidence(err, beadDataList, beads, session);
       throw err;
+    }
+
+    Logger.debug(`[ChronicleService] 批量记录珠子: ${created.length} 颗`);
+
+    // 全成功只按本次 insertMany 返回集触发；侧链异常不改写成功回执。
+    for (const bead of created) this._runWorldEventWriteHooks(bead);
+    return created;
+  }
+
+  /** P0-A4：关系 AI 的唯一写后触发口。返回“已触发”而不是“AI 已成功”。 */
+  static _triggerWorldEventRelation(bead, userId = null) {
+    if (!bead?.entryId || bead.eventType !== 'faction_change' || bead.metadata?._factionTrigger !== 'faction_rel') return false;
+    try {
+      const relationService = require('./factionRelCondenseService');
+      relationService.condenseFactionRel({
+        gameId: bead.gameId,
+        saveId: bead.saveId,
+        bead,
+        userId: userId || bead.userId
+      }).catch(() => {});
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /** 写后两件既有侧链；任一 hook 异常均不得覆盖写口结果。 */
+  static _runWorldEventWriteHooks(bead) {
+    try { this._scheduleCondensation(bead, bead.userId); } catch (e) {
+      Logger.warn('[ChronicleService] 批量写后凝练触发失败（不覆盖写结果）:', e.message);
+    }
+    this._triggerWorldEventRelation(bead, bead.userId);
+  }
+
+  /** 稳定键序；剔除持久化/链路 id，保留 null、空串、空数组与空对象。 */
+  static _normalizeWorldEventFingerprintValue(value) {
+    if (value === null || typeof value !== 'object') return value;
+    if (value instanceof Date) return value.toISOString();
+    if (Array.isArray(value)) return value.map(v => this._normalizeWorldEventFingerprintValue(v));
+    if (typeof value.toHexString === 'function') return value.toHexString();
+    const out = {};
+    for (const key of Object.keys(value).sort()) {
+      // Mongoose 子文档 _id 每次实例化都会变化，不是世界事件事实。
+      if (key === '_id' || key === '__v' || key === '__a4') continue;
+      const val = value[key];
+      if (typeof val === 'undefined' || typeof val === 'function') continue;
+      out[key] = this._normalizeWorldEventFingerprintValue(val);
+    }
+    return out;
+  }
+
+  /**
+   * P0-A4 只用于内存对账的 semanticFingerprint，不写入 Schema。
+   * 先经真 _buildBead + ChronicleV2 物化默认值，再对读回文档使用同一投影，避免“原始 partial≠库内完整”假冲突。
+   */
+  static _worldEventSemanticFingerprint(data) {
+    const plain = data && typeof data.toObject === 'function' ? data.toObject({ minimize: false }) : data;
+    const materialized = new models.ChronicleV2(this._buildBead(plain || {})).toObject({ minimize: false });
+    const metadata = { ...(materialized.metadata || {}) };
+    if (metadata.coordTrace && typeof metadata.coordTrace === 'object') {
+      metadata.coordTrace = { ...metadata.coordTrace };
+      delete metadata.coordTrace.writeMode;
+    }
+    const semantic = {
+      gameId: materialized.gameId,
+      saveId: materialized.saveId,
+      userId: materialized.userId,
+      eventType: materialized.eventType,
+      ownerType: materialized.ownerType,
+      ownerId: materialized.ownerId,
+      layer: materialized.layer,
+      layerType: materialized.layerType,
+      spacetime: materialized.spacetime,
+      summary: materialized.summary,
+      flesh: materialized.flesh,
+      narrativeDensity: materialized.narrativeDensity,
+      source: materialized.source,
+      authorLocked: materialized.authorLocked,
+      schemaVersion: materialized.schemaVersion,
+      yaoProfile: materialized.yaoProfile,
+      celestial: materialized.celestial,
+      metadata
+    };
+    const normalized = this._normalizeWorldEventFingerprintValue(semantic);
+    return crypto.createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
+  }
+
+  static _expectedWorldEventFingerprint(data, bead) {
+    return data?.__a4?.semanticFingerprint || this._worldEventSemanticFingerprint(bead || data);
+  }
+
+  static _matchesWorldEventReadback(row, data, bead) {
+    if (!row) return false;
+    const expected = bead || this._buildBead(data);
+    if (row.gameId !== expected.gameId || row.saveId !== expected.saveId || row.eventType !== expected.eventType) return false;
+    return this._worldEventSemanticFingerprint(row) === this._expectedWorldEventFingerprint(data, expected);
+  }
+
+  static async _readBackAttemptedWorldEvents(attemptedEntryIds, session = null) {
+    let query = models.ChronicleV2.find({ entryId: { $in: attemptedEntryIds } });
+    if (session) query = query.session(session);
+    return query.lean();
+  }
+
+  /** 同 id duplicate 后再核一次；只读，不补写。 */
+  static async _readBackOneWorldEvent(entryId, session = null) {
+    const rows = await this._readBackAttemptedWorldEvents([entryId], session);
+    return rows.find(row => row.entryId === entryId) || null;
+  }
+
+  /**
+   * ordered=true 预校验/服务端写错误的读回证据附在原异常上。
+   * 只有“本次 insertedDocs 候选 + id/fingerprint 读回相符”者补写后 hook；preexisting 不重放。
+   */
+  static async _attachBatchFailureEvidence(err, beadDataList, beads, session) {
+    const attemptedEntryIds = beads.map(bead => bead.entryId);
+    const insertedCandidateIds = (err.insertedDocs || []).map(bead => bead.entryId).filter(Boolean);
+    const validation = err?.name === 'ValidationError';
+    const orderedWrite = validation || err?.code === 11000 ||
+      (Array.isArray(err?.writeErrors) && err.writeErrors.length > 0) ||
+      (Array.isArray(err?.result?.result?.writeErrors) && err.result.result.writeErrors.length > 0);
+    const evidence = {
+      stage: validation ? 'batch-validate' : 'batch-insert',
+      recoverable: orderedWrite,
+      attemptedEntryIds,
+      insertedCandidateIds,
+      readbackComplete: false,
+      rowsById: new Map(),
+      confirmedInsertedIds: []
+    };
+    try { err.a4Batch = evidence; } catch (_) { return; }
+    if (!orderedWrite) return;
+
+    try {
+      const rows = await this._readBackAttemptedWorldEvents(attemptedEntryIds, session);
+      for (const row of rows) evidence.rowsById.set(row.entryId, row);
+      evidence.readbackComplete = true;
+      const inserted = new Set(insertedCandidateIds);
+      for (let i = 0; i < beads.length; i++) {
+        const bead = beads[i];
+        if (!inserted.has(bead.entryId)) continue;
+        const row = evidence.rowsById.get(bead.entryId);
+        if (!this._matchesWorldEventReadback(row, beadDataList[i], bead)) continue;
+        evidence.confirmedInsertedIds.push(bead.entryId);
+        this._runWorldEventWriteHooks(row);
+      }
+    } catch (readErr) {
+      evidence.stage = 'batch-readback';
+      evidence.recoverable = false;
+      evidence.readbackComplete = false;
+      evidence.readbackError = readErr.message;
     }
   }
 
@@ -806,7 +962,7 @@ class ChronicleService {
           });
         } else {
           // 降级：直接入队
-          condenserQueue.add({
+          getCondenserQueue().add({
             type: 'consolidate_day',
             entryId: owner.entryId,
             gameId, saveId,
@@ -857,7 +1013,7 @@ class ChronicleService {
               taskExtras
             });
           } else {
-            condenserQueue.add({
+            getCondenserQueue().add({
               type: 'consolidate_day',
               gameId, saveId,
               ownerType: info.ownerType,
@@ -950,7 +1106,7 @@ class ChronicleService {
             userId: effectiveUserId
           });
         } else {
-          condenserQueue.add({
+          getCondenserQueue().add({
             type: 'consolidate_month',
             entryId: worldDayBead.entryId,
             gameId, saveId,
@@ -1118,7 +1274,7 @@ class ChronicleService {
             userId: effectiveUserId
           });
         } else {
-          condenserQueue.add({
+          getCondenserQueue().add({
             type: 'consolidate_month',
             entryId: owner.entryId,
             gameId, saveId,
@@ -1316,7 +1472,7 @@ class ChronicleService {
             userId: effectiveUserId
           });
         } else {
-          condenserQueue.add({
+          getCondenserQueue().add({
             type: 'consolidate_year',
             entryId: owner.entryId,
             gameId, saveId,
@@ -1546,6 +1702,151 @@ class ChronicleService {
     }
   }
 
+  /** 投影只保留可 JSON 往返的事实，不带 Mongoose 私有字段。 */
+  static _sceneXiangClone(value) {
+    if (value === undefined || value === null) return null;
+    try { return JSON.parse(JSON.stringify(value)); } catch (_) { return null; }
+  }
+
+  /**
+   * P1-SCENE：签到簿事件的事实投影。卦只认源珠冻结 profile，不读当前 Scene 补历史。
+   * triggerCharacter 采用与正文查询一致的“键存在”口径（null 也算签到簿）。
+   */
+  static _sceneXiangEvent(bead) {
+    const b = bead && typeof bead.toObject === 'function'
+      ? bead.toObject({ minimize: false })
+      : (bead || {});
+    const missing = [];
+    const entryId = b.entryId || null;
+    const source = b.source || b.metadata?._source || null;
+    const hexagram = b.yaoProfile?.hexagram || null;
+    if (!entryId) missing.push('eventEntryId');
+    if (!source) missing.push('eventSource');
+    if (!hexagram) missing.push('eventHexagram');
+
+    const spacetime = this._sceneXiangClone(b.spacetime);
+    if (!spacetime || typeof spacetime !== 'object') {
+      missing.push('eventAsOf');
+    } else {
+      for (const key of ['year', 'month', 'day', 'hour']) {
+        if (spacetime[key] === undefined || spacetime[key] === null || spacetime[key] === '') {
+          missing.push(`eventAsOf.${key}`);
+        }
+      }
+    }
+    return {
+      entryId,
+      source,
+      eventType: b.eventType || null,
+      sceneId: b.spacetime?.sceneId || b.sceneId || null,
+      hexagram,
+      profileSource: hexagram ? 'bead.yaoProfile.hexagram' : null,
+      profileBasis: 'frozen-event',
+      bodySelected: false,
+      bodyExclusion: 'metadata.triggerCharacter',
+      asOf: spacetime ? { at: spacetime, timeBasis: 'event' } : null,
+      missing,
+      links: {
+        sourceEntryId: entryId,
+        register: 'metadata.visitRegister.sourceBeads',
+        via: []
+      }
+    };
+  }
+
+  /**
+   * 汇总本层签到簿与源珠已经携带的投影；同一 entryId 只计一次，已上达者保有完整 via 链。
+   * 无签到证据且无断链证据时返回 null，保证普通叙事正文阴性。
+   */
+  static _buildSceneXiangEvidence({ scene, visitBeads = [], sourceBeads = [], readMissing = [] } = {}) {
+    const byId = new Map();
+    const order = [];
+    const structuralMissing = new Set(readMissing);
+    const add = (event) => {
+      if (!event) return;
+      const key = event.entryId || `missing-entry:${order.length}`;
+      if (byId.has(key)) return;  // 已承证据优先：保留 via，不被本层名册重复计数
+      byId.set(key, event);
+      order.push(key);
+    };
+
+    for (const source of (sourceBeads || [])) {
+      const s = source && typeof source.toObject === 'function'
+        ? source.toObject({ minimize: false })
+        : (source || {});
+      const carried = s.metadata?.sceneXiangEvidence;
+      const via = {
+        source: s.source || null,
+        entryId: s.entryId || null,
+        asOf: this._sceneXiangClone(s.spacetime),
+        timeBasis: 'source-window',
+        layer: s.layer ?? null
+      };
+      if (carried && Array.isArray(carried.events)) {
+        for (const raw of carried.events) {
+          const event = this._sceneXiangClone(raw);
+          if (!event) continue;
+          const previousVia = Array.isArray(event.links?.via) ? event.links.via : [];
+          event.links = {
+            ...(event.links || {}),
+            sourceEntryId: event.entryId || event.links?.sourceEntryId || null,
+            register: event.links?.register || 'metadata.visitRegister.sourceBeads',
+            via: [via, ...previousVia]
+          };
+          add(event);
+        }
+      } else if (Array.isArray(s.metadata?.visitRegister?.sourceBeads) && s.metadata.visitRegister.sourceBeads.length) {
+        structuralMissing.add(`viaEvidence:${s.entryId || 'unknown'}`);
+      }
+    }
+
+    for (const bead of (visitBeads || [])) {
+      const metadata = bead?.metadata || {};
+      if (!Object.prototype.hasOwnProperty.call(metadata, 'triggerCharacter')) continue;
+      add(this._sceneXiangEvent(bead));
+    }
+
+    const events = order.map(key => byId.get(key));
+    if (!events.length && structuralMissing.size === 0) return null;
+
+    const missing = new Set(structuralMissing);
+    for (const event of events) for (const code of (event.missing || [])) missing.add(code);
+    const sceneHexagram = typeof scene?.hexagram === 'string'
+      ? (scene.hexagram || null)
+      : (scene?.hexagram?.name || null);
+    if (!sceneHexagram) missing.add('sceneHexagram');
+
+    const hexagramDistribution = {};
+    for (const event of events) {
+      if (!event.hexagram) continue;
+      hexagramDistribution[event.hexagram] = (hexagramDistribution[event.hexagram] || 0) + 1;
+    }
+    const dominantHexagram = Object.entries(hexagramDistribution)
+      .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], 'zh-CN'))[0]?.[0] || null;
+
+    return {
+      scene: {
+        sceneId: scene?.sceneId || null,
+        hexagram: sceneHexagram,
+        source: 'Scene.hexagram.name@queue',
+        timeBasis: 'production-current'
+      },
+      projection: {
+        status: events.length ? 'projected' : 'evidence-not-carried',
+        bodyPoolExcluded: 'metadata.triggerCharacter',
+        manifestField: 'beadManifest.aura.hexagram',
+        dominantHexagram,
+        hexagramDistribution
+      },
+      events,
+      missing: [...missing],
+      links: {
+        sourceEntryIds: events.map(event => event.entryId).filter(Boolean),
+        manifestField: 'beadManifest.aura.hexagram'
+      }
+    };
+  }
+
   /**
    * 构建场景的 yaoProfile（Task-SCENE-01 新增；Task-1.4 迁移至 YaoProfileBuilder）
    * 从场景的先天卦象（hexagram）推导完整的象数侧写
@@ -1613,6 +1914,7 @@ class ChronicleService {
    * @param {String} data.saveId - 存档 ID
    * @param {String} data.userId - 用户 ID（可选）
    * @param {String} data.source - 来源：'ai' | 'system'（默认 'ai'）
+   * @param {Object} [data.metadata] - 可选元数据；仅在调用方提供时附入原 reflection 珠
    * @returns {Object|null} 创建的 ChronicleV2 珠子或 null
    */
   static async recordReflection(data) {
@@ -1682,7 +1984,8 @@ class ChronicleService {
           impactScore: data.reflection.stateTransition ? 0.5 : 0.3,
           isCoreMoment: false,
           isManual: false
-        }
+        },
+        ...(data.metadata !== undefined ? { metadata: data.metadata } : {})
       };
 
       const created = await this.record(beadData);
@@ -1707,12 +2010,18 @@ class ChronicleService {
    * @param {Object} [params.celestial] - 天象数据（可选）
    * @param {Object} [params.spacetime] - 皇极时空坐标（可选，未传入时从worldState推导）
    * @param {String} [params.userId] - 用户ID（可选）
+   * @param {String|null} [params.flesh] - 内部真实正文投影（可选；不开新 HTTP 作者字段）
+   * @param {String} [params.entryId] - P0-A4 内部 prepared id（不开放 HTTP）
+   * @param {Object} [params.yaoProfile] - P0-A4 已准备的 partial profile（显式 undefined 不另造空壳）
    * @param {String} [params.source='author'] - 来源: 'author'|'system'
    * @param {Boolean} [params.authorLocked=true] - 作者锁定（默认true，防止凝练覆盖）
+   * @param {Object} [options] - 内部写入选项
+   * @param {mongoose.ClientSession} [options.session] - 原批调用已有 session 时沿用
    * @returns {Object|null} 创建的 ChronicleV2 珠子
    */
-  static async recordWorldEvent(params) {
+  static async recordWorldEvent(params, options = {}) {
     try {
+      const session = options.session || null;
       // 1. 校验必填字段
       if (!params.gameId || !params.saveId || !params.type || !params.summary) {
         Logger.warn('[ChronicleService.recordWorldEvent] 必填字段缺失: gameId, saveId, type, summary 均为必填');
@@ -1720,7 +2029,9 @@ class ChronicleService {
       }
 
       // 1.5 gameId 单一来源校验：必须等于 save.gameId，防止 dhjq1 等硬编码导致数据不一致
-      const saveRecord = await models.UserSave.findById(params.saveId).lean();
+      let saveQuery = models.UserSave.findById(params.saveId);
+      if (session) saveQuery = saveQuery.session(session);
+      const saveRecord = await saveQuery.lean();
       if (saveRecord && saveRecord.gameId && saveRecord.gameId !== params.gameId) {
         Logger.error(`[ChronicleService.recordWorldEvent] gameId 不一致: 请求=${params.gameId}, 存档真实=${saveRecord.gameId}`);
         throw new Error(`gameId mismatch: 请求参数 ${params.gameId} 与存档 ${params.saveId} 的真实 gameId ${saveRecord.gameId} 不一致`);
@@ -1762,22 +2073,28 @@ class ChronicleService {
       };
 
       // 4. 构建 yaoProfile
+      const hasPreparedYaoProfile = Object.prototype.hasOwnProperty.call(params, 'yaoProfile');
       let yaoProfile;
-      try {
-        if (params.celestial?.composite?.hexagram) {
-          yaoProfile = YaoProfileBuilder.fromWorld(params.worldState, {
-            hexName: params.celestial.composite.hexagram
-          });
-        } else {
+      if (hasPreparedYaoProfile) {
+        yaoProfile = params.yaoProfile;
+      } else {
+        try {
+          if (params.celestial?.composite?.hexagram) {
+            yaoProfile = YaoProfileBuilder.fromWorld(params.worldState, {
+              hexName: params.celestial.composite.hexagram
+            });
+          } else {
+            yaoProfile = YaoProfileBuilder.createEmpty('world');
+          }
+        } catch (e) {
+          Logger.warn('[ChronicleService.recordWorldEvent] 卦象推导失败，使用空卦:', e.message);
           yaoProfile = YaoProfileBuilder.createEmpty('world');
         }
-      } catch (e) {
-        Logger.warn('[ChronicleService.recordWorldEvent] 卦象推导失败，使用空卦:', e.message);
-        yaoProfile = YaoProfileBuilder.createEmpty('world');
       }
 
       // 5. 构建 beadData（强制字段不可覆盖）
       const beadData = {
+        ...(params.entryId ? { entryId: params.entryId } : {}),
         eventType: params.type,
         ownerType: 'world',        // 强制
         ownerId: 'world',          // 强制
@@ -1788,6 +2105,7 @@ class ChronicleService {
         layerType: 'hour',
         spacetime,
         summary: params.summary,
+        flesh: params.flesh,
         narrativeDensity: 'skeleton',
         source: params.source || 'author',
         authorLocked: params.authorLocked !== false,
@@ -1796,20 +2114,16 @@ class ChronicleService {
         metadata,
         celestial: params.celestial || undefined
       };
+      if (hasPreparedYaoProfile && typeof yaoProfile === 'undefined') {
+        Object.defineProperty(beadData, '__preserveMissingYaoProfile', { value: true, enumerable: false });
+      }
 
       // 6. 调用通用写入入口（自动触发 _scheduleCondensation）
-      const bead = await this.record(beadData);
+      const bead = await this.record(beadData, { session });
 
       if (bead && bead.entryId) {
         Logger.info(`[WorldBead] 世界珠子已写入: eventType=${params.type}, entryId=${bead.entryId}, source=${params.source || 'author'}`);
-        // TD-20260908-FACTIONREL-CONDENSE（喂法A·fire-and-forget 侧链·不阻塞主链）：势力间"对经历"珠 → 势力关系凝练
-        // 触发条件：faction_change 且 metadata._factionTrigger='faction_rel'（S2 同场对/领地侵入·对经历源）
-        if (params.type === 'faction_change' && params.metadata?._factionTrigger === 'faction_rel') {
-          try {
-            const { condenseFactionRel } = require('./factionRelCondenseService');
-            condenseFactionRel({ gameId: params.gameId, saveId: params.saveId, bead: { ...bead, data: params.metadata }, userId: params.userId }).catch(() => {});
-          } catch (_) { /* 凝练触发失败静默·不阻塞珠记录 */ }
-        }
+        this._triggerWorldEventRelation(bead, params.userId);
       }
       return bead;
     } catch (err) {

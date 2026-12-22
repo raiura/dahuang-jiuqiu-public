@@ -205,6 +205,6 @@ async function exportStoryDryRun({ db, source, now = new Date(), redactSecrets =
 }
 
 module.exports = {
-  SECRET_KEY_RX, WORLD_COLLECTIONS, sha256, stableNormalize, docLine, findSensitivePaths,
+  SECRET_KEY_RX, WORLD_COLLECTIONS, sha256, stableNormalize, docLine, findSensitivePaths, hasTestIdentity,
   prepareSource, collectionPlan, validateDocument, exportStoryDryRun, redactDocumentSecrets, projectStoryDocument, buildDistributionContext,
 };

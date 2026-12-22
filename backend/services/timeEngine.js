@@ -177,13 +177,21 @@ class TimeEngine {
         if (oldTrigram !== null && oldTrigram !== newTrigram) {
           celestialChanges++;
           if (useBatchWrite) {
-            celestialChangesBatch.push({
+            const change = {
               saveData,
               gameTime: { ...gameTime },
               oldTrigram,
               newTrigram,
               newCelestial
-            });
+            };
+            try {
+              change.prepared = this._prepareCelestialEvent(change, 'batch-on');
+            } catch (prepareErr) {
+              change.prepareFailed = true;
+              Logger.warn(`${LOG_PREFIX} [Celestial] 组帧失败: ${prepareErr.message}`);
+              this._probePrepareFailure({ eventType: 'celestial_change', spacetime: change.gameTime }, saveData, change.gameTime, 'batch-on');
+            }
+            celestialChangesBatch.push(change);
           } else {
             // 降级：逐条写入（非阻塞）
             this._recordCelestialChange(
@@ -250,54 +258,12 @@ class TimeEngine {
     if (useBatchWrite) {
       // 1. 批量写入天象变化
       if (celestialChangesBatch.length > 0) {
-        try {
-          const celestialBeads = celestialChangesBatch.map(change =>
-            this._buildCelestialBeadPayload(change)
-          );
-          await chronicleService.recordBatch(celestialBeads, { session });
-          Logger.info(`${LOG_PREFIX} 批量写入天象变化: ${celestialBeads.length} 颗`);
-        } catch (e) {
-          Logger.error(`${LOG_PREFIX} 批量天象变化写入失败:`, e.message);
-          // 降级：逐条写入（非阻塞）
-          for (const change of celestialChangesBatch) {
-            // _recordCelestialChange 为同步方法且内部已 try-catch，直接调用即可
-            this._recordCelestialChange(
-              change.saveData,
-              change.gameTime,
-              change.oldTrigram,
-              change.newTrigram,
-              change.newCelestial
-            );
-          }
-        }
+        await this._writeCelestialBatch(celestialChangesBatch, session);
       }
 
       // 2. 批量写入心跳事件
       if (heartbeatBatch.length > 0) {
-        try {
-          const heartbeatBeads = heartbeatBatch.map(task =>
-            this._buildHeartbeatBeadPayload(task, saveData, gameTime)
-          );
-          await chronicleService.recordBatch(heartbeatBeads, { session });
-          Logger.info(`${LOG_PREFIX} 批量写入心跳事件: ${heartbeatBeads.length} 颗`);
-        } catch (e) {
-          Logger.error(`${LOG_PREFIX} 批量心跳写入失败:`, e.message);
-          // 降级：按原任务方式逐条写入（非阻塞）
-          for (const task of heartbeatBatch) {
-            chronicleService.recordWorldEvent({
-              gameId: saveData.gameId,
-              saveId: saveData.saveId || saveData._id,
-              type: task.eventType,
-              summary: task.payload?.narrative?.title || task.payload?.narrative?.summary || task.payload?.narrative?.template || `${task.eventType} 事件`,
-              spacetime: task.spacetime,
-              metadata: task.metadata,
-              source: 'system',
-              narrativeContext: { severity: task.payload?.narrative?.severity || 'minor' }
-            }).catch(err => {
-              Logger.warn(`${LOG_PREFIX} 降级心跳写入失败:`, err.message);
-            });
-          }
-        }
+        await this._writeHeartbeatBatch(heartbeatBatch, saveData, gameTime, session);
       }
     }
 
@@ -832,6 +798,173 @@ class TimeEngine {
     } catch (_) { /* 埋点静默 */ }
   }
 
+  /** 深拷贝普通心跳信号；循环引用只降级为审计标记，不阻断写路。 */
+  static _cloneHeartbeatValue(value, seen = new WeakMap()) {
+    if (value === null || typeof value !== 'object') return value;
+    if (value instanceof Date) return new Date(value.getTime());
+    if (seen.has(value)) return '[Circular]';
+    seen.set(value, true);
+    if (Array.isArray(value)) return value.map(v => this._cloneHeartbeatValue(v, seen));
+    const out = {};
+    for (const [key, val] of Object.entries(value)) out[key] = this._cloneHeartbeatValue(val, seen);
+    return out;
+  }
+
+  /**
+   * 心跳世界事件唯一 canonical input。batch 只做薄适配，off/fallback 直交 recordWorldEvent。
+   * 非天灾只保留既有字段；天灾 region 只在 raw signal/metadata，不写 spacetime.sceneId。
+   */
+  static _buildHeartbeatWorldEventInput(task, saveData, writeMode = 'batch-on', gameTime = null) {
+    const payload = task.payload || {};
+    const severity = payload.narrative?.severity || 'minor';
+    const input = {
+      gameId: saveData.gameId,
+      saveId: saveData.saveId || saveData._id,
+      userId: saveData.userId,
+      type: task.eventType,
+      summary: payload.narrative?.title || payload.narrative?.summary || payload.narrative?.template || `${task.eventType} 事件`,
+      spacetime: task.spacetime || gameTime,
+      metadata: task.metadata,
+      source: 'system',
+      narrativeContext: { severity }
+    };
+    if (task.eventType !== 'catastrophe') return input;
+
+    const data = payload.data && typeof payload.data === 'object' ? payload.data : {};
+    const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+    const missing = { time: [], scene: null, signal: [] };
+    const invalid = { time: {}, scene: null, signal: {} };
+    const markMissing = (key, scene = false) => {
+      if (scene) missing.scene = key;
+      else missing.signal.push(key);
+    };
+    const markInvalid = (key, value, reason, scene = false) => {
+      const entry = { value: this._cloneHeartbeatValue(value), reason };
+      if (scene) invalid.scene = { key, ...entry };
+      else invalid.signal[key] = entry;
+    };
+    const validText = value => typeof value === 'string' && !!value.trim();
+
+    let region = null;
+    if (!hasOwn(data, 'region') || data.region == null || (typeof data.region === 'string' && !data.region.trim())) {
+      markMissing('data.region', true);
+    } else if (!validText(data.region)) {
+      markInvalid('data.region', data.region, 'expected non-empty string', true);
+    } else region = data.region;
+
+    if (!hasOwn(data, 'affectedRegions') || data.affectedRegions == null) {
+      markMissing('data.affectedRegions');
+    } else if (!Array.isArray(data.affectedRegions) || !data.affectedRegions.every(validText)) {
+      markInvalid('data.affectedRegions', data.affectedRegions, 'expected array of non-empty strings');
+    }
+
+    let celestialHexagram = null;
+    if (!hasOwn(data, 'celestialHexagram') || data.celestialHexagram == null || (typeof data.celestialHexagram === 'string' && !data.celestialHexagram.trim())) {
+      markMissing('data.celestialHexagram');
+    } else if (!validText(data.celestialHexagram)) {
+      markInvalid('data.celestialHexagram', data.celestialHexagram, 'expected non-empty string');
+    } else celestialHexagram = data.celestialHexagram;
+
+    let flesh = null;
+    const body = payload.narrative?.body;
+    if (body == null || (typeof body === 'string' && !body.trim())) {
+      markMissing('narrative.body');
+    } else if (!validText(body)) {
+      markInvalid('narrative.body', body, 'expected non-empty string');
+    } else flesh = body;
+
+    const asOf = payload.asOf && typeof payload.asOf === 'object' ? payload.asOf : {};
+    const hasEventTime = !!(asOf.at && typeof asOf.at === 'object');
+    const eventTime = hasEventTime ? asOf.at : (task.spacetime || gameTime || {});
+    if (!hasEventTime) missing.signal.push('asOf.at');
+    const spacetime = {};
+    const timeKeys = ['origin', 'epoch', 'cycle', 'era', 'year', 'month', 'day', 'hour'];
+    for (const key of timeKeys) {
+      const value = eventTime?.[key];
+      if (value == null) {
+        if (['year', 'month', 'day', 'hour'].includes(key)) missing.time.push(key);
+        continue;
+      }
+      const valid = Number.isInteger(value) && (key === 'hour' ? value >= 0 && value <= 11 : value >= 1);
+      if (valid) spacetime[key] = value;
+      else invalid.time[key] = { value: this._cloneHeartbeatValue(value), reason: key === 'hour' ? 'expected integer 0..11' : 'expected integer >=1' };
+    }
+
+    let sourceReadAt = null;
+    if (asOf.sourceReadAt == null || (typeof asOf.sourceReadAt === 'string' && !asOf.sourceReadAt.trim())) {
+      missing.signal.push('asOf.sourceReadAt');
+    } else if (typeof asOf.sourceReadAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(asOf.sourceReadAt) || !Number.isFinite(Date.parse(asOf.sourceReadAt))) {
+      invalid.signal['asOf.sourceReadAt'] = { value: this._cloneHeartbeatValue(asOf.sourceReadAt), reason: 'expected parseable ISO datetime string' };
+    } else sourceReadAt = asOf.sourceReadAt;
+
+    for (const key of ['detectorVersion', 'source', 'basis']) {
+      if (payload[key] == null) missing.signal.push(key);
+    }
+    let relatedObjectId = null;
+    if (!hasOwn(payload, '_relatedObjectId')) {
+      missing.signal.push('_relatedObjectId');
+      relatedObjectId = task.metadata?._relatedObjectId ?? null;
+    } else if (payload._relatedObjectId === null || typeof payload._relatedObjectId === 'string') {
+      relatedObjectId = payload._relatedObjectId;
+    } else {
+      invalid.signal._relatedObjectId = { value: this._cloneHeartbeatValue(payload._relatedObjectId), reason: 'expected string or null' };
+    }
+
+    const signal = this._cloneHeartbeatValue(payload);
+    input.flesh = flesh;
+    input.spacetime = spacetime;
+    input.metadata = {
+      ...(task.metadata || {}),
+      _relatedObjectId: relatedObjectId,
+      severity,
+      catastrophe: {
+        detectorVersion: payload.detectorVersion ?? null,
+        source: payload.source ?? null,
+        basis: this._cloneHeartbeatValue(payload.basis ?? null),
+        signal
+      },
+      coordTrace: {
+        writer: 'timeEngine.heartbeat#catastrophe',
+        version: 1,
+        writeMode,
+        asOf: { sourceReadAt, eventTimeRef: 'spacetime', persistedAtRef: 'createdAt' },
+        timeSource: hasEventTime ? 'detector-asOf' : 'timeEngine-gameTime',
+        sceneSource: 'signal-region-metadata-only',
+        missing,
+        invalid,
+        inputs: { eventGameTime: this._cloneHeartbeatValue(eventTime) },
+        links: {}
+      }
+    };
+    // 只读同一 signal；不向当前 composite、currentScene 或末辰状态另取值。
+    void region;
+    void celestialHexagram;
+    return input;
+  }
+
+  static _withHeartbeatWriteMode(input, writeMode) {
+    if (input && input.type === 'catastrophe' && input.metadata?.coordTrace) {
+      // PreparedEvent 的事实对象不重建；只允许这一格观测写路标记随 fallback 改变。
+      input.metadata.coordTrace.writeMode = writeMode;
+    }
+    return input;
+  }
+
+  static _probeCatastropheWrite(task, input, writeMode, errorStage, bead) {
+    if (!task || task.eventType !== 'catastrophe') return;
+    try {
+      const trace = input?.metadata?.coordTrace || {};
+      const time = input?.spacetime || task.spacetime || {};
+      const missing = [
+        ...(trace.missing?.time || []).map(key => `time.${key}`),
+        ...(trace.missing?.signal || []),
+        trace.missing?.scene
+      ].filter(Boolean);
+      const entryId = !errorStage && bead?.entryId ? bead.entryId : null;
+      probe('天灾-写珠', `writeMode=${writeMode} errorStage=${errorStage || 'null'} entryId=${entryId || 'null'} gameId=${input?.gameId || task.gameId || 'null'} saveId=${input?.saveId || task.saveId || 'null'} event=${time.year ?? 'null'}-${time.month ?? 'null'}-${time.day ?? 'null'}-${time.hour ?? 'null'} source=${task.payload?.source || 'null'} detectorVersion=${task.payload?.detectorVersion ?? 'null'} missing=${missing.join('|') || '无'}`);
+    } catch (_) { /* 探针不阻断推进 */ }
+  }
+
   /**
    * 收集心跳任务（B11 批量写入路径）
    * 调用三大心跳源检测，返回标准化任务列表，不写入数据库
@@ -882,7 +1015,7 @@ class TimeEngine {
               // 观外 P3：势力触发原因——势力月珠聚合按 triggerReason 分组计数
               _factionTrigger: task.payload?.triggerReason,
               _catastropheLevel: task.payload?.data?.level,
-              _relatedObjectId: null  // B3时填充
+              _relatedObjectId: task.eventType === 'catastrophe' ? (task.payload?._relatedObjectId ?? null) : null
             }
           };
         });
@@ -894,12 +1027,279 @@ class TimeEngine {
     }
   }
 
+  static _worldEventMetadata(input) {
+    const rawSeverity = input.narrativeContext?.severity || 'minor';
+    return {
+      ...(input.metadata || {}),
+      _worldEvent: true,
+      _source: input.source || 'author',
+      _severity: rawSeverity === 'normal' ? 'minor' : rawSeverity,
+      ...(input.narrativeContext || {})
+    };
+  }
+
+  /** PreparedEvent.input → beadData 的薄适配；事实/profile/id 均已冻结，不再查 Faction 或末辰。 */
+  static _worldEventInputToBeadData(input) {
+    const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+    const beadData = {
+      ...(input.entryId ? { entryId: input.entryId } : {}),
+      eventType: input.type,
+      ownerType: 'world',
+      ownerId: 'world',
+      gameId: input.gameId,
+      saveId: input.saveId,
+      userId: input.userId,
+      layer: 1,
+      layerType: 'hour',
+      spacetime: input.spacetime,
+      summary: input.summary,
+      ...(hasOwn(input, 'flesh') ? { flesh: input.flesh } : {}),
+      narrativeDensity: 'skeleton',
+      source: input.source || 'author',
+      authorLocked: input.authorLocked !== false,
+      schemaVersion: 2,
+      yaoProfile: input.yaoProfile,
+      metadata: this._worldEventMetadata(input),
+      ...(input.celestial ? { celestial: input.celestial } : {})
+    };
+    if (hasOwn(input, 'yaoProfile') && typeof input.yaoProfile === 'undefined') {
+      Object.defineProperty(beadData, '__preserveMissingYaoProfile', { value: true, enumerable: false });
+    }
+    return beadData;
+  }
+
+  static _newPreparedEntryId(index = 0) {
+    return `chnv2_${Date.now()}_${index}_${Math.floor(Math.random() * 10000)}`;
+  }
+
+  static _fingerprintPreparedBead(beadData) {
+    // 旧 timeEngine 单元夹具只 mock 两个公开写口；真实 ChronicleService 永远走第一句。
+    if (typeof chronicleService._worldEventSemanticFingerprint === 'function') {
+      return chronicleService._worldEventSemanticFingerprint(beadData);
+    }
+    return `unavailable:${beadData.entryId || 'no-entry-id'}`;
+  }
+
+  static _prepareHeartbeatEvent(task, saveData, gameTime, writeMode = 'batch-on', index = 0) {
+    const input = this._buildHeartbeatWorldEventInput(task, saveData, writeMode, gameTime);
+    const YaoProfileBuilder = require('./yaoProfileBuilder');
+    let yaoProfile;
+    try {
+      yaoProfile = task.eventType === 'faction_change'
+        ? YaoProfileBuilder.fromFaction(null, { hexName: task.payload?.data?.hexagram || '' })
+        : YaoProfileBuilder.createEmpty('world');
+    } catch (e) {
+      Logger.warn(`${LOG_PREFIX} [Heartbeat] yaoProfile 构建失败:`, e.message);
+      yaoProfile = undefined;
+    }
+    const attemptedEntryId = this._newPreparedEntryId(index);
+    input.entryId = attemptedEntryId;
+    input.yaoProfile = yaoProfile;
+    const beadData = this._worldEventInputToBeadData(input);
+    const hexagram = task.payload?.data?.hexagram || '';
+    const shadowCandidate = task.eventType === 'faction_change' && hexagram
+      ? { kind: 'faction', hexagram, at: this._cloneHeartbeatValue(task.spacetime || gameTime || null) }
+      : null;
+    const relationIntent = task.eventType === 'faction_change' && input.metadata?._factionTrigger === 'faction_rel';
+    const semanticFingerprint = this._fingerprintPreparedBead(beadData);
+    const prepared = { input, attemptedEntryId, shadowCandidate, relationIntent, semanticFingerprint, beadData, task };
+    Object.defineProperty(beadData, '__a4', { value: { semanticFingerprint }, enumerable: false });
+    return prepared;
+  }
+
+  static _probeWorldEventWrite(prepared, writeMode, outcome, errorStage, options = {}) {
+    try {
+      const input = prepared?.input || {};
+      const time = input.spacetime || {};
+      const confirmed = outcome === 'written' || outcome === 'already-present';
+      const entryId = confirmed ? (options.bead?.entryId || prepared?.attemptedEntryId || null) : null;
+      const relation = prepared?.relationIntent
+        ? (outcome === 'written' ? 'triggered' : 'not-run')
+        : 'not-applicable';
+      probe('世界事件-写后', `writeMode=${writeMode} outcome=${outcome} errorStage=${errorStage || 'null'} gameId=${input.gameId || 'null'} saveId=${input.saveId || 'null'} eventType=${input.type || 'null'} eventYMDH=${time.year ?? 'null'}-${time.month ?? 'null'}-${time.day ?? 'null'}-${time.hour ?? 'null'} attemptedEntryId=${prepared?.attemptedEntryId || 'null'} entryId=${entryId || 'null'} partial=${options.partial || 'none'} shadow=${options.shadow || 'not-run'} relation=${relation}`);
+    } catch (_) { /* 探针不阻断写路 */ }
+  }
+
+  /** 影只随确认成功出针；candidate 在 prepare 冻结，写后不重取事件时/当前卦。 */
+  static _emitPreparedShadow(prepared, bead, writeMode) {
+    const candidate = prepared?.shadowCandidate;
+    if (!candidate || !bead?.entryId) return 'none';
+    try {
+      const shadow = candidate.kind === 'world'
+        ? xiangshuShadow.readWorldMomentShadow({ hexagram: candidate.hexagram, at: candidate.at })
+        : xiangshuShadow.readFactionShadow({ hexagram: candidate.hexagram, at: candidate.at });
+      if (!shadow) return 'none';
+      const asOf = shadow.asOf || candidate.at || null;
+      probe('象数-shadow', `${xiangshuShadow.formatSubjectShadow(shadow)} gameId=${bead.gameId} saveId=${bead.saveId} entryId=${bead.entryId} writeMode=${writeMode} source=${shadow.source || prepared.input.source || 'null'} asOf=${JSON.stringify(asOf)}`);
+      return 'ok';
+    } catch (_) {
+      return 'error';
+    }
+  }
+
+  static _afterPreparedSuccess(prepared, bead, writeMode, partial = 'none') {
+    const shadow = this._emitPreparedShadow(prepared, bead, writeMode);
+    this._probeWorldEventWrite(prepared, writeMode, 'written', null, { bead, partial, shadow });
+  }
+
+  static _afterPreparedAlreadyPresent(prepared, bead, writeMode, partial = 'known') {
+    this._probeWorldEventWrite(prepared, writeMode, 'already-present', null, { bead, partial, shadow: 'not-run' });
+  }
+
+  static _afterPreparedFailure(prepared, writeMode, outcome, errorStage, partial = 'none') {
+    this._probeWorldEventWrite(prepared, writeMode, outcome, errorStage, { partial, shadow: 'not-run' });
+  }
+
+  static _probePrepareFailure(task, saveData, gameTime, writeMode) {
+    const prepared = {
+      input: {
+        gameId: saveData?.gameId, saveId: saveData?.saveId || saveData?._id,
+        type: task?.eventType || 'unknown', spacetime: task?.spacetime || gameTime || {}
+      },
+      attemptedEntryId: null,
+      relationIntent: task?.eventType === 'faction_change' && task?.metadata?._factionTrigger === 'faction_rel'
+    };
+    this._afterPreparedFailure(prepared, writeMode, 'failed', 'prepare');
+    this._probeCatastropheWrite(task, null, writeMode, 'heartbeat-payload', null);
+  }
+
+  static async _writeHeartbeatOffPrepared(prepared) {
+    const { input, task } = prepared;
+    try {
+      const bead = await chronicleService.recordWorldEvent(input);
+      if (bead?.entryId === prepared.attemptedEntryId) {
+        this._afterPreparedSuccess(prepared, bead, 'batch-off');
+        this._probeCatastropheWrite(task, input, 'batch-off', null, bead);
+        return bead;
+      }
+      this._afterPreparedFailure(prepared, 'batch-off', 'failed', 'world-event-record');
+      this._probeCatastropheWrite(task, input, 'batch-off', 'world-event-record', null);
+      return null;
+    } catch (err) {
+      Logger.warn(`${LOG_PREFIX} [Heartbeat] 写入失败: ${err.message}`);
+      this._afterPreparedFailure(prepared, 'batch-off', 'failed', 'world-event-record');
+      this._probeCatastropheWrite(task, input, 'batch-off', 'world-event-record', null);
+      return null;
+    }
+  }
+
+  /** 批量写路唯一执行点；第五参只供真 Mongoose 失败夹具预置 attempted id，生产调用不传。 */
+  static async _writeHeartbeatBatch(heartbeatBatch, saveData, gameTime, session = null, suppliedPrepared = null) {
+    let preparedEvents;
+    try {
+      preparedEvents = suppliedPrepared || heartbeatBatch.map((task, index) =>
+        this._prepareHeartbeatEvent(task, saveData, gameTime, 'batch-on', index)
+      );
+    } catch (prepareErr) {
+      Logger.warn(`${LOG_PREFIX} [Heartbeat] 组帧失败: ${prepareErr.message}`);
+      for (const task of heartbeatBatch) this._probePrepareFailure(task, saveData, gameTime, 'batch-on');
+      return new Array(heartbeatBatch.length).fill(null);
+    }
+    try {
+      const created = await chronicleService.recordBatch(preparedEvents.map(p => p.beadData), { session });
+      const results = [];
+      for (let index = 0; index < preparedEvents.length; index++) {
+        const prepared = preparedEvents[index];
+        const bead = created?.[index];
+        if (bead?.entryId === prepared.attemptedEntryId) {
+          results[index] = bead;
+          this._afterPreparedSuccess(prepared, bead, 'batch-on');
+          this._probeCatastropheWrite(prepared.task, prepared.input, 'batch-on', null, bead);
+        } else {
+          results[index] = null;
+          this._afterPreparedFailure(prepared, 'batch-on', 'unknown', 'batch-insert');
+          this._probeCatastropheWrite(prepared.task, prepared.input, 'batch-on', 'batch-record', null);
+        }
+      }
+      Logger.info(`${LOG_PREFIX} 批量写入心跳事件: ${created.length} 颗`);
+      return results;
+    } catch (e) {
+      Logger.error(`${LOG_PREFIX} 批量心跳写入失败:`, e.message);
+      for (const prepared of preparedEvents) {
+        this._probeCatastropheWrite(prepared.task, prepared.input, 'batch-on', 'batch-record', null);
+      }
+      return this._recoverPreparedEvents(preparedEvents, e, session);
+    }
+  }
+
+  /** ordered fail-fast 的非原子恢复：先按原 ids 读回，再只对 confirmed-absent 且可恢复项补写。 */
+  static async _recoverPreparedEvents(preparedEvents, error, session = null) {
+    const recovery = error?.a4Batch || {
+      stage: 'batch-insert', recoverable: false, readbackComplete: false,
+      rowsById: new Map(), confirmedInsertedIds: [], attemptedEntryIds: preparedEvents.map(p => p.attemptedEntryId)
+    };
+    const results = new Array(preparedEvents.length).fill(null);
+    if (!recovery.recoverable || !recovery.readbackComplete) {
+      for (const prepared of preparedEvents) {
+        this._afterPreparedFailure(prepared, 'batch-on', 'unknown', recovery.stage || 'batch-insert', 'unknown');
+      }
+      return results;
+    }
+
+    const confirmedInserted = new Set(recovery.confirmedInsertedIds || []);
+    const partial = recovery.rowsById.size > 0 ? 'known' : 'none';
+    for (let index = 0; index < preparedEvents.length; index++) {
+      const prepared = preparedEvents[index];
+      const input = prepared.input;
+      const row = recovery.rowsById.get(prepared.attemptedEntryId);
+      if (row && chronicleService._matchesWorldEventReadback(row, prepared.beadData, prepared.beadData)) {
+        if (confirmedInserted.has(prepared.attemptedEntryId)) {
+          results[index] = row;
+          this._afterPreparedSuccess(prepared, row, 'batch-on', 'known');
+          this._probeCatastropheWrite(prepared.task, prepared.input, 'batch-on', null, row);
+        } else {
+          this._afterPreparedAlreadyPresent(prepared, row, 'batch-on', 'known');
+        }
+        continue;
+      }
+      if (row) {
+        this._afterPreparedFailure(prepared, 'batch-on', 'conflict', recovery.stage || 'batch-insert', 'known');
+        continue;
+      }
+
+      // readbackComplete=true 才到这里：本项 confirmed-absent。复用同一 input 与 attemptedEntryId。
+      this._withHeartbeatWriteMode(input, 'batch-fallback');
+      try {
+        const bead = await chronicleService.recordWorldEvent(input, { session });
+        if (bead?.entryId === prepared.attemptedEntryId) {
+          results[index] = bead;
+          this._afterPreparedSuccess(prepared, bead, 'batch-fallback', partial);
+          this._probeCatastropheWrite(prepared.task, input, 'batch-fallback', null, bead);
+        } else {
+          this._afterPreparedFailure(prepared, 'batch-fallback', 'unknown', 'world-event-record', partial);
+          this._probeCatastropheWrite(prepared.task, input, 'batch-fallback', 'world-event-record', null);
+        }
+      } catch (fallbackErr) {
+        if (fallbackErr?.code === 11000) {
+          try {
+            const duplicate = await chronicleService._readBackOneWorldEvent(prepared.attemptedEntryId, session);
+            if (duplicate && chronicleService._matchesWorldEventReadback(duplicate, prepared.beadData, prepared.beadData)) {
+              this._afterPreparedAlreadyPresent(prepared, duplicate, 'batch-fallback', 'known');
+            } else if (duplicate) {
+              this._afterPreparedFailure(prepared, 'batch-fallback', 'conflict', 'world-event-record', 'known');
+            } else {
+              this._afterPreparedFailure(prepared, 'batch-fallback', 'unknown', 'batch-readback', 'unknown');
+            }
+          } catch (_) {
+            this._afterPreparedFailure(prepared, 'batch-fallback', 'unknown', 'batch-readback', 'unknown');
+          }
+        } else {
+          this._afterPreparedFailure(prepared, 'batch-fallback', 'failed', 'world-event-record', partial);
+        }
+        this._probeCatastropheWrite(prepared.task, input, 'batch-fallback', 'world-event-record', null);
+        Logger.warn(`${LOG_PREFIX} 降级写入失败: ${fallbackErr.message}`);
+      }
+    }
+    return results;
+  }
+
   /**
    * 构建心跳事件珠子 payload（B11）
    * 直接构造可传给 chronicleService.recordBatch 的 beadData
    * @private
    */
-  static _buildHeartbeatBeadPayload(task, saveData, gameTime) {
+  static _buildHeartbeatBeadPayload(task, saveData, gameTime, canonicalInput = null) {
+    const input = canonicalInput || this._buildHeartbeatWorldEventInput(task, saveData, 'batch-on', gameTime);
     const YaoProfileBuilder = require('./yaoProfileBuilder');
     let yaoProfile;
     try {
@@ -914,35 +1314,15 @@ class TimeEngine {
       yaoProfile = undefined;
     }
 
-    // I4b-2 Faction shadow：只看首领本命 hexagram（不是当刻/不是加权）；过门后只读探针，不动 yaoProfile/珠。
-    if (task.eventType === 'faction_change') {
-      try {
-        const shadow = xiangshuShadow.readFactionShadow({
-          hexagram: task.payload?.data?.hexagram,
-          // 多辰 advance 时 builder 的 gameTime 是循环末辰；task.spacetime 才是该 Faction 事件自己的时刻。
-          at: task.spacetime || gameTime
-        });
-        if (shadow) probe('象数-shadow', xiangshuShadow.formatSubjectShadow(shadow));
-      } catch (_) { /* shadow 永不阻断主线 */ }
-    }
-
+    // 兼容旧直接调用方：此 builder 仍是薄 beadData；advance 的 PreparedEvent 走 _worldEventInputToBeadData。
+    // shadow 不在此处出针——直接 builder 没有写成功证据。
     return {
-      eventType: task.eventType,
-      ownerType: 'world',
-      ownerId: 'world',
-      gameId: saveData.gameId,
-      saveId: saveData.saveId || saveData._id,
-      userId: saveData.userId,
-      layer: 1,
-      layerType: 'hour',
-      spacetime: task.spacetime,
-      summary: task.payload?.narrative?.title || task.payload?.narrative?.summary || task.payload?.narrative?.template || `${task.eventType} 事件`,
-      narrativeDensity: 'skeleton',
-      source: 'system',
-      authorLocked: true,
-      schemaVersion: 2,
-      yaoProfile,
-      metadata: task.metadata
+      eventType: input.type,
+      ownerType: 'world', ownerId: 'world', gameId: input.gameId, saveId: input.saveId, userId: input.userId,
+      layer: 1, layerType: 'hour', spacetime: input.spacetime, summary: input.summary,
+      ...(input.type === 'catastrophe' ? { flesh: input.flesh } : {}),
+      narrativeDensity: 'skeleton', source: 'system', authorLocked: true, schemaVersion: 2,
+      yaoProfile, metadata: input.metadata
     };
   }
 
@@ -975,15 +1355,6 @@ class TimeEngine {
       Logger.warn(`${LOG_PREFIX} [Celestial] yaoProfile 构建失败:`, e.message);
       yaoProfile = YaoProfileBuilder.createEmpty('world');
     }
-
-    // I4b-2 World shadow：只取此刻 composite 卦；composite 缺则 null，不回落 layers.day。
-    try {
-      const shadow = xiangshuShadow.readWorldMomentShadow({
-        hexagram: newCelestial?.composite?.hexagram,
-        at: gameTime
-      });
-      if (shadow) probe('象数-shadow', xiangshuShadow.formatSubjectShadow(shadow));
-    } catch (_) { /* shadow 永不阻断主线 */ }
 
     return {
       eventType: 'celestial_change',
@@ -1051,9 +1422,68 @@ class TimeEngine {
       metadata: {
         _worldEvent: true,
         _source: 'system',
-        _severity: 'minor'
+        _severity: 'minor',
+        severity: 'minor'
       }
     };
+  }
+
+  static _prepareCelestialEvent(change, writeMode = 'batch-on') {
+    const beadData = this._buildCelestialBeadPayload(change);
+    const attemptedEntryId = this._newPreparedEntryId(0);
+    beadData.entryId = attemptedEntryId;
+    const input = {
+      entryId: attemptedEntryId,
+      gameId: beadData.gameId,
+      saveId: beadData.saveId,
+      userId: beadData.userId,
+      type: 'celestial_change',
+      summary: beadData.summary,
+      spacetime: beadData.spacetime,
+      metadata: beadData.metadata,
+      source: 'system',
+      authorLocked: true,
+      narrativeContext: { severity: 'minor' },
+      yaoProfile: beadData.yaoProfile,
+      celestial: beadData.celestial
+    };
+    const hexagram = change.newCelestial?.composite?.hexagram || '';
+    const shadowCandidate = hexagram
+      ? { kind: 'world', hexagram, at: this._cloneHeartbeatValue(change.gameTime || null) }
+      : null;
+    const semanticFingerprint = this._fingerprintPreparedBead(beadData);
+    const prepared = {
+      input, attemptedEntryId, shadowCandidate, relationIntent: false,
+      semanticFingerprint, beadData, change, task: null, writeMode
+    };
+    Object.defineProperty(beadData, '__a4', { value: { semanticFingerprint }, enumerable: false });
+    return prepared;
+  }
+
+  static async _writeCelestialBatch(changes, session = null, suppliedPrepared = null) {
+    let preparedEvents;
+    try {
+      const writableChanges = changes.filter(change => !change.prepareFailed);
+      preparedEvents = suppliedPrepared || writableChanges.map(change => change.prepared || this._prepareCelestialEvent(change, 'batch-on'));
+      if (preparedEvents.length === 0) return [];
+    } catch (prepareErr) {
+      for (const change of changes) this._probePrepareFailure({ eventType: 'celestial_change', spacetime: change.gameTime }, change.saveData, change.gameTime, 'batch-on');
+      return [];
+    }
+    try {
+      const created = await chronicleService.recordBatch(preparedEvents.map(p => p.beadData), { session });
+      for (let i = 0; i < preparedEvents.length; i++) {
+        const prepared = preparedEvents[i];
+        const bead = created?.[i];
+        if (bead?.entryId === prepared.attemptedEntryId) this._afterPreparedSuccess(prepared, bead, 'batch-on');
+        else this._afterPreparedFailure(prepared, 'batch-on', 'unknown', 'batch-insert');
+      }
+      Logger.info(`${LOG_PREFIX} 批量写入天象变化: ${created.length} 颗`);
+      return created;
+    } catch (e) {
+      Logger.error(`${LOG_PREFIX} 批量天象变化写入失败:`, e.message);
+      return this._recoverPreparedEvents(preparedEvents, e, session);
+    }
   }
 
   /**
@@ -1104,20 +1534,18 @@ class TimeEngine {
           _factionChange: task.eventType === 'faction_change' ? true : undefined,
           _factionTrigger: payload.triggerReason,
           _catastropheLevel: payload.data?.level,
-          _relatedObjectId: null  // B3时填充
+          _relatedObjectId: task.eventType === 'catastrophe' ? (task.payload?._relatedObjectId ?? null) : null
         };
 
-        chronicleService.recordWorldEvent({
-          gameId: saveData.gameId,
-          saveId: saveData.saveId || saveData._id,
-          type: task.eventType,
-          summary: payload.narrative?.title || payload.narrative?.summary || payload.narrative?.template || `${task.eventType} 事件`,
-          spacetime,
-          metadata,
-          source: 'system'
-        }).catch(err => {
-          Logger.warn(`${LOG_PREFIX} [Heartbeat] 写入失败: ${err.message}`);
-        });
+        const normalizedTask = { ...task, spacetime, metadata };
+        let prepared = null;
+        try {
+          prepared = this._prepareHeartbeatEvent(normalizedTask, saveData, gameTime, 'batch-off');
+        } catch (payloadErr) {
+          Logger.warn(`${LOG_PREFIX} [Heartbeat] 组帧失败: ${payloadErr.message}`);
+          this._probePrepareFailure(normalizedTask, saveData, gameTime, 'batch-off');
+        }
+        if (prepared) await this._writeHeartbeatOffPrepared(prepared);
 
         writtenTasks.push({
           eventType: task.eventType,
@@ -1144,104 +1572,29 @@ class TimeEngine {
    * @private
    */
   static _recordCelestialChange(saveData, gameTime, oldTrigram, newTrigram, newCelestial, trigger = 'trigram') {
+    let prepared;
     try {
       const gameId = saveData.gameId;
       if (!gameId) {
         Logger.warn(`${LOG_PREFIX} [Celestial] Chronicle 跳过：gameId 为空`);
         return;
       }
-
-      // summary 格式化区分主卦变化 vs 天气变化
-      let summary;
-      if (trigger === 'weather') {
-        const weatherNames = { CLEAR: '晴', OVERCAST: '阴', RAIN: '雨', WIND: '风', THUNDER: '雷', FOG: '雾', SNOW: '雪', STORM: '雷雨' };
-        summary = `天气变化：${weatherNames[oldTrigram] || oldTrigram} → ${weatherNames[newTrigram] || newTrigram}`;
-      } else {
-        summary = `天象变化：${oldTrigram || '无'} → ${newTrigram}`;
-      }
-
-      const payload = {
-        gameId,
-        saveId: saveData.saveId || saveData._id,
-        layer: 1,
-        layerType: 'hour',
-        spacetime: {
-          year: gameTime.year,
-          month: gameTime.month,
-          day: gameTime.day,
-          hour: gameTime.hour
-        },
-        ownerType: 'world',
-        ownerId: 'world',
-        eventType: 'celestial_change',
-        narrativeDensity: 'skeleton',
-        summary,
-        celestial: {
-          layers: {
-            year: {
-              hex: newCelestial.layers.year.hex,
-              season: newCelestial.layers.year.season,
-              element: newCelestial.layers.year.element,
-              douHandle: newCelestial.layers.year.douHandle
-            },
-            month: {
-              hex: newCelestial.layers.month.hex,
-              phase: newCelestial.layers.month.phase,
-              trigramPair: newCelestial.layers.month.trigramPair
-            },
-            day: {
-              hex: newCelestial.layers.day.hex,
-              weather: newCelestial.layers.day.weather,
-              weatherCode: newCelestial.layers.day.weatherCode,
-              element: newCelestial.layers.day.element,
-              transition: newCelestial.layers.day.transition
-            },
-            hour: {
-              hex: newCelestial.layers.hour.hex,
-              branch: newCelestial.layers.hour.branch,
-              qi: newCelestial.layers.hour.qi,
-              element: newCelestial.layers.hour.element
-            }
-          },
-          composite: {
-            trigram: newCelestial.composite.trigram,
-            hexagram: newCelestial.composite.hexagram,
-            element: newCelestial.composite.element,
-            description: newCelestial.composite.description,
-            atmosphere: newCelestial.composite.atmosphere
-          },
-          qiField: newCelestial.composite.qiField,
-          change: {
-            previousHex: oldTrigram || null,
-            currentHex: newTrigram,
-            transition: `${oldTrigram || '无'}→${newTrigram}`,
-            trigger
-          }
-        },
-        userId: saveData.userId
-      };
-
-      // 非阻塞：不 await，异常内部吞掉
-      // Phase B-1: 使用 recordWorldEvent 替代通用 record
-      // B3-SEVERITY-FIX-20260611: 天象变化显式传入 severity='minor'
-      // 原因：原代码不传 narrativeContext，导致 _severity fallback 为 'normal'
-      //       'normal' 不在 B3 凝练引擎的 severity 排序体系内
-      chronicleService.recordWorldEvent({
-        gameId,
-        saveId: saveData.saveId || saveData._id,
-        type: 'celestial_change',
-        summary: payload.summary,
-        celestial: payload.celestial,
-        spacetime: payload.spacetime,
-        userId: saveData.userId,
-        source: 'system',
-        narrativeContext: { severity: 'minor' }  // B3-SEVERITY-FIX: 显式赋值
-      }).catch(err => {
-        Logger.warn(`${LOG_PREFIX} [Celestial] Chronicle 写入失败:`, err.message);
-      });
+      prepared = this._prepareCelestialEvent({ saveData, gameTime, oldTrigram, newTrigram, newCelestial, trigger }, 'batch-off');
     } catch (err) {
       Logger.warn(`${LOG_PREFIX} [Celestial] Chronicle 记录异常:`, err.message);
+      this._probePrepareFailure({ eventType: 'celestial_change', spacetime: gameTime }, saveData, gameTime, 'batch-off');
+      return null;
     }
+    // 正常 off 保持原 fire-and-forget 时序；成功后才关联 shadow/通用针。
+    const writing = chronicleService.recordWorldEvent(prepared.input);
+    writing.then(bead => {
+      if (bead?.entryId === prepared.attemptedEntryId) this._afterPreparedSuccess(prepared, bead, 'batch-off');
+      else this._afterPreparedFailure(prepared, 'batch-off', 'failed', 'world-event-record');
+    }).catch(err => {
+      this._afterPreparedFailure(prepared, 'batch-off', 'failed', 'world-event-record');
+      Logger.warn(`${LOG_PREFIX} [Celestial] Chronicle 写入失败:`, err.message);
+    });
+    return writing;
   }
 
   /**

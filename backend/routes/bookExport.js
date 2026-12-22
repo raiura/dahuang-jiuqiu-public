@@ -11,14 +11,32 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Logger = require('../utils/logger');
+const ResponseUtil = require('../utils/response');
 
 const STORY_VERSION_RX = /^[0-9A-Za-z._+-]{1,80}$/;
 
 function createBookExportRouter(deps = {}) {
   const service = deps.service || require('../../packaging/lib/book-export');
+  const healthService = deps.healthService || require('../../packaging/lib/story-health');
+  const loadSource = deps.loadSource || (() => service.loadStorySource({ ObjectId: mongoose.Types.ObjectId }));
   const dbProvider = deps.dbProvider || (() => mongoose.connection.db);
   const logger = deps.Logger || Logger;
   const router = express.Router();
+
+  // DATAHEALTH · 2026-12-21：只读故事包引用体检。不写库、不生成 ZIP、不改导出器 fail-closed。
+  router.get('/story-health', async (req, res) => {
+    try {
+      logger.info('[BookHealth] 开始故事包引用体检');
+      const source = loadSource();
+      const report = await healthService.scanStoryReferenceHealth({ db: dbProvider(), source });
+      res.setHeader('Cache-Control', 'no-store');
+      logger.info('[BookHealth] 故事包引用体检完成', `status=${report.status}`, `unresolvedGroups=${report.summary.unresolvedGroups}`, `unresolvedRefs=${report.summary.unresolvedReferences}`);
+      return ResponseUtil.success(res, report);
+    } catch (error) {
+      logger.error('[BookHealth] 故事包引用体检失败', error && error.message ? error.message : error);
+      if (!res.headersSent) return ResponseUtil.error(res, `故事包引用体检失败：${error && error.message ? error.message : '未知错误'}`, 500);
+    }
+  });
 
   router.post('/export', async (req, res) => {
     const rawVersion = req.body && req.body.storyVersion;

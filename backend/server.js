@@ -6,6 +6,8 @@ const Logger = require('./utils/logger');
 const { probe } = require('./utils/probeLogger');
 const errorHandler = require('./middleware/errorHandler');
 const { connectDatabase } = require('./config/database');
+// TD-20261220-CG-LOCAL-IMG1：本机用户资产目录解析
+const { resolveUserAssetDir } = require('./services/userAssetStore');
 
 // ⚠️ 遗留探针（2026-09-15 标注·**暂留未删**）：每步向 http://127.0.0.1:7777/event POST 调试事件，
 // 源自「对话卡顿未同步」排查会话；该调试服务器不会在生产/测试环境拉起 ⇒ 恒 ERR_CONNECTION_REFUSED。
@@ -139,6 +141,8 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // 静态文件服务 - 提供前端HTML和JS文件
 const path = require('path');
+// TD-20261220-CG-LOCAL-IMG1：本机用户资产只读挂载（在 public 静态根之前；目录不存在不自动创建，访问 404）
+app.use('/user-assets', express.static(resolveUserAssetDir(), { dotfiles: 'deny', index: false, redirect: false, fallthrough: false, setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff') }));
 app.use(express.static(path.join(__dirname, '..', 'public')));  // 优先匹配 public/ 目录
 app.use(express.static(path.join(__dirname, '..')));            // 兜底：根目录文件（如 world-entrance.html）
 
@@ -359,6 +363,8 @@ app.get('/health', (req, res) => {
   app.use('/api/user/settings', authMiddleware.verifyToken, require('./routes/userSettings'));
   // SETTINGS-BOOKIO S1：完整书本导出（管理员登录；只读库→临时 story-pack→ZIP；不改旧 worldbook 写口）
   app.use('/api/book', authMiddleware.verifyToken, require('./routes/bookExport'));
+  // TD-20261220-CG-LOCAL-IMG1：本机用户资产上传（路由内 verifyToken + raw 8mb + magic bytes）
+  app.use('/api/user-assets', require('./routes/userAssets'));
   // AIVOICE · TTS 代理（optionalAuth——无 userId 时可由 env 兜底，前端主窗口带 token）
   app.use('/api/voice', authMiddleware.optionalAuth, require('./routes/voice'));
   app.use('/api/user/saves', authMiddleware.verifyToken, require('./routes/userSaves'));

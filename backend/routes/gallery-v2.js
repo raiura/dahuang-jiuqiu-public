@@ -284,6 +284,19 @@ router.post('/', authMiddleware.verifyToken, async (req, res) => {
       return ResponseUtil.error(res, 'gameId、name、url 不能为空', 400);
     }
 
+    // TD-20261220-CG-LOCAL-IMG1：统一图片 URL 校验（不通过不建文档；按需引入，保持既有测试沙箱白名单）
+    const { validateImageUrl } = require('../utils/imageUrl');
+    const urlCheck = validateImageUrl(data.url, { required: true });
+    if (!urlCheck.ok) {
+      return ResponseUtil.error(res, urlCheck.message, 400);
+    }
+    if (data.thumbnail !== undefined && data.thumbnail !== null && data.thumbnail !== '') {
+      const thumbCheck = validateImageUrl(data.thumbnail, { required: false });
+      if (!thumbCheck.ok) {
+        return ResponseUtil.error(res, thumbCheck.message, 400);
+      }
+    }
+
     // ★写口父键 = `metadata`（TD-20261001-GALLERY5）：与 `models/gallery-v2.js` 的 schema 父键、
     //   与模板/真库（75/75）逐字同键。★改前逐字（④-22 原值留痕）：`meta: { ...data.meta, ... }`
     //   ⇒ 改前走 Mongoose strict ⇒ `metadata` 被静默丢弃；只改模型不改本处 ⇒ `meta` 被丢弃 ⇒ "根本不落"。
@@ -339,6 +352,23 @@ router.get('/:id', authMiddleware.optionalAuth, async (req, res) => {
 router.put('/:id', authMiddleware.verifyToken, async (req, res) => {
   try {
     const data = req.body;
+
+    // TD-20261220-CG-LOCAL-IMG1：统一图片 URL 校验（不通过不 updateOne；仅传了 url/thumbnail 时才校验及按需引入）
+    if (data.url !== undefined || data.thumbnail !== undefined) {
+      const { validateImageUrl } = require('../utils/imageUrl');
+      if (data.url !== undefined) {
+        const urlCheck = validateImageUrl(data.url, { required: true });
+        if (!urlCheck.ok) {
+          return ResponseUtil.error(res, urlCheck.message, 400);
+        }
+      }
+      if (data.thumbnail !== undefined) {
+        const thumbCheck = validateImageUrl(data.thumbnail, { required: false });
+        if (!thumbCheck.ok) {
+          return ResponseUtil.error(res, thumbCheck.message, 400);
+        }
+      }
+    }
 
     // 检查是否存在
     const existing = await mongoose.connection.db.collection('gallery-v2')

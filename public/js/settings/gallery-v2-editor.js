@@ -174,6 +174,9 @@ function openGalleryV2Modal(imageId = null) {
         modal.style.display = 'flex';
         modal.classList.add('show');
     }
+
+    // TD-20261220-CG-LOCAL-IMG1：弹层打开后刷新控件预览
+    if (window.DHUserAsset && typeof window.DHUserAsset.refresh === 'function') window.DHUserAsset.refresh();
 }
 
 // ===== 填充表单 =====
@@ -237,6 +240,9 @@ function populateGalleryV2Form(img) {
     document.getElementById('g2_maxFavor').value = prereq.maxFavor || 100;
     document.getElementById('g2_cooldownEnabled').checked = constraints.cooldown?.enabled || false;
     document.getElementById('g2_cooldownDuration').value = constraints.cooldown?.duration || 30;
+
+    // TD-20261220-CG-LOCAL-IMG1：编辑回填后刷新控件预览
+    if (window.DHUserAsset && typeof window.DHUserAsset.refresh === 'function') window.DHUserAsset.refresh();
 }
 
 // ===== 处理角色选择变化 =====
@@ -345,6 +351,22 @@ async function saveGalleryV2() {
     if (!data.name || !data.url) {
         showToast('名称和URL不能为空', 'error');
         return;
+    }
+
+    // TD-20261220-CG-LOCAL-IMG1：保存前统一图片 URL 校验（不通过不发请求）
+    if (window.DHUserAsset && typeof window.DHUserAsset.validateImageUrl === 'function') {
+        const urlCheck = window.DHUserAsset.validateImageUrl(data.url, { required: true });
+        if (!urlCheck.ok) {
+            showToast(urlCheck.message, 'error');
+            return;
+        }
+        if (data.thumbnail && String(data.thumbnail).trim()) {
+            const thumbCheck = window.DHUserAsset.validateImageUrl(data.thumbnail, { required: false });
+            if (!thumbCheck.ok) {
+                showToast(thumbCheck.message, 'error');
+                return;
+            }
+        }
     }
 
     try {

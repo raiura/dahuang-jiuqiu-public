@@ -941,6 +941,37 @@ class SaveStateService {
   }
 
   /**
+   * P0-A3：应物六态唯一档级写层（窄语义，不改变通用 setObjectInstance 的造壳/合并语义）。
+   * record-first 后由 Object 桶以真实 reflectionId 调用；同珠重试不重复 history，态值竞争不覆盖。
+   */
+  async applyObjectStateTransition(saveId, objectId, { expectedFrom, to, reason, reflectionId } = {}) {
+    const instance = await this.getObjectInstance(saveId, objectId);
+    if (!instance) return { status: 'instance-missing', historyIndex: null, instance: null };
+
+    const sixStates = instance.sixStates || { current: 1, history: [] };
+    const history = Array.isArray(sixStates.history) ? sixStates.history.slice() : [];
+    const current = sixStates.current || 1;
+    const existingIndex = reflectionId
+      ? history.findIndex((entry) => String(entry?.reflectionId || '') === String(reflectionId))
+      : -1;
+
+    if (existingIndex >= 0 && Number(history[existingIndex]?.state) === Number(to)) {
+      return { status: 'already_applied', historyIndex: existingIndex, instance };
+    }
+    if (Number(current) !== Number(expectedFrom) || existingIndex >= 0) {
+      return { status: 'state_conflict', historyIndex: null, instance };
+    }
+
+    const historyIndex = history.length;
+    history.push({ state: to, reflectionId: String(reflectionId || ''), timestamp: new Date(), reason });
+    const updated = await this.setObjectInstance(saveId, objectId, {
+      ...instance,
+      sixStates: { ...sixStates, current: to, history }
+    });
+    return { status: 'applied', historyIndex, instance: updated };
+  }
+
+  /**
    * 对账存档三个后天容器，补全缺失字段（66-05 治理 Phase 1）
    *
    * 扫描 characterStates / objectInstances / userCharacter.acquiredObservation，
@@ -1037,9 +1068,10 @@ class SaveStateService {
    * @param {Object} target — { ownerType, ownerId }
    * @param {string} reason — 'transfer'|'inherit'|'found'|'lost'|'forge'|'stolen'
    * @param {string} reflectionId — 关联的 reflection 珠子 ID
+   * @param {Object} [spacetime] — 可选显式事件时空；对象整体优先，缺键不补默认值
    * @returns {Promise<Object>} 更新后的 ownership 对象
    */
-  async transferOwnership(saveId, gameId, objectId, target, reason = 'transfer', reflectionId = '') {
+  async transferOwnership(saveId, gameId, objectId, target, reason = 'transfer', reflectionId = '', spacetime) {
     // ★TD-20261113-YINGWU-KIND-CARRIER-A A3（雷定音）：无形应物（体质/功法/名讳）**不可易手**——
     //   归属按 S-1 锁定；"体质被夺/转移"属叙事事件，走事件/关系，不走 ownership。
     try {
@@ -1072,7 +1104,8 @@ class SaveStateService {
       throw err;
     }
 
-    const instance = await this.getObjectInstance(saveId, objectId) || {};
+    const storedInstance = await this.getObjectInstance(saveId, objectId);
+    const instance = storedInstance || {};
 
     // 记录旧归属
     const oldOwnership = instance.ownership || { ownerType: 'unowned', ownerId: '' };
@@ -1103,36 +1136,142 @@ class SaveStateService {
 
     await this.setObjectInstance(saveId, objectId, instance);
 
-    // 【Task-OBJ-05】归属变更自动写入 ChronicleV2 珠子
+    // P0-A1：主/轻共用一次坐标决定；显式对象整体优先，缺/非法不补 1/0。
+    let ownershipEntryId = null;
+    let ownershipErrorStage = null;
+    let ownershipError = '';
+    let reflectionEntryId = null;
+    let reflectionErrorStage = null;
+    let reflectionError = '';
+    let objectForEvent = null;
+    let saveForEvent = null;
     try {
       const ObjectModel = require('../models/object');
-      const chronicleService = require('./chronicleService');
-      const obj = gameId
+      objectForEvent = gameId
         ? await ObjectModel.findOne({ gameId, objectId })
         : await ObjectModel.findOne({ objectId });
-      if (obj) {
-        const save = await require('../models/userSave').findById(saveId).lean();
-        const worldState = save?.data?.worldState || {};
-        const spacetime = {
-          year: worldState.year || 1,
-          month: worldState.month || 1,
-          day: worldState.day || 1,
-          hour: worldState.hour || 0,
-          sceneId: obj.currentSceneId || ''
-        };
-        // ★N-3 源①写侧锚（雷 2026-11-13）：易主涉事人落 eventActorIds（只收 character 型 id）——
-        //   读侧「在场亲历者知」/大势钦定面的锚点基础（旧珠无键兼容）。
-        await chronicleService.record({
+      saveForEvent = await require('../models/userSave').findById(saveId).lean();
+    } catch (coordinateReadErr) {
+      Logger.warn('[SaveStateService] 易主坐标来源读取失败（非阻塞）:', coordinateReadErr.message);
+    }
+
+    const worldState = saveForEvent?.data?.worldState || {};
+    const isCoordinateObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+    const cloneCoordinate = (value, seen = new Map()) => {
+      if (value === null || typeof value !== 'object') return value;
+      if (seen.has(value)) return '[Circular]';
+      seen.set(value, true);
+      if (Array.isArray(value)) return value.map((item) => cloneCoordinate(item, seen));
+      const out = {};
+      for (const key of Object.keys(value)) out[key] = cloneCoordinate(value[key], seen);
+      return out;
+    };
+    const serializableInvalid = (value) => {
+      if (typeof value === 'number' && !Number.isFinite(value)) {
+        if (Number.isNaN(value)) return '[NaN]';
+        return value > 0 ? '[Infinity]' : '[-Infinity]';
+      }
+      if (typeof value === 'bigint') return String(value);
+      if (value && typeof value === 'object') return cloneCoordinate(value);
+      return value;
+    };
+    // Mixed 默认 minimize 会剥空 POJO；非 POJO 空坐标对象落库仍为 {}，不改公共 Schema。
+    class CoordTraceEmptyObject {}
+    const preserveEmptyCoordinateObject = (value) => (
+      isCoordinateObject(value) && Object.keys(value).length === 0 ? new CoordTraceEmptyObject() : value
+    );
+    const explicitSpacetime = isCoordinateObject(spacetime) ? cloneCoordinate(spacetime) : null;
+    const saveGameTime = isCoordinateObject(worldState.gameTime) ? cloneCoordinate(worldState.gameTime) : null;
+    const sourceReadAt = new Date().toISOString();
+    const instanceSceneInput = instance?.currentSceneId;
+    const instanceMissing = !storedInstance;
+    const historyIndex = Math.max(0, (instance.ownershipHistory || []).length - 1);
+
+    const selectOwnershipCoordinate = () => {
+      const timeSource = explicitSpacetime
+        ? 'explicit-spacetime'
+        : (saveGameTime ? 'save-gameTime' : 'missing');
+      const timeInput = timeSource === 'explicit-spacetime'
+        ? explicitSpacetime
+        : (timeSource === 'save-gameTime' ? saveGameTime : {});
+      const selected = {};
+      for (const key of ['origin', 'epoch', 'cycle', 'era', 'moment', 'hourName', 'calendarName']) {
+        if (Object.prototype.hasOwnProperty.call(timeInput, key)) selected[key] = cloneCoordinate(timeInput[key]);
+      }
+      const missing = { time: [], scene: null };
+      const invalid = { time: {}, scene: null };
+      for (const key of ['year', 'month', 'day', 'hour']) {
+        const value = timeInput[key];
+        if (!Object.prototype.hasOwnProperty.call(timeInput, key) || value === null || value === undefined) {
+          missing.time.push(key);
+          continue;
+        }
+        const valid = key === 'hour'
+          ? Number.isInteger(value) && value >= 0 && value <= 11
+          : Number.isFinite(value) && Number.isInteger(value);
+        if (!valid) {
+          invalid.time[key] = serializableInvalid(value);
+          continue;
+        }
+        selected[key] = value;
+      }
+
+      let sceneId = '';
+      let sceneSource = 'missing';
+      if (typeof instanceSceneInput === 'string' && instanceSceneInput.trim()) {
+        sceneId = instanceSceneInput;
+        sceneSource = 'instance-scene';
+      } else if (instanceSceneInput === null || instanceSceneInput === undefined
+        || (typeof instanceSceneInput === 'string' && !instanceSceneInput.trim())) {
+        missing.scene = instanceMissing ? 'instance-missing' : 'instance-empty';
+      } else {
+        invalid.scene = serializableInvalid(instanceSceneInput);
+      }
+      selected.sceneId = sceneId;
+      return {
+        spacetime: selected,
+        sceneId,
+        trace: {
+          version: 1,
+          timeSource,
+          sceneSource,
+          missing,
+          invalid,
+          inputs: {
+            explicitSpacetime: cloneCoordinate(explicitSpacetime),
+            saveGameTime: cloneCoordinate(saveGameTime),
+            instanceSceneId: instanceSceneInput === undefined ? null : cloneCoordinate(instanceSceneInput)
+          },
+          asOf: { sourceReadAt, eventTimeRef: 'spacetime', persistedAtRef: 'createdAt' },
+          links: { historyIndex, reflectionId: reflectionId || '' }
+        }
+      };
+    };
+    const ownershipCoordinate = selectOwnershipCoordinate();
+    const traceFor = (writer) => {
+      const trace = cloneCoordinate(ownershipCoordinate.trace);
+      trace.invalid.time = preserveEmptyCoordinateObject(trace.invalid.time);
+      trace.inputs.explicitSpacetime = preserveEmptyCoordinateObject(trace.inputs.explicitSpacetime);
+      trace.inputs.saveGameTime = preserveEmptyCoordinateObject(trace.inputs.saveGameTime);
+      trace.links = preserveEmptyCoordinateObject(trace.links);
+      return { writer, ...trace };
+    };
+
+    // 【Task-OBJ-05】归属变更自动写入 ChronicleV2 珠子
+    try {
+      const chronicleService = require('./chronicleService');
+      if (objectForEvent) {
+        const ownershipBead = await chronicleService.record({
           entryId: `chnv2_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
-          gameId: save?.gameId || '',
+          gameId: saveForEvent?.gameId || '',
           saveId,
           ownerType: 'object',
           ownerId: objectId,
-          eventActorIds: involvedActors,   // ★N-3 源①：涉事人锚
-          eventType: 'ownership_change',  // 保留顶层，观测台筛选需要
-          summary: `${obj.name || objectId} 归属变更: ${oldOwnership.ownerId || '无主'} → ${target.ownerId || '无主'}`,
-          spacetime,
-          sceneId: obj.currentSceneId || '',
+          eventActorIds: involvedActors,
+          eventType: 'ownership_change',
+          summary: `${objectForEvent.name || objectId} 归属变更: ${oldOwnership.ownerId || '无主'} → ${target.ownerId || '无主'}`,
+          spacetime: ownershipCoordinate.spacetime,
+          sceneId: ownershipCoordinate.sceneId,
           source: 'system',
           reflection: {
             eventType: 'OWNER_CHANGE',
@@ -1140,8 +1279,8 @@ class SaveStateService {
             newOwnerId: target.ownerId || '',
             oldOwnerType: oldOwnership.ownerType || '',
             newOwnerType: target.ownerType || '',
-            sceneId: obj.currentSceneId || '',
-            description: `${obj.name || objectId} 归属变更: ${oldOwnership.ownerId || '无主'} → ${target.ownerId || '无主'}`,
+            sceneId: ownershipCoordinate.sceneId,
+            description: `${objectForEvent.name || objectId} 归属变更: ${oldOwnership.ownerId || '无主'} → ${target.ownerId || '无主'}`,
             changeCount: 1,
             ownerChanges: 1,
             sceneChanges: 0,
@@ -1154,13 +1293,15 @@ class SaveStateService {
             oldOwnerId: oldOwnership.ownerId,
             newOwnerType: target.ownerType,
             newOwnerId: target.ownerId,
-            objectCondensed: false  // L1 珠子标记
+            objectCondensed: false,
+            coordTrace: traceFor('saveStateService.transferOwnership#ownership_change')
           }
         });
+        ownershipEntryId = ownershipBead?.entryId || null;
       }
     } catch (beadErr) {
-      // 归属变更珠子写入失败不阻塞主流程
-      const Logger = require('../utils/logger');
+      ownershipErrorStage = 'ownership_change-record';
+      ownershipError = beadErr.message || String(beadErr);
       Logger.warn('[SaveStateService] 归属变更珠子写入失败（非阻塞）:', beadErr.message);
     }
 
@@ -1179,19 +1320,8 @@ class SaveStateService {
     let mirrorReason = ownerIsPerson ? "" : "目标非具体人";
     if (ownerIsPerson) {
       try {
-        const ObjectModel2 = require("../models/object");
-        const objForMirror = gameId
-          ? await ObjectModel2.findOne({ gameId, objectId })
-          : await ObjectModel2.findOne({ objectId });
-        const saveForMirror = await require("../models/userSave").findById(saveId).lean();
-        const wsForMirror = (saveForMirror && saveForMirror.data && saveForMirror.data.worldState) || {};
-        const spacetimeForMirror = {
-          year: wsForMirror.year || 1,
-          month: wsForMirror.month || 1,
-          day: wsForMirror.day || 1,
-          hour: wsForMirror.hour || 0,
-          sceneId: (objForMirror && objForMirror.currentSceneId) || wsForMirror.currentLocation || ""
-        };
+        const objForMirror = objectForEvent;
+        const saveForMirror = saveForEvent;
         const chronicleForMirror = require("./chronicleService");
         const objName = (objForMirror && objForMirror.name) || objectId;
         const mirrorBead = await chronicleForMirror.recordReflection({
@@ -1199,7 +1329,7 @@ class SaveStateService {
           saveId,
           userId: (saveForMirror && saveForMirror.userId) || undefined,
           source: "system",
-          spacetime: spacetimeForMirror,
+          spacetime: ownershipCoordinate.spacetime,
           objectAnchor: {
             objectId,
             objectName: objName,
@@ -1209,13 +1339,18 @@ class SaveStateService {
           reflection: {
             observerType: "character",
             observerId: target.ownerId || "",
+            sceneId: ownershipCoordinate.sceneId,
             perceivedImagery: objName + "易主：" + (oldOwnership.ownerId || "无主") + "→" + (target.ownerId || "无主")
           },
-          eventActorIds: involvedActors   // ★N-3 源①：映照（易主映照）涉事人锚
+          eventActorIds: involvedActors,
+          metadata: { coordTrace: traceFor('saveStateService.transferOwnership#reflection') }
         });
+        reflectionEntryId = mirrorBead?.entryId || null;
         mirrorResult = mirrorBead ? "成" : "跳过";
         mirrorReason = mirrorBead ? "" : "recordReflection 返回空（锚/字段缺失）";
       } catch (mirrorErr) {
+        reflectionErrorStage = 'reflection-record';
+        reflectionError = mirrorErr.message || String(mirrorErr);
         mirrorResult = "失败";
         mirrorReason = mirrorErr.message;
         try {
@@ -1226,12 +1361,24 @@ class SaveStateService {
     }
     try {
       const { probe } = require("../utils/probeLogger");
+      const traceSummary = " 档=" + saveId + " 书=" + gameId + " 物=" + objectId
+        + " 主entryId=" + ownershipEntryId + " 轻entryId=" + reflectionEntryId
+        + " 主errorStage=" + ownershipErrorStage + " 轻errorStage=" + reflectionErrorStage
+        + " 主writer=saveStateService.transferOwnership#ownership_change"
+        + " 轻writer=saveStateService.transferOwnership#reflection version=1"
+        + " timeSource=" + ownershipCoordinate.trace.timeSource
+        + " sceneSource=" + ownershipCoordinate.trace.sceneSource
+        + " missing=" + JSON.stringify(ownershipCoordinate.trace.missing)
+        + " invalid=" + JSON.stringify(ownershipCoordinate.trace.invalid)
+        + " asOf=" + JSON.stringify(ownershipCoordinate.trace.asOf)
+        + " 主错误=" + (ownershipError || '-') + " 轻错误=" + (reflectionError || '-');
       probe("应物-映照",
         "物=" + objectId + " 易主=" + (oldOwnership.ownerId || "无主") + "→" + (target.ownerId || "无主")
-        + " 目标=" + (target.ownerType || "unowned") + " 结果=" + mirrorResult + (mirrorReason ? " 原因=" + mirrorReason : ""));
+        + " 目标=" + (target.ownerType || "unowned") + " 结果=" + mirrorResult + (mirrorReason ? " 原因=" + mirrorReason : "")
+        + traceSummary);
       probe("应物-映照缺口",
         "物=" + objectId + " 易主=" + (oldOwnership.ownerId || "无主") + "→" + (target.ownerId || "无主")
-        + " 原因=" + reason + " 映照=已接(A案·source=system)");
+        + " 原因=" + reason + " 映照=已接(A案·source=system)" + traceSummary);
     } catch (_) { /* 埋点静默 */ }
 
     // ★TD-20261113-YINGWU-KIND-CARRIER-A A3：易手联动——旧主移除、新主（character）加入。
@@ -1350,7 +1497,10 @@ class SaveStateService {
     save.data = save.data || {};
     save.data.objectInstances = save.data.objectInstances || new Map();
 
-    const existing = _getMapValue(save.data.objectInstances, objectId) || {};
+    const existingRaw = _getMapValue(save.data.objectInstances, objectId) || {};
+    // P0-A3 唯一例外（lead 裁示）：仅做 SingleNested→plain 保真转换；写口、字段与区间语义不变。
+    // 与 setObjectInstance 既有修法同型；直接展开 SingleNested 会把 $__/_doc 一并拷出并保存旧子文档。
+    const existing = (typeof existingRaw?.toObject === 'function') ? existingRaw.toObject() : existingRaw;
     const merged = {
       ...existing,
       condensationInterval: {
@@ -1541,4 +1691,3 @@ class SaveStateService {
 }
 
 module.exports = new SaveStateService();
-

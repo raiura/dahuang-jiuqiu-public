@@ -41,6 +41,7 @@ class ObjectRecognitionService {
    */
   static async recognizeObject({ gameId, saveId, objectId, recognizerId, spacetime, isTestTool = false } = {}) {
     const probeOut = (text) => { try { require('../utils/probeLogger').probe('体质-认出', text); } catch (_) { /* 静默 */ } };
+    let recognitionRecordStarted = false;
     try {
       if (!saveId || !objectId || !recognizerId) {
         probeOut(`物=${objectId || '-'} 认出者=${recognizerId || '-'} 结果=失败 原因=缺参`);
@@ -69,20 +70,132 @@ class ObjectRecognitionService {
       }
 
       const ChronicleV2 = models.ChronicleV2;
-      const existing = await ChronicleV2.findOne(_recognitionQuery({ gameId, saveId, objectId, recognizerId })).select('_id').lean();
+      const existing = await ChronicleV2.findOne(_recognitionQuery({ gameId, saveId, objectId, recognizerId }))
+        .select('_id entryId metadata.coordTrace').lean();
       if (existing) {
-        probeOut(`物=${objectId} 认出者=${recognizerId} 结果=幂等`);
+        const oldTrace = existing.metadata?.coordTrace || null;
+        probeOut(`物=${objectId} 认出者=${recognizerId} 档=${saveId} 书=${gameId || ''} 工具=${isTestTool ? '测试' : '接口'} isTestTool=${!!isTestTool}`
+          + ` 结果=幂等 entryId=${existing.entryId || null} errorStage=null`
+          + (oldTrace
+            ? ` trace=${JSON.stringify(oldTrace)} writer=${oldTrace.writer || null} version=${oldTrace.version ?? null}`
+              + ` asOf=${JSON.stringify(oldTrace.asOf || null)} timeSource=${oldTrace.timeSource || null}`
+              + ` sceneSource=${oldTrace.sceneSource || null} missing=${JSON.stringify(oldTrace.missing || null)}`
+              + ` invalid=${JSON.stringify(oldTrace.invalid || null)}`
+            : ' trace=legacy-unattributed writer=legacy-unattributed version=null asOf=null timeSource=null sceneSource=null missing=null invalid=null'));
         return { created: false, beadId: String(existing._id), existing: true };
       }
 
       const save = await models.UserSave.findById(saveId).lean();
       const ws = (save && save.data && save.data.worldState) || {};
-      const st = spacetime || {
-        year: ws.year || 1, month: ws.month || 1, day: ws.day || 1, hour: ws.hour || 0,
-        sceneId: ws.currentLocation || ''
+      const isCoordinateObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+      const cloneCoordinate = (value, seen = new Map()) => {
+        if (value === null || typeof value !== 'object') return value;
+        if (seen.has(value)) return '[Circular]';
+        seen.set(value, true);
+        if (Array.isArray(value)) return value.map((item) => cloneCoordinate(item, seen));
+        const out = {};
+        for (const key of Object.keys(value)) out[key] = cloneCoordinate(value[key], seen);
+        return out;
       };
+      const serializableInvalid = (value) => {
+        if (typeof value === 'number' && !Number.isFinite(value)) {
+          if (Number.isNaN(value)) return '[NaN]';
+          return value > 0 ? '[Infinity]' : '[-Infinity]';
+        }
+        if (typeof value === 'bigint') return String(value);
+        if (value && typeof value === 'object') return cloneCoordinate(value);
+        return value;
+      };
+      // Mixed 默认 minimize 会剥空 POJO；非 POJO 空坐标对象落库仍为 {}，不改公共 Schema。
+      class CoordTraceEmptyObject {}
+      const preserveEmptyCoordinateObject = (value) => (
+        isCoordinateObject(value) && Object.keys(value).length === 0 ? new CoordTraceEmptyObject() : value
+      );
+      // 先快照 caller 输入，再只在克隆输出上剥离非法键/补场景空值。
+      const explicitSpacetime = isCoordinateObject(spacetime) ? cloneCoordinate(spacetime) : null;
+      const saveGameTime = isCoordinateObject(ws.gameTime) ? cloneCoordinate(ws.gameTime) : null;
+      const sourceReadAt = new Date().toISOString();
+      const playerCharacterId = save?.data?.userCharacter?.characterId;
+      const currentPlayerMatched = !!playerCharacterId && String(playerCharacterId) === String(recognizerId);
+      const timeSource = explicitSpacetime
+        ? 'explicit-spacetime'
+        : (saveGameTime ? 'save-gameTime' : 'missing');
+      const timeInput = timeSource === 'explicit-spacetime'
+        ? explicitSpacetime
+        : (timeSource === 'save-gameTime' ? saveGameTime : {});
+      const st = {};
+      for (const key of ['origin', 'epoch', 'cycle', 'era', 'moment', 'hourName', 'calendarName']) {
+        if (Object.prototype.hasOwnProperty.call(timeInput, key)) st[key] = cloneCoordinate(timeInput[key]);
+      }
+      const missing = { time: [], scene: null };
+      const invalid = { time: {}, scene: null };
+      for (const key of ['year', 'month', 'day', 'hour']) {
+        const value = timeInput[key];
+        if (!Object.prototype.hasOwnProperty.call(timeInput, key) || value === null || value === undefined) {
+          missing.time.push(key);
+          continue;
+        }
+        const valid = key === 'hour'
+          ? Number.isInteger(value) && value >= 0 && value <= 11
+          : Number.isFinite(value) && Number.isInteger(value);
+        if (!valid) {
+          invalid.time[key] = serializableInvalid(value);
+          continue;
+        }
+        st[key] = value;
+      }
+
+      let sceneCandidate;
+      let sceneBasis;
+      let emptySceneReason;
+      if (explicitSpacetime) {
+        sceneCandidate = explicitSpacetime.sceneId;
+        sceneBasis = 'explicit-spacetime';
+        emptySceneReason = 'explicit-scene-empty';
+      } else if (currentPlayerMatched) {
+        sceneCandidate = ws.currentLocation;
+        sceneBasis = 'save-currentLocation';
+        emptySceneReason = 'save-currentLocation-empty';
+      } else {
+        sceneCandidate = null;
+        sceneBasis = 'missing';
+        emptySceneReason = 'recognizer-location-unproven';
+      }
+      let selectedSceneId = '';
+      let sceneSource = 'missing';
+      if (typeof sceneCandidate === 'string' && sceneCandidate.trim()) {
+        selectedSceneId = sceneCandidate;
+        sceneSource = sceneBasis;
+      } else if (sceneCandidate === null || sceneCandidate === undefined
+        || (typeof sceneCandidate === 'string' && !sceneCandidate.trim())) {
+        missing.scene = emptySceneReason;
+      } else {
+        invalid.scene = serializableInvalid(sceneCandidate);
+      }
+      st.sceneId = selectedSceneId;
+      const coordTrace = {
+        writer: 'objectRecognitionService.recognizeObject#recognition',
+        version: 1,
+        timeSource,
+        sceneSource,
+        missing,
+        invalid,
+        inputs: {
+          explicitSpacetime: cloneCoordinate(explicitSpacetime),
+          saveGameTime: cloneCoordinate(saveGameTime),
+          saveCurrentLocation: ws.currentLocation === undefined ? null : cloneCoordinate(ws.currentLocation),
+          currentPlayerMatched
+        },
+        asOf: { sourceReadAt, eventTimeRef: 'spacetime', persistedAtRef: 'createdAt' },
+        links: {}
+      };
+      coordTrace.invalid.time = preserveEmptyCoordinateObject(coordTrace.invalid.time);
+      coordTrace.inputs.explicitSpacetime = preserveEmptyCoordinateObject(coordTrace.inputs.explicitSpacetime);
+      coordTrace.inputs.saveGameTime = preserveEmptyCoordinateObject(coordTrace.inputs.saveGameTime);
+      coordTrace.links = preserveEmptyCoordinateObject(coordTrace.links);
       const chronicleService = require('./chronicleService');
       const recName = recognizer.characterName || recognizer.name || recognizerId;
+      recognitionRecordStarted = true;
       const bead = await chronicleService.record({
         entryId: `chnv2_rec_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
         gameId: gameId || (save && save.gameId) || '',
@@ -94,7 +207,7 @@ class ObjectRecognitionService {
         layer: 1,
         layerType: 'hour',
         spacetime: st,
-        sceneId: st.sceneId || '',
+        sceneId: selectedSceneId,
         summary: `${recName}认出了${object.name || objectId}`,
         objectAnchor: {
           objectId: object.objectId,
@@ -104,13 +217,21 @@ class ObjectRecognitionService {
         },
         eventActorIds: [String(recognizerId)],
         // ★2026-11-14：测试工具产物打标记 —— 凝练队列据 metadata.testTool **跳过**（防编造叙事复发）
-        metadata: { gate: 'recognition', reason: '认出', ...(isTestTool ? { testTool: true } : {}) }
+        metadata: { gate: 'recognition', reason: '认出', ...(isTestTool ? { testTool: true } : {}), coordTrace }
       });
-      probeOut(`物=${objectId} 认出者=${recognizerId} 结果=新认 珠=${bead && (bead.entryId || bead._id) ? '落' : '空'}`);
+      probeOut(`物=${objectId} 认出者=${recognizerId} 档=${saveId} 书=${gameId || (save && save.gameId) || ''}`
+        + ` 工具=${isTestTool ? '测试' : '接口'} isTestTool=${!!isTestTool} 结果=新认`
+        + ` entryId=${bead?.entryId || null} errorStage=null writer=${coordTrace.writer} version=1`
+        + ` timeSource=${coordTrace.timeSource} sceneSource=${coordTrace.sceneSource}`
+        + ` missing=${JSON.stringify(coordTrace.missing)} invalid=${JSON.stringify(coordTrace.invalid)}`
+        + ` asOf=${JSON.stringify(coordTrace.asOf)}`);
       return { created: !!bead, beadId: bead ? String(bead._id || bead.entryId || '') : null, existing: false };
     } catch (e) {
+      const errorStage = recognitionRecordStarted ? 'recognition-record' : null;
       Logger.warn('[ObjectRecognition] recognizeObject 失败（不阻塞）:', e.message);
-      probeOut(`物=${objectId || '-'} 认出者=${recognizerId || '-'} 结果=失败 原因=${e.message}`);
+      probeOut(`物=${objectId || '-'} 认出者=${recognizerId || '-'} 档=${saveId || '-'} 书=${gameId || '-'}`
+        + ` 工具=${isTestTool ? '测试' : '接口'} isTestTool=${!!isTestTool} 结果=失败 原因=${e.message}`
+        + ` entryId=null errorStage=${errorStage}`);
       return { created: false, beadId: null, existing: false, reason: e.message };
     }
   }

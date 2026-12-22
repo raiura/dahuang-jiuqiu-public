@@ -24,6 +24,7 @@ import { loadDialogueHistory, fetchAndMergeDialogueHistory } from './dialogue-se
 import { moveToScene, refreshStageCharacters } from './panels.js?v=70';
 // ★S3：dev 调试面需直接驱动心跳处理器（见 init() 末 `window.__dhjqDebug`）；生产路径不使用本导入。
 import { handleHeartbeatEvents } from './heartbeat-handler.js?v=70';
+import { watchWorldSettling } from './world-settlement.js?v=70';
 import { getStoredStageSettings, DEFAULT_SETTINGS as DEFAULT_STAGE_SETTINGS } from './stage-settings.js?v=70';
 
 function initDevMode() {
@@ -544,6 +545,26 @@ async function init() {
 
     // Phase 2：自动加载存档与角色
     await loadInitialSave();
+
+    // ★2026-12-20（长距 /move 黑屏·两段式）：F5 恰好发生在「世界落定」还在后台跑时，
+    //   启动后补查一次 worldSettling；若在落定中则挂同一 watcher，落定后补刷一次（不遮屏）。
+    try {
+        if (state.saveId) {
+            const wsResult = await saveApi.worldState(state.saveId);
+            const wsData = wsResult?.data || wsResult || {};
+            if (wsData.worldSettling === true) {
+                watchWorldSettling(state.saveId, {
+                    onSettled: async () => {
+                        await refreshStageCharacters();
+                        await refreshCelestialData();
+                        updateHUD();
+                    }
+                });
+            }
+        }
+    } catch (e) {
+        console.warn('[MainWindow] 启动时查询世界落定态失败（不影响首屏）:', e && e.message);
+    }
 
     // 调试：暴露状态到 window（生产环境可移除）
     window.__mainWindowState = state;

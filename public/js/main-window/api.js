@@ -114,6 +114,9 @@ export const saveApi = {
 
     get: (id) => apiRequest(`/user/saves/${encodeURIComponent(id)}`),
 
+    // ★2026-12-20（长距 /move 黑屏修复）：世界落定态的轻读口（含 worldSettling/settlementPhase…）。
+    worldState: (id) => apiRequest(`/user/saves/${encodeURIComponent(id)}/world-state`),
+
     // ★D7c（Y-6 体质格·只读展示）：档级角色体质读侧（objectIds + 渲染文本）
     constitution: (saveId, characterId) =>
         apiRequest(`/user/saves/${encodeURIComponent(saveId)}/characters/${encodeURIComponent(characterId)}/constitution`),
@@ -155,7 +158,9 @@ export const saveApi = {
     move: (id, targetSceneId) =>
         apiRequest(`/user/saves/${encodeURIComponent(id)}/move`, {
             method: 'POST',
-            body: JSON.stringify({ targetSceneId })
+            body: JSON.stringify({ targetSceneId }),
+            // ★2026-12-20：move 不再无限等——即便后端将来又阻塞，最多 120s 也把遮罩还给玩家（超时后给提示）。
+            timeoutMs: 120000
         }),
 
     advanceTime: (id, advanceHours) =>

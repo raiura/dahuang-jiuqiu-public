@@ -5,6 +5,10 @@
  *       EvolutionContextBuilder / 规则插件之间产生循环依赖。
  */
 
+// ★2026-12-20（长距 move 修复·6.6）：12/30/12 只读 TIME_HIERARCHY 权威，
+// 不在演化工具里另写一份常数（皇极历无闰、无大小月；改常数会与 TimeEngine 漂移）。
+const { TIME_HIERARCHY } = require('../../config/time-hierarchy');
+
 class EvolutionTimeUtils {
   /**
    * 计算两个游戏时间之间相隔的天数
@@ -13,9 +17,9 @@ class EvolutionTimeUtils {
    * @returns {Number}
    */
   static _calculateGameDays(fromTime, toTime) {
-    const HOURS_PER_DAY = 12;
-    const DAYS_PER_MONTH = 30;
-    const MONTHS_PER_YEAR = 12;
+    const HOURS_PER_DAY = TIME_HIERARCHY.HOUR_PER_DAY;
+    const DAYS_PER_MONTH = TIME_HIERARCHY.DAY_PER_MONTH;
+    const MONTHS_PER_YEAR = TIME_HIERARCHY.MONTH_PER_YEAR;
 
     const fromTotal = fromTime.year * MONTHS_PER_YEAR * DAYS_PER_MONTH * HOURS_PER_DAY +
                       fromTime.month * DAYS_PER_MONTH * HOURS_PER_DAY +
@@ -37,9 +41,9 @@ class EvolutionTimeUtils {
    * @returns {Object}
    */
   static _addGameHours(time, hours) {
-    const HOURS_PER_DAY = 12;
-    const DAYS_PER_MONTH = 30;
-    const MONTHS_PER_YEAR = 12;
+    const HOURS_PER_DAY = TIME_HIERARCHY.HOUR_PER_DAY;
+    const DAYS_PER_MONTH = TIME_HIERARCHY.DAY_PER_MONTH;
+    const MONTHS_PER_YEAR = TIME_HIERARCHY.MONTH_PER_YEAR;
 
     let { year, month, day, hour } = time;
     hour += hours;
@@ -67,8 +71,8 @@ class EvolutionTimeUtils {
    * @returns {Object}
    */
   static _addGameDays(time, days) {
-    const DAYS_PER_MONTH = 30;
-    const MONTHS_PER_YEAR = 12;
+    const DAYS_PER_MONTH = TIME_HIERARCHY.DAY_PER_MONTH;
+    const MONTHS_PER_YEAR = TIME_HIERARCHY.MONTH_PER_YEAR;
 
     let { year, month, day, hour } = time;
     day += days;

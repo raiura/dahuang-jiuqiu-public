@@ -44,11 +44,43 @@ try { chronicleService = require('../chronicleService'); } catch (e) { Logger.wa
  * ★只加读数，**不动推进规则/阈值**（令 §八.2：Q2 零密度不推进的定音不在本批改）。
  * ★针文形（令 §三）：`物=N 推进=N 跳过=N 零密度=N 阈值=有形3/无形5`。
  */
-function probeSixStates({ objects = 0, advanced = 0, skipped = 0, zeroDensity = 0 } = {}) {
+function probeSixStates({
+  objects = 0, advanced = 0, skipped = 0, zeroDensity = 0,
+  windowKey = '-', zeroDensityHold = 0, lowDensityHold = 0, terminal = 0,
+  instanceMissing = 0, beadRecordFailed = 0, instanceWriteFailed = 0
+} = {}) {
   try {
     const { probe } = require('../../utils/probeLogger');
-    probe('应物-六态推进', `物=${objects} 推进=${advanced} 跳过=${skipped} 零密度=${zeroDensity} 阈值=有形3/无形5`);
+    probe('应物-六态推进',
+      `物=${objects} 推进=${advanced} 跳过=${skipped} 零密度=${zeroDensity} 阈值=有形3/无形5`
+      + ` 目标窗=${windowKey} 零密度保持=${zeroDensityHold} 低密度保持=${lowDensityHold}`
+      + ` 终态=${terminal} 缺实例=${instanceMissing} 写珠失败=${beadRecordFailed}`
+      + ` 写档失败=${instanceWriteFailed} 模板写=0`);
   } catch (_) { /* 埋点静默 */ }
+}
+
+function probeSixStateProduct({
+  saveId, gameId, objectId, windowKey = '-', from = null, to = null,
+  entryId = null, errorStage = null, historyIndex = null, writeLayer = 'instance'
+}) {
+  try {
+    const { probe } = require('../../utils/probeLogger');
+    probe('应物-六态产物',
+      `档=${saveId || '-'} 书=${gameId || '-'} 物=${objectId || '-'} 目标窗=${windowKey}`
+      + ` from=${from ?? 'null'} to=${to ?? 'null'} entryId=${entryId || 'null'}`
+      + ` errorStage=${errorStage || 'null'} historyIndex=${historyIndex ?? 'null'} writeLayer=${writeLayer}`);
+  } catch (_) { /* 埋点静默 */ }
+}
+
+class CoordTraceEmptyObject {}
+function preserveEmptyCoordinateObject(value) {
+  return value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0
+    ? new CoordTraceEmptyObject()
+    : value;
+}
+function cloneTraceValue(value) {
+  if (value === undefined) return undefined;
+  return JSON.parse(JSON.stringify(value));
 }
 module.exports = {
   /**
@@ -113,6 +145,7 @@ module.exports = {
     }
 
     const transitions = [];
+    const outcomes = [];
     let processed = 0;
 
     try {
@@ -122,6 +155,8 @@ module.exports = {
         saveId,
         ownerType: 'object',
         eventType: 'reflection',
+        // P0-A3：态变产物不是下一轮密度米；A1 的 source=system 轻映照仍正常计入。
+        'reflection.stateTransition': null,
         ...win.beadFilter
       }).lean();
 
@@ -157,42 +192,69 @@ module.exports = {
         return { processed: 0, transitions: [] };
       }
 
-      // c. 逐个处理每个应物
+      // c. 逐个处理每个应物；失败按 outcome 分桶，不再全压进「跳过」。
+      let terminal = 0;
+      let zeroDensityHold = 0;
+      let lowDensityHold = 0;
+      let instanceMissing = 0;
+      let beadRecordFailed = 0;
+      let instanceWriteFailed = 0;
+      let unexpectedSkipped = 0;
       for (const obj of objects) {
         try {
           const result = await this._processSingleObject(obj, densityMap, gameId, saveId, timeWindow);
-          if (result) {
+          if (!result) {
+            terminal++;
+            outcomes.push({ objectId: obj.objectId, outcome: 'terminal' });
+          } else {
+            outcomes.push(result);
+            if (result.outcome === 'zero-density-hold' || result.outcome === 'low-density-hold'
+              || result.outcome === 'already-applied' || result.outcome === 'recovered') {
+              processed++;
+            }
+            if (result.outcome === 'zero-density-hold') zeroDensityHold++;
+            if (result.outcome === 'low-density-hold') lowDensityHold++;
+            if (result.outcome === 'advanced') {
             processed++;
-            if (!result.isEmpty) {
               transitions.push(result);
             }
+            if (result.errorStage === 'instance-missing') instanceMissing++;
+            if (result.errorStage === 'bead-record' || result.errorStage === 'cycle-record-unavailable') beadRecordFailed++;
+            if (result.errorStage === 'instance-write' || result.errorStage === 'state-conflict') instanceWriteFailed++;
           }
         } catch (objErr) {
           Logger.warn(`[ConsolidationEngine] 应物 ${obj?.objectId || 'unknown'} 处理失败:`, objErr.message);
+          unexpectedSkipped++;
+          outcomes.push({ objectId: obj?.objectId, outcome: 'error', errorStage: 'object-processing' });
+          probeSixStateProduct({
+            saveId, gameId, objectId: obj?.objectId, windowKey: this._objectWindowKey(timeWindow),
+            errorStage: 'object-processing', writeLayer: 'instance'
+          });
           continue;
         }
       }
 
       const forwardCount = transitions.filter(t => t.reason === 'observerUsed').length;
       const decayCount = transitions.filter(t => t.reason === 'timeDecay').length;
-      const silenceCount = processed - forwardCount - decayCount;
+      const silenceCount = zeroDensityHold + lowDensityHold;
       Logger.info(
         `[ConsolidationEngine] 应物六态凝练: 处理 ${processed} 个应物, 推进 ${forwardCount} 个, 滑落 ${decayCount} 个, 静默 ${silenceCount} 个`
       );
-      // ★件③：带量针（推进 = observerUsed + timeDecay 两类真态变；跳过 = 物 - 处理数
-      //   = 六态已到「归」未处理者 + 单物异常 continue 者；零密度 = 本轮密度 0 的应物数）
+      // ★件③：带量针。原前缀不变；终态/缺实例/写珠/写档各自归因，可逐物 outcome 重算。
       probeSixStates({
         objects: objects.length,
         advanced: forwardCount + decayCount,
-        skipped: Math.max(0, objects.length - processed),
-        zeroDensity: objects.filter(o => (densityMap[o.objectId] || 0) === 0).length
+        skipped: unexpectedSkipped,
+        zeroDensity: objects.filter(o => (densityMap[o.objectId] || 0) === 0).length,
+        windowKey: this._objectWindowKey(timeWindow),
+        zeroDensityHold, lowDensityHold, terminal, instanceMissing, beadRecordFailed, instanceWriteFailed
       });
 
-      return { processed, transitions };
+      return { processed, transitions, outcomes };
     } catch (err) {
       Logger.error('[ConsolidationEngine] consolidateObjectState 整体异常:', err?.message || err);
       probeSixStates({});                        // ★件③：整体异常也打一根（含 0）
-      return { processed, transitions };
+      return { processed, transitions, outcomes };
     }
   },
   /**
@@ -202,33 +264,46 @@ module.exports = {
   async _processSingleObject(obj, densityMap, gameId, saveId, timeWindow) {
     const objectId = obj.objectId;
     const density = densityMap[objectId] || 0;
-    const current = obj.sixStates?.current || 1;
+    const SaveStateService = require('../saveStateService');
+    const windowKey = this._objectWindowKey(timeWindow);
+    const instance = await SaveStateService.getObjectInstance(saveId, objectId);
+    if (!instance) {
+      probeSixStateProduct({ saveId, gameId, objectId, windowKey, errorStage: 'instance-missing' });
+      return { objectId, outcome: 'instance-missing', errorStage: 'instance-missing', entryId: null, historyIndex: null };
+    }
+    const objectView = {
+      ...obj,
+      sixStates: instance.sixStates,
+      currentSceneId: instance.currentSceneId,
+      currentLocation: instance.currentLocation,
+      _instance: instance,
+      _source: 'instance'
+    };
+    const current = instance.sixStates?.current || 1;
     // Task-OBJ-01: 有形之物阈值=3，无形之物阈值=5（无形更难被频繁映照）
     const threshold = obj.congenital?.formType === 'intangible' ? 5 : 3;
 
     if (current >= 6) return null;
 
-    let newState = current;
-    let reason = null;
+    // Y-4a / P0-A3：全形态零密度只保持，不产 timeDecay，也不改产 skeleton。
+    if (density === 0) {
+      return { objectId, from: current, to: current, reason: 'zeroDensityHold', outcome: 'zero-density-hold', isEmpty: true };
+    }
 
-    if (density === 0 && current < 6) {
-      newState = current + 1;
-      reason = 'timeDecay';
-    } else if (density >= threshold && current < 6) {
-      newState = current + 1;
-      reason = 'observerUsed';
-    } else {
+    if (density < threshold) {
       // Task-OBJ-02: 静默期产生 skeleton 珠子，保证时间线连续
       const isIntangible = obj.congenital?.formType === 'intangible';
       const emptyImagery = isIntangible
         ? `是日，${obj.name}之传承静默无闻，无人提及`
-        : `是日，${obj.name}静置于${obj.currentLocation || '某处'}，未得观照`;
+        : `是日，${obj.name}静置于${objectView.currentLocation || '某处'}，未得观照`;
 
       const spacetime = await this._deriveSpacetimeFromTimeWindow(timeWindow, gameId, saveId);
       if (!spacetime) {
         Logger.warn(`[ConsolidationEngine] 应物 ${objectId} 静默珠时空锚缺失，跳过（降级留痕）`);
-        return null;
+        probeSixStateProduct({ saveId, gameId, objectId, windowKey, from: current, to: current, errorStage: 'time-missing' });
+        return { objectId, outcome: 'error', errorStage: 'time-missing', entryId: null, historyIndex: null };
       }
+      spacetime.sceneId = objectView.currentSceneId || null;
 
       const emptyBead = {
         eventType: 'reflection',
@@ -246,34 +321,52 @@ module.exports = {
         reflection: {
           observerType: 'world',
           observerId: 'world',
-          sceneId: obj.currentSceneId || '',
+          sceneId: objectView.currentSceneId || '',
           perceivedImagery: emptyImagery,
           stateTransition: null
         },
         metadata: {
           _emptyBead: true,
           _emptyReason: 'silence',
-          _formType: obj.congenital?.formType || 'tangible'
+          _formType: obj.congenital?.formType || 'tangible',
+          coordTrace: this._buildObjectCoordTrace({
+            suffix: 'silence', timeWindow, objectView, current, templateState: obj.sixStates?.current || 1, transitionKey: null
+          })
         }
       };
 
+      let recordedEmpty = null;
       try {
-        await chronicleService.record(emptyBead);
+        if (typeof chronicleService?.record !== 'function') {
+          probeSixStateProduct({ saveId, gameId, objectId, windowKey, from: current, to: current, errorStage: 'cycle-record-unavailable' });
+          return { objectId, outcome: 'error', errorStage: 'cycle-record-unavailable', entryId: null, historyIndex: null };
+        }
+        recordedEmpty = await chronicleService.record(emptyBead);
+        if (!recordedEmpty?.entryId) throw new Error('record 未返回真实 entryId');
       } catch (recordErr) {
         Logger.warn(`[ConsolidationEngine] 静默珠子写入失败 ${objectId}:`, recordErr.message);
-        return null;
+        probeSixStateProduct({ saveId, gameId, objectId, windowKey, from: current, to: current, errorStage: 'bead-record' });
+        return { objectId, outcome: 'error', errorStage: 'bead-record', entryId: null, historyIndex: null };
       }
 
       Logger.info(`[ConsolidationEngine] 应物 ${objectId} 静默期: 产生 skeleton 珠子`);
-      return { objectId, from: current, to: current, reason: 'silence', isEmpty: true };
+      return {
+        objectId, from: current, to: current, reason: 'silence', outcome: 'low-density-hold',
+        isEmpty: true, entryId: recordedEmpty.entryId, historyIndex: null
+      };
     }
 
-    const perceivedImagery = this._buildStateTransitionImagery(obj, current, newState, reason);
+    const newState = current + 1;
+    const reason = 'observerUsed';
+    const perceivedImagery = this._buildStateTransitionImagery(objectView, current, newState, reason);
     const spacetime = await this._deriveSpacetimeFromTimeWindow(timeWindow, gameId, saveId);
     if (!spacetime) {
       Logger.warn(`[ConsolidationEngine] 应物 ${objectId} 态变珠时空锚缺失，跳过（降级留痕）`);
-      return null;
+      probeSixStateProduct({ saveId, gameId, objectId, windowKey, from: current, to: newState, errorStage: 'time-missing' });
+      return { objectId, from: current, to: newState, outcome: 'error', errorStage: 'time-missing', entryId: null, historyIndex: null };
     }
+    spacetime.sceneId = objectView.currentSceneId || null;
+    const transitionKey = `${saveId}/${objectId}/${windowKey}/${current}/${newState}/${reason}`;
 
     const systemReflection = {
       eventType: 'reflection',
@@ -290,7 +383,7 @@ module.exports = {
       reflection: {
         observerType: 'world',
         observerId: 'world',
-        sceneId: obj.currentSceneId || '',
+        sceneId: objectView.currentSceneId || '',
         perceivedImagery,
         eventType: 'STATE_CHANGE',
         description: perceivedImagery,
@@ -302,35 +395,124 @@ module.exports = {
         keyMoment: reason === 'timeDecay' ? '气机渐敛' : '因缘际会'
       },
       metadata: {
-        objectCondensed: false  // L1 珠子标记
+        objectCondensed: false,  // L1 珠子标记
+        coordTrace: this._buildObjectCoordTrace({
+          suffix: 'state-transition', timeWindow, objectView, current, templateState: obj.sixStates?.current || 1, transitionKey
+        })
       }
     };
 
     let recordedBead = null;
+    let existingTransition = null;
     try {
-      recordedBead = await chronicleService.record(systemReflection);
+      if (typeof chronicleService?.record !== 'function') {
+        probeSixStateProduct({ saveId, gameId, objectId, windowKey, from: current, to: newState, errorStage: 'cycle-record-unavailable' });
+        return { objectId, from: current, to: newState, outcome: 'error', errorStage: 'cycle-record-unavailable', entryId: null, historyIndex: null };
+      }
+      existingTransition = await ChronicleV2.findOne({
+        gameId, saveId, ownerType: 'object', ownerId: objectId, eventType: 'reflection',
+        'metadata.coordTrace.links.transitionKey': transitionKey
+      }).lean();
+      recordedBead = existingTransition || await chronicleService.record(systemReflection);
+      if (!recordedBead?.entryId) throw new Error('record 未返回真实 entryId');
     } catch (recordErr) {
-      Logger.warn(`[ConsolidationEngine] chronicleService.record 失败，跳过应物 ${objectId}:`);
-      return null;
+      Logger.warn(`[ConsolidationEngine] chronicleService.record 失败，跳过应物 ${objectId}:`, recordErr?.message || recordErr);
+      probeSixStateProduct({ saveId, gameId, objectId, windowKey, from: current, to: newState, errorStage: 'bead-record' });
+      return { objectId, from: current, to: newState, outcome: 'error', errorStage: 'bead-record', entryId: null, historyIndex: null };
     }
 
-    const reflectionId = recordedBead?.entryId
-      || recordedBead?._id?.toString()
-      || `sys_ref_${Date.now()}_${objectId}`;
-
-    const historyEntry = { state: newState, reflectionId, timestamp: new Date(), reason };
-
+    const reflectionId = recordedBead.entryId;
+    let writeResult = null;
     try {
-      await ObjectModel.updateOne(
-        { _id: obj._id, gameId },
-        { $set: { 'sixStates.current': newState }, $push: { 'sixStates.history': historyEntry } }
-      );
+      writeResult = await SaveStateService.applyObjectStateTransition(saveId, objectId, {
+        expectedFrom: current, to: newState, reason, reflectionId
+      });
+      if (writeResult.status === 'state_conflict') {
+        probeSixStateProduct({ saveId, gameId, objectId, windowKey, from: current, to: newState, entryId: reflectionId, errorStage: 'state-conflict' });
+        return { objectId, from: current, to: newState, outcome: 'error', errorStage: 'state-conflict', entryId: reflectionId, historyIndex: null, transitionKey };
+      }
+      if (writeResult.status === 'instance-missing') {
+        probeSixStateProduct({ saveId, gameId, objectId, windowKey, from: current, to: newState, entryId: reflectionId, errorStage: 'instance-missing' });
+        return { objectId, from: current, to: newState, outcome: 'instance-missing', errorStage: 'instance-missing', entryId: reflectionId, historyIndex: null, transitionKey };
+      }
+      if (!['applied', 'already_applied'].includes(writeResult.status)) throw new Error(`未知档写状态: ${writeResult.status}`);
     } catch (updateErr) {
-      Logger.warn(`[ConsolidationEngine] 应物 ${objectId} sixStates 更新失败:`, updateErr.message);
+      Logger.warn(`[ConsolidationEngine] 应物 ${objectId} 档级 sixStates 更新失败:`, updateErr.message);
+      probeSixStateProduct({ saveId, gameId, objectId, windowKey, from: current, to: newState, entryId: reflectionId, errorStage: 'instance-write' });
+      return { objectId, from: current, to: newState, outcome: 'error', errorStage: 'instance-write', entryId: reflectionId, historyIndex: null, transitionKey };
     }
 
+    const recovered = !!existingTransition && writeResult.status === 'applied';
+    const outcome = existingTransition ? (recovered ? 'recovered' : 'already-applied') : 'advanced';
+    probeSixStateProduct({
+      saveId, gameId, objectId, windowKey, from: current, to: newState,
+      entryId: reflectionId, historyIndex: writeResult.historyIndex, writeLayer: 'instance'
+    });
     Logger.info(`[ConsolidationEngine] 应物 ${objectId} 六态: ${current}(${this.sixStateNames[current]}) → ${newState}(${this.sixStateNames[newState]}), reason=${reason}`);
-    return { objectId, from: current, to: newState, reason };
+    return {
+      objectId, from: current, to: newState, reason, outcome,
+      entryId: reflectionId, historyIndex: writeResult.historyIndex,
+      transitionKey, writeLayer: 'instance', isEmpty: outcome !== 'advanced'
+    };
+  },
+
+  _objectWindowKey(timeWindow) {
+    const win = this._normalizeObjectWindow(timeWindow);
+    if (win?.game) {
+      const g = win.game;
+      return [g.year, g.month, g.day].filter(v => v !== null && v !== undefined).join('-');
+    }
+    if (win?.legacy) {
+      const range = win.beadFilter.createdAt;
+      return `${range.$gte.toISOString()}..${range.$lte.toISOString()}`;
+    }
+    return '-';
+  },
+
+  _buildObjectCoordTrace({ suffix, timeWindow, objectView, current, templateState, transitionKey }) {
+    const win = this._normalizeObjectWindow(timeWindow);
+    const target = win?.game || null;
+    const timeSource = target ? 'target-window' : (win?.legacy ? 'legacy-window-end' : 'save-gameTime');
+    const missingTime = [];
+    const invalidTime = {};
+    const raw = timeWindow || {};
+    for (const key of ['year', 'month', 'day', 'hour']) {
+      if (target) {
+        if (!Object.prototype.hasOwnProperty.call(raw, key) || raw[key] === null || raw[key] === undefined) {
+          missingTime.push(key);
+        } else if (!Number.isInteger(Number(raw[key]))) {
+          invalidTime[key] = String(raw[key]);
+        }
+      }
+    }
+    const sceneId = objectView?.currentSceneId || null;
+    const timePrecision = target
+      ? (target.day !== null && target.day !== undefined ? 'day' : (target.month !== null && target.month !== undefined ? 'month' : 'year'))
+      : (win?.legacy ? 'legacy' : 'unknown');
+    return {
+      writer: `consolidationEngine.objectSixStates#${suffix}`,
+      version: 1,
+      timeSource,
+      sceneSource: sceneId ? 'instance-scene' : 'missing',
+      missing: { time: missingTime, scene: sceneId ? null : 'currentSceneId' },
+      invalid: { time: preserveEmptyCoordinateObject(invalidTime), scene: null },
+      inputs: {
+        targetWindow: preserveEmptyCoordinateObject(cloneTraceValue(raw) || {}),
+        timePrecision,
+        instanceState: current,
+        templateState: templateState ?? null
+      },
+      asOf: {
+        sourceReadAt: new Date().toISOString(),
+        eventTimeRef: 'spacetime',
+        persistedAtRef: 'createdAt'
+      },
+      links: transitionKey ? { transitionKey } : preserveEmptyCoordinateObject({})
+    };
+  },
+
+  _objectBeadTraceAttribution(bead) {
+    return bead?.metadata?.coordTrace ? 'coordTrace-v1' : 'legacy-unattributed';
   },
   /**
    * 根据态变生成叙事性描述文本（重卦描述风格）
@@ -407,8 +589,36 @@ module.exports = {
   async _deriveSpacetimeFromTimeWindow(timeWindow, gameId, saveId) {
     // 十二时辰名称映射表
     const HOUR_NAMES = require('../../utils/hour-name').HOUR_NAMES;
-    
-    // 优先从存档读取游戏皇极历时间
+
+    // P0-A3：接受的目標游戏窗永远先于当前档时；当前 gameTime 不得顶替历史补算窗。
+    if (Number.isInteger(Number(timeWindow?.year))) {
+      const hourIdx = Number.isInteger(Number(timeWindow?.hour)) ? Number(timeWindow.hour) : 0;
+      return {
+        year: Number(timeWindow.year),
+        month: Number.isInteger(Number(timeWindow.month)) ? Number(timeWindow.month) : 1,
+        day: Number.isInteger(Number(timeWindow.day)) ? Number(timeWindow.day) : 1,
+        hour: hourIdx,
+        hourName: HOUR_NAMES[hourIdx] || null,
+        sceneId: null,
+        calendarName: 'default'
+      };
+    }
+
+    // 其次回落旧形状 `{start,end}`（现实时刻）——★必须校验合法性（Invalid Date 为 truthy）
+    const anchor = new Date(timeWindow?.end);
+    if (Number.isFinite(anchor.getTime())) {
+      return {
+        year: anchor.getFullYear(),
+        month: anchor.getMonth() + 1,
+        day: anchor.getDate(),
+        hour: anchor.getHours(),
+        hourName: null,
+        sceneId: null,
+        calendarName: 'default'
+      };
+    }
+
+    // 仅在无接受目标窗时保留旧存档回退；scene 不取玩家 currentLocation。
     if (saveId) {
       try {
         const UserSave = require('../../models/userSave');
@@ -422,43 +632,17 @@ module.exports = {
             day: gt.day,
             hour: hourIdx,
             hourName: gt.hourName || HOUR_NAMES[hourIdx] || null,
-            sceneId: gt.currentLocation || null,
+            sceneId: null,
             calendarName: 'default'
           };
         }
       } catch (e) {
-        // 读取失败则回退到 timeWindow
+        // 读取失败则落入 time-missing，由调用方响亮留痕。
       }
     }
-    
-    // BATCH-E E-6：其次用**游戏时间窗口**（本世界唯一可用口径——游戏年 127 万超 JS Date 上限）
-    if (Number.isInteger(Number(timeWindow?.year))) {
-      return {
-        year: Number(timeWindow.year),
-        month: Number.isInteger(Number(timeWindow.month)) ? Number(timeWindow.month) : 1,
-        day: Number.isInteger(Number(timeWindow.day)) ? Number(timeWindow.day) : 1,
-        hour: 0,
-        hourName: HOUR_NAMES[0] || null,
-        sceneId: null,
-        calendarName: 'default'
-      };
-    }
 
-    // 最后才回落旧形状 `{start,end}`（现实时刻）——★必须校验合法性（Invalid Date 为 truthy）
-    const anchor = new Date(timeWindow?.end);
-    if (!Number.isFinite(anchor.getTime())) {
-      Logger.warn('[ConsolidationEngine] 应物时空锚不可用（窗口非游戏时间且 Date 非法）；本轮留痕跳过');
-      return null;
-    }
-    return {
-      year: anchor.getFullYear(),
-      month: anchor.getMonth() + 1,
-      day: anchor.getDate(),
-      hour: anchor.getHours(),
-      hourName: null,
-      sceneId: null,
-      calendarName: 'default'
-    };
+    Logger.warn('[ConsolidationEngine] 应物时空锚不可用（窗口非游戏时间且 Date 非法）；本轮留痕跳过');
+    return null;
   },
   // ═══════════════════════════════════════════════════════════
   //  OBJ-CONS v1.0 新增：应物日凝练核心（L2 双轨制）
@@ -583,12 +767,32 @@ module.exports = {
     let processed = 0;
     const dayBeads = [];
     const intervalBeads = [];
+    const outcomes = [];
 
     for (const obj of objects) {
       try {
         const objectId = obj.objectId;
         const events = eventsByObjectFinal[objectId] || [];
         const hasEvents = events.length > 0;
+
+        // P0-A3：态变后重读档级实例，日摘要/区间/日珠共用同一 objectView。
+        const instance = await SaveStateService.getObjectInstance(saveId, objectId);
+        if (!instance) {
+          const outcome = { objectId, outcome: 'instance-missing', errorStage: 'instance-missing', entryId: null, historyIndex: null };
+          outcomes.push(outcome);
+          probeSixStateProduct({
+            saveId, gameId, objectId, windowKey: `${year}-${month}-${day}`, errorStage: 'instance-missing'
+          });
+          continue;
+        }
+        const objectView = {
+          ...obj,
+          sixStates: instance.sixStates,
+          currentSceneId: instance.currentSceneId,
+          currentLocation: instance.currentLocation,
+          _instance: instance,
+          _source: 'instance'
+        };
 
         // 读取当前区间状态
         const interval = await SaveStateService.getObjectIntervalState(saveId, objectId);
@@ -598,7 +802,7 @@ module.exports = {
 
           // 4.1 若区间开启 → 产出闭合区间珠
           if (interval.isOpen && interval.days > 0) {
-            const intervalBead = this._buildStaticIntervalBead(obj, interval, year, month, day, gameId, saveId);
+            const intervalBead = this._buildStaticIntervalBead(objectView, interval, year, month, day, gameId, saveId);
             try {
               const recorded = await chronicleService.record(intervalBead);
               intervalBeads.push(recorded?.entryId || 'unknown');
@@ -616,12 +820,12 @@ module.exports = {
 
           // 4.3 生成映照日珠（V1.1 预留 AI 开关）
           let summary;
-          if (this._shouldUseAICondensation(obj, events)) {
-            summary = await this._buildObjectDaySummaryAI(obj, events, userId);
+          if (this._shouldUseAICondensation(objectView, events)) {
+            summary = await this._buildObjectDaySummaryAI(objectView, events, userId);
           } else {
-            summary = this._buildObjectDaySummary(obj, events);
+            summary = this._buildObjectDaySummary(objectView, events);
           }
-          const dayBead = this._buildObjectDayBead(obj, summary, events, year, month, day, gameId, saveId);
+          const dayBead = this._buildObjectDayBead(objectView, summary, events, year, month, day, gameId, saveId);
           try {
             const recorded = await chronicleService.record(dayBead);
             dayBeads.push(recorded?.entryId || 'unknown');
@@ -630,10 +834,10 @@ module.exports = {
           }
 
           processed++;
+          outcomes.push({ objectId, outcome: 'day-condensed', objectView });
         } else {
           // ═══ 无变化：延续区间 ═══
-          const instance = await SaveStateService.getObjectInstance(saveId, objectId);
-          const currentState = this.sixStateNames[obj.sixStates?.current || 1];
+          const currentState = objectView.sixStates?.current || 1;
 
           if (!interval.isOpen) {
             // 开启新区间
@@ -642,7 +846,7 @@ module.exports = {
               days: 1,
               lastState: currentState,
               lastOwnerId: instance?.ownership?.ownerId || null,
-              lastSceneId: obj.currentSceneId || null,
+              lastSceneId: objectView.currentSceneId || null,
               isOpen: true
             });
           } else {
@@ -651,17 +855,19 @@ module.exports = {
               days: (interval.days || 0) + 1,
               lastState: currentState,
               lastOwnerId: instance?.ownership?.ownerId || null,
-              lastSceneId: obj.currentSceneId || null
+              lastSceneId: objectView.currentSceneId || null
             });
           }
+          outcomes.push({ objectId, outcome: interval.isOpen ? 'interval-continued' : 'interval-opened', objectView });
         }
       } catch (objErr) {
         Logger.warn(`[ConsolidationEngine] consolidateObjectDay 处理应物 ${obj.objectId} 异常:`, objErr.message);
+        outcomes.push({ objectId: obj.objectId, outcome: 'error', errorStage: 'object-processing' });
       }
     }
 
     Logger.info(`[ConsolidationEngine] 应物日凝练完成: ${processed} 个应物有变化, ${dayBeads.length} 颗映照珠, ${intervalBeads.length} 颗区间珠`);
-    return { processed, dayBeads, intervalBeads };
+    return { processed, dayBeads, intervalBeads, outcomes };
   },
   /**
    * 生成映照式日珠摘要（V1.0 模板拼接，不走 LLM）

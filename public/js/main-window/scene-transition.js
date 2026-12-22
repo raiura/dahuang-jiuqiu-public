@@ -78,51 +78,71 @@ export async function playSceneTransition(hexagramName = '', loadNewScene = asyn
     const overlay = getOverlay();
     const hexTitle = getHexTitle();
     const gameContainer = document.getElementById('game-container');
+    const statusEl = document.getElementById('transition-status-text');
 
     if (!overlay || !gameContainer) {
         await loadNewScene();
         return;
     }
 
-    // 低端设备或用户偏好减少动画：简化为最短淡入淡出
-    if (PREFERS_REDUCED_MOTION) {
-        overlay.classList.add('simple-transition');
+    const clearStatus = () => {
+        if (statusEl) {
+            statusEl.classList.remove('active');
+            statusEl.textContent = '';
+        }
+    };
+
+    try {
+        // 低端设备或用户偏好减少动画：简化为最短淡入淡出
+        if (PREFERS_REDUCED_MOTION) {
+            overlay.classList.add('simple-transition');
+            overlay.classList.add('active');
+            await sleep(200);
+            if (statusEl) { statusEl.textContent = '天时推演中…'; statusEl.classList.add('active'); }
+            await loadNewScene();
+            clearStatus();
+            overlay.classList.remove('active');
+            await sleep(200);
+            return;
+        }
+
+        // 1. 当前场景淡出
+        gameContainer.style.transition = 'opacity 300ms ease';
+        gameContainer.style.opacity = '0';
+        await sleep(300);
+
+        // 2. 暗角加深
         overlay.classList.add('active');
         await sleep(200);
+
+        // 3. 卦象大字闪现
+        if (hexTitle) {
+            hexTitle.textContent = hexagramName || '???';
+            hexTitle.classList.add('active');
+            await sleep(500);
+            hexTitle.classList.remove('active');
+        } else {
+            await sleep(500);
+        }
+
+        // ★2026-12-20（长距 /move 黑屏）：等回包/loadNewScene 期间不是一块纯黑，给出可读进度。
+        if (statusEl) { statusEl.textContent = '天时推演中…'; statusEl.classList.add('active'); }
+
+        // 4. 加载新场景（在暗角中进行，避免画面闪烁）
         await loadNewScene();
+
+        // 5. 新场景淡入 + 暗角消退
+        clearStatus();
+        gameContainer.style.opacity = '1';
         overlay.classList.remove('active');
-        await sleep(200);
+        await sleep(400);
+    } finally {
+        // ★2026-12-20：无论 loadNewScene 正常/抛错，都必须撤遮罩、还原可见性——
+        //   旧实现抛错时 opacity=0/active 永留 ⇒ 黑屏锁死到 F5。
+        clearStatus();
+        gameContainer.style.opacity = '1';
+        overlay.classList.remove('active');
         overlay.classList.remove('simple-transition');
-        return;
+        gameContainer.style.transition = '';
     }
-
-    // 1. 当前场景淡出
-    gameContainer.style.transition = 'opacity 300ms ease';
-    gameContainer.style.opacity = '0';
-    await sleep(300);
-
-    // 2. 暗角加深
-    overlay.classList.add('active');
-    await sleep(200);
-
-    // 3. 卦象大字闪现
-    if (hexTitle) {
-        hexTitle.textContent = hexagramName || '???';
-        hexTitle.classList.add('active');
-        await sleep(500);
-        hexTitle.classList.remove('active');
-    } else {
-        await sleep(500);
-    }
-
-    // 4. 加载新场景（在暗角中进行，避免画面闪烁）
-    await loadNewScene();
-
-    // 5. 新场景淡入 + 暗角消退
-    gameContainer.style.opacity = '1';
-    overlay.classList.remove('active');
-    await sleep(400);
-
-    // 清理 transition，避免影响后续操作
-    gameContainer.style.transition = '';
 }

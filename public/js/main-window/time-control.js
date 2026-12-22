@@ -11,6 +11,7 @@ import { state, setState, isDialogueOpen } from './state.js?v=70';
 import { saveApi } from './api.js?v=70';
 import { updateHUD, refreshCelestialData } from './hud.js?v=70';
 import { loadScenePanel } from './panels.js?v=70';
+import { watchWorldSettling } from './world-settlement.js?v=70';
 import { handleHeartbeatEvents } from './heartbeat-handler.js?v=70';
 import { showDialogueMoveTimeLockToast } from './dialogue-service.js?v=70';
 
@@ -87,6 +88,18 @@ export async function advanceTime(hours) {
             window.MapChannel.broadcast('time-advanced', {
                 newGameTime: newGameTime,
                 heartbeatEvents: data.heartbeatEvents || []
+            });
+        }
+
+        // ★2026-12-20（/time 同型两段式）：回包不再等 EvolutionEngine/凝练；若仍在落定，
+        //   用同一个 watcher 显示不遮屏进度徽标，落定后补一次场景/天象刷新。
+        if (data.worldSettling === true) {
+            watchWorldSettling(state.saveId, {
+                onSettled: async () => {
+                    updateHUD();
+                    await refreshCelestialData();
+                    await loadScenePanel();
+                }
             });
         }
     } catch (error) {

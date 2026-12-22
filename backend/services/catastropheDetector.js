@@ -67,6 +67,19 @@ class CatastropheDetector {
       }
     }
 
+    if (result) {
+      try {
+        const { probe } = require('../utils/probeLogger');
+        const data = result.data || {};
+        const missing = [];
+        if (typeof data.region !== 'string' || !data.region.trim()) missing.push('data.region');
+        if (!Array.isArray(data.affectedRegions)) missing.push('data.affectedRegions');
+        if (typeof data.celestialHexagram !== 'string' || !data.celestialHexagram.trim()) missing.push('data.celestialHexagram');
+        if (typeof result.narrative?.body !== 'string' || !result.narrative.body.trim()) missing.push('narrative.body');
+        probe('天灾-信号', `gameId=${gameId} saveId=${saveId} detectorVersion=${result.detectorVersion} triggerReason=${result.triggerReason} sourceReadAt=${result.asOf?.sourceReadAt || 'null'} region=${typeof data.region === 'string' && data.region.trim() ? '有' : '无'} affected=${Array.isArray(data.affectedRegions) ? data.affectedRegions.length : 'invalid'} hex=${typeof data.celestialHexagram === 'string' && data.celestialHexagram.trim() ? '有' : '无'} body=${typeof result.narrative?.body === 'string' ? result.narrative.body.length : 0} missing=${missing.join('|') || '无'}`);
+      } catch (_) { /* 探针不阻断检测 */ }
+    }
+
     return result;
   }
 
@@ -218,7 +231,19 @@ class CatastropheDetector {
       triggerReason,
       data,
       narrative: this._buildNarrative(triggerReason, data),
-      _relatedObjectId: null // B3 预留：应物灾变关联
+      _relatedObjectId: null, // B3 预留：应物灾变关联
+      detectorVersion: 1,
+      source: 'catastropheDetector.detect',
+      basis: {
+        region: 'worldState.region@detect',
+        celestialHexagram: 'celestial.composite.hexagram@detect',
+        trigger: triggerReason
+      },
+      asOf: {
+        at: { ...gameTime },
+        timeBasis: 'event',
+        sourceReadAt: new Date().toISOString()
+      }
     };
   }
 
@@ -228,7 +253,7 @@ class CatastropheDetector {
     const templates = {
       qi_depletion: `${region}灵气枯竭，草木枯槁，万灵衰微`,
       qi_rampage: `${region}灵气暴走，雷霆炸裂，万物惊骇`,
-      celestial_anomaly: `${region}天象异变，${celestialHexagram || '乾坤'}卦象紊乱，阴阳逆冲`,
+      celestial_anomaly: `${region}天象异变，${celestialHexagram ? `${celestialHexagram}卦象紊乱` : '卦象未明'}，阴阳逆冲`,
       chain_reaction: `${region}受邻域灾变波及，灵气震荡，${chainDepth > 0 ? '余波' + (['首发', '一层', '二层'][chainDepth] || '深层') + '蔓延' : '连锁反应'}`
     };
 

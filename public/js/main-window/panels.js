@@ -29,6 +29,7 @@ import { loadStageSettingsPanel } from './stage-settings.js?v=70';
 // ★G3（TD-20261025-AICFG-G3）：弹层预设切换需 toast（复用既有 showToast，不另造提示件）
 import { renderMainMenu, resetMenuView, showToast } from './menu-panel.js?v=70';
 import { playSceneTransition } from './scene-transition.js?v=70';
+import { watchWorldSettling } from './world-settlement.js?v=70';
 import { updateHUD, refreshCelestialData } from './hud.js?v=70';
 import { handleHeartbeatEvents } from './heartbeat-handler.js?v=70';
 // MASTER-20260915-CHARCHRONICLE 批一：角色志（深读层）模块——
@@ -714,6 +715,19 @@ async function moveToSceneNow(targetSceneId) {
             // 切到任何场景旁白都停留在初始场景）。loadScenePanel 异步设置 currentScene，
             // 待其完成后刷新旁白。
             Promise.resolve(loadScenePanel()).finally(() => refreshOpeningNarration());
+
+            // ★2026-12-20（长距 /move 黑屏·两段式）：/move 回包时后台 WorldSettlementService 还在跑
+            //   EvolutionEngine + 日/月/年凝练。不等它（不再黑屏）：回包先照常切场；
+            //   这里挂一个不遮屏的进度徽标 + 轮询 world-state.worldSettling，落定后再补一次刷新。
+            if (moveResult?.data?.worldSettling === true) {
+                watchWorldSettling(state.saveId, {
+                    onSettled: async () => {
+                        await refreshStageCharacters();
+                        await refreshCelestialData();
+                        updateHUD();
+                    }
+                });
+            }
         });
     } catch (error) {
         console.error('[Panels] 场景切换失败:', error);

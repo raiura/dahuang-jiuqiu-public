@@ -15,6 +15,19 @@ function randomRange(min, max) {
     return Math.random() * (max - min) + min;
 }
 
+/**
+ * ★XIANGSHU-P1-D：灵气浓度唯一前端读口。真值住 worldState.qiField.currentConcentration（0–100）。
+ * 缺字段/非法值不是 50%，也不是 composite 里的另一个数；0 是合法已知值。
+ * @returns {{status:'known'|'unknown', percent:number|null, value:number|null}} value 为既有粒子接口的 0–1。
+ */
+export function readQiConcentration(worldState) {
+    const raw = worldState?.qiField?.currentConcentration;
+    if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0 || raw > 100) {
+        return { status: 'unknown', percent: null, value: null };
+    }
+    return { status: 'known', percent: raw, value: raw / 100 };
+}
+
 function clearParticles() {
     const layer = getLayer();
     if (layer) layer.innerHTML = '';
@@ -37,15 +50,20 @@ function createParticle(className, duration, delay, left, extra = {}) {
 /**
  * 渲染天气/灵气粒子
  * @param {string} weather - 天气类型：rain/snow/clear/cloudy/wind/storm 等
- * @param {number} spiritualEnergy - 灵气浓度 0-1
+ * @param {number|null} spiritualEnergy - 真实灵气浓度 0-1；null=unknown，不造浓度粒子
  * @param {number} temperature - 温度（影响雪天密度）
  */
-export function renderParticles(weather = 'clear', spiritualEnergy = 0.5, temperature = 20) {
+export function renderParticles(weather = 'clear', spiritualEnergy = null, temperature = 20) {
     clearParticles();
     const layer = getLayer();
     if (!layer) return;
 
     const w = (weather || 'clear').toLowerCase();
+    const hasQi = typeof spiritualEnergy === 'number' && Number.isFinite(spiritualEnergy)
+        && spiritualEnergy >= 0 && spiritualEnergy <= 1;
+    const qiPercent = hasQi ? Math.round(spiritualEnergy * 1000) / 10 : null;
+    layer.dataset.qiState = hasQi ? 'known' : 'unknown';
+    layer.dataset.qiConcentration = hasQi ? String(qiPercent) : 'unknown';
 
     // 雨天 / 暴雨：下落线条
     if (w === 'rain' || w === 'rainy' || w === 'raining' || w === 'storm') {
@@ -73,7 +91,7 @@ export function renderParticles(weather = 'clear', spiritualEnergy = 0.5, temper
     }
 
     // 灵气充盈：上升光点（任何天气都可能出现，灵气越高越明显）
-    if (spiritualEnergy > 0.35) {
+    if (hasQi && spiritualEnergy > 0.35) {
         const count = Math.floor(spiritualEnergy * 40);
         for (let i = 0; i < count; i++) {
             const duration = randomRange(4, 9);
@@ -85,7 +103,7 @@ export function renderParticles(weather = 'clear', spiritualEnergy = 0.5, temper
 
     // 默认无特殊天气且灵气较低时，保留少量金色下落粒子作为氛围兜底
     if (w !== 'rain' && w !== 'rainy' && w !== 'raining' && w !== 'storm' &&
-        w !== 'snow' && w !== 'snowy' && spiritualEnergy <= 0.35) {
+        w !== 'snow' && w !== 'snowy' && hasQi && spiritualEnergy <= 0.35) {
         for (let i = 0; i < 12; i++) {
             const duration = randomRange(1.2, 2);
             const delay = randomRange(0, 2);
@@ -100,17 +118,15 @@ export function renderParticles(weather = 'clear', spiritualEnergy = 0.5, temper
  */
 export function refreshParticles() {
     const rawCelestial = state.currentCelestialData || state.save?.data?.worldState?.celestial || {};
-    const celestialData = rawCelestial.celestial || rawCelestial;
-    const composite = celestialData.composite || {};
 
     // 统一使用 WeatherRenderer 解析天气 code，确保中文天气名正确映射为 rain/storm/snow 等
     const resolved = (typeof WeatherRenderer !== 'undefined')
         ? WeatherRenderer.resolveWeatherFromCelestial(rawCelestial)
         : { code: inferWeatherFromCelestial(rawCelestial) };
-    const spiritualEnergy = composite.spiritualEnergy ?? composite.energy ?? 0.5;
+    const qi = readQiConcentration(state.save?.data?.worldState);
     const temperature = rawCelestial.sixViews?.tactile ? parseInt(rawCelestial.sixViews.tactile, 10) || 20 : 20;
 
-    renderParticles(resolved.code, spiritualEnergy, temperature);
+    renderParticles(resolved.code, qi.value, temperature);
 }
 
 /**

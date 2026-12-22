@@ -26,6 +26,8 @@ const { enrichSaveUserCharacterFiveElements } = require('../services/playerFiveE
 //   本文件（`/move`、`/time`）与 `routes/movement.js`（`/invite`）共用**同一函数**（令：不新造第二套判据）。
 //   ★本文件两处调用点/位次一字未动；函数体原样迁出（见 `services/dialogueMoveTimeLockGate.js`）。
 const { assertNoOpenDialogueForMoveTime } = require('../services/dialogueMoveTimeLockGate');
+// ★2026-12-20·长距 /move 黑屏修复：世界落定段（EvolutionEngine + 日/月/年 Range）移到回包之后按存档串行。
+const WorldSettlementService = require('../services/worldSettlementService');
 
 /**
  * @GET /api/user/saves
@@ -1064,12 +1066,19 @@ router.get('/:id/world-state', async (req, res) => {
       }
     }
     
+    // ★2026-12-20：世界落定态（进程内）—— 前端轮询本口判「推演还在跑 / 已可重取」。
+    //   additive 字段，旧消费方忽略即可；不写 schema/不落库。
+    const _settlement = WorldSettlementService.getStatus(String(req.params.id));
     ResponseUtil.success(res, {
       gameTime: worldState.gameTime || null,
       currentLocation: worldState.currentLocation || '',
       weather: worldState.weather || '',
       currentWeather: worldState.currentWeather || '',
-      triggeredMainEvents: worldState.triggeredMainEvents || []
+      triggeredMainEvents: worldState.triggeredMainEvents || [],
+      worldSettling: !!_settlement.settling,
+      settlementId: _settlement.jobId || null,
+      settlementPhase: _settlement.phase || null,
+      settlementElapsedMs: _settlement.elapsedMs || null
     });
   } catch (error) {
     Logger.error('获取时空状态失败:', error);
@@ -1193,6 +1202,14 @@ router.post('/:id/move', async (req, res) => {
       if (!dlgGate.ok) {
         return ResponseUtil.error(res, dlgGate.message, 409, { code: dlgGate.code });
       }
+    }
+    // ★2026-12-20·世界落定闸：另一段 /move 的演化/凝练还在后台跑时，不接第二个会改时序的写入口。
+    //   位次：与 SealLock / DLGLOCK 同列（所有权读之后、一切副作用之前）；回包既有 errors 结构 + 新 code。
+    if (WorldSettlementService.isSettling(String(req.params.id))) {
+      return ResponseUtil.error(res, '世界推演正在落定，请稍候再试', 409, {
+        code: 'WORLD_SETTLING',
+        settlement: WorldSettlementService.getStatus(String(req.params.id))
+      });
     }
     // ★★D-6（TD-20261026-D6 · 雷 2026-10-26 定音；P1.5 2026-10-27 四裁改判据）。
     //   域 = depth<=3（大荒/九丘/丘），不是位置、不能作为移动目标；
@@ -1460,74 +1477,9 @@ router.post('/:id/move', async (req, res) => {
       })();
     })();
 
-    // ═══ Chronicle V1.5: NPC 演化推演（移动时也触发，保持非阻塞）═══
-    // SPRINT-32: 当前由玩家移动/推进时间触发（本处与 :894 时间推进路由）。
-    // 世界自转时钟实现后，此调用移入 TimeEngine.tickWorldClock()（SPRINT-32-P2 接口已预留）
-    try {
-      const EvolutionEngine = require('../services/evolutionEngine');
-      const oldTime = oldGameTime || gameTime;
-      await EvolutionEngine.evolve(
-        save.gameId,
-        save._id.toString(),
-        oldTime,
-        gameTime,
-        {
-          worldEvents: heartbeatEvents || [],
-          // GW-020（2026-08-19 雷实测抓获）：移动路由此前漏传 crossedDay——
-          // 时间推进路由（:962）有 GW-D3 桥接，此处没有；移动跨午夜时 daysPassed=0 且
-          // crossedDay=false → 演化整天被跳过（NPC 全日无辰珠），而日凝练照常触发。
-          crossedDay: crossedHours.some(h => h.type === 'day')
-        }
-      );
-    } catch (evolutionError) {
-      Logger.warn('[EvolutionEngine] NPC 演化推演失败（非阻塞）:', evolutionError.message);
-    }
-
-    // ═══ 跨天触发日凝练 ═══
-    const crossedDay = crossedHours.find(h => h.type === 'day');
-    if (crossedDay) {
-      try {
-        const ChronicleService = require('../services/chronicleService');
-        // FIX: 使用 advance() 前的旧时间（worldState.gameTime 已被 advance() 修改）
-        // ★TD-20261115-WORLDCOND-FIX 件④：单旧日 → 日级 Range（多日跳跃补中间日·
-        //   照邻位月 Range :1470-1474 同形带 fallback；单日跨越时行为与旧单发完全一致）
-        await ChronicleService.triggerDayConsolidationRange(
-          save.gameId, save._id.toString(),
-          oldGameTime || gameTime, gameTime,
-          userId
-        );
-      } catch (consolidationError) {
-        Logger.warn('[Consolidation] 跨天日凝练触发失败（非阻塞）:', consolidationError.message);
-      }
-    }
-
-    // ═══ 跨月触发月凝练（观外 P3，与推进时间路由同契约，R4 逐月）═══
-    if (crossedHours.some(h => h.type === 'month')) {
-      try {
-        const ChronicleService = require('../services/chronicleService');
-        await ChronicleService.triggerMonthConsolidationRange(
-          save.gameId, save._id.toString(),
-          oldGameTime || gameTime, gameTime,
-          userId
-        );
-      } catch (monthError) {
-        Logger.warn('[Consolidation] 跨月月凝练触发失败（非阻塞）:', monthError.message);
-      }
-    }
-
-    // ═══ 跨年触发年凝练（GW-019 雷定音 2026-08-18：日→月→年都要补）═══
-    if (crossedHours.some(h => h.type === 'year')) {
-      try {
-        const ChronicleService = require('../services/chronicleService');
-        await ChronicleService.triggerYearConsolidationRange(
-          save.gameId, save._id.toString(),
-          oldGameTime || gameTime, gameTime,
-          userId
-        );
-      } catch (yearError) {
-        Logger.warn('[Consolidation] 跨年年凝练触发失败（非阻塞）:', yearError.message);
-      }
-    }
+    // ★★2026-12-20·长距 /move 黑屏修复：旧实现此处 await EvolutionEngine.evolve（真机 17.2s）
+    //    与日/月/年凝练 Range；现整段移到回包后的 WorldSettlementService（按存档串行，不挡响应）。
+    //    回包带 worldSettling/settlementId；world-state 读得到 worldSettling。
 
     // ── HJVP2.2 Y3 S45-氛围合成针（低频到站·一次移动一针·零噪音；shape=地利/天时/独占三态供实测对账，
     //    三字段全由原始数据直判、不经 getHourAtmosphere 返回值反推——mock/重构双稳）──
@@ -1540,6 +1492,18 @@ router.post('/:id/move', async (req, res) => {
       probe('S45-氛围合成', `场景=${targetSceneId} 时辰=${gameTime.hour} 地利=${(targetScene.hourlyAtmosphere?.default || '').trim() ? '有' : '无'} 天时=${_cal?.timeUnits?.hour?.hours?.[gameTime.hour]?.atmosphere?.trim() ? '有' : '无'} 独占=${(() => { const ov = targetScene.hourlyAtmosphere?.override; if (!ov) return '否'; const v = ov.get ? ov.get(String(gameTime.hour)) : ov[String(gameTime.hour)]; return v ? 'override' : '否'; })()} 长=${_atm.length}`);
     } catch (_) { /* 埋点静默（probeLogger 内部亦静默，双保险承 S43 先形） */ }
 
+    // ★2026-12-20 世界落定：只排队（不 await）；setImmediate 让本次响应先写回。
+    const settlement = WorldSettlementService.schedule({
+      gameId: save.gameId,
+      saveId: save._id.toString(),
+      oldGameTime,
+      gameTime,
+      userId,
+      crossedHours,
+      heartbeatEvents: heartbeatEvents || [],
+      source: 'move'
+    });
+
     ResponseUtil.success(res, {
       success: true,
       from: currentLocation,
@@ -1551,7 +1515,9 @@ router.post('/:id/move', async (req, res) => {
       arrivalAtmosphere: _atm,
       crossedHours,
       backgroundCG: targetScene.backgroundCG || null,
-      heartbeatEvents: heartbeatEvents || []
+      heartbeatEvents: heartbeatEvents || [],
+      worldSettling: !!settlement.settling,
+      settlementId: settlement.jobId || null
     }, '移动完成');
   } catch (error) {
     Logger.error('场景移动失败:', error);
@@ -1600,6 +1566,13 @@ router.put('/:id/time', validateBody(userSaveSchemas.advanceTime), async (req, r
       if (!dlgGate.ok) {
         return ResponseUtil.error(res, dlgGate.message, 409, { code: dlgGate.code });
       }
+    }
+    // ★2026-12-20·世界落定闸（与 /move 同一判据同一回调结构）：落定未清前不接第二次推时。
+    if (WorldSettlementService.isSettling(String(req.params.id))) {
+      return ResponseUtil.error(res, '世界推演正在落定，请稍候再试', 409, {
+        code: 'WORLD_SETTLING',
+        settlement: WorldSettlementService.getStatus(String(req.params.id))
+      });
     }
 
     // ★★DLGLOCK L-1（TD-20261214-DLGLOCK §一 · 雷 2026-12-14 定音）：**③「推进时辰自动封珠」退役**。
@@ -1689,7 +1662,6 @@ router.put('/:id/time', validateBody(userSaveSchemas.advanceTime), async (req, r
     const crossedDay = crossedHours.find(h => h.type === 'day');
 
     // ═══ WS-01 世界运转哨点：时间推进（可观测性，零 AI，单开 world-operation-sentinel.log）═══
-    let evolveTriggered = false;
     try {
       const WorldOperationSentinel = require('../services/worldOperationSentinel');
       WorldOperationSentinel.logAdvance({
@@ -1703,99 +1675,28 @@ router.put('/:id/time', validateBody(userSaveSchemas.advanceTime), async (req, r
       });
     } catch (sentinelErr) { /* 哨点失败不阻塞 */ }
 
-    // ═══ Chronicle V1.5: NPC 演化推演 ═══
-    try {
-      const EvolutionEngine = require('../services/evolutionEngine');
-      const oldTime = oldGameTime || gameTime;  // ACT-B Bug 1 修复：使用 advance 前保存的旧时间
-      const evolveResult = await EvolutionEngine.evolve(
-        save.gameId,
-        save._id.toString(),
-        oldTime,
-        gameTime,
-        {
-          worldEvents: heartbeatEvents || [],  // ACT-B：透传世界事件驱动 NPC 行为
-          crossedDay: !!crossedDay              // GW-D3：跨天即推演（6 辰跨天也演化当天）
-        }
-      );
-      evolveTriggered = !!crossedDay;
-      // WS-02 演化哨点：产珠统计（evolve 返回 newBeads）
-      try {
-        const WorldOperationSentinel = require('../services/worldOperationSentinel');
-        const beadTypes = {};
-        for (const b of (evolveResult || [])) {
-          const t = b?.eventType || 'unknown';
-          beadTypes[t] = (beadTypes[t] || 0) + 1;
-        }
-        WorldOperationSentinel.logEvolve({
-          saveId: save._id.toString(),
-          gameId: save.gameId,
-          daysPassed: 0, // 实际天数由 evolve 内部计算（此处由调用方感知 crossedDay）
-          actualDays: evolveResult?.length ? 1 : 0,
-          crossedDay: !!crossedDay,
-          importantNpcCount: 0, // 语义修正：调用方无法感知重要角色总数（evolve 内部），改为 beadOwnerCount
-          beadOwnerCount: new Set((evolveResult || []).map(b => b?.ownerId).filter(Boolean)).size,
-          beadCount: (evolveResult || []).length,
-          beadTypes
-        });
-      } catch (sentinelErr) { /* 哨点失败不阻塞 */ }
-    } catch (evolutionError) {
-      Logger.warn('[EvolutionEngine] NPC 演化推演失败（非阻塞）:', evolutionError.message);
-    }
+    // ★★2026-12-20·长距 /move 黑屏修复同型：旧实现在此处 await EvolutionEngine.evolve + 日/月/年 Range；
+    //    现移交回包后的 WorldSettlementService（按存档串行；不挡响应）。world-state 的 worldSettling 可读。
 
-    // ═══ 跨天触发日凝练 ═══
-    if (crossedDay) {
-      try {
-        const ChronicleService = require('../services/chronicleService');
-        // FIX: 使用 advance() 前的旧时间（worldState.gameTime 已被 advance() 修改）
-        // ★TD-20261115-WORLDCOND-FIX 件④：单旧日 → 日级 Range（多日跳跃补中间日·
-        //   照邻位 :1708-1712 无 fallback 同形；单日跨越时行为与旧单发完全一致）
-        await ChronicleService.triggerDayConsolidationRange(
-          save.gameId, save._id.toString(),
-          oldGameTime, gameTime,
-          userId
-        );
-      } catch (consolidationError) {
-        Logger.warn('[Consolidation] 跨天日凝练触发失败（非阻塞）:', consolidationError.message);
-      }
-    }
-
-    // ═══ 跨月触发月凝练（观外 P3，GW-4 定音 A 聚合式，2026-08-18）═══
-    // 世界月珠 + 势力月珠双产物，零 AI 结构化聚合；D8：自转时钟不实装，玩家推进驱动
-    // R4：快进跨多月时逐月触发（中间月不丢）
-    const crossedMonth = crossedHours && crossedHours.some(h => h.type === 'month');
-    if (crossedMonth) {
-      try {
-        const ChronicleService = require('../services/chronicleService');
-        await ChronicleService.triggerMonthConsolidationRange(
-          save.gameId, save._id.toString(),
-          oldGameTime, gameTime,
-          userId
-        );
-      } catch (monthError) {
-        Logger.warn('[Consolidation] 跨月月凝练触发失败（非阻塞）:', monthError.message);
-      }
-    }
-
-    // ═══ 跨年触发年凝练（GW-019 雷定音 2026-08-18：日→月→年都要补）═══
-    const crossedYear = crossedHours && crossedHours.some(h => h.type === 'year');
-    if (crossedYear) {
-      try {
-        const ChronicleService = require('../services/chronicleService');
-        await ChronicleService.triggerYearConsolidationRange(
-          save.gameId, save._id.toString(),
-          oldGameTime, gameTime,
-          userId
-        );
-      } catch (yearError) {
-        Logger.warn('[Consolidation] 跨年年凝练触发失败（非阻塞）:', yearError.message);
-      }
-    }
+    // ★2026-12-20 世界落定：只排队（不 await）；setImmediate 让本次响应先写回。
+    const settlement = WorldSettlementService.schedule({
+      gameId: save.gameId,
+      saveId: save._id.toString(),
+      oldGameTime,
+      gameTime,
+      userId,
+      crossedHours,
+      heartbeatEvents: heartbeatEvents || [],
+      source: 'time'
+    });
 
     ResponseUtil.success(res, {
       newGameTime: gameTime,
       elapsedHours: gameTime.elapsedHours,
       crossedHours,
-      heartbeatEvents: heartbeatEvents || []
+      heartbeatEvents: heartbeatEvents || [],
+      worldSettling: !!settlement.settling,
+      settlementId: settlement.jobId || null
     }, `时间推进了 ${advanceHours} 时辰`);
   } catch (error) {
     Logger.error('时间推进失败:', error);

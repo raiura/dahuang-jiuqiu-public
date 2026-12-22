@@ -94,7 +94,10 @@ function buildDerivedContext(docs) {
   }
   return { scenesById, charactersById, factionsById, objectsById, territory, calendars: docs.calendarconfigs || [] };
 }
-function projectStoryDocument(plan, sourceDoc, context) {
+function projectStoryDocument(plan, sourceDoc, context, options = {}) {
+  // ★2026-12-21 DATAHEALTH：默认 throwOnUnresolved=true 保持导出 fail-closed 原行为；
+  // 只读体检传 false 才能在同一个 checkRef 口径下聚合全部 unresolved（绝不用于导出跳过）。
+  const throwOnUnresolved = options.throwOnUnresolved !== false;
   const name = plan.name;
   const out = { droppedFields: [], unmappedFields: [], rebuiltFields: [], referenceChecks: { checked: 0, resolved: 0, unresolved: [], dropped: [] } };
   let doc;
@@ -191,7 +194,7 @@ function projectStoryDocument(plan, sourceDoc, context) {
     const ownerMap = { character: context.charactersById, faction: context.factionsById, scene: context.scenesById, object: context.objectsById }[doc.ownerType];
     if (ownerMap) checkRef(out, name, 'ownerId', doc.ownerId, ownerMap);
   }
-  if (out.referenceChecks.unresolved.length) {
+  if (out.referenceChecks.unresolved.length && throwOnUnresolved) {
     const err = new Error(`${name}: 跨集合引用无法解析 ${out.referenceChecks.unresolved.slice(0, 5).map(x => `${x.field}=${x.value}`).join(', ')}`);
     err.code = 'STORY_REFERENCE';
     err.details = out.referenceChecks.unresolved;

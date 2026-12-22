@@ -12,6 +12,9 @@ const SealLock = require('../utils/sealLock');
 // ★★MANUALCLOSE（令 TD-20261214-MANUALCLOSE §二之补 C-3/W-10）：收束轮 AI 在途的**进程内**
 //   saveId 互斥（DB 的 SealLock 位次在收束轮之后，管不到这一段）。
 const ManualSealMutex = require('../utils/manualSealMutex');
+// ★2026-12-20：若刚完成 /move 或 /time 的回包，世界落定段可能仍在后台跑（演化/凝练）。
+//   对话要读「最终」的在场与近事，先把这一段等完（仅在确有在途任务时等待，平常 0ms）。
+const WorldSettlementService = require('../services/worldSettlementService');
 
 // 使用统一的模型加载
 const { Dialogue, Character, DialogueSnapshot } = require('../models');
@@ -225,6 +228,12 @@ router.post('/', validateBody(dialogueSchemas.sendMessage), async (req, res) => 
           beadId: crossGate.expansion ? crossGate.expansion.beadId : null
         });
       }
+    }
+
+    // ★2026-12-20 世界落定互斥（读口）：若此时有本档的演化/日凝练落定在途，等它完成再读历史/在场。
+    //   位次：所有闸之后、generateResponse（读历史+调 AI）之前；不改任何闸的判据。
+    if (type === 'dialogue' && saveId && WorldSettlementService.isSettling(String(saveId))) {
+      await WorldSettlementService.waitForIdle(String(saveId));
     }
 
     // MULTI-DIALOGUE-P0: 透传 mode（single/scene），后端默认 single 保持兼容

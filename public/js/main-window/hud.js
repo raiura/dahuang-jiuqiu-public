@@ -13,7 +13,7 @@ import { presentCharacters } from './movement-dialog.js?v=70';
 import { getWorldState, getGameTime } from './game-time.js?v=70';
 import { worldApi } from './api.js?v=70';
 import { updateTimeAxis } from './time-axis.js?v=70';
-import { refreshParticles } from './particle-background.js?v=70';
+import { refreshParticles, readQiConcentration } from './particle-background.js?v=70';
 
 const ELEMENT_MAP = {
     wood: '木',
@@ -278,7 +278,7 @@ export function updateHUD() {
     const atmosphere = composite.atmosphere || worldState.currentCelestial || '气场平稳';
     // P2-3: worldState.weather 已由 timeEngine 与 celestial 同步，fallback 仅作防御
     const weather = rawCelestial.weather || composite.weather || celestialData.layers?.day?.weather || worldState.weather || 'clear';
-    const spiritualEnergy = composite.spiritualEnergy ?? composite.energy ?? worldState.spiritualEnergy ?? 0.5;
+    const qi = readQiConcentration(worldState);
 
     // 时辰文本：优先使用后端已算好的 celestial.hour.branch，前端不再换算
     const shichen = getShichen(hour, celestialData.hour?.branch);
@@ -353,11 +353,18 @@ export function updateHUD() {
     // 气场指示器：视觉条
     const auraEl = document.getElementById('hud-aura');
     if (auraEl) {
-        const percentage = Math.max(0, Math.min(1, spiritualEnergy));
-        auraEl.innerHTML = `
-            <span>气场${percentage > 0.6 ? '充盈' : (percentage > 0.3 ? '平稳' : '稀薄')}</span>
-            <span class="hud-aura-bar"><span class="hud-aura-fill" style="width:${Math.round(percentage * 100)}%"></span></span>
-        `;
+        auraEl.dataset.qiState = qi.status;
+        auraEl.dataset.qiConcentration = qi.status === 'known' ? String(qi.percent) : 'unknown';
+        if (qi.status === 'unknown') {
+            // 缺字段/非法值必须显式留白；不画一条伪 50% 或 0% 的“事实”。
+            auraEl.innerHTML = '<span>气场未知</span>';
+        } else {
+            const percentage = qi.value;
+            auraEl.innerHTML = `
+                <span>气场${percentage > 0.6 ? '充盈' : (percentage > 0.3 ? '平稳' : '稀薄')}</span>
+                <span class="hud-aura-bar"><span class="hud-aura-fill" style="width:${Math.round(percentage * 100)}%"></span></span>
+            `;
+        }
     }
 
     // P1-3: 同步辰刻时间轴

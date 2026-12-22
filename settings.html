@@ -12,7 +12,9 @@
     <link rel="stylesheet" href="public/css/settings-character-editor.css">
     <link rel="stylesheet" href="public/css/settings-components.css">
     <link rel="stylesheet" href="public/css/settings-prompt-import-export.css">
+    <link rel="stylesheet" href="public/css/story-health.css">
     <link rel="stylesheet" href="public/css/object-editor.css">
+    <link rel="stylesheet" href="public/css/user-asset-uploader.css?v=20261220-cgimg1">
 </head>
 <body>
     <!-- 背景动画 -->
@@ -318,6 +320,21 @@
                     <h1 class="page-title">📤 导入导出</h1>
                 </div>
                 <div class="content-grid">
+                    <div class="card story-health-card" id="story-health-card">
+                        <div class="card-header">
+                            <h3 class="card-title">🩺 故事包引用体检</h3>
+                            <span class="story-health-badge is-idle" id="storyHealthBadge">尚未体检</span>
+                        </div>
+                        <div class="card-body">
+                            <p class="story-health-lead">只读检查当前书本的模板叙事与跨集合引用，看看有没有会阻断导出的孤儿引用或未解析引用。不改数据、不生成 ZIP；体检口径与导出器一致。</p>
+                            <div class="story-health-actions">
+                                <button type="button" class="btn btn-secondary" id="storyHealthRunBtn">🩺 开始体检</button>
+                                <span class="story-health-status" id="storyHealthStatus" role="status" aria-live="polite"></span>
+                            </div>
+                            <div class="story-health-result" id="storyHealthResult" hidden></div>
+                            <p class="story-health-foot">只读体检通过只代表引用完整，不等于完整书本已构建或 ZIP 已验收。</p>
+                        </div>
+                    </div>
                     <div class="card" id="complete-book-export-card">
                         <div class="card-header"><h3 class="card-title">📦 完整书本</h3></div>
                         <div class="card-body">
@@ -1188,10 +1205,12 @@
                             <div class="form-group">
                                 <label class="form-label">图片URL *</label>
                                 <input type="text" class="form-input" id="g2_url" placeholder="https://...">
+                                <div class="user-asset-slot" data-user-asset-uploader data-target-input="#g2_url" data-required="true"></div>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">缩略图URL（可选）</label>
                                 <input type="text" class="form-input" id="g2_thumbnail" placeholder="https://...">
+                                <div class="user-asset-slot" data-user-asset-uploader data-target-input="#g2_thumbnail" data-required="false"></div>
                             </div>
                         </div>
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;">
@@ -1422,6 +1441,7 @@
 
     <!-- Phase 3 & 4: 配置和辅助模块 -->
     <script src="public/js/settings/modules/settings-import-export.js?v=20261217-bookio-s1"></script>
+    <script src="public/js/settings/modules/settings-health.js?v=20261221-datahealth"></script>
     <!-- settings-ai-config.js 已废弃：AI 配置页已统一使用 AIConfigEditor + settings-user.js -->
     <script src="public/js/settings/modules/settings-prompt.js"></script>
     <!-- SETTINGS-P2-2026-0722: 聊天界面页脚本已随页整删 -->
@@ -1496,6 +1516,7 @@
     <script src="public/js/settings/modules/settings-objects.js"></script>
     <script src="public/js/settings/modules/settings-factions.js"></script>
     <!-- Gallery V2.0 Editor -->
-    <script src="public/js/settings/gallery-v2-editor.js"></script>
+    <script src="public/js/shared/user-asset-uploader.js?v=20261220-cgimg1"></script>
+    <script src="public/js/settings/gallery-v2-editor.js?v=20261220-cgimg1"></script>
 </body>
 </html>

@@ -1,0 +1,65 @@
+/* 本机图片上传控件样式（TD-20261220-CG-LOCAL-IMG1）——只放控件自身样式，复用既有 CSS 变量 */
+.user-asset-slot {
+  margin-top: 8px;
+}
+.user-asset-uploader {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.user-asset-dropzone {
+  border: 1px dashed var(--border, rgba(138, 109, 59, 0.55));
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text-secondary, #aaa);
+  background: var(--bg-secondary, rgba(0, 0, 0, 0.2));
+  cursor: pointer;
+  text-align: center;
+  user-select: none;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.user-asset-dropzone:hover,
+.user-asset-dropzone:focus {
+  border-color: var(--primary-light, #d4b483);
+  color: var(--text-primary, #eee);
+  outline: none;
+}
+.user-asset-dropzone.is-dragover {
+  border-color: var(--primary-light, #d4b483);
+  background: rgba(138, 109, 59, 0.18);
+  color: var(--text-primary, #eee);
+}
+.user-asset-uploader.is-uploading .user-asset-dropzone {
+  opacity: 0.65;
+  pointer-events: none;
+}
+.user-asset-hint {
+  font-size: 11px;
+  color: var(--text-secondary, #aaa);
+}
+.user-asset-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.user-asset-preview__img {
+  max-width: 120px;
+  max-height: 80px;
+  border-radius: 6px;
+  border: 1px solid var(--border, rgba(138, 109, 59, 0.4));
+  object-fit: contain;
+  background: rgba(0, 0, 0, 0.25);
+}
+.user-asset-preview__fallback {
+  font-size: 12px;
+  color: var(--text-secondary, #aaa);
+}
+.user-asset-status {
+  font-size: 12px;
+  min-height: 16px;
+  color: var(--text-secondary, #aaa);
+}
+.user-asset-status.is-error {
+  color: var(--danger, #e5484d);
+}

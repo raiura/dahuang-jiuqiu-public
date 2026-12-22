@@ -1303,6 +1303,22 @@ class DialogueService {
   }
 
   /**
+   * ★XIANGSHU-P1-D：共振召回的 `$in` 补文档不保证顺序，不能覆盖引擎已排好的名次。
+   * 输入仍是既有 id[] / lean 文档[]；输出仅按 id[] 重排，已不存在的文档不补空壳。
+   */
+  static _orderResonanceBeads(beadIds, beadDocs) {
+    const ids = Array.isArray(beadIds) ? beadIds.map(String) : [];
+    const docs = Array.isArray(beadDocs) ? beadDocs : [];
+    const byId = new Map();
+    for (const doc of docs) {
+      const id = doc && (doc._id?.toString?.() || doc._id);
+      if (id !== null && id !== undefined && id !== '') byId.set(String(id), doc);
+    }
+    // P1-UI-CF-ORDER：反事实把本行恢复为 docs 原序，排名锚必须转红。
+    return ids.map(id => byId.get(id)).filter(Boolean);
+  }
+
+  /**
    * 构建场域·物位描述（应物系统 v1.0）
    *
    * 将场景中可见的应物编织进重卦描述，不罗列属性清单。
@@ -1882,9 +1898,10 @@ class DialogueService {
                 const beadIds = resonanceResult.beads.map(id => {
                   try { return mongoose.Types.ObjectId(id); } catch (e) { return id; }
                 });
-                fullBeads = await ChronicleV2.find({ _id: { $in: beadIds } })
+                const resonanceDocs = await ChronicleV2.find({ _id: { $in: beadIds } })
                   .select('summary spacetime createdAt yaoProfile beadType eventType')
                   .lean();
+                fullBeads = this._orderResonanceBeads(resonanceResult.beads, resonanceDocs);
               }
 
               ctx.saveContext = ctx.saveContext || {};

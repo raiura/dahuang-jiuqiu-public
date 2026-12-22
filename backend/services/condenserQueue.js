@@ -627,7 +627,7 @@ class CondenserQueue {
           ownerId: task.ownerId,
           layer: targetLayer,
           ...timeQuery
-        }).select('entryId').lean();
+        }).select('entryId beadManifest.aura.hexagram').lean();
         if (existingTarget) {
           this._batch.idem++;   // ★TD-20261008-QUEUESUMMARY：幂等归位（出口·原只有 Logger.debug）
           // ★TD-20261001-MAINSTEP1 件②（治 SCENECHAIN2 断点 E 的一半 + I·★批 2026-10-01）：
@@ -661,6 +661,7 @@ class CondenserQueue {
           if (level === 'month' || level === 'year') {
             await this._recomputeVisitRegister(task, existingTarget.entryId, level);
           }
+          await this._projectSceneXiangEvidence(task, existingTarget, level, scene, sourceBeads, timeQuery);
           return;
         }
       } catch (idemErr) {
@@ -706,16 +707,23 @@ class CondenserQueue {
       Logger.warn('[CondenserQueue] sceneAnchor 解析失败（留空壳不阻塞凝练）:', anchorErr.message);
     }
 
-    // ④ 创建新珠子
-    const newBead = await models.ChronicleV2.create({
-      ...condensed,
-      gameId: task.gameId,
-      saveId: task.saveId,
-      ownerType: 'scene',
-      ownerId: task.ownerId,
-      entryId: `chnv2_sc_${level}_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
-      ...(sceneAnchorOverride ? { sceneAnchor: sceneAnchorOverride } : {})
-    });
+    // ④ 创建新珠子。成功针必须晚于真 create；唯一冲突原错继续上抛，不伪装证据已上达。
+    let newBead;
+    try {
+      newBead = await models.ChronicleV2.create({
+        ...condensed,
+        gameId: task.gameId,
+        saveId: task.saveId,
+        ownerType: 'scene',
+        ownerId: task.ownerId,
+        entryId: `chnv2_sc_${level}_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+        ...(sceneAnchorOverride ? { sceneAnchor: sceneAnchorOverride } : {})
+      });
+    } catch (createErr) {
+      const failedEntryId = createErr?.keyValue?.entryId || '未知';
+      probe('Scene-象数证据', `状态=写失败 阶段=create level=${level} entryId=${failedEntryId} saveId=${task.saveId} error=${createErr.message}`);
+      throw createErr;
+    }
 
     // ⑤ 更新源珠子的 condensedTo
     await models.ChronicleV2.updateMany(
@@ -738,6 +746,9 @@ class CondenserQueue {
 
     // P6-A：凝练成功后标记源珠子为冷层（flesh 完整保留，不阻塞主流程）
     await this._markSourcesCold(condensed.condensedFrom, `场景${level}`);
+
+    // P1-SCENE：正文创建完成后再挂旁证；签到簿不进 condensedFrom，也不在日层提前归位。
+    await this._projectSceneXiangEvidence(task, newBead, level, scene, sourceBeads, timeQuery);
 
     Logger.info(`[CondenserQueue] 场景${level}凝练完成: ${newBead.entryId}, ${task.ownerId}(depth=${depth})`);
 
@@ -839,6 +850,76 @@ class CondenserQueue {
         + `访客=${visitors.length} 应象珠归位=${sourceBeads.length} → ${monthBeadEntryId}`);
     } catch (vrErr) {
       Logger.warn(`[CondenserQueue] 域${level === 'year' ? '年' : '月'}珠 visitRegister 重算失败（不阻塞凝练）:`, vrErr.message);
+    }
+  }
+
+  /** 同窗签到簿另路读取；不参与正文 sourceBeads，不以 condensedTo 状态决定证据是否存在。 */
+  async _readSceneVisitEvidenceBeads(task, timeQuery) {
+    return models.ChronicleV2.find({
+      gameId: task.gameId,
+      saveId: task.saveId,
+      ownerType: 'scene',
+      ownerId: task.ownerId,
+      layer: 1,
+      eventType: 'event_trigger',
+      'metadata.triggerCharacter': { $exists: true },
+      ...timeQuery
+    });
+  }
+
+  /**
+   * P1-SCENE：把签到簿事实与源珠已承证据写到真实目标珠；增强失败不拖死既有正文凝练，但绝不出成功针。
+   * 调用期 lazy require 是 P0-A3 去 eager 环的承接，勿提升为模块顶依赖。
+   */
+  async _projectSceneXiangEvidence(task, hostBead, level, scene, sourceBeads, timeQuery) {
+    let visitBeads = [];
+    let readError = null;
+    try {
+      visitBeads = await this._readSceneVisitEvidenceBeads(task, timeQuery);
+    } catch (err) {
+      readError = err;
+    }
+    const carriedCount = (sourceBeads || []).reduce(
+      (sum, bead) => sum + (Array.isArray(bead?.metadata?.sceneXiangEvidence?.events) ? bead.metadata.sceneXiangEvidence.events.length : 0), 0
+    );
+    if (readError && carriedCount === 0) {
+      probe('Scene-象数证据', `状态=未上达 原因=签到簿读取失败 level=${level} entryId=${hostBead?.entryId || '缺'} saveId=${task.saveId} error=${readError.message}`);
+      return false;
+    }
+
+    // lazy require：chronicleService → scheduler/queue → engine → chronicleService 的 eager 环不得复活。
+    const chronicleService = require('./chronicleService');
+    const evidence = chronicleService._buildSceneXiangEvidence({
+      scene,
+      visitBeads,
+      sourceBeads,
+      readMissing: readError ? ['visitRegisterRead'] : []
+    });
+    if (!evidence || !hostBead?.entryId) return false;
+
+    const set = { 'metadata.sceneXiangEvidence': evidence };
+    const existingAura = hostBead.beadManifest?.aura?.hexagram;
+    if (!existingAura && evidence.projection.dominantHexagram) {
+      set['beadManifest.aura.hexagram'] = evidence.projection.dominantHexagram;
+    }
+    try {
+      const result = await models.ChronicleV2.updateOne(
+        { entryId: hostBead.entryId },
+        { $set: set }
+      );
+      const matched = result?.matchedCount ?? result?.n;
+      if (!result || result.acknowledged === false || matched === 0) {
+        probe('Scene-象数证据', `状态=未上达 原因=目标未命中 level=${level} entryId=${hostBead.entryId} saveId=${task.saveId}`);
+        return false;
+      }
+      probe('Scene-象数证据', `状态=已上达 level=${level} entryId=${hostBead.entryId} saveId=${task.saveId} `
+        + `正文未选=${evidence.events.length} 历史冻结=${evidence.events.filter(event => event.profileBasis === 'frozen-event').length} `
+        + `manifestHex=${set['beadManifest.aura.hexagram'] || existingAura || '无'} missing=${evidence.missing.join('|') || '无'}`);
+      return true;
+    } catch (err) {
+      probe('Scene-象数证据', `状态=未上达 原因=写失败 level=${level} entryId=${hostBead.entryId} saveId=${task.saveId} error=${err.message}`);
+      Logger.warn(`[CondenserQueue] Scene象数证据写入失败（不阻塞凝练）: ${err.message}`);
+      return false;
     }
   }
 
@@ -1733,7 +1814,15 @@ class CondenserQueue {
 
       Logger.info(`[CondenserQueue] world ${level} 凝练完成: ${newBead.entryId}, 源珠子=${validBeads.length}`);
       // ★TD-20261115-WORLDCOND-FIX 件①丁-1（探针纯增）：产出出口
-      probe('日凝练-world', `产出 level=${level} ${task.year}-${task.month}-${task.day} saveId=${task.saveId} ${newBead.entryId} 源珠=${validBeads.length} 颗`);
+      const catastropheDimension = newBead.metadata?._dimensions?.catastrophe;
+      const catastropheTrace = level === 'day' && catastropheDimension?.count > 0
+        ? ` sourceEntryId=${catastropheDimension.sourceEntryId || 'null'} bodySourceEntryId=${catastropheDimension.bodySourceEntryId || 'null'} missing=${(catastropheDimension.missing || []).join('|') || '无'}`
+        : '';
+      const factionDimension = level === 'month' ? newBead.metadata?._dimensions?.faction_change : null;
+      const factionTrace = factionDimension?.count > 0
+        ? ` factionEvidence=${(factionDimension.factionEvidence || []).length} factionNames=${factionDimension.factionName ? 1 : (factionDimension.factions || []).length} factionMissing=${(factionDimension.missing || []).join('|') || '无'}`
+        : '';
+      probe('日凝练-world', `产出 level=${level} ${task.year}-${task.month}-${task.day} saveId=${task.saveId} ${newBead.entryId} 源珠=${validBeads.length} 颗${catastropheTrace}${factionTrace}`);
       if (level === 'month') {
         probe('P3-世界月珠', `: ${newBead.entryId} | ${(newBead.summary || '').slice(0, 80)}`);
       }

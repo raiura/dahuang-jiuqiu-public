@@ -19,10 +19,90 @@ const TRIGGER_LABEL = {
   alliance_shift: '盟约之变'
 };
 
+// P1-FACTION：事件证据是读侧加性投影，不改 eventProjection.source='projection' 与 digest.events 旧形状。
+// 这四个字段共用一份选择清单：查询漏选时必须报 projectionField，不得反咬旧珠缺值。
+const EVENT_EVIDENCE_FIELDS = Object.freeze(['entryId', 'source', 'spacetime', 'yaoProfile']);
+const EVENT_EVIDENCE_SELECT = EVENT_EVIDENCE_FIELDS.join(' ');
+
+function _plain(value) {
+  return value == null ? null : JSON.parse(JSON.stringify(value));
+}
+
+function _hasFactionEventEvidence(bead) {
+  // 持久珠必有 entryId/source；纯文本 duck-type 夹具不因此获得新可选键。
+  return !!(bead && (bead.entryId || bead.source || bead.yaoProfile));
+}
+
+function _projectFactionEventEvidence(bead, { summary = '', triggerLabel = '', selectedFields = EVENT_EVIDENCE_FIELDS } = {}) {
+  const b = bead || {};
+  const selected = new Set(selectedFields);
+  const missing = [];
+  const canRead = (field) => selected.has(field);
+  const hexagram = canRead('yaoProfile') && b.yaoProfile && typeof b.yaoProfile.hexagram === 'string'
+    ? b.yaoProfile.hexagram.trim() : '';
+
+  if (!canRead('yaoProfile')) missing.push('projectionField:yaoProfile');
+  else {
+    if (b.yaoProfile == null) missing.push('eventYaoProfile');
+    if (!hexagram) missing.push('eventHexagram');
+  }
+  if (!canRead('source')) missing.push('projectionField:source');
+  else if (typeof b.source !== 'string' || !b.source.trim()) missing.push('eventSource');
+  if (!canRead('entryId')) missing.push('projectionField:entryId');
+  else if (typeof b.entryId !== 'string' || !b.entryId.trim()) missing.push('eventEntryId');
+
+  let asOf = null;
+  if (!canRead('spacetime')) missing.push('projectionField:spacetime');
+  else if (!b.spacetime || typeof b.spacetime !== 'object') missing.push('eventAsOf');
+  else {
+    asOf = { at: _plain(b.spacetime), timeBasis: 'event' };
+    for (const key of ['year', 'month', 'day', 'hour']) {
+      if (b.spacetime[key] == null) missing.push(`eventAsOf.${key}`);
+    }
+  }
+
+  return {
+    summary: String(summary || ''),
+    triggerLabel: String(triggerLabel || ''),
+    yaoProfile: canRead('yaoProfile') ? _plain(b.yaoProfile) : null,
+    source: canRead('source') && typeof b.source === 'string' && b.source.trim() ? b.source : null,
+    entryId: canRead('entryId') && typeof b.entryId === 'string' && b.entryId.trim() ? b.entryId : null,
+    asOf,
+    missing
+  };
+}
+
+function _probeFactionEventProjection({ surface, saveId = null, records = [], error = null }) {
+  try {
+    const { probe } = require('../utils/probeLogger');
+    const saveTag = String(saveId || '').slice(-6) || '全档';
+    if (error) {
+      probe('象数-势力-事件投影', `读=失败 面=${surface} 档=${saveTag}`);
+      return;
+    }
+    const list = Array.isArray(records) ? records.filter((x) => x && x.evidence) : [];
+    const hexOf = (x) => String(x.evidence.yaoProfile?.hexagram || '').trim();
+    const currentOf = (x) => String(x.currentHexagram || '').trim();
+    const withHex = list.filter((x) => hexOf(x)).length;
+    const missingHex = list.filter((x) => x.evidence.missing.includes('eventHexagram')).length;
+    const different = list.filter((x) => hexOf(x) && currentOf(x) && hexOf(x) !== currentOf(x));
+    const differentNames = [...new Set(different.map((x) => x.factionName).filter(Boolean))];
+    const unselected = [...new Set(list.flatMap((x) => x.evidence.missing
+      .filter((code) => code.startsWith('projectionField:'))
+      .map((code) => code.slice('projectionField:'.length))))];
+    const missing = [...new Set(list.flatMap((x) => x.evidence.missing
+      .filter((code) => !code.startsWith('projectionField:'))))];
+    probe('象数-势力-事件投影',
+      `读=成功 面=${surface} 档=${saveTag} 事件=${list.length} 有卦=${withHex} 缺卦=${missingHex}`
+      + ` 当前异卦=${different.length} 异卦势力=${differentNames.join('、') || '无'}`
+      + ` 未选=${unselected.join(',') || '无'} 缺=${missing.join(',') || '无'}`);
+  } catch (_) { /* 埋点静默 */ }
+}
+
 /**
  * 势力过去态（框架珠 + 事件珠投影）
  * @param {Object} p - { gameId, factionId, saveId?, eventLimit? }
- * @returns {Promise<{faction:{id,name}, frameworkBeads:Array, eventProjection:Array}>}
+ * @returns {Promise<{faction:{id,name}, frameworkBeads:Array, eventProjection:Array, eventEvidence?:Array}>}
  */
 async function getFactionPast({ gameId, factionId, saveId = null, eventLimit = 20 }) {
   const empty = { faction: null, frameworkBeads: [], eventProjection: [] };
@@ -53,7 +133,7 @@ async function getFactionPast({ gameId, factionId, saveId = null, eventLimit = 2
     };
     if (saveId) evQ.saveId = saveId;
     const evBeads = await ChronicleV2.find(evQ)
-      .select('entryId summary spacetime metadata._factionTrigger metadata._factionTargetName metadata._factionRelationEvent createdAt')
+      .select(`summary metadata._factionTrigger metadata._factionTargetName metadata._factionRelationEvent createdAt ${EVENT_EVIDENCE_SELECT}`)
       .sort({ createdAt: -1 })
       .limit(eventLimit)
       .lean();
@@ -67,6 +147,10 @@ async function getFactionPast({ gameId, factionId, saveId = null, eventLimit = 2
       targetFactionName: b.metadata?._factionTargetName || '',
       source: 'projection'   // 读侧投影标记（非存储势力珠）
     }));
+    const eventEvidence = evBeads.filter(_hasFactionEventEvidence).map((b) => _projectFactionEventEvidence(b, {
+      summary: b.summary || '',
+      triggerLabel: TRIGGER_LABEL[b.metadata?._factionTrigger] || b.metadata?._factionTrigger || '变化'
+    }));
 
     // 探针（消费侧·用名非ID·静默）
     try {
@@ -74,12 +158,19 @@ async function getFactionPast({ gameId, factionId, saveId = null, eventLimit = 2
       probe('潜龙-势力-读取', `势力=${faction.name} 框架珠=${frameworkBeads.length} 事件投影=${eventProjection.length}`);
     } catch (_) { /* 埋点静默 */ }
 
-    return {
+    const result = {
       faction: { id: String(faction._id), name: faction.name, factionType: faction.factionType || '', hexagram: faction.hexagram || '', foundingTime: faction.foundingTime || null, isRogueCollective: !!faction.isRogueCollective },
       frameworkBeads,
       eventProjection
     };
+    if (eventEvidence.length) result.eventEvidence = eventEvidence;
+    _probeFactionEventProjection({
+      surface: 'past', saveId,
+      records: eventEvidence.map((evidence) => ({ factionName: faction.name, currentHexagram: faction.hexagram, evidence }))
+    });
+    return result;
   } catch (e) {
+    _probeFactionEventProjection({ surface: 'past', saveId, error: e });
     Logger.warn('[FactionQianlong] 势力过去态读取失败（降级·不阻塞）:', e.message);
     return empty;
   }
@@ -116,7 +207,7 @@ const FWQ_FRAMEWORK_SOURCES = Object.freeze(['qianlong_framework']);
 
 /**
  * 势力过去态·叙事摘要（TD-FACTIONREL-TL5·读侧零写·简明口径）
- * 每势力 { factionId, foundingYear, topAgeTag, events:[{summary, triggerLabel}] }
+ * 每势力 { factionId, foundingYear, topAgeTag, events:[{summary, triggerLabel}], eventEvidence?:Array }
  * 三条查询：① 框架珠高层（epoch/cycle·按 ownerId 取最高层 ageTag·同层取序数最大）
  *   + ② faction_change 世界珠近 60 条（按主名归组取 2）
  *   + ③ 编辑器事件珠近 60 条（★TL-5b·雷 2026-09-19 定音：source='qianlong_api'·按 ownerId 归组取 2·排 ② 后·跨②③按 summary 去重）
@@ -130,7 +221,7 @@ async function getFactionPastDigest({ gameId, saveId = null }) {
     const { Faction, ChronicleV2, UserSave } = require('../models');
     const { toTotalYears } = require('../config/time-hierarchy');
     // ★headquarters（N-3 传播闸）：势力总坛 = 近事发生地（P1 §一：势力珠 0% 场景锚 ⇒ dist 从总坛出发）
-    const factions = await Faction.find({ gameId }).select('_id name foundingTime isRogueCollective headquarters').lean();
+    const factions = await Faction.find({ gameId }).select('_id name foundingTime isRogueCollective headquarters hexagram').lean();
     if (!factions.length) return [];
     // ★★令 B P2-2 / Q4（雷 2026-10-22 定音）：faction ownerId 先认 `_id`；旧 name 值域只登记、归一，
     //   不把 name 当作另一个势力去混算。③ 编辑器事件珠按 ownerId 归组时，先查 _id，命不中再按 name→_id 归一。
@@ -172,7 +263,7 @@ async function getFactionPastDigest({ gameId, saveId = null }) {
     const evQ = { gameId, ownerType: 'world', eventType: 'faction_change' };
     if (saveId) evQ.saveId = saveId;
     const evBeads = await ChronicleV2.find(evQ)
-      .select('summary metadata._factionName metadata._factionTargetName metadata._factionTrigger spacetime createdAt')
+      .select(`summary metadata._factionName metadata._factionTargetName metadata._factionTrigger createdAt ${EVENT_EVIDENCE_SELECT}`)
       .sort({ createdAt: -1 }).limit(60).lean();
     const evByName = new Map();   // factionName -> [{summary, triggerLabel}]
     for (const b of evBeads) {
@@ -182,10 +273,12 @@ async function getFactionPastDigest({ gameId, saveId = null }) {
         if (list.length >= 2) continue;
         const sm = String(b.summary || '').slice(0, 60);
         if (list.some((x) => x.summary === sm)) continue;   // 同文去重
+        const triggerLabel = TRIGGER_LABEL[b.metadata?._factionTrigger] || b.metadata?._factionTrigger || '变化';
         list.push({
           summary: sm,
-          triggerLabel: TRIGGER_LABEL[b.metadata?._factionTrigger] || b.metadata?._factionTrigger || '变化',
-          _t: toTotalYears(b.spacetime || {})   // ★N-3 内部键：事件时刻（年轴）·出段前必删（不外泄）
+          triggerLabel,
+          _t: toTotalYears(b.spacetime || {}),   // ★N-3 内部键：事件时刻（年轴）·出段前必删（不外泄）
+          _evidence: _hasFactionEventEvidence(b) ? _projectFactionEventEvidence(b, { summary: sm, triggerLabel }) : null
         });
         evByName.set(n, list);
       }
@@ -197,7 +290,7 @@ async function getFactionPastDigest({ gameId, saveId = null }) {
     const edQ = { gameId, ownerType: 'faction', source: 'qianlong_api', qianlong: true, summary: { $exists: true, $ne: '' } };
     if (saveId) edQ.saveId = saveId;
     const edBeads = await ChronicleV2.find(edQ)
-      .select('ownerId summary ageTag labels spacetime createdAt')
+      .select(`ownerId summary ageTag labels createdAt ${EVENT_EVIDENCE_SELECT}`)
       .sort({ createdAt: -1 }).limit(60).lean();
     const evByOwner = new Map();   // ownerId（势力 _id 串·比 ② 按名归组更直接）-> [{summary, triggerLabel}]
     for (const b of edBeads) {
@@ -218,7 +311,13 @@ async function getFactionPastDigest({ gameId, saveId = null }) {
       if (!sm) continue;   // 空串兜底不进（查询已滤·防御双保险——渲染垃圾防线）
       if (list.some((x) => x.summary === sm)) continue;   // ③ 内同文去重
       // ★N-3：`_t` = 事件时刻（年轴·传播闸用）——同 ② 内部键·出段前必删
-      list.push({ summary: sm, triggerLabel: b.ageTag || '作者笔', _t: toTotalYears(b.spacetime || {}) });   // ageTag 区分作者手笔·缺省「作者笔」
+      const triggerLabel = b.ageTag || '作者笔';
+      list.push({
+        summary: sm,
+        triggerLabel,
+        _t: toTotalYears(b.spacetime || {}),
+        _evidence: _hasFactionEventEvidence(b) ? _projectFactionEventEvidence(b, { summary: sm, triggerLabel }) : null
+      });   // ageTag 区分作者手笔·缺省「作者笔」
       evByOwner.set(k, list);
     }
     // ★Q4 留痕：旧 name 值域只登记，不静默改库、不混算；用名非 ID。
@@ -287,6 +386,7 @@ async function getFactionPastDigest({ gameId, saveId = null }) {
       //   ③走 ageTag/作者笔——同文不同 label 会漏重 ⇒ 去重必须在 digest 层按 summary 做；③ 排 ② 后（自动流优先·作者笔补位），总数不破每势力 ≤2
       const seen = new Set();
       const events = [];
+      const eventEvidence = [];
       for (const x of (evByName.get(f.name) || []).concat(evByOwner.get(String(f._id)) || [])) {
         if (events.length >= 2) break;
         inCount += 1;
@@ -308,14 +408,17 @@ async function getFactionPastDigest({ gameId, saveId = null }) {
         seen.add(x.summary);
         // ★重建干净行（`_t` 内部键不外泄——qianlong-faction 逐键 toEqual 锚 / A6 键集锚安全）
         events.push({ summary: x.summary, triggerLabel: x.triggerLabel });
+        if (x._evidence) eventEvidence.push(x._evidence);
       }
-      rows.push({
+      const row = {
         factionId: String(f._id),
         foundingYear: f.foundingTime?.year ?? null,
         topAgeTag: topByFaction.get(String(f._id))?.ageTag || '',
         events,
         fleshLines: fleshByOwner.get(String(f._id)) || []   // ★TL-7：血肉框架珠（可选键不形变·旧消费方零感知）
-      });
+      };
+      if (eventEvidence.length) row.eventEvidence = eventEvidence;
+      rows.push(row);
     }
     // 探针 `传播-判定`（消费面·不只判定处）：档尾 6 位·近事入=N 闸=M·恒打含 0·闸名单用名非 ID
     try {
@@ -323,11 +426,27 @@ async function getFactionPastDigest({ gameId, saveId = null }) {
       probe('传播-判定',
         `档=${String(saveId || '').slice(-6)} 近事入=${inCount} 闸=${gatedCount}${gatedFactionNames.length ? ` 闸于=${gatedFactionNames.join('、')}` : ''}`);
     } catch (_) { /* 埋点静默 */ }
+    _probeFactionEventProjection({
+      surface: 'digest', saveId,
+      records: rows.flatMap((row) => {
+        const faction = factionById.get(String(row.factionId));
+        return (row.eventEvidence || []).map((evidence) => ({
+          factionName: faction?.name || '', currentHexagram: faction?.hexagram || '', evidence
+        }));
+      })
+    });
     return rows;
   } catch (e) {
+    _probeFactionEventProjection({ surface: 'digest', saveId, error: e });
     Logger.warn('[FactionQianlong] 过去态摘要失败（降级空数组）:', e.message);
     return [];
   }
 }
 
-module.exports = { getFactionPast, getFactionPastDigest, TRIGGER_LABEL };   // ★TRIGGER_LABEL 加性导出（TD-20261017-WORLDFACTS：worldFactsService 近事渲染复用·判例㉑ 单入口·行为零变化）
+module.exports = {
+  getFactionPast,
+  getFactionPastDigest,
+  TRIGGER_LABEL,   // ★TRIGGER_LABEL 加性导出（TD-20261017-WORLDFACTS：worldFactsService 近事渲染复用·判例㉑ 单入口·行为零变化）
+  _projectFactionEventEvidence,
+  _probeFactionEventProjection
+};

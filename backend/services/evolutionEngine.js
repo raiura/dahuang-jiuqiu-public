@@ -4,6 +4,7 @@ const NPCImportanceEvaluator = require('./npcImportanceEvaluator');
 const chronicleService = require('./chronicleService');
 const { ChronicleV2 } = require('../models');
 const EvolutionTimeUtils = require('./evolution/evolutionTimeUtils');
+const { TIME_HIERARCHY } = require('../config/time-hierarchy');
 
 /**
  * EvolutionEngine - NPC 演化引擎（V2.0 适配版 · ACT-E 规则插件化）
@@ -47,10 +48,16 @@ class EvolutionEngine {
 
       // 跨天但天数不足 1（如 6 辰跨天）：至少推演 1 天；正常批量推进按实际天数
       const effectiveDays = Math.max(daysPassed, crossedDay ? 1 : 0);
-      const actualDays = Math.min(effectiveDays, 7);
-      if (effectiveDays > 7) {
-        Logger.warn(`[EvolutionEngine] 时间跨度 ${effectiveDays} 天超过上限，只推演前 7 天`);
-      }
+
+      // ★★2026-12-20（长距 move 黑屏修复·甲案）：原 actualDays=Math.min(effectiveDays,7) 硬截断
+      //   （旧 V2 计划写过「超过7天的时间跳跃分多次推演」却从未实现）⇒ 30 日路程只演到达前 7 日，
+      //   24 个完成日 0 演化珠。现按皇极历的自然月（TIME_HIERARCHY.DAY_PER_MONTH=30 日）分批，
+      //   一批最多 30 日，整段逐批走完（不分片截断）。自然层界进位全走本文件 _addGameDays
+      //   → EvolutionTimeUtils（读 TIME_HIERARCHY 权威；无公历/闰年/大小月）。
+      //   options.maxDays 只作测试/回滚缝：不传=30 日（月）。
+      const askedMaxDays = Number.isFinite(Number(options.maxDays)) ? Math.floor(Number(options.maxDays)) : TIME_HIERARCHY.DAY_PER_MONTH;
+      const daysPerBatch = Math.max(1, Math.min(askedMaxDays, TIME_HIERARCHY.DAY_PER_MONTH));
+      const batchCount = Math.ceil(effectiveDays / daysPerBatch);
 
       const importantNPCs = await NPCImportanceEvaluator.getImportantNPCs(gameId, saveId);
       if (importantNPCs.length === 0) {
@@ -60,46 +67,66 @@ class EvolutionEngine {
         return [];
       }
 
-      Logger.info(`[EvolutionEngine] 开始推演: ${actualDays}天 × ${importantNPCs.length}角色`);
+      Logger.info(`[EvolutionEngine] 开始推演: ${effectiveDays}天 × ${importantNPCs.length}角色` + (batchCount > 1 ? `（${daysPerBatch}天/批 × ${batchCount}批）` : ''));
+      if (batchCount > 1) {
+        // 可观测：长跨度不再静默截断；批次=自然月（30 日）为单位
+        probe('演化-分片', `天数=${effectiveDays} 每批=${daysPerBatch} 批数=${batchCount} 口径=自然月`);
+      }
 
       const registry = require('./evolution/evolutionRuleRegistry');
       const EvolutionContextBuilder = require('./evolution/evolutionContextBuilder');
       const { Character } = require('../models');
 
       const newBeads = [];
-      const eventsByDay = this._groupWorldEventsByDay(worldEvents, actualDays, toTime);
       const rules = registry.getRules();
+      let dayCounter = 0;
 
-      for (let day = 0; day < actualDays; day++) {
-        const currentGameTime = this._addGameDays(toTime, -(actualDays - day - 1));
-        const dayWorldEvents = eventsByDay[day] || [];
+      for (let batch = 0; batch < batchCount; batch++) {
+        const startOffset = batch * daysPerBatch;
+        const daysThisBatch = Math.min(daysPerBatch, effectiveDays - startOffset);
+        // ★必须以 toTime 为锚取这批的「末日」，不能从 fromTime 加天数：
+        //   旧实现是 toTime 向回取 effectiveDays 天（toTime-(effectiveDays-1)..toTime）；
+        //   GW-D3 的「跨日但 daysPassed<1」尤其只有 effectiveDays=1 且那一天就是 toTime。
+        //   startOffset 为全日序（0..effectiveDays-1）里本批首日的序号 ⇒ 末日=toTime-(effectiveDays-1-末日序) 天。
+        const batchTo = this._addGameDays(toTime, startOffset + daysThisBatch - effectiveDays);
+        const eventsByDay = this._groupWorldEventsByDay(worldEvents, daysThisBatch, batchTo);
+        if (batchCount > 1) {
+          Logger.info(`[EvolutionEngine] 第 ${batch + 1}/${batchCount} 批: ${daysThisBatch}天（至 ${batchTo.year}-${batchTo.month}-${batchTo.day} ${batchTo.hour}辰）`);
+        }
 
-        for (const npcId of importantNPCs) {
-          const npc = await Character.findById(npcId).lean();
-          if (!npc) continue;
+        for (let day = 0; day < daysThisBatch; day++) {
+          // 与原实现同一含/不含口径：含本批末日、不含起算前一日；全段仍含 toTime 当日、不含起点当日
+          const currentGameTime = this._addGameDays(batchTo, -(daysThisBatch - day - 1));
+          const dayWorldEvents = eventsByDay[day] || [];
 
-          const ctx = await EvolutionContextBuilder.build({
-            gameId,
-            saveId,
-            npcId,
-            npc,
-            gameTime: currentGameTime,
-            dayIndex: day,
-            actualDays,
-            worldEvents: dayWorldEvents,
-            allImportantNPCs: importantNPCs
-          });
+          for (const npcId of importantNPCs) {
+            const npc = await Character.findById(npcId).lean();
+            if (!npc) continue;
 
-          for (const Rule of rules) {
-            try {
-              if (await Rule.isEligible(ctx)) {
-                const bead = await Rule.execute(ctx);
-                if (bead) newBeads.push(bead);
+            const ctx = await EvolutionContextBuilder.build({
+              gameId,
+              saveId,
+              npcId,
+              npc,
+              gameTime: currentGameTime,
+              dayIndex: dayCounter,
+              actualDays: effectiveDays,
+              worldEvents: dayWorldEvents,
+              allImportantNPCs: importantNPCs
+            });
+
+            for (const Rule of rules) {
+              try {
+                if (await Rule.isEligible(ctx)) {
+                  const bead = await Rule.execute(ctx);
+                  if (bead) newBeads.push(bead);
+                }
+              } catch (ruleError) {
+                Logger.warn(`[EvolutionEngine] 规则 ${Rule.meta?.ruleId || 'unknown'} 执行失败:`, ruleError.message);
               }
-            } catch (ruleError) {
-              Logger.warn(`[EvolutionEngine] 规则 ${Rule.meta?.ruleId || 'unknown'} 执行失败:`, ruleError.message);
             }
           }
+          dayCounter++;
         }
       }
 
@@ -115,7 +142,6 @@ class EvolutionEngine {
       return [];
     }
   }
-
   // ═══ 兼容代理：原硬编码规则 ═══
 
   /**
