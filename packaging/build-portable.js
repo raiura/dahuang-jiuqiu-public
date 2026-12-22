@@ -48,6 +48,8 @@ async function buildPortablePackage({ outDir, zip = true } = {}) {
     copyFile(path.join(ROOT, 'packaging', 'portable', 'mongo-wrapper.js'), path.join(output, 'packaging', 'portable', 'mongo-wrapper.js'));
     copyFile(path.join(ROOT, 'packaging', 'portable', 'portable.example.json'), path.join(output, 'packaging', 'portable', 'portable.example.json'));
     copyFile(path.join(ROOT, 'packaging', 'resource-replacements.json'), path.join(output, 'packaging', 'resource-replacements.json'));
+    // story-health / 完整书本导出所需的故事源 allowlist（原包漏拷 → /api/book/story-health 报 ENOENT，2026-12-22 冒烟抓出）
+    copyTree(path.join(ROOT, 'packaging', 'story-sources'), path.join(output, 'packaging', 'story-sources'));
     for (const file of ['start-dahuang.cmd', 'stop-dahuang.cmd']) copyFile(path.join(ROOT, file), path.join(output, file));
     // MIT 要求许可声明随副本分发，便携包必须自带 LICENSE
     copyFile(path.join(ROOT, 'LICENSE'), path.join(output, 'LICENSE'));
