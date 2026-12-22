@@ -300,6 +300,53 @@ function _isTransientAiFailure(error) {
 }
 
 /**
+ * ★2026-12-22 雷反馈：英文技术报错（如 Protocol "http:" not supported）直接塞进
+ * 「天机运转受阻（…）」旁白，玩家看不懂。这里只给玩家**人话 + 下一步**；原始
+ * error.message/stack 仍保留在 response.message、Logger.error、ai-call-errors.log，
+ * 不丢排查细节。
+ * @param {*} error
+ * @returns {string}
+ */
+function _formatAiFailureForPlayer(error) {
+  const code = String((error && error.code) || '').toUpperCase();
+  const status = Number((error && ((error.response && error.response.status) || error.status)) || 0);
+  const raw = String((error && error.message) || '');
+  const prefix = '天机运转受阻：';
+
+  if (code === 'AI_SAFETY_BLOCKED') {
+    return '天机缄默：这段内容被 AI 服务的内容安全策略拦下了（不是你的网络或设置问题）。换个说法、避开敏感描写再试。';
+  }
+  // 当前最常见的一类：HTTPS_PROXY 指向 http:// 代理时，axios 会把协议改成 http:；
+  // 旧代码把 https.Agent 错填进 httpAgent ⇒ ERR_INVALID_PROTOCOL（原文见日志）。
+  if (code === 'ERR_INVALID_PROTOCOL' || /Protocol .+ not supported.*Expected/i.test(raw)) {
+    return prefix + '本机的代理或加速器把这次 AI 连接拦住了。可以先关掉代理、加速器或 VPN，再试一次；如果本来就没开，就重启游戏试试。';
+  }
+  if (status === 401 || status === 403) {
+    return prefix + 'AI 服务没通过密钥验证。请到「用户设置 → AI 配置」重新核对 API Key，点「测试连接」成功后再保存。';
+  }
+  if (status === 404) {
+    return prefix + 'AI 接口地址或模型名没对上。请到「用户设置 → AI 配置」检查 Base URL 和模型，点「测试连接」确认。';
+  }
+  if (status === 429) {
+    return prefix + 'AI 服务现在太忙，或额度/频率到了上限。请过一会儿再试；一直这样，请检查账户余额或限流。';
+  }
+  if (status >= 500) {
+    return prefix + 'AI 服务那边暂时出了点问题（不是你填错）。请稍后再试一次；一直这样就把日志发给作者。';
+  }
+  if (status >= 400) {
+    return prefix + 'AI 服务没接受这次请求（常见是模型名、上下文长度或参数不兼容）。请到「用户设置 → AI 配置」点「测试连接」；还不行就把日志发给作者。';
+  }
+  if (code === 'ECONNABORTED' || code === 'ETIMEDOUT' || /timeout|超时/i.test(raw)) {
+    return prefix + 'AI 想了太久还是没回上来，可能是网络慢或服务正忙。请稍等几秒再试一次；开着代理或加速器的话，先关掉再试。';
+  }
+  if (['ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'EAI_AGAIN', 'EPIPE', 'ENETUNREACH', 'EHOSTUNREACH', 'ERR_NETWORK', 'UND_ERR_SOCKET', 'UND_ERR_CLOSED'].includes(code)
+    || /fetch failed|socket hang up|network error|网络/i.test(raw)) {
+    return prefix + '没有连上 AI 服务（可能是网络不稳、代理没准备好，或服务暂时不可用）。请稍等几秒再试一次；开着代理或加速器的话，先关掉再试。';
+  }
+  return prefix + '这次 AI 没有正常回答。可以稍等几秒再试一次；若反复出现，请到「用户设置 → AI 配置」点「测试连接」，并把日志发给作者。';
+}
+
+/**
  * 超时包装（**体例照** `directorClaimsAuditService.withTimeout`：Promise.race + clearTimeout + unref）。
  * ★只放弃等待、不撤回底层请求（axios 无 abort）——晚到结果由 generateResponse 的 manualSealRound
  *   模式保证**零写库**（C-2 不落珠）。
@@ -2344,7 +2391,13 @@ class DialogueService {
           'Authorization': `Bearer ${settings.apiKey}`
         },
         timeout: (callOverrides && Number(callOverrides.timeoutMs) > 0) ? Number(callOverrides.timeoutMs) : 120000, // FIX: DeepSeek API 响应较慢，从 60s 增加到 120s
-        httpAgent: apiUrl.startsWith('https') ? aiHttpsAgent : aiHttpAgent
+        // ★2026-12-22 Protocol http/Expected https 修复：axios 1.13 在 HTTPS_PROXY 指向
+        // http:// 代理时会把本次连接协议改成 http:，并取 `httpAgent`。此前把 https URL
+        // 的 agent 错填在 `httpAgent`（https.Agent），Node 看到 agent.protocol='https:'
+        // 与 protocol='http:' 不符 ⇒ ERR_INVALID_PROTOCOL。两个槽各归其位后：
+        // 直连按目标协议选、走 HTTP 代理按代理协议选，均匹配。
+        httpAgent: aiHttpAgent,
+        httpsAgent: aiHttpsAgent
       };
       // ★V-26：独立判定强制**关思考**（只要一行 JSON；开思考会占满 300 token 预算 ⇒ 推理耗尽空正文）
       if (callOverrides && callOverrides.thinking === 'disabled') {
@@ -4550,8 +4603,8 @@ class DialogueService {
       // 现改为返回 type: '旁白'，内容为通用系统提示，破坏沉浸感最小。
       // E4-安全拦截（2026-08-26）：error.code=AI_SAFETY_BLOCKED → 专属提示（与推理耗尽/格式错误区分，
       // 让玩家知道是内容安全边界而非故障；message 仍带原因供排查）。
-      const E4_SAFETY_MSG = '此话题触及天地禁忌，天机缄默——换个说法试试。';
-      const E4_FALLBACK_MSG = `天机运转受阻（${error.message}）。请稍候片刻，待灵气重新汇聚后再试。`;
+      // 2026-12-22 起统一走玩家可见人话文案函数（安全拦截分支在其中，不改 raw message/日志）。
+      const E4_FALLBACK_MSG = _formatAiFailureForPlayer(error);
       return {
         success: false,
         // ★T-2（令 §二之补2）：失败**分类** additive —— `transient`（超时/网络/5xx/断连）⇒ 收束轮可重试 3 次；
@@ -4561,7 +4614,7 @@ class DialogueService {
         ...(manualSealRound ? { inviteJudge, inviteJudgeElapsedMs, stayJudge, stayJudgeElapsedMs } : {}),
         data: [{
           type: '旁白',
-          content: error.code === 'AI_SAFETY_BLOCKED' ? E4_SAFETY_MSG : E4_FALLBACK_MSG
+          content: E4_FALLBACK_MSG
         }],
         commands: { favorDelta: 0, trustDelta: 0, newMood: null },
         message: error.message,
@@ -6021,5 +6074,7 @@ DialogueService.resolveClosingSyntheticMessage = resolveClosingSyntheticMessage;
 DialogueService.INVITE_JUDGE_CALL = null;
 /** V-28b：去留独立判定测试/观测传输口；能力开关仍只认 DIALOGUE_STAY。 */
 DialogueService.STAY_JUDGE_CALL = null;
+/** 玩家可见的 AI 失败人话提示（纯函数，锚可直调；原始 error.message 仍走 message/日志）。 */
+DialogueService.formatAiFailureForPlayer = _formatAiFailureForPlayer;
 
 module.exports = DialogueService;
