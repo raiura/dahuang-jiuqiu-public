@@ -382,7 +382,12 @@ router.get('/:id/members', async (req, res) => {
 // PUT /api/factions/:id/leader —— 设首领（ensureSingleLeader 单一入口；body.leaderId=null 解除）
 router.put('/:id/leader', async (req, res) => {
   try {
-    const { leaderId } = req.body || {};
+    const { leaderId, rosterSpacetime } = req.body || {};
+    const rosterFacts = require('../services/rosterFactsService');
+    // ★TD-20261222-ROSTER-LEADER-TIME：显式时间先验，非法则在改首领位之前 400（不半写）。
+    if (rosterSpacetime !== undefined && rosterSpacetime !== null && !rosterFacts.normalizeRosterTime(rosterSpacetime)) {
+      return ResponseUtil.error(res, 'rosterSpacetime 非法（year 须正整数；month/day 可空）', 400);
+    }
     const r = await FactionLeaderService.ensureSingleLeader(req.params.id, leaderId ?? null);
     if (!r.ok) {
       const code = r.error === 'faction_not_found' ? 404 : 400;
@@ -399,17 +404,28 @@ router.put('/:id/leader', async (req, res) => {
     //   `playerRenownService.fireRenownRules`（唯一入口·注册表判据）落珠。
     // ★TD-INTELSPREAD-F4（名册档内联动·雷 2026-11-23 批准）：首领交接 = 职位变更（kind:'change'）——
     //   名册自动沉淀（副作用异步不阻塞·失败只留针·记模板正源（书的面·改首领=书籍设定非档内事件·同 PLAYRENOWN 勘误））。
-    if (leaderId) {
+    if (leaderId && !r.unchanged) {
       try {
         const fDoc = await models.Faction.findById(req.params.id).select('gameId').lean();
-        const tpl = await models.UserSave.findById('__template__').select('data.worldState.gameTime').lean().catch(() => null);
-        const gt = tpl?.data?.worldState?.gameTime || {};
-        const spacetime = Number.isFinite(Number(gt.year)) ? { year: gt.year, month: gt.month ?? 1, day: gt.day ?? 1 } : { year: 1, month: 1, day: 1 };
-        const rosterFacts = require('../services/rosterFactsService');
-        await rosterFacts.recordRosterEntry({
+        // ★TD-20261222-ROSTER-LEADER-TIME：模板层没有 UserSave('__template__') 时钟；
+        //   旧路回退 {1,1,1} 造成“大荒历1年1月1日/进行中”。现统一取：
+        //   作者显式 rosterSpacetime ∨ 主干历 startTime；两者都无 ⇒ fail-closed 不写假珠。
+        const timeRes = await rosterFacts.resolveRosterTime({ gameId: fDoc?.gameId, explicit: rosterSpacetime });
+        if (!timeRes.ok) {
+          Logger.warn(`[Factions] 名册联动（首领交接）跳过：${timeRes.reason}`);
+          try { require('../utils/probeLogger').probe('名册-联动', `首领交接 leader=${leaderId} 记名册=0/1 因=${timeRes.reason} 档=__template__`); } catch (_) { /* 静默 */ }
+          return ResponseUtil.success(res, await _shapeFaction(r.faction.toObject()));
+        }
+        const rosterResult = await rosterFacts.recordRosterEntry({
           gameId: fDoc?.gameId, factionId: String(req.params.id), personId: String(leaderId),
-          kind: 'change', role: '接任首领', spacetime, saveId: '__template__', userId: req.userId || null
+          personType: r.leaderKind === 'playerCharacter' ? 'playerCharacter' : 'character',
+          kind: 'change', role: '接任首领', spacetime: timeRes.spacetime, saveId: '__template__', userId: req.userId || null
         });
+        if (!rosterResult || !rosterResult.ok) {
+          Logger.warn(`[Factions] 名册联动（首领交接）未落珠：${rosterResult?.reason || 'unknown'}`);
+          try { require('../utils/probeLogger').probe('名册-联动', `首领交接 leader=${leaderId} 记名册=0/1 因=${rosterResult?.reason || 'unknown'} 档=__template__`); } catch (_) { /* 静默 */ }
+          return ResponseUtil.success(res, await _shapeFaction(r.faction.toObject()));
+        }
         try {
           const { probe } = require('../utils/probeLogger');
           probe('名册-联动', `首领交接 leader=${leaderId} 记名册=change 档=__template__`);
@@ -457,17 +473,18 @@ router.post('/:id/roster', async (req, res) => {
   try {
     const f = await models.Faction.findById(req.params.id).select('gameId name').lean();
     if (!f) return ResponseUtil.error(res, '势力不存在', 404);
-    const { personId, personType, summary, origin, broughtBy, role, kind, spacetime, ageTag, saveId } = req.body || {};
+    const { personId, personType, summary, origin, broughtBy, role, kind, spacetime, ageTag, saveId, yearApprox } = req.body || {};
     if (!personId) return ResponseUtil.error(res, 'personId 必填（在册人）', 400);
     if (!saveId) return ResponseUtil.error(res, 'saveId 必填（名册必按档记·模板正源传 __template__）', 400);
-    let sp = spacetime;
-    if (!sp || !Number.isFinite(Number(sp.year))) {
-      const tpl = await models.UserSave.findById('__template__').select('data.worldState.gameTime').lean().catch(() => null);
-      const gt = tpl?.data?.worldState?.gameTime || {};
-      if (!Number.isFinite(Number(gt.year))) return ResponseUtil.error(res, 'spacetime 缺省且模板档无游戏钟——请显式传 spacetime.year', 400);
-      sp = { year: gt.year, month: gt.month ?? 1, day: gt.day ?? 1, ...(gt.hour != null ? { hour: gt.hour } : {}) };
-    }
     const rosterFacts = require('../services/rosterFactsService');
+    // ★TD-20261222-ROSTER-LEADER-TIME：时间只走单口（显式 ∨ 主干历起点）；不再查不存在的模板 UserSave。
+    const timeRes = await rosterFacts.resolveRosterTime({ gameId: f.gameId, explicit: spacetime });
+    if (!timeRes.ok) {
+      return ResponseUtil.error(res, timeRes.reason === 'spacetime_invalid'
+        ? 'spacetime 非法（year 须正整数；month/day 可空）'
+        : '无历法起点（请先配置主干历 startTime，或显式传 spacetime.year）', 400);
+    }
+    const sp = timeRes.spacetime;
     const r = await rosterFacts.recordRosterEntry({
       gameId: f.gameId, factionId: String(f._id),
       personId: String(personId),
@@ -475,13 +492,113 @@ router.post('/:id/roster', async (req, res) => {
       summary: String(summary || ''),   // ★千目凝珠的思路：作者的原文就是珠的话（直给优先）
       origin: String(origin || ''), broughtBy: String(broughtBy || ''), role: String(role || ''),
       kind: kind || 'join', spacetime: sp, ageTag: ageTag || null,
+      yearApprox: yearApprox === true,
       saveId: String(saveId), userId: req.userId || null
     });
     if (!r.ok) return ResponseUtil.error(res, `名册记录失败：${r.reason}`, r.reason === 'kind_invalid' ? 400 : 500);
-    return ResponseUtil.success(res, { entryId: r.entryId, duplicate: !!r.duplicate, spacetime: sp });
+    return ResponseUtil.success(res, {
+      entryId: r.entryId, duplicate: !!r.duplicate, spacetime: sp,
+      ...(r.synced ? { synced: r.synced } : {})
+    });
   } catch (e) {
     Logger.error('[Factions] 名册记录失败:', e.message);
     return ResponseUtil.error(res, '名册记录失败', 500);
+  }
+});
+
+// ★名册面板手动「填入」：请求无 saveId=全部未软删有效存档；带 saveId=只填该档。
+//   只补/对齐模板基线副本，档内分叉保留，不删档内条目，不改模板根。
+router.post('/:id/roster/sync', async (req, res) => {
+  try {
+    const f = await models.Faction.findById(req.params.id).select('gameId name').lean();
+    if (!f) return ResponseUtil.error(res, '势力不存在', 404);
+    const saveId = req.body?.saveId ? String(req.body.saveId) : null;
+    const rosterFacts = require('../services/rosterFactsService');
+    const r = await rosterFacts.syncFactionRosterTemplate({ gameId: f.gameId, factionId: String(f._id), saveId });
+    if (!r.ok) {
+      const msg = r.reason === 'save_not_found' ? '所选存档不存在或已删除'
+        : (r.reason === 'invalid_save' ? '不能把模板正源本身作为填入目标'
+          : '名册填入失败（部分存档可能未完成，请重试）');
+      return ResponseUtil.error(res, msg, r.reason === 'save_not_found' ? 404 : 400);
+    }
+    return ResponseUtil.success(res, r);
+  } catch (e) {
+    Logger.error('[Factions] 名册填入失败:', e.message);
+    return ResponseUtil.error(res, '名册填入失败', 500);
+  }
+});
+
+// ★TD-20261222-ROSTER-LEADER-TIME：名册专用修订写口（模板原件改内容/轻标注/时间并同步 materializedFrom 副本）。
+//   可改 summary/kind/broughtBy/role/origin/spacetime；ageTag 仍机器按势力 foundingTime 重算，
+//   layerType 恒 era、flesh 恒空；通用潜龙事件 PUT 对名册珠 409 拒绝——不让档案被写脏。
+router.put('/:id/roster/:entryId', async (req, res) => {
+  try {
+    const f = await models.Faction.findById(req.params.id).select('gameId name').lean();
+    if (!f) return ResponseUtil.error(res, '势力不存在', 404);
+    const b = req.body || {};
+    const rosterFacts = require('../services/rosterFactsService');
+    const r = await rosterFacts.updateRosterEntry({
+      factionId: String(req.params.id), entryId: req.params.entryId,
+      summary: b.summary, kind: b.kind, broughtBy: b.broughtBy, role: b.role, origin: b.origin,
+      spacetime: b.spacetime
+    });
+    if (!r.ok) {
+      const msg = r.reason === 'not_found' ? '名册档案不存在'
+        : (r.reason === 'template_only'
+          ? '只能在模板正源修订（档内副本随 materializedFrom 同步，不接受直接改副本）'
+          : (r.reason === 'summary_invalid' ? '名册叙事内容不能为空'
+            : (r.reason === 'kind_invalid' ? '变更类型非法'
+              : (r.reason === 'spacetime_invalid' ? 'spacetime 非法（year 须正整数；month/day 可空）' : '没有可保存的名册字段'))));
+      return ResponseUtil.error(res, msg, r.reason === 'not_found' ? 404 : 400);
+    }
+    try { require('../utils/probeLogger').probe('名册-修订', `势力=${f.name} 珠=${r.entryId} kind=${r.kind} 层标=${r.ageTag} 副本=${r.updatedCopies}${r.unchanged ? ' 无变化' : ''}`); } catch (_) { /* 静默 */ }
+    return ResponseUtil.success(res, r);
+  } catch (e) {
+    Logger.error('[Factions] 名册修订失败:', e.message);
+    return ResponseUtil.error(res, '名册修订失败', 500);
+  }
+});
+
+// 旧「改时」兼容路由（前端已改用上面的综合修订口；保留给旧调用/锚）。
+router.put('/:id/roster/:entryId/time', async (req, res) => {
+  try {
+    const f = await models.Faction.findById(req.params.id).select('gameId name').lean();
+    if (!f) return ResponseUtil.error(res, '势力不存在', 404);
+    const spacetime = req.body?.spacetime;
+    const rosterFacts = require('../services/rosterFactsService');
+    const r = await rosterFacts.updateRosterEntry({ factionId: String(req.params.id), entryId: req.params.entryId, spacetime });
+    if (!r.ok) {
+      const msg = r.reason === 'not_found' ? '名册档案不存在'
+        : (r.reason === 'template_only'
+          ? '只能在模板正源改时（档内副本随 materializedFrom 同步，不接受直接改副本）'
+          : (r.reason === 'spacetime_invalid' ? 'spacetime 非法（year 须正整数；month/day 可空）' : '改时参数缺失'));
+      return ResponseUtil.error(res, msg, r.reason === 'not_found' ? 404 : 400);
+    }
+    try { require('../utils/probeLogger').probe('名册-改时', `势力=${f.name} 珠=${r.entryId} 年=${r.spacetime.year} 层标=${r.ageTag} 副本=${r.updatedCopies}`); } catch (_) { /* 静默 */ }
+    return ResponseUtil.success(res, r);
+  } catch (e) {
+    Logger.error('[Factions] 名册改时失败:', e.message);
+    return ResponseUtil.error(res, '名册改时失败', 500);
+  }
+});
+
+// ★2026-12-22 作者勘误：删除模板名册行及其基线副本（档内分叉副本保留并解除物化锚）。
+//   只允许从模板正源删；不能只删某个档的副本（副本直删 → 400 template_only）。
+router.delete('/:id/roster/:entryId', async (req, res) => {
+  try {
+    const f = await models.Faction.findById(req.params.id).select('gameId name').lean();
+    if (!f) return ResponseUtil.error(res, '势力不存在', 404);
+    const rosterFacts = require('../services/rosterFactsService');
+    const r = await rosterFacts.deleteRosterEntry({ factionId: String(req.params.id), entryId: req.params.entryId });
+    if (!r.ok) {
+      const msg = r.reason === 'not_found' ? '名册档案不存在'
+        : (r.reason === 'template_only' ? '只能从模板正源删除名册行（副本随模板同步删，不接受只删副本）' : '删除名册参数缺失');
+      return ResponseUtil.error(res, msg, r.reason === 'not_found' ? 404 : 400);
+    }
+    return ResponseUtil.success(res, r);
+  } catch (e) {
+    Logger.error('[Factions] 名册删除失败:', e.message);
+    return ResponseUtil.error(res, '名册删除失败', 500);
   }
 });
 

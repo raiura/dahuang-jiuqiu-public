@@ -4,12 +4,12 @@
  * 后续可由后端 VRC 命令驱动
  */
 
-import { _mockDialogues_deprecated, PLACEHOLDER_AVATAR } from './config.js?v=70';
-import { state, setState } from './state.js?v=70';
-import { getCharacterCG } from './gallery-service.js?v=70';
-import { scheduleApi } from './api.js?v=70';
-import { computePositions } from './stage-layout.js?v=70';
-import { StageManager } from './stage-manager.js?v=70';
+import { _mockDialogues_deprecated, PLACEHOLDER_AVATAR } from './config.js?v=78';
+import { state, setState } from './state.js?v=78';
+import { getCharacterCG } from './gallery-service.js?v=78';
+import { scheduleApi } from './api.js?v=78';
+import { computePositions } from './stage-layout.js?v=78';
+import { StageManager } from './stage-manager.js?v=78';
 
 const ELEMENT_CLASSES = {
     wood: 'element-wood',

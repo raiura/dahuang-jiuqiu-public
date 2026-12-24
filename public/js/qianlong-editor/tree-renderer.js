@@ -99,7 +99,7 @@
       node.appendChild(s);
     }
     if (ownNo === null || hostNo === null || ownNo === hostNo) return;
-    const rosterish = isRosterEraBead(bead);
+    const rosterish = !!(bead && bead.isRoster) || isRosterEraBead(bead);
     const tip = (rosterish ? '名册' : '此珠') + '第' + ownNo + '世 / 父框架第' + hostNo
       + '世（旧轴）——' + (rosterish ? '框架待迁移（数据面另批·本批只显示不改）' : '归组世标不一致·请核对宿主框架');
     const s2 = document.createElement('span');
@@ -205,10 +205,14 @@
       const out = [];
       // 父节点行（depth=当前层）
       (attach[fw.entryId] || []).forEach(eb => {
-        const n = nodeEl('· ' + (eb.summary || '').slice(0, 18), '事件', 'evt',
-          (ev) => { ev.stopPropagation(); QE.emit('select', { kind: 'evt', bead: eb, key: 'evt:' + eb.entryId }); }, null, eb.labels);
+        // ★TD-20261222-ROSTER-LEADER-TIME：isRoster 由后端名册域判据给出——名册档案只读卡，不走事件编辑。
+        const isRoster = !!eb.isRoster;
+        const nodeKind = isRoster ? 'roster' : 'evt';
+        const n = nodeEl('· ' + (eb.summary || '').slice(0, 18), isRoster ? '名册' : '事件', isRoster ? 'fw' : 'evt',
+          (ev) => { ev.stopPropagation(); QE.emit('select', { kind: nodeKind, bead: eb, key: nodeKind + ':' + eb.entryId }); }, null, eb.labels);
         n.classList.add('qe-evt-node', 'qe-depth-' + (depth + 1));
-        n.dataset.qeKey = 'evt:' + eb.entryId;                       // ★折叠态按珠键记忆（TL-4 补修）
+        if (isRoster) n.classList.add('qe-roster-node');
+        n.dataset.qeKey = nodeKind + ':' + eb.entryId;               // ★折叠态按珠键记忆（TL-4 补修）
         // ★TD-20261211-FRONTEND-ROSTERUI（B1/B2）：事件行显示**自身** ageTag；与父框架（fw）世标不同 ⇒ 双世标 + 框架待迁移提示
         attachAgeInfo(n, eb, fw);
         out.push(n);
@@ -277,9 +281,12 @@
     if (unlocated.length) {
       const st = document.createElement('div'); st.className = 'qe-section-title'; st.textContent = '未定位事件珠（无坐标，或坐标落在框架覆盖范围之外）'; box.appendChild(st);
       unlocated.forEach(eb => {
-        const n = nodeEl('  · ' + (eb.summary || '').slice(0, 18), '未定位', 'evt',
-          () => QE.emit('select', { kind: 'evt', bead: eb, key: 'evt:' + eb.entryId }));
+        const isRoster = !!eb.isRoster;
+        const nodeKind = isRoster ? 'roster' : 'evt';
+        const n = nodeEl('  · ' + (eb.summary || '').slice(0, 18), isRoster ? '名册·未定位' : '未定位', 'evt',
+          () => QE.emit('select', { kind: nodeKind, bead: eb, key: nodeKind + ':' + eb.entryId }));
         n.querySelector('.tag').classList.add('unlocated');
+        if (isRoster) n.classList.add('qe-roster-node');
         // ★TD-20261211-FRONTEND-ROSTERUI（B4）：异常归组（未定位）的事件珠**照样显示自身 ageTag**（不吞层标）
         attachAgeInfo(n, eb, null);
         box.appendChild(n);

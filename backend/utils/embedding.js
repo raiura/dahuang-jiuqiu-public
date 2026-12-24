@@ -1,6 +1,7 @@
 const axios = require('axios');
 const Logger = require('./logger');
 const AIConfigResolver = require('./aiConfigResolver');
+const { assertExternalAIAllowed } = require('./testExternalAiGuard');
 const config = require('../config');
 const { LRUCache } = require('lru-cache');
 
@@ -184,6 +185,7 @@ class EmbeddingUtil {
      * @param {string} userId - 用户ID（用于从 UserAIConfig 读取 embeddingConfig）
      */
     static async getEmbedding(text, aiConfig = null, userId = null) {
+        assertExternalAIAllowed('embedding.getEmbedding');
         if (!text || text.trim().length === 0) {
             throw new Error('Embedding 输入文本不能为空');
         }

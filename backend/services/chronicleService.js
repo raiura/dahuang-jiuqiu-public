@@ -602,12 +602,25 @@ class ChronicleService {
     if (!bead?.entryId || bead.eventType !== 'faction_change' || bead.metadata?._factionTrigger !== 'faction_rel') return false;
     try {
       const relationService = require('./factionRelCondenseService');
-      relationService.condenseFactionRel({
+      const relationInput = {
         gameId: bead.gameId,
         saveId: bead.saveId,
         bead,
         userId: userId || bead.userId
-      }).catch(() => {});
+      };
+      // task-58：显式测试/fixture 在进入凝练服务前即截断，环境或全局 key 无权越过。
+      const guardReason = relationService.getFactionRelAIGuardReason(relationInput);
+      if (guardReason) {
+        const data = bead.data || {};
+        const metadata = bead.metadata || {};
+        const main = data.factionName || metadata._factionName || '-';
+        const target = data.targetFactionName || metadata._factionTargetName || '-';
+        try {
+          probe('势力关系-凝练', `出=测试AI禁触 原因=${guardReason} 主=${main || '-'} 对=${target || '-'} 珠=${bead.entryId}`);
+        } catch (_) { /* 埋点静默 */ }
+        return false;
+      }
+      relationService.condenseFactionRel(relationInput).catch(() => {});
       return true;
     } catch (_) {
       return false;

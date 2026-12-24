@@ -1,5 +1,6 @@
 const Logger = require('../utils/logger');
 const axios = require('axios');
+const { assertExternalAIAllowed } = require('../utils/testExternalAiGuard');
 
 // 【Phase 0 重构】引用共享数据模块，消除重复定义
 const { EIGHT_TRIGRAMS, HEXAGRAM_TEXTS } = require('../constants/trigram-core');
@@ -492,6 +493,7 @@ class HexagramDeriver {
   }
 
   static async deriveSixYaoWithAI(description, congenital, aiSettings) {
+    assertExternalAIAllowed('hexagramDeriver.deriveSixYaoWithAI');
     const hexName = congenital?.hexagram?.name || '坎为水';
     const positions = this._deriveYaoPositions(hexName);
     const bodyCoords = ['足/踵', '小腿/膝', '腰/股', '胸/背', '面/口', '首/顶'];

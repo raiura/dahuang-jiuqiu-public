@@ -300,3 +300,210 @@
 .msg-name-unknown {
     color: #9a8c6a;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   批2（TD-20261224-FRONTEND-SB2）：传音栏迁入共用名录容器 · 追加样式
+   - 只追加；既有规则与 T7 锚（.msg-action-bar / .msg-token-action 等）原样不动
+   - 宿主高度链：传音宿主是 #panel-menu .panel-body 内 .stage-settings-wrapper
+     （用 :has() 作用域限定到「内含 message 名录壳」时才切纵向 flex + overflow:hidden）
+   - 320px 单列：详情内动作栏粘顶、玩家输入盒粘底；所有 flex 子项 min-width:0 / border-box
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 宿主高度链（不改壳、不改 panels.css）────────────────────────────── */
+#panel-menu .panel-body:has(> .stage-settings-wrapper > .dir-shell[data-dir-collection="message"]) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#panel-menu .panel-body:has(> .stage-settings-wrapper > .dir-shell[data-dir-collection="message"]) > .game-menu-back {
+    flex-shrink: 0;
+}
+
+#panel-menu .panel-body:has(> .stage-settings-wrapper > .dir-shell[data-dir-collection="message"]) > .stage-settings-wrapper {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+#panel-menu .stage-settings-wrapper > .dir-shell[data-dir-collection="message"] {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    min-width: 0;
+}
+
+/* ── 详情容器与粘性头尾 ─────────────────────────────────────────────── */
+.msg-detail {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.msg-detail .msg-detail-hint {
+    margin: 4px 0 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.msg-detail .msg-thread {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.msg-detail .msg-action-bar {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding: 6px 0;
+    margin-bottom: 4px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid rgba(138, 109, 59, 0.18);
+}
+
+.msg-detail .msg-action-bar .msg-token-action {
+    flex: 0 1 auto;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.msg-detail-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin-bottom: 0;
+    background: var(--bg-secondary);
+    border-color: rgba(138, 109, 59, 0.45);
+    box-shadow: 0 -6px 12px rgba(0, 0, 0, 0.25);
+}
+
+.msg-detail-footer .msg-player-input {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* ── 更多/测试（作者口默认折叠）──────────────────────────────────────── */
+.msg-more-tests {
+    margin: 8px 0;
+    padding: 4px 8px;
+    border: 1px dashed rgba(138, 109, 59, 0.32);
+    border-radius: 6px;
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.msg-more-tests > summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: #9a8c6a;
+    user-select: none;
+}
+
+.msg-more-tests[open] > summary {
+    margin-bottom: 6px;
+}
+
+.msg-more-tests .msg-author-box {
+    margin: 4px 0;
+}
+
+.msg-more-tests .msg-author-input {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    display: block;
+}
+
+/* ── 列表行内（容器 .dir-item 内 .msg-conv* / .msg-give*）────────────── */
+.dir-item .msg-conv-main {
+    gap: 3px;
+}
+
+.dir-item .msg-conv-header {
+    gap: 6px;
+}
+
+.dir-item .msg-conv-preview {
+    display: block;
+    margin-top: 0;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.dir-item .msg-give {
+    margin-top: 0;
+    width: 100%;
+    min-width: 0;
+}
+
+.dir-item .msg-give-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+}
+
+.dir-item .msg-give-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dir-item .msg-give-btn {
+    flex-shrink: 0;
+    display: inline-block;
+    box-sizing: border-box;
+    white-space: nowrap;
+    user-select: none;
+}
+
+/* ── 可给号详情 ───────────────────────────────────────────────────── */
+.msg-detail--give {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    padding-top: 6px;
+}
+
+.msg-give-detail-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gold-primary);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.msg-detail--give .msg-give-hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.msg-detail--give .msg-give-btn {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    padding: 6px 12px;
+    font-size: 13px;
+}

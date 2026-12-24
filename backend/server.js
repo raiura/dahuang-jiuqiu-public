@@ -280,6 +280,8 @@ app.get('/health', (req, res) => {
 
   // 1. 完全公开路由（无需认证）
   app.use('/api/auth', require('./routes/auth'));
+  const terminalRealmTestRouter = require('./routes/terminalRealmTest');
+  app.use('/api/test/terminal-realm', terminalRealmTestRouter);
 
   // 2. 混合路由（公开+私有，使用 optionalAuth）
   // 这些路由内部根据 req.userId 是否存在来判断用户是否登录

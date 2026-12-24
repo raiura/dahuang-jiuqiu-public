@@ -17,10 +17,10 @@
  * 关系变化由 Chronicle V2 叙事化记录 + 缘相标签承载。
  */
 
-import { renderParticles, readQiConcentration } from './particle-background.js?v=70';
-import { renderCharacters } from './renderer.js?v=70';
-import { resolveBackdropCG } from './gallery-service.js?v=70';
-import { setState, state } from './state.js?v=70';
+import { renderParticles, readQiConcentration } from './particle-background.js?v=78';
+import { renderCharacters } from './renderer.js?v=78';
+import { resolveBackdropCG } from './gallery-service.js?v=78';
+import { setState, state } from './state.js?v=78';
 
 // ─── 公开 API ─────────────────────────────────────────────
 

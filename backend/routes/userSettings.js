@@ -7,6 +7,7 @@ const { encrypt, decrypt, maskKey, encryptFields, decryptFields } = require('../
 // 使用统一的模型加载
 const { UserSettings, UserAIConfig } = require('../models');
 const AIConfigResolver = require('../utils/aiConfigResolver');
+const AiBalanceService = require('../services/aiBalanceService');
 const { validateBody } = require('../middleware/validator');
 const { settingSchemas } = require('../validators');
 
@@ -45,7 +46,7 @@ router.get('/', async (req, res) => {
         customModel: aiConfig.customModel,
         parameters: aiConfig.parameters,
         memory: aiConfig.memory,
-        context: aiConfig.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 100000 },
+        context: aiConfig.context || { rawDialogue: { enabled: true, rounds: 36 }, tokenBudget: 450000 },
         retry: aiConfig.retry,
         apiKey: aiConfig.apiKey ? '***' : '', // 脱敏
         modules: aiConfig.modules || null,
@@ -85,6 +86,14 @@ router.put('/preferences', async (req, res) => {
   try {
     const userId = req.userId;
     const { preferences, features, reading, stageSettings, bio, prompts } = req.body;
+
+    // HISTORY-UX H1b：本键是动态点路径写入，必须先于任何写库/upsert/lastSyncedAt 显式验枚举。
+    // 只靠 Mongoose enum 不够：本路由未开 runValidators，且未声明路径会被 strict 静默剥掉。
+    if (features && typeof features === 'object'
+      && Object.prototype.hasOwnProperty.call(features, 'scriptwriterMode')
+      && !['auto', 'on', 'off'].includes(features.scriptwriterMode)) {
+      return ResponseUtil.error(res, 'features.scriptwriterMode 仅支持 auto/on/off', 400);
+    }
     
     const updateData = {};
     if (preferences !== undefined) updateData.preferences = preferences;
@@ -152,7 +161,7 @@ router.get('/ai-config', async (req, res) => {
       customModel: aiConfig.customModel,
       parameters: aiConfig.parameters,
       memory: aiConfig.memory,
-      context: aiConfig.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 100000 },
+      context: aiConfig.context || { rawDialogue: { enabled: true, rounds: 36 }, tokenBudget: 450000 },
       retry: aiConfig.retry,
       apiKey: aiConfig.apiKey ? '***' : '',   // 脱敏（真实 key 在后端解密路径）
       modules: aiConfig.modules || null,
@@ -165,6 +174,36 @@ router.get('/ai-config', async (req, res) => {
   } catch (error) {
     Logger.error('读取AI配置失败:', error);
     ResponseUtil.error(res, '读取失败', 500);
+  }
+});
+
+/**
+ * ★2026-12-23 轻量版 · DeepSeek 余额只读
+ * GET /api/user/settings/ai-config/balance?refresh=1
+ *
+ * 用**服务端当前生效连接**（resolver 同口径）查 DeepSeek 官方 /user/balance；只读、不扣费、
+ * 不把 Key 回给前端、不接收前端传 URL/Key。仅 DeepSeek 官方主机支持；不支持/失败都返回结构化
+ * `{supported:false|ok:false}`（HTTP 200），由主窗口设置面板给人话，绝不能显示成余额 0。
+ */
+router.get('/ai-config/balance', async (req, res) => {
+  try {
+    // 必须先于查询确认是已登录用户（本路由已挂 authMiddleware.verifyToken）；resolver 只读当前生效连接。
+    const effective = await AIConfigResolver.getUserAISettings(req.userId);
+    const data = await AiBalanceService.getBalance({
+      userId: req.userId,
+      apiKey: effective && effective.apiKey ? effective.apiKey : '',
+      apiUrl: effective && effective.apiUrl ? effective.apiUrl : '',
+      forceRefresh: String(req.query.refresh || '') === '1'
+    });
+    ResponseUtil.success(res, data);
+  } catch (error) {
+    Logger.warn('[UserSettings] 余额查询失败（不影响对话）:', error.message);
+    ResponseUtil.success(res, {
+      supported: false,
+      ok: false,
+      reason: 'internal_error',
+      message: '余额暂时查不到，稍后再点刷新试试。'
+    });
   }
 });
 
@@ -208,7 +247,7 @@ router.put('/ai-config', async (req, res) => {
       customModel: aiConfig.customModel,
       parameters: aiConfig.parameters,
       memory: aiConfig.memory,
-      context: aiConfig.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 100000 },
+      context: aiConfig.context || { rawDialogue: { enabled: true, rounds: 36 }, tokenBudget: 450000 },
       retry: aiConfig.retry,
       apiKey: maskKey(aiConfig.apiKey),
       modules: aiConfig.modules || null,

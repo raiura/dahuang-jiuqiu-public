@@ -4,24 +4,58 @@
 // ★失败降级(宁缺勿破)：凝练失败/无关系 → null·不写·不阻塞主链(record/聚合/召回)。只增不删·$addToSet 幂等。
 const Logger = require('../utils/logger');
 
+/**
+ * task-58：显式测试身份的单一判据。只在调用方明确标 testTool/fixture/testMode，
+ * 或内部显式 allowAI:false 时禁触；不按 NODE_ENV 或“测试用户应无配置”猜测。
+ * fixture id 仅认开头的 fixture- / fixture_ / fixture，避免误伤正文里含 fixture 的真实 id。
+ */
+function getFactionRelAIGuardReason({ gameId, saveId, bead, userId = null, allowAI = true } = {}) {
+  if (allowAI === false) return 'allowAI=false';
+  const metadata = bead?.metadata || {};
+  if (metadata.testTool === true) return 'metadata.testTool=true';
+  if (metadata.fixture === true) return 'metadata.fixture=true';
+  if (metadata.testMode === true) return 'metadata.testMode=true';
+  const identities = {
+    gameId: gameId || bead?.gameId,
+    saveId: saveId || bead?.saveId,
+    userId: userId || bead?.userId
+  };
+  for (const [key, value] of Object.entries(identities)) {
+    if (typeof value === 'string' && /^fixture(?:[-_]|$)/i.test(value.trim())) return `fixture:${key}`;
+  }
+  return null;
+}
+
+function _beadProbeInfo(bead) {
+  const data = bead?.data || {};
+  const metadata = bead?.metadata || {};
+  return {
+    main: data.factionName || metadata._factionName || '',
+    target: data.targetFactionName || metadata._factionTargetName || '',
+    entryId: bead?.entryId
+  };
+}
+
 // A-① 负路径探针（TD-FACTIONREL-A）：静默早退也要留痕——「宁缺勿破」不等于「破了看不见」
 // 各早退统一经此出口：probe('势力关系-凝练', '出=<原因> …')；埋点仍 try/catch 静默（jest 环境本就不落盘）
 function _bail(reason, info = {}) {
   try {
     const { probe } = require('../utils/probeLogger');
-    probe('势力关系-凝练', `出=${reason} 主=${info.main || '-'} 对=${info.target || '-'} 珠=${info.entryId || '-'}`);
+    probe('势力关系-凝练', `出=${reason}${info.guardReason ? ` 原因=${info.guardReason}` : ''} 主=${info.main || '-'} 对=${info.target || '-'} 珠=${info.entryId || '-'}`);
   } catch (_) { /* 埋点静默 */ }
   return null;
 }
 
 /**
  * 势力关系凝练（独立异步侧链·fire-and-forget）
- * @param {Object} p - { gameId, saveId, bead, userId }
+ * @param {Object} p - { gameId, saveId, bead, userId, allowAI }
  * @param {Object} p.bead - faction_rel 对经历珠（data 或 metadata._faction*：factionName(主)/targetFactionName(对方·用名非ID)/relationEvent）
  * @returns {Promise<{written:boolean, fromFactionId:string|null}|null>}
  */
-async function condenseFactionRel({ gameId, saveId, bead, userId = null }) {
+async function condenseFactionRel({ gameId, saveId, bead, userId = null, allowAI = true }) {
   try {
+    const guardReason = getFactionRelAIGuardReason({ gameId, saveId, bead, userId, allowAI });
+    if (guardReason) return _bail('测试AI禁触', { ..._beadProbeInfo(bead), guardReason });
     if (!bead || !bead.entryId || !gameId) return _bail('缺珠或gameId', { entryId: bead && bead.entryId });
     const { Faction } = require('../models');
 
@@ -135,4 +169,4 @@ async function backfillFactionRel({ gameId, saveId = null, userId = null, limit 
   }
 }
 
-module.exports = { condenseFactionRel, backfillFactionRel };
+module.exports = { condenseFactionRel, backfillFactionRel, getFactionRelAIGuardReason };

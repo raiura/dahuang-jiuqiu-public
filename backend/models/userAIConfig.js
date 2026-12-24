@@ -18,11 +18,12 @@ const userAIConfigSchema = new mongoose.Schema({
   },
   apiUrl: {
     type: String,
-    default: 'https://api.openai.com/v1'
+    // ★AICFG-UX B0：新用户默认推荐 DeepSeek（只改默认值，不动字段集）
+    default: 'https://api.deepseek.com/v1'
   },
   model: {
     type: String,
-    default: 'gpt-4o'
+    default: 'deepseek-flash'
   },
   customModel: {
     type: String,
@@ -59,12 +60,12 @@ const userAIConfigSchema = new mongoose.Schema({
   context: {
     rawDialogue: {
       enabled: { type: Boolean, default: true },
-      rounds: { type: Number, min: 0, max: 50, default: 3 }
+      rounds: { type: Number, min: 0, max: 50, default: 36 }
     },
-    // 2026-12-18：默认 5000 是 2026-07-14 DC-01 Phase 4 的旧默认（雷：早期遗留，不再合适）。
-    // 改 100000：雷 11-24 的经验是 >10 万 token 混淆上升；当前实测峰值 ~3.4 万，留 ~3 倍余量。
-    // 百万上下文模型时代仍以 10 万为「质量预算线」；max 1,000,000 与 AI_CONTEXT_MAX_TOKENS=640000 护栏不动。
-    tokenBudget: { type: Number, min: 500, max: 1000000, default: 100000 }
+    // 历史：2026-12-18 由 5000 调至 100000（雷 11-24 >10 万混淆上升经验）。
+    // ★2026-12-23 雷定音：默认 36 轮 / 450000 tokens；仍低于 AI_CONTEXT_MAX_TOKENS=640000 护栏，
+    // max 1,000,000 不动。这是「一次回答的上下文总容量」，不是回复长度上限。
+    tokenBudget: { type: Number, min: 500, max: 1000000, default: 450000 }
   },
   
   // 重试设置

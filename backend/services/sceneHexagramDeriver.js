@@ -1,5 +1,6 @@
 const Logger = require('../utils/logger');
 const axios = require('axios');
+const { assertExternalAIAllowed } = require('../utils/testExternalAiGuard');
 
 // 【Phase 0 重构】引用共享数据模块，消除重复定义
 // EIGHT_TRIGRAMS.element 已统一为五行属性（金/木/水/火/土）
@@ -270,6 +271,7 @@ class SceneHexagramDeriver {
    * @param {object} aiSettings - AI 配置 { apiKey, apiUrl, model, temperature }
    */
   static async deriveSixViewsWithAI(description, hexagramName, aiSettings) {
+    assertExternalAIAllowed('sceneHexagramDeriver.deriveSixViewsWithAI');
     const dimensions = SIX_VIEW_DIMENSIONS.map(d => `${d.yaoName}·${d.key}：${d.desc}`).join('\n');
 
     const prompt = `你是一位易经空间叙事专家。请根据以下场景描述和卦象，将场景的空间结构拆解为六个维度（对应六爻）。

@@ -654,3 +654,182 @@
         padding: var(--v3-space-md);
     }
 }
+
+/* ★AICFG-UX B0：作者样式（.form-row{display:grid} 等）会覆盖 UA 的 [hidden]，统一兜底。
+   死字段先下架 UI 时靠该规则保证 hidden 真不可见；等后续逐格拔 DOM 再删。 */
+.user-settings-page [hidden] {
+    display: none !important;
+}
+
+/* ==================== AICFG-UX B4B · DeepSeek 首屏与主窗口同族视觉 ==================== */
+.user-settings-page .page-hero {
+    margin-bottom: var(--v3-space-lg);
+    padding: var(--v3-space-lg);
+}
+
+.user-settings-page .page-title {
+    font-size: var(--font-size-2xl, 26px);
+}
+
+.user-settings-page .page-title-icon {
+    width: 40px;
+    height: 40px;
+}
+
+.user-settings-page .page-subtitle {
+    margin-bottom: 0;
+}
+
+/* 外层不再套一张大卡，层级交给内部 config-section。 */
+.user-settings-page .ai-config-panel {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+}
+
+.user-settings-page .ai-config-panel::before {
+    display: none;
+}
+
+.user-settings-page .ai-config-panel:hover {
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.user-settings-page #aiConfigContainer {
+    padding: 0;
+}
+
+.user-settings-page #aiConfigContainer .config-section {
+    margin-bottom: 12px;
+    background: rgba(20, 20, 36, 0.56);
+    border-color: var(--v3-border);
+}
+
+.user-settings-page #aiConfigContainer .config-section-header {
+    padding: 12px 16px;
+}
+
+.user-settings-page #aiConfigContainer .config-section-body {
+    padding: var(--v3-space-md);
+}
+
+.user-settings-page #aiConfigContainer [data-section="model"] {
+    border-color: rgba(212, 165, 116, 0.42);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.user-settings-page #aiConfigContainer [data-section="model"] > .config-section-header {
+    background: linear-gradient(90deg, rgba(138, 109, 59, 0.18), rgba(212, 165, 116, 0.06));
+}
+
+.user-settings-page #aiConfigContainer .ai-onboarding-intro {
+    margin-bottom: var(--v3-space-md);
+    color: var(--v3-text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.user-settings-page #aiConfigContainer .ai-onboarding-intro p {
+    margin: 0 0 6px;
+}
+
+.user-settings-page #aiConfigContainer .ai-onboarding-intro a {
+    color: var(--v3-gold);
+    font-weight: 600;
+}
+
+.user-settings-page #aiConfigContainer .form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.user-settings-page #ai_testConnectionResult {
+    display: block;
+    flex: 1 0 100%;
+    margin: 4px 0 0 !important;
+    line-height: 1.6;
+}
+
+.user-settings-page .param-value {
+    color: var(--v3-gold);
+}
+
+.user-settings-page .param-slider::-webkit-slider-thumb {
+    background: var(--v3-gold);
+}
+
+/* 无内容时不出空 hover 卡 / 空 CoT 框；真实 effort 仍在进阶设置。 */
+.user-settings-page .param-description:empty {
+    display: none !important;
+}
+
+.user-settings-page #ai_cotOptions {
+    display: none !important;
+}
+
+.user-settings-page .config-presets-list {
+    max-height: none;
+    overflow: visible;
+}
+
+/* 卡片顶条统一为象数金，不再紫粉/绿各自一套。 */
+.user-settings-page .card[class]::before {
+    background: linear-gradient(90deg, var(--v3-primary) 0%, var(--v3-gold) 100%);
+}
+
+.user-settings-page .card .card-icon {
+    background: rgba(138, 109, 59, 0.15);
+    border-color: rgba(138, 109, 59, 0.2);
+}
+
+@media (max-width: 480px) {
+    .user-settings-page .page-hero {
+        margin-bottom: 12px;
+        padding: 12px 16px;
+    }
+
+    .user-settings-page .page-title {
+        font-size: 22px;
+    }
+
+    .user-settings-page .page-title-icon {
+        width: 32px;
+        height: 32px;
+        font-size: 18px;
+    }
+
+    .user-settings-page .page-subtitle {
+        display: none;
+    }
+
+    .user-settings-page .section-header {
+        margin-bottom: 8px;
+    }
+
+    .user-settings-page .section-desc {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .user-settings-page #aiConfigContainer [data-section="model"] > .config-section-header > span:last-child {
+        display: none;
+    }
+
+    .user-settings-page #aiConfigContainer .config-section-body {
+        padding: 12px;
+    }
+
+    .user-settings-page #aiConfigContainer .ai-onboarding-intro {
+        margin-bottom: 12px;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .user-settings-page #aiConfigContainer .form-actions .btn {
+        flex: 1 1 140px;
+    }
+}

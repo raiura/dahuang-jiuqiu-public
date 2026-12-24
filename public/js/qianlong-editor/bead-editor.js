@@ -161,6 +161,25 @@
     // TD-B2·B2-17：档内对照只读闸（UI 单闸——后端 PUT 档内仍可改=E4 定音·勿在后端加闸·143 清单特别核查⑤）
     const readonlyMode = QE.state.mode === 'readonly-save';
 
+    // ★TD-20261222-ROSTER-LEADER-TIME：名册档案只读卡（后端 isRoster 标记；不靠形状猜）。
+    //   名册时间由势力面板「📋 名册 → ✎ 时间」走专用写口改；这里不再提供事件保存/层/flesh 可写控件。
+    if (sel.kind === 'roster' || (sel.bead && sel.bead.isRoster)) {
+      const b = sel.bead || {};
+      const lb = b.labels || null;
+      const kindName = { join: '入册', change: '变更', leave: '离册' }[b.rosterKind || ''] || '名册';
+      box.innerHTML = `
+        <div class="qe-card event" style="opacity:.92;">
+          <div class="row"><strong>📋 名册档案（只读）</strong>
+            <span class="badge">${esc(kindName)}</span>
+            <span class="badge rel">${esc(b.ageTag || '')}</span></div>
+          <div class="row" style="font-size:11px;color:#6a86a8;">${esc(lb ? lb.dahuangLabel : '时间未定')}｜${esc(lb ? (lb.eraLabel || '无年号') : '')}</div>
+          <div style="font-size:13px;color:#b8b4d0;margin-top:6px;">${esc(b.summary || '')}</div>
+          <div class="row" style="font-size:11px;color:#e8b96a;margin-top:8px;">这是名册档案珠（source=${esc(b.source || '-')}），不是可编的潜龙事件珠。</div>
+          <div class="row" style="font-size:11px;color:#c9d4ea;">请在「设置 → 势力 → 📋 名册 → ✎ 时间」修订；年/月/日显式保存，层标由后端按势力立宗年重算。</div>
+        </div>`;
+      return;
+    }
+
     if (sel.kind === 'fw') {
       // 框架珠：可编辑卡（P0·2026-09-03 雷定音 G1：flesh 概述/仅 summary 都可写）——不再 D3 只读。
       // 框架珠=凝练珠"骨架"（元/会/运/世/年）·可写 flesh（"这一世/这一运发生了什么"）对齐凝练珠 summary+viewpoint。
@@ -289,6 +308,12 @@
     const landLine = lb
       ? `<div class="row" style="font-size:11px;color:#6a86a8;" title="${esc(lb.hjgLabel || '')}">📍 落点：${esc(lb.dahuangLabel)}｜${esc(lb.eraLabel || '无年号区间')}｜${esc(lb.relativeLabel)}</div>`
       : '';
+    // ★TD-20261222-ROSTER-LEADER-TIME：新建事件可选层；**编辑态的层下拉是假控件**——
+    //   前端 putPayload 不带 layerType、后端 Joi/route 也不收。改为只读显示，别继续承诺能改层。
+    //   事件挂树的真正坐标是 spacetime（挂到哪一世的宿主区间由它算）。
+    const layerFieldHtml = isEdit
+      ? `<span class="badge rel">${esc(b.layerType || sel.layerType || 'hour')}</span><span style="font-size:11px;color:#6a86a8;">（层只读·现有保存链不支持改层；挂树看 spacetime）</span>`
+      : `<select id="qeLayerType">${['hour', 'day', 'month', 'year', 'era', 'cycle'].map(l => `<option ${((b.layerType || sel.layerType || 'hour') === l) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
     const dim = (k, ph) => `<input id="qeSp_${k}" type="number" value="${sp[k] != null ? sp[k] : ''}" placeholder="${ph}" style="width:64px;">`;
     box.innerHTML = `
       <div class="qe-card event">
@@ -297,7 +322,7 @@
           <span class="badge rel">${esc(b.layerType || sel.layerType || 'hour')}</span></div>
         ${landLine}
         <div class="row"><label>层</label>
-          <select id="qeLayerType">${['hour', 'day', 'month', 'year', 'era', 'cycle'].map(l => `<option ${((b.layerType || sel.layerType || 'hour') === l) ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          ${layerFieldHtml}
           <label>ageTag</label><input id="qeAgeTag" value="${esc(b.ageTag || sel.ageTag || '')}" style="width:150px;" placeholder="第3年·第7月"></div>
         <div class="row"><label>摘要 summary</label><input id="qeSummary" value="${esc(isEdit ? b.summary : sel.summaryPrefill || '')}" style="flex:1;min-width:280px;" placeholder="拜师那日雪落听雪庐"></div>
         ${objectRowHtml}
@@ -438,7 +463,8 @@
       summary: document.getElementById('qeSummary').value.trim(),
       detail: document.getElementById('qeDetail').value.trim(),
       ageTag: document.getElementById('qeAgeTag').value.trim(),
-      layerType: document.getElementById('qeLayerType').value,
+      // 编辑态无层下拉（见上方只读层）；新建态才有，沿旧值兜底只为构建 POST payload。
+      layerType: (document.getElementById('qeLayerType')?.value || (sel.bead && sel.bead.layerType) || sel.layerType || 'hour'),
       saveId: QE.state.saveId,
       tag: tagEl ? (tagEl.value.trim() || undefined) : undefined,
       targetCharId: targetEl ? (targetEl.value || undefined) : undefined,
@@ -486,6 +512,12 @@
       QE.result('❌ 未保存：关系细节 detail 必填（定音②：告诉 AI 她们到底什么关系）', false);
       return;
     }
+    // ★TD-20261222-ROSTER-LEADER-TIME：empty detail 不再发空串（纯事件可改时间），但**有原文却清空**
+    //   不能静默成功——后端 PUT 的 detail 合同不会清 flesh。显式拒绝，原文保留。
+    if (isEdit && String((sel.bead && sel.bead.flesh) || '').trim() && !payload.detail) {
+      QE.result('❌ 未保存：当前保存链不支持清空事件正文（detail），原文未改；请保留原文或改写', false);
+      return;
+    }
 
     try {
       let result;
@@ -495,7 +527,10 @@
         // ★TD-20260928-ACTORS（N-2d·§四-乙·A9 顺序硬约束）：`eventActorIds` **必须插在 `renown` 之前**——
         //   否则 `renown-criteria.test.js` 钉的字面 `renown: qeRenown }` 失配（P1 §四-C-2）。
         //   ★**恒带**（world 守卫下 `qeActorIds` 恒为数组 ⇒ 空数组可清空）：「取消全部涉及人物」才落得了库。
-        const putPayload = { summary: payload.summary, detail: payload.detail, ageTag: payload.ageTag, saveId: QE.state.saveId, hexagramName: qeHexValue || undefined, movingYaoOffsets: qeOffsets.length ? qeOffsets : undefined, eventActorIds: qeActorIds, renown: qeRenown };
+        const putPayload = { summary: payload.summary, ageTag: payload.ageTag, saveId: QE.state.saveId, hexagramName: qeHexValue || undefined, movingYaoOffsets: qeOffsets.length ? qeOffsets : undefined, eventActorIds: qeActorIds, renown: qeRenown };
+        // ★TD-20261222-ROSTER-LEADER-TIME：空 detail 不发空串——Joi `detail.min(1)` 会 400（纯事件 flesh 空合法）。
+        //   名册珠另有只读卡，不会走到这里；普通纯事件改时间是允许的，不能被空 detail 挡住。
+        if (payload.detail) putPayload.detail = payload.detail;
         if (Object.keys(sp).length) putPayload.spacetime = sp;
         // 2026-09-02 雷实测抓获：tag/targetCharId 改动须随行（此前 PUT 静默丢弃=保存「成功」标签没变）
         if (payload.tag) putPayload.tag = payload.tag;

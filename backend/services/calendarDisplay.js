@@ -23,15 +23,27 @@ async function _load(gameId) {
   const models = require('../models');
   const calendars = await models.CalendarConfig.find({ gameId }).lean();
   // 主干历=无 rangeStart 者（大荒历）；年号区间=有 rangeStart 者（轩辕历/天帝历/劫元历……）
-  const main = calendars.find(c => !c.rangeStart?.year) || calendars[0] || null;
+  const mainNoRange = calendars.find(c => !c.rangeStart?.year) || null;
+  const main = mainNoRange || calendars[0] || null;
   const storyStartYear = main?.startTime?.year || 1;
   const storyStartTotal = toTotalYears({ origin: 1, epoch: 1, cycle: 1, era: 1, year: storyStartYear, month: main?.startTime?.month || 1, day: main?.startTime?.day || 1, hour: 0 });
+  // ★TD-20261222-ROSTER-LEADER-TIME：主干历起点是模板正源（书级、跨档共享）的**唯一时钟锚**。
+  //   名册联动不得再查不存在的 UserSave('__template__')；这里把同一 main 的 startTime 一并返回，
+  //   供名册写口通过本模块单口取时（避免在 rosterFacts 里再造一份“哪份是主干历”的判据）。
+  // ★只有“确为无 rangeStart 的主干历”才对外给 startTime；若只有年号区间从历，
+  //   main 仍可为显示回退取 calendars[0]，但名册取时不得把从历起点（如轩辕历 15 年）当书钟。
+  const startTime = mainNoRange?.startTime ? {
+    year: Number(mainNoRange.startTime.year),
+    month: Number(mainNoRange.startTime.month ?? 1),
+    day: Number(mainNoRange.startTime.day ?? 1),
+    hour: Number(mainNoRange.startTime.hour ?? 0)
+  } : null;
   const eras = calendars.filter(c => c.rangeStart?.year).map(c => ({
     name: (c.calendarName || '').replace(/^大荒/, ''),   // 「大荒轩辕历」→「轩辕历」
     startYear: c.rangeStart.year,
     startTotal: toTotalYears({ origin: 1, epoch: 1, cycle: 1, era: 1, year: c.rangeStart.year, month: 1, day: 1, hour: 0 })
   })).sort((a, b) => a.startTotal - b.startTotal);
-  const data = { storyStartTotal, storyStartYear, eras };
+  const data = { storyStartTotal, storyStartYear, startTime, eras };
   _cache.set(gameId, { ts: Date.now(), data });
   return data;
 }

@@ -213,30 +213,25 @@ class FactionLeaderService {
   /**
    * ★TD-INTELSPREAD-F4 · 名册档内联动（成员变化 → 名册行·副作用·fail-open）
    *   prev=null→next=X：join X；prev=X→next=null：leave X；prev=X→next=Y：leave X + join Y（转投）。
-   *   时空取模板档 `__template__` 的 worldState.gameTime（书的面·无则回退 {1,1,1}）。
+   *   ★TD-20261222-ROSTER-LEADER-TIME：时空取**主干历 startTime**（书级模板正源锚，经
+   *   rosterFacts.resolveRosterTime 单口）。旧路查不存在的 UserSave('__template__') 并回退
+   *   {1,1,1}，会让所有成员联动落“大荒历1年1月1日 / 进行中”。无历法起点时跳过并留针，不造年。
    * @param {Object} p - { characterId:String, prev:String|null, next:String|null }
    */
   static async _rosterRecordMembership({ characterId, prev, next }) {
     if (prev === next) return;
     const rosterFacts = require('./rosterFactsService');
     const models = require('../models');
-    // 时空：模板档 worldState.gameTime（书的面）
-    let spacetime = { year: 1, month: 1, day: 1 };
-    try {
-      const tpl = await models.UserSave.findById('__template__').select('data.worldState.gameTime').lean().catch(() => null);
-      const gt = tpl?.data?.worldState?.gameTime;
-      if (gt && Number.isFinite(Number(gt.year))) {
-        spacetime = { year: gt.year, month: gt.month ?? 1, day: gt.day ?? 1 };
-      }
-    } catch (_) { /* 回退 {1,1,1} */ }
     const jobs = [];
     if (prev) {
       jobs.push(async () => {
         const f = await models.Faction.findById(prev).select('gameId').lean();
         if (!f) return;
-        await rosterFacts.recordRosterEntry({
+        const timeRes = await rosterFacts.resolveRosterTime({ gameId: f.gameId });
+        if (!timeRes.ok) return { ok: false, reason: timeRes.reason };
+        return rosterFacts.recordRosterEntry({
           gameId: f.gameId, factionId: String(prev), personId: String(characterId),
-          kind: 'leave', spacetime, saveId: '__template__'
+          kind: 'leave', spacetime: timeRes.spacetime, saveId: '__template__'
         });
       });
     }
@@ -244,14 +239,16 @@ class FactionLeaderService {
       jobs.push(async () => {
         const f = await models.Faction.findById(next).select('gameId').lean();
         if (!f) return;
-        await rosterFacts.recordRosterEntry({
+        const timeRes = await rosterFacts.resolveRosterTime({ gameId: f.gameId });
+        if (!timeRes.ok) return { ok: false, reason: timeRes.reason };
+        return rosterFacts.recordRosterEntry({
           gameId: f.gameId, factionId: String(next), personId: String(characterId),
-          kind: 'join', spacetime, saveId: '__template__'
+          kind: 'join', spacetime: timeRes.spacetime, saveId: '__template__'
         });
       });
     }
     const results = await Promise.allSettled(jobs.map(j => j()));
-    const okCount = results.filter(r => r.status === 'fulfilled').length;
+    const okCount = results.filter(r => r.status === 'fulfilled' && r.value && r.value.ok).length;
     try {
       probe('名册-联动', `角色=${characterId} ${prev || '散修'}→${next || '散修'} 记名册=${okCount}/${jobs.length} 档=__template__`);
     } catch (_) { /* 静默 */ }

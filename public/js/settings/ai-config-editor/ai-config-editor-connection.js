@@ -105,11 +105,13 @@
         }
     };
 
-    proto.updateBaseUrlHint = function(provider) {
-        const baseUrlInput = document.getElementById('ai_baseUrl');
-        const baseUrlHint = document.getElementById('ai_baseUrlHint');
-        if (!baseUrlInput || !baseUrlHint) return;
-
+    /**
+     * ★AICFG-UX B0：服务商默认 Base URL 唯一表。
+     *   - `getDefaultBaseUrl` 供保存时兜底（空 URL 绝不能再一路落到 SiliconFlow fallback）；
+     *   - `autoFillBaseUrlForProvider` 只在「空」或「仍是上一家的默认地址」时改写，
+     *     用户自己填过的自定义地址绝不被覆盖。
+     */
+    proto.getDefaultBaseUrl = function(provider) {
         const defaultUrls = {
             openai: 'https://api.openai.com/v1',
             anthropic: 'https://api.anthropic.com/v1',
@@ -121,11 +123,32 @@
             aliyun: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
             azure: 'https://<resource>.openai.azure.com/openai/deployments/<deployment>',
             local: 'http://localhost:8000/v1',
-            custom: 'https://your-api.com/v1'
+            custom: ''
         };
+        return defaultUrls[provider] || '';
+    };
 
-        const defaultUrl = defaultUrls[provider] || defaultUrls.openai;
-        baseUrlInput.placeholder = defaultUrl;
-        baseUrlHint.textContent = `${provider} 默认地址: ${defaultUrl}`;
+    proto.autoFillBaseUrlForProvider = function(prevProvider, nextProvider) {
+        const baseUrlInput = document.getElementById('ai_baseUrl');
+        if (!baseUrlInput) return;
+        const nextDefault = this.getDefaultBaseUrl(nextProvider);
+        if (!nextDefault) return; // 自定义/Azure：留给用户填，不猜
+        const cur = (baseUrlInput.value || '').trim();
+        const prevDefault = this.getDefaultBaseUrl(prevProvider);
+        if (!cur || (prevDefault && cur === prevDefault)) {
+            baseUrlInput.value = nextDefault;
+        }
+    };
+
+    proto.updateBaseUrlHint = function(provider) {
+        const baseUrlInput = document.getElementById('ai_baseUrl');
+        const baseUrlHint = document.getElementById('ai_baseUrlHint');
+        if (!baseUrlInput || !baseUrlHint) return;
+
+        const defaultUrl = this.getDefaultBaseUrl(provider);
+        baseUrlInput.placeholder = defaultUrl || 'https://your-api.com/v1';
+        baseUrlHint.textContent = defaultUrl
+            ? `${provider} 默认地址: ${defaultUrl}（切换服务商会自动填入；保留自定义地址则不会被覆盖）`
+            : '请填写你自己的 OpenAI 兼容接口地址';
     };
 })();

@@ -4,20 +4,20 @@
  * 参考 stage-settings.js 模式
  */
 
-import { state, setState } from './state.js?v=70';
+import { state, setState } from './state.js?v=78';
 // ★TD-20261019-MOVE-QMZ C1.5：旁白档的**最后一段接线**。
 //   现状：`voice-service.js` 的档位变量在 `init()` 时读一次 `state.uiSettings`
 //   （旁白档 `voiceNarratorEnabled` 早已被读、也早已在 `playSegment` 里分流）⇒
 //   ★缺的不是"档位没有"，而是"翻转开关后没人通知播放器"：旧行为要刷新页面才生效。
 //   ⇒ 这里在 `applyUISettings` 末尾调一次既有的 `refreshSettings()`（本来就 export 的），
 //     不新建通道、不改 voice-service 的判定逻辑。
-import { refreshSettings as refreshVoiceSettings } from './voice-service.js?v=70';
+import { refreshSettings as refreshVoiceSettings } from './voice-service.js?v=78';
 // ★★V-24 P2 W-6（TD-20261214-V24-P2）：快捷动作编辑器 —— 增删改四条（Q4 定音：localStorage，不进存档）。
 //   本面板此前四份全是"开关/滑杆"，这是**第一个列表编辑器**（INV-V24-P1 §5.3 / §八 B-10）；
 //   编辑后立即 `setQuickActions` ⇒ 落盘 + 重绘主窗口动作条（同一份数据，不另存第二份）。
 import {
     getQuickActions, setQuickActions, DEFAULT_QUICK_ACTIONS, MAX_QUICK_ACTIONS, MAX_QUICK_ACTION_LEN
-} from './quick-actions.js?v=70';
+} from './quick-actions.js?v=78';
 // ★★B3（TD-20261214-B3-CLOSELEAVE · 令 B-4/B-5）：结束/邀约动作句编辑器（localStorage 同 V-24 体例：指定快捷动作一条 or 自定义）。
 //   · 提示文案/候选/硬校验/默认句全部住 `closing-action.js`（单源；本文件不写死任何动作句字面）；
 //   · 兜底句不在可编辑面（只在说明里只读列出）。
@@ -25,9 +25,12 @@ import {
     CLOSING_ACTION_HINT, FALLBACK_ACTION, MAX_CLOSING_ACTION_LEN,
     buildClosingActionCandidates, getClosingActionSettings, resolveClosingAction,
     setClosingActionSetting, resetClosingActionSetting
-} from './closing-action.js?v=70';
+} from './closing-action.js?v=78';
+import { settingsApi } from './api.js?v=78';
 
 const UI_STORAGE_KEY = 'dhjq.uiSettings';
+let scriptwriterSaveOperation = 0;
+let scriptwriterSaveInFlight = false;
 
 // ══════════════════════════════════════════════════════════════════════════
 // ★★P2-A（2026-10-19 雷实测）· 开关的**视觉状态**同步
@@ -77,6 +80,11 @@ function applyToggleVisual(el, enabled) {
 const UI_SETTINGS_IDS = {
     dialogueOpacity: 'ui-dialogue-opacity',
     scriptwriterMode: 'ui-scriptwriter-mode',
+    scriptwriterSource: 'ui-scriptwriter-source',
+    scriptwriterSelection: 'ui-scriptwriter-selection',
+    scriptwriterActual: 'ui-scriptwriter-actual',
+    scriptwriterFallback: 'ui-scriptwriter-fallback',
+    scriptwriterError: 'ui-scriptwriter-error',
     bgmToggle: 'ui-bgm-toggle',
     seToggle: 'ui-se-toggle',
     voiceToggle: 'ui-voice-toggle',
@@ -96,7 +104,6 @@ const UI_SETTINGS_IDS = {
 
 export const DEFAULT_UI_SETTINGS = {
     dialogueOpacity: 0.72,
-    scriptwriterMode: 'auto',
     bgmEnabled: true,
     seEnabled: true,
     voiceEnabled: true,
@@ -117,7 +124,10 @@ export function setUISettings(updates) {
 export function getStoredUISettings() {
     try {
         const raw = localStorage.getItem(UI_STORAGE_KEY);
-        return raw ? { ...DEFAULT_UI_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_UI_SETTINGS };
+        const stored = raw ? { ...DEFAULT_UI_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_UI_SETTINGS };
+        // 旧浏览器里的导演选择只作遗留数据处理：读取侧剥掉，不迁移、不覆盖服务端。
+        delete stored.scriptwriterMode;
+        return stored;
     } catch (e) {
         console.warn('[UISettings] 读取本地设置失败:', e);
         return { ...DEFAULT_UI_SETTINGS };
@@ -126,9 +136,152 @@ export function getStoredUISettings() {
 
 function persistUISettings(settings) {
     try {
-        localStorage.setItem(UI_STORAGE_KEY, JSON.stringify(settings));
+        const localOnly = { ...settings };
+        // 写回侧同样剥键：其它开关调用 setUISettings 时也不得把导演选择夹带回本地。
+        delete localOnly.scriptwriterMode;
+        localStorage.setItem(UI_STORAGE_KEY, JSON.stringify(localOnly));
     } catch (e) {
         console.warn('[UISettings] 保存本地设置失败:', e);
+    }
+}
+
+/** 设置来源 / 当前选择（与本轮实际分栏，绝不合成一个“已开启”）。 */
+export function describeScriptwriterSetting(status = state.scriptwriterModeStatus, confirmed = state.scriptwriterModeConfirmed) {
+    const labels = {
+        auto: '导演优先（推荐）',
+        on: '始终请求导演',
+        off: '标准兼容（旧链）'
+    };
+    const sources = {
+        loading: '设置来源未知：尚未载入；本轮临时走标准兼容链',
+        source_unavailable: '设置来源未知：读取失败；本轮临时走标准兼容链',
+        invalid: '设置来源未知：回读无效；本轮临时走标准兼容链',
+        ready: '设置来源：用户级服务端设置'
+    };
+    const hasConfirmed = Object.prototype.hasOwnProperty.call(labels, confirmed);
+    return {
+        sourceText: sources[status] || sources.source_unavailable,
+        selectedText: hasConfirmed
+            ? `当前选择：${labels[confirmed]}${status === 'ready' ? '' : '（最后一次服务端确认值）'}`
+            : '当前选择：未确认'
+    };
+}
+
+/** 本轮实际链与人话回退；纯函数供普通 / close 与反事实锚共用。 */
+export function describeDialogueChainTrace(trace) {
+    if (!trace) return { actualText: '本轮实际：尚未发起对话', fallbackText: '', tone: 'normal', detail: '' };
+    const status = trace.actualStatus || 'unknown';
+    if (status === 'pending') {
+        return { actualText: '本轮实际：等待链路回执…', fallbackText: '', tone: 'pending', detail: '' };
+    }
+    if (status !== 'success' || !['scriptwriter', 'standard'].includes(trace.effectivePath)) {
+        return {
+            actualText: '本轮实际：本次实际链路未知',
+            fallbackText: '本次未收到链路回执，实际链路未知',
+            tone: status === 'error' ? 'error' : 'unknown',
+            detail: status
+        };
+    }
+    const actualText = trace.effectivePath === 'scriptwriter' ? '本轮实际：导演编排链' : '本轮实际：标准兼容链';
+    const reason = trace.fallbackReason || '';
+    const human = {
+        no_present_characters: '这一幕暂时没有能回应你的角色，先用标准兼容链',
+        mode_not_scene: '当前是单人兼容对话，本次使用标准兼容链',
+        shared_context_unavailable: '场景材料没准备齐，本次改用标准兼容链',
+        empty_character_layers: '角色感知没准备齐，本次改用标准兼容链'
+    };
+    let fallbackText = human[reason] || '';
+    if (!fallbackText && reason.startsWith('scriptwriter_error:')) {
+        fallbackText = '导演这次没能完成编排，已改用标准兼容链';
+    }
+    if (!fallbackText && reason) fallbackText = '本次改用标准兼容链';
+    const legalAutoFallback = trace.selectedMode === 'auto'
+        && ['no_present_characters', 'mode_not_scene'].includes(reason);
+    const tone = trace.selectedMode === 'off'
+        ? 'normal'
+        : (reason ? (legalAutoFallback ? 'info' : 'warning') : 'normal');
+    if (trace.selectedMode === 'off') fallbackText = '';
+    return { actualText, fallbackText, tone, detail: reason };
+}
+
+function setText(id, text) {
+    const el = typeof document !== 'undefined' ? document.getElementById(id) : null;
+    if (el) el.textContent = text;
+}
+
+export function renderDialogueChainTrace(trace = state.dialogueChainTrace) {
+    const model = describeDialogueChainTrace(trace);
+    setText(UI_SETTINGS_IDS.scriptwriterActual, model.actualText);
+    const fallback = typeof document !== 'undefined' ? document.getElementById(UI_SETTINGS_IDS.scriptwriterFallback) : null;
+    if (fallback) {
+        fallback.textContent = model.fallbackText
+            ? `${model.fallbackText}${model.detail ? `（详情：${model.detail}）` : ''}`
+            : '';
+        fallback.dataset.tone = model.tone;
+    }
+    return model;
+}
+
+function renderScriptwriterSettingStatus() {
+    const model = describeScriptwriterSetting();
+    setText(UI_SETTINGS_IDS.scriptwriterSource, model.sourceText);
+    setText(UI_SETTINGS_IDS.scriptwriterSelection, model.selectedText);
+    setText(UI_SETTINGS_IDS.scriptwriterError, state.scriptwriterModeError || '');
+    const select = typeof document !== 'undefined' ? document.getElementById(UI_SETTINGS_IDS.scriptwriterMode) : null;
+    if (select) {
+        const mode = state.scriptwriterModeConfirmed || state.uiSettings?.scriptwriterMode;
+        if (['auto', 'on', 'off'].includes(mode)) select.value = mode;
+        select.disabled = scriptwriterSaveInFlight;
+    }
+    renderDialogueChainTrace();
+}
+
+/**
+ * 导演设置独立保存口：PUT → GET → 所选项一致才确认。
+ * 每次 await 后查操作号；失败恢复最后确认值，并把来源置为非 ready（本轮临时 standard）。
+ */
+export async function saveScriptwriterMode(next) {
+    if (!['auto', 'on', 'off'].includes(next)) return { ok: false, message: '未知导演设置值' };
+    const operation = ++scriptwriterSaveOperation;
+    scriptwriterSaveInFlight = true;
+    setState({ scriptwriterModeError: '' });
+    renderScriptwriterSettingStatus();
+    try {
+        await settingsApi.savePreferences({ features: { scriptwriterMode: next } });
+        if (operation !== scriptwriterSaveOperation) return { ok: false, stale: true };
+        const result = await settingsApi.get();
+        if (operation !== scriptwriterSaveOperation) return { ok: false, stale: true };
+        const settings = result?.data || result || {};
+        const readback = settings.features?.scriptwriterMode;
+        if (!['auto', 'on', 'off'].includes(readback) || readback !== next) {
+            const error = new Error(`导演设置回读不一致：选择 ${next}，服务端返回 ${String(readback)}`);
+            error.code = 'readback_mismatch';
+            throw error;
+        }
+        if (operation !== scriptwriterSaveOperation) return { ok: false, stale: true };
+        setState({
+            uiSettings: { ...state.uiSettings, scriptwriterMode: readback },
+            scriptwriterModeStatus: 'ready',
+            scriptwriterModeConfirmed: readback,
+            scriptwriterModeError: ''
+        });
+        return { ok: true, mode: readback };
+    } catch (error) {
+        if (operation !== scriptwriterSaveOperation) return { ok: false, stale: true };
+        const confirmed = state.scriptwriterModeConfirmed;
+        setState({
+            uiSettings: ['auto', 'on', 'off'].includes(confirmed)
+                ? { ...state.uiSettings, scriptwriterMode: confirmed }
+                : state.uiSettings,
+            scriptwriterModeStatus: error.code === 'readback_mismatch' ? 'invalid' : 'source_unavailable',
+            scriptwriterModeError: `导演设置未保存：${error.message || '请求失败'}；已恢复最后一次服务端确认值，本轮临时走标准兼容链`
+        });
+        return { ok: false, error, message: error.message || '请求失败' };
+    } finally {
+        if (operation === scriptwriterSaveOperation) {
+            scriptwriterSaveInFlight = false;
+            renderScriptwriterSettingStatus();
+        }
     }
 }
 
@@ -270,13 +423,18 @@ function renderPanel(container) {
             <div class="stage-setting-row">
                 <div class="stage-setting-label">千目凝珠 · 导演模式</div>
                 <div class="stage-setting-desc">
-                    自动：多角色场景启用导演编排；强制启用：始终走导演路径；强制关闭：始终标准路径
+                    导演优先：场景中有可回应角色时优先导演，无人/单人兼容可落标准；始终请求：普通与主动手动每轮请求，回退会说明；标准兼容：主动使用旧链。旧浏览器里的导演选择不会随迁，请在此确认一次。
                 </div>
                 <select id="${UI_SETTINGS_IDS.scriptwriterMode}" style="width:100%;margin-top:6px;padding:5px 8px;background:rgba(0,0,0,0.25);border:1px solid rgba(138,109,59,0.25);border-radius:6px;color:var(--text-primary);font-family:inherit;font-size:12px;">
-                    <option value="auto" ${settings.scriptwriterMode === 'auto' ? 'selected' : ''}>自动（≥2角色启用）</option>
-                    <option value="on" ${settings.scriptwriterMode === 'on' ? 'selected' : ''}>强制启用</option>
-                    <option value="off" ${settings.scriptwriterMode === 'off' ? 'selected' : ''}>强制关闭</option>
+                    <option value="auto" ${settings.scriptwriterMode === 'auto' ? 'selected' : ''}>导演优先（推荐）</option>
+                    <option value="on" ${settings.scriptwriterMode === 'on' ? 'selected' : ''}>始终请求导演</option>
+                    <option value="off" ${settings.scriptwriterMode === 'off' ? 'selected' : ''}>标准兼容（旧链）</option>
                 </select>
+                <div class="stage-setting-desc" id="${UI_SETTINGS_IDS.scriptwriterSource}"></div>
+                <div class="stage-setting-desc" id="${UI_SETTINGS_IDS.scriptwriterSelection}"></div>
+                <div class="stage-setting-desc" id="${UI_SETTINGS_IDS.scriptwriterActual}"></div>
+                <div class="stage-setting-desc" id="${UI_SETTINGS_IDS.scriptwriterFallback}" data-tone="normal"></div>
+                <div class="stage-setting-desc" id="${UI_SETTINGS_IDS.scriptwriterError}"></div>
             </div>
 
             <div class="stage-setting-row">
@@ -358,6 +516,7 @@ function renderPanel(container) {
             </div>
         </div>
     `;
+    renderScriptwriterSettingStatus();
 }
 
 function bindEvents(container) {
@@ -376,10 +535,10 @@ function bindEvents(container) {
 
     const scriptwriterSelect = container.querySelector(`#${UI_SETTINGS_IDS.scriptwriterMode}`);
     if (scriptwriterSelect) {
-        scriptwriterSelect.addEventListener('change', () => {
+        scriptwriterSelect.addEventListener('change', async () => {
             const mode = scriptwriterSelect.value;
             if (['auto', 'on', 'off'].includes(mode)) {
-                setUISettings({ scriptwriterMode: mode });
+                await saveScriptwriterMode(mode);
             }
         });
     }

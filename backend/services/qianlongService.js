@@ -972,7 +972,9 @@ async function ensureFrameworkBeads({ character, gameId, saveId, gameTime, force
   const ownerId = String(character?._id || character?.id || '');
   if (!ownerId || !gameId || !saveId) return { created: 0, skipped: true, reason: '缺参' };
   const baseQuery = { gameId, saveId, ownerType: owner, ownerId, qianlong: true };
-  const existing = await models.ChronicleV2.find({ ...baseQuery, source: 'qianlong_framework' })
+  // ★TD-20261222-ROSTER-LEADER-TIME：名册珠也带 source=qianlong_framework 但 eventType=yaobian——
+  //   它不是骨架珠。旧判据只看 source 会把名册误当“已有框架”，只剩名册时 force=false 会跳过产骨架。
+  const existing = await models.ChronicleV2.find({ ...baseQuery, source: 'qianlong_framework', eventType: { $ne: 'yaobian' } })
     .select('_id entryId layerType ageTag summary source eventType').lean();
   if (existing.length && !force) return { created: 0, skipped: true, existing: existing.length };
 
@@ -1044,7 +1046,9 @@ async function ensureTemplateBeads({ character, gameId, gameTime, force = false,
     if (!gameTime) return { created: 0, skipped: true, reason: '无历法起点（calendar.startTime 缺失）' };
   }
   const baseQuery = { gameId, saveId: TEMPLATE_SAVE_ID, ownerType: owner, ownerId, qianlong: true };
-  const existing = await models.ChronicleV2.find({ ...baseQuery, source: 'qianlong_framework' })
+  // ★TD-20261222-ROSTER-LEADER-TIME：同 ensureFrameworkBeads——名册（eventType=yaobian）不是骨架，
+  //   不得被 existing 计数，否则模板只有名册时 force=false 误判“已有框架”而 skipped。
+  const existing = await models.ChronicleV2.find({ ...baseQuery, source: 'qianlong_framework', eventType: { $ne: 'yaobian' } })
     .select('_id entryId layerType ageTag summary source eventType').lean();
   if (existing.length && !force) return { created: 0, skipped: true, existing: existing.length };
 
@@ -1229,6 +1233,9 @@ async function materializeTemplateForSave({ gameId, saveId, gameTime }) {
           eventType: t.eventType,
           qianlong: true,
           ageTag: t.ageTag,
+          // ★TD-20261222-ROSTER-LEADER-TIME：metadata 是名册写口的种类/来历/role 载体；
+          //   旧物化白名单漏它 ⇒ 副本丢 metadata.roster，listRoster 兜底成 kind='join'，变更被显示为入册。
+          metadata: t.metadata || undefined,
           targetCharIds: (t.targetCharIds && t.targetCharIds.length) ? t.targetCharIds : undefined,
           materializedFrom: t.entryId,
           source: t.source || 'qianlong_framework',
@@ -1373,6 +1380,8 @@ async function syncTemplateToSave({ gameId, saveId, ownerId, ownerType }) {
         eventType: t.eventType,
         qianlong: true,
         ageTag: t.ageTag,
+        // ★TD-20261222-ROSTER-LEADER-TIME：S51 补缺同漏（与物化同白名单病）；名册副本必须保 metadata.roster。
+        metadata: t.metadata || undefined,
         targetCharIds: (t.targetCharIds && t.targetCharIds.length) ? t.targetCharIds : undefined,
         materializedFrom: t.entryId,
         source: t.source || 'qianlong_framework',

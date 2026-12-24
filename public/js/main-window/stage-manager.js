@@ -8,11 +8,11 @@
  * - 不负责位置计算（由 stage-layout.js 提供）
  */
 
-import { PLACEHOLDER_AVATAR } from './config.js?v=70';
+import { PLACEHOLDER_AVATAR } from './config.js?v=78';
 // DESIGN-20260922-TOUCHMOOD 批1（锚 C）：心境徽记与对话情绪标签**共用**情绪「唯一出处」，勿再造第二套回退
-import { resolveVisibleEmotion, moodEmoji } from './emotion-source.js?v=70';
+import { resolveVisibleEmotion, moodEmoji } from './emotion-source.js?v=78';
 // DESIGN-20260922-TOUCHMOOD §十三/§十五：假骨骼六爻**横向分带**（触碰）——与心境徽记同属「按需读数」面
-import { TOUCH_POINTS, hitTestTouchBand, buildTouchText, evidenceForYao, summarizeEvidence } from './touch-points.js?v=70';
+import { TOUCH_POINTS, hitTestTouchBand, buildTouchText, evidenceForYao, summarizeEvidence } from './touch-points.js?v=78';
 
 // ═══ DESIGN-20260922-TOUCHMOOD · 触碰侦察（埋点 · 雷 2026-09-22「做好埋点」）═══
 // 照 `renderer.js` 的 `logCGEvent` 先例：**console 针 + localStorage 账本**（双手 · 防回归）。
@@ -566,7 +566,7 @@ export class StageManager {
 
         // 复用主窗口既有 toast 路径（动态 import 避循环依赖·照 interactions.js:655 先例）
         // ★物证只进**提示**，不进**填入文案**——填入的是"我"说的话，不该夹带她的档案（见 buildTouchText）
-        import('./menu-panel.js?v=70')
+        import('./menu-panel.js?v=78')
             .then(m => m.showToast(`你触到了${name}的【${point.yao}·${point.bodyCoordinate}】${evidenceLine}`, 'info'))
             .catch(() => {});
 

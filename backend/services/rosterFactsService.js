@@ -50,6 +50,9 @@ async function buildRosterSegment({ character, saveId = null, playerMessage = ''
     // ② 供给：名册骨架珠（ownerType='faction'·ownerId=她的势力·targetCharIds 锚）
     const beadQ = {
       ownerType: 'faction', ownerId: factionId, qianlong: true,
+      // ★TD-20261222-ROSTER-LEADER-TIME：只认名册写口固定形状（与 listRoster/isRosterBead 同判据），
+      //   排除普通作者事件（source=qianlong_api）恰好带了 targetCharIds 的情况。
+      source: 'qianlong_framework', eventType: 'yaobian', layerType: 'era',
       'targetCharIds.0': { $exists: true }
     };
     if (saveId) beadQ.saveId = saveId;
@@ -138,6 +141,82 @@ async function buildRosterSegment({ character, saveId = null, playerMessage = ''
 const ROSTER_KINDS = ['join', 'change', 'leave'];
 
 /**
+ * 名册时间输入的**唯一归一入口**（TD-20261222-ROSTER-LEADER-TIME）。
+ * 只认日历年为正整数，月/日可缺（缺=null，不伪造）；非法输入返回 null，由调用方响亮失败。
+ * 不在此处算 ageTag / layerType——那是势力轴与写口的职责，不许前端或路由代算。
+ */
+function normalizeRosterTime(sp) {
+  if (!sp || typeof sp !== 'object') return null;
+  const year = Number(sp.year);
+  if (!Number.isInteger(year) || year <= 0) return null;
+  const optInt = (v) => {
+    if (v === undefined || v === null || v === '') return null;
+    const n = Number(v);
+    return Number.isInteger(n) ? n : NaN;
+  };
+  const month = optInt(sp.month);
+  const day = optInt(sp.day);
+  const hour = optInt(sp.hour);
+  if (Number.isNaN(month) || Number.isNaN(day) || Number.isNaN(hour)) return null;
+  if (month !== null && (month < 1 || month > 12)) return null;
+  // 大荒历主干：12 月 × 30 日 × 12 辰（零基 hour 0..11）；无月不能单给日。
+  if (day !== null && (month === null || day < 1 || day > 30)) return null;
+  if (hour !== null && (month === null || day === null || hour < 0 || hour > 11)) return null;
+  return { year, month, day, ...(hour !== null ? { hour } : {}) };
+}
+
+/**
+ * 模板正源（书级、跨档共享）的取时单口。
+ *   · 作者显式给 spacetime ⇒ 用它（仍须合法；不静默改写成别的年）；
+ *   · 未给 ⇒ 用主干历（无 rangeStart 的大荒历）startTime——与 E5 框架模板/开档初始钟同源；
+ *   · 主干历消失/无起点 ⇒ fail-closed（time_anchor_missing），绝不回退 {1,1,1}。
+ * 注意：`calendarDisplay._load` 已用同一 main 判据（rangeStart 缺者为主干历），这里不另选历法。
+ */
+async function resolveRosterTime({ gameId, explicit = null } = {}) {
+  if (explicit !== undefined && explicit !== null) {
+    const sp = normalizeRosterTime(explicit);
+    return sp ? { ok: true, spacetime: sp } : { ok: false, reason: 'spacetime_invalid' };
+  }
+  if (!gameId) return { ok: false, reason: 'param_missing' };
+  try {
+    const CalendarDisplay = require('./calendarDisplay');
+    const cal = await CalendarDisplay._load(gameId);
+    const sp = normalizeRosterTime(cal?.startTime);
+    return sp ? { ok: true, spacetime: sp } : { ok: false, reason: 'time_anchor_missing' };
+  } catch (e) {
+    Logger.warn('[RosterFacts] 模板正源取时失败（不回退造年）:', e.message);
+    return { ok: false, reason: 'time_anchor_missing' };
+  }
+}
+
+/** 名册珠稳定形状判据（与 listRoster/buildRosterSegment 同一键）：势力 qianlong + targetCharIds.0 存在。 */
+function isRosterBead(b) {
+  return !!(b && b.ownerType === 'faction' && b.qianlong === true
+    && b.source === 'qianlong_framework' && b.eventType === 'yaobian' && b.layerType === 'era'
+    && Array.isArray(b.targetCharIds) && b.targetCharIds.length > 0);
+}
+
+/** 纯公式：名册层标=势力的世（立宗年权威）。年份不足/缺失不得硬算，落「进行中」。 */
+function rosterAgeTagFromFounding(foundingYear, year) {
+  const fy = Number(foundingYear);
+  const y = Number(year);
+  if (Number.isFinite(fy) && fy > 0 && Number.isFinite(y) && y >= fy) {
+    return `第${Math.floor((y - fy) / 30) + 1}世`;
+  }
+  return '进行中';
+}
+
+/** 名册层标机器算（势力轴）：唯一公式，写口与改时口共用。 */
+async function computeRosterAgeTag(factionId, year) {
+  try {
+    const models = require('../models');
+    const fac = await models.Faction.findById(factionId).select('foundingTime').lean();
+    return rosterAgeTagFromFounding(fac?.foundingTime?.year, year);
+  } catch (e) { /* 与写口原兜底一致：算不出落「进行中」，不编轴 */ }
+  return '进行中';
+}
+
+/**
  * 记一颗名册珠（唯一写口·形状内建·幂等查重·fail-closed）。
  *
  * ★千目凝珠的思路（雷 2026-11-23 定音「子架构都站在千目凝珠的骨架上」）：
@@ -156,8 +235,8 @@ const ROSTER_KINDS = ['join', 'change', 'leave'];
  * @param {String} [p.broughtBy=''] - 谁带来的（软标注·直给叙事时可选（融在句子里）·缺省 machine拼 的要素）
  * @param {String} [p.role=''] - 职位/变更说明（join=职位·change=新职位·leave=离册备注·缺省 machine拼 的要素）
  * @param {String} [p.kind='join'] - `'join'|'change'|'leave'`（入册/变更/离册——名册成时间线）
- * @param {Object} p.spacetime - 时空（必给·机器附「距今约 N 年」的数据源）
- * @param {String} [p.ageTag=null] - 层标（缺省=该势力**当前进行层**（框架珠顶层层标·与名册"当前档案"语义一致））
+ * @param {Object} p.spacetime - 时空（必给；调用方须先用 resolveRosterTime 取「显式年 ∨ 主干历起点」）
+ * @param {String} [p.ageTag=null] - 层标（缺省=机器按势力 foundingTime 算的世）
  * @param {String} p.saveId - 档（**名册必按档记**·模板正源传 `__template__`）
  * @param {String} [p.userId=null]
  * @returns {Promise<{ok:Boolean, entryId?:String, reason?:String, duplicate?:Boolean}>}
@@ -208,30 +287,49 @@ async function recordRosterEntry({
     'spacetime.day': hasYear ? (sp.day ?? null) : null
   };
   if (ageTag) dedupQ.ageTag = ageTag;
-  try {
-    const dup = await models.ChronicleV2.findOne(dedupQ).select('entryId').lean();
-    if (dup) {
-      _probe('名册-写口', `驱动=幂等 人=${personName} kind=${kind} 结=dup 既有=${dup.entryId}`);
-      return { ok: true, duplicate: true, entryId: String(dup.entryId), reason: 'duplicate' };
-    }
-  } catch (e) { /* 查重失败不阻塞（继续记·宁重复不丢——写口的诚实面） */ }
+  const isLeaderAppointment = saveId === '__template__' && kind === 'change' && String(role || '').trim() === '接任首领';
+  // ★接任首领不能先走“按日期+层标”的旧日去重：A→B→A 同日接任时，旧A行会先命中而吞掉新任期；
+  //   它改走下面基于“该势力最新接任行”的语义去重。
+  if (!isLeaderAppointment) {
+    try {
+      const dup = await models.ChronicleV2.findOne(dedupQ).select('entryId').lean();
+      if (dup) {
+        _probe('名册-写口', `驱动=幂等 人=${personName} kind=${kind} 结=dup 既有=${dup.entryId}`);
+        // 幂等重放也顺带做一次基线补齐（只补缺/更新仍旧模板副本；不产生新根珠；helper 自吞错不阻塞）。
+        let dupSynced = null;
+        if (saveId === '__template__' && dup.entryId) {
+          dupSynced = await syncRosterEntryToSaves({ entryId: String(dup.entryId), previous: null });
+        }
+        return { ok: true, duplicate: true, entryId: String(dup.entryId), reason: 'duplicate', ...(dupSynced ? { synced: dupSynced } : {}) };
+      }
+    } catch (e) { /* 查重失败不阻塞（继续记·宁重复不丢——写口的诚实面） */ }
+  }
+
+  // ★2026-12-22 实测：首领先解除再重设同一人，旧“接任首领”行若被作者改过时间/层标，
+  //   按日期+层标的日去重会漏，导致同一人同一职位多记一条，还被自动分发到所有存档。
+  //   首领接任去重键改为**语义时点**：看该势力最近一条“接任首领”记录（createdAt），同人 ⇒ 幂等跳过；
+  //   换成另一位首领时最近记录是别人 ⇒ 正常记（A→B→A 也能记回 A）。
+  if (isLeaderAppointment) {
+    try {
+      const latestLeaderRow = await models.ChronicleV2.findOne({
+        gameId, saveId, ownerType: 'faction', ownerId: String(factionId),
+        qianlong: true, source: 'qianlong_framework', eventType: 'yaobian', layerType: 'era',
+        'metadata.roster.kind': 'change', 'metadata.roster.role': '接任首领'
+      }).sort({ createdAt: -1, _id: -1 }).select('entryId targetCharIds').lean();
+      if (latestLeaderRow && String((latestLeaderRow.targetCharIds || [])[0] || '') === String(personId)) {
+        _probe('名册-写口', `驱动=首领已接任 人=${personName} kind=change 结=dup 既有=${latestLeaderRow.entryId}`);
+        let synced = null;
+        synced = await syncRosterEntryToSaves({ entryId: String(latestLeaderRow.entryId), previous: null });
+        return { ok: true, duplicate: true, entryId: String(latestLeaderRow.entryId), reason: 'leader_already_recorded', ...(synced ? { synced } : {}) };
+      }
+    } catch (e) { /* 语义去重查询失败不阻塞（按正常记珠继续） */ }
+  }
 
   // ageTag 缺省 = ★势力的世（机器算·雷 2026-11-23 实抓「ageTag 写的是有问题的」）：
   //   初版用「框架珠顶层层标」（拿到运层（第9运）甚至手填角色个人轴（第2世）——名册珠是**势力的珠**（ownerType='faction'），
   //   它的层标=**势力的世**（ownerId 的轴·从立宗年算）——不得用角色个人轴（林婉的第2世是她珠串的·不是合欢宗的）。
   //   公式：`第${floor((year − Faction.foundingTime.year)/30)+1}世`（皇极：世=30 年·立宗=第1世）。
-  let finalAgeTag = ageTag;
-  if (!finalAgeTag) {
-    try {
-      const fac = await models.Faction.findById(factionId).select('foundingTime').lean();
-      const foundingYear = Number(fac?.foundingTime?.year);
-      if (Number.isFinite(foundingYear) && foundingYear > 0 && sp.year >= foundingYear) {
-        finalAgeTag = `第${Math.floor((sp.year - foundingYear) / 30) + 1}世`;
-      } else {
-        finalAgeTag = '进行中';
-      }
-    } catch (e) { finalAgeTag = '进行中'; }
-  }
+  const finalAgeTag = ageTag || await computeRosterAgeTag(factionId, sp.year);
 
   // summary：★千目凝珠的思路——**直给优先**（作者的原文就是珠的话·事件形式记录内容细节）·
   //   缺省才机器拼（联动（memberIds 变化）没有叙事源·机器拼"X 加入势力 Y"的档案句）。
@@ -271,16 +369,369 @@ async function recordRosterEntry({
         roster: {
           kind, origin: originText, broughtBy: byText, role: roleText, personType: String(personType),
           ...(yearApprox ? { yearApprox: true } : {})   // ★年不详⇒推算年+约标注（雷：不要写 0 年·拍脑袋写一个）
-        }
+        },
+        // ★書级基线同步版本：每次模板修订 +1，副本按版本/旧内容指纹判断可否跟随（保护档内分叉）。
+        rosterSyncRev: 1
       },
       userId
     });
     _probe('名册-写口', `驱动=落珠 人=${personName} kind=${kind} 结=ok 珠=${bead?.entryId || '-'} 档=${String(saveId).slice(-8)}`);
-    return { ok: true, entryId: String(bead?.entryId || '') };
+    let synced = null;
+    // ★模板正源是书级基线：新记一颗后立即分发到该游戏的全部既有存档（不阻塞根珠已落库）。
+    if (saveId === '__template__' && bead?.entryId) {
+      synced = await syncRosterEntryToSaves({ entryId: String(bead.entryId), previous: null });
+    }
+    return { ok: true, entryId: String(bead?.entryId || ''), ...(synced ? { synced } : {}) };
   } catch (e) {
     Logger.warn('[RosterFacts] 名册珠落库失败（不阻塞调用方）:', e.message);
     return fail('record_error');
   }
+}
+
+/**
+ * 名册副本内容指纹：只在「模板基线同步」时用于分辨副本是否仍是原样。
+ * 不含 _id/entryId/saveId（按档不同）与展示无关字段；旧无 metadata 珠按默认值归一。
+ */
+function _rosterComparable(b) {
+  const sp = b?.spacetime || {};
+  const m = b?.metadata?.roster || {};
+  return JSON.stringify({
+    summary: String(b?.summary || '').trim(), ageTag: String(b?.ageTag || ''),
+    year: sp.year ?? null, month: sp.month ?? null, day: sp.day ?? null, hour: sp.hour ?? null,
+    kind: m.kind || 'join', broughtBy: m.broughtBy || '', origin: m.origin || '', role: m.role || ''
+  });
+}
+
+/** 内容指纹（上次成功同步基线）：用于区分“上次同步失败留下的旧基线”与“档内自演化改写”。 */
+function _rosterFingerprint(b) {
+  return require('crypto').createHash('sha1').update(_rosterComparable(b)).digest('hex');
+}
+
+/**
+ * ★TD-20261222-ROSTER-LEADER-TIME（实测追加）：书级模板名册 → **所有既有存档**的基线同步。
+ *   · 只分发模板名册（materializedFrom 归谱）；新根珠/模板修订后调用。
+ *   · 从不删改无物化锚的**档内条目**（将来游戏内变化走档内，天然不被覆盖）。
+ *   · 已有副本若与旧模板内容不同 ⇒ 视为档内自演化，preserve 不覆盖；
+ *     若仍是旧模板原样/刚认亲的旧无锚副本 ⇒ 同步；某档缺副本 ⇒ 补一颗（新 entryId + materializedFrom）。
+ *   · 旧无锚但内容与模板一致的副本先认亲（37 条存量），不重复造珠。
+ */
+async function syncRosterEntryToSaves({ entryId, previous = null, saveIds = null } = {}) {
+  if (!entryId) return { ok: false, reason: 'param_missing', added: 0, updated: 0, adopted: 0, preserved: 0 };
+  const models = require('../models');
+  let added = 0, updated = 0, adopted = 0, preserved = 0;
+  try {
+    const root = await models.ChronicleV2.findOne({
+      entryId: String(entryId), saveId: '__template__', ownerType: 'faction', qianlong: true,
+      source: 'qianlong_framework', eventType: 'yaobian', layerType: 'era', 'targetCharIds.0': { $exists: true }
+    }).lean();
+    if (!root) return { ok: false, reason: 'not_found', added: 0, updated: 0, adopted: 0, preserved: 0 };
+    // ★只同步有效存档；软删档不补不回写（isDeleted:true 跳过）。
+    let saves = await models.UserSave.find({ gameId: root.gameId, isDeleted: { $ne: true } }).select('_id').lean();
+    // ★手动「填入所选存档」只动目标档；saveIds 为空数组=不写任何档（不是全部）。
+    if (Array.isArray(saveIds)) {
+      const allow = new Set(saveIds.map(String));
+      saves = saves.filter(s => allow.has(String(s._id)));
+    }
+    const prevComparable = previous ? _rosterComparable(previous) : null;
+    const prevRev = Number(previous?.metadata?.rosterSyncRev || 0);
+    const rootRev = Number(root.metadata?.rosterSyncRev || 0);
+    const rootComparable = _rosterComparable(root);
+    const rootFingerprint = _rosterFingerprint(root);
+    const rootRawText = `【对话】${String(root.summary || '')}`;
+    const shape = {
+      gameId: root.gameId, ownerType: 'faction', ownerId: String(root.ownerId),
+      qianlong: true, source: 'qianlong_framework', eventType: 'yaobian', layerType: 'era'
+    };
+    const ChronicleService = require('./chronicleService');
+    for (const s of saves) {
+      const saveId = String(s._id || '');
+      if (!saveId || saveId === '__template__') continue;
+      let copy = await models.ChronicleV2.findOne({ ...shape, saveId, materializedFrom: root.entryId }).lean();
+      let adoptedThis = false;
+      if (!copy) {
+        // 旧 F1/F3 存量副本可能没有 materializedFrom；仅**内容与模板基线一致**才敢认亲。
+        const legacy = await models.ChronicleV2.find({
+          ...shape, saveId,
+          $or: [{ materializedFrom: { $exists: false } }, { materializedFrom: '' }, { materializedFrom: null }],
+          'targetCharIds.0': String(root.targetCharIds[0])
+        }).lean();
+        const hit = legacy.find(c => _rosterComparable(c) === rootComparable
+          || (prevComparable && _rosterComparable(c) === prevComparable));
+        if (hit) {
+          await models.ChronicleV2.updateOne({ _id: hit._id }, { $set: { materializedFrom: root.entryId } });
+          copy = hit;
+          adoptedThis = true;
+          adopted++;
+        }
+      }
+      if (!copy) {
+        const copyMeta = { ...(root.metadata || {}), rosterBaselineHash: rootFingerprint };
+        await ChronicleService.record({
+          gameId: root.gameId, saveId,
+          layer: root.layer, layerType: root.layerType, spacetime: root.spacetime,
+          ownerType: 'faction', ownerId: String(root.ownerId),
+          narrativeDensity: root.narrativeDensity || 'flesh', summary: root.summary,
+          flesh: root.flesh || undefined, eventType: root.eventType, qianlong: true,
+          ageTag: root.ageTag, targetCharIds: root.targetCharIds,
+          materializedFrom: root.entryId, source: root.source || 'qianlong_framework',
+          metadata: copyMeta
+        });
+        added++;
+        continue;
+      }
+      // ★同步版本：copy.metadata.rosterSyncRev == 旧模板 rev 且内容仍等于旧模板 ⇒ 跟随更新；
+      //   rev 落后于旧模板（上次半途失败留下的旧副本）⇒ 无论内容都补到新模板（自愈）；
+      //   同 rev 且内容不等于旧模板 ⇒ 档内分叉，preserved 不覆盖。
+      const copyComparable = _rosterComparable(copy);
+      const copyRev = Number(copy.metadata?.rosterSyncRev || 0);
+      const copyBaseline = copy.metadata?.rosterBaselineHash || null;
+      const copyFingerprint = copyBaseline ? _rosterFingerprint(copy) : null;
+      const sameAsRoot = copyComparable === rootComparable;
+      const sameAsPrev = !!prevComparable && copyComparable === prevComparable;
+      const staleCopy = previous ? copyRev < prevRev : copyRev < rootRev;
+      const canFollow = adoptedThis || staleCopy || (!previous ? sameAsRoot : (copyRev === prevRev && sameAsPrev));
+      // ★显式持久分叉标记优先于 stale 版本判断：哪怕之后的同步曾失败、版本差被拉大，
+      //   已见分叉也永不再被当成“上次失败旧副本”覆盖。（标记由下面 preserved 分支首次落下。）
+      if (copy.metadata?.rosterLocalFork === true) {
+        if (!sameAsRoot) {
+          if (copyRev !== rootRev) {
+            await models.ChronicleV2.updateOne({ _id: copy._id }, { $set: { 'metadata.rosterSyncRev': rootRev } });
+          }
+          preserved++;
+          continue;
+        }
+        // 若档内又改回与模板完全一致，则清掉分叉标记，重新归为基线镜像。
+        await models.ChronicleV2.updateOne({ _id: copy._id }, { $unset: { 'metadata.rosterLocalFork': 1 }, $set: { 'metadata.rosterSyncRev': rootRev, 'metadata.rosterBaselineHash': rootFingerprint, 'beadManifest.flesh.rawText': rootRawText } });
+        updated++;
+        continue;
+      }
+      // ★上次成功同步的基线指纹：副本当前内容已改（哈希≠所记基线）即档内自演化，先于 stale 版本判断；
+      //   即使同步从未成功、marker 尚未落下，首次失败重试也绝不会把已改副本覆盖。
+      if (!sameAsRoot && copyBaseline && copyFingerprint !== copyBaseline) {
+        await models.ChronicleV2.updateOne(
+          { _id: copy._id },
+          { $set: { 'metadata.rosterLocalFork': true, 'metadata.rosterSyncRev': rootRev } }
+        );
+        preserved++;
+        continue;
+      }
+      if (!sameAsRoot && !canFollow) {
+        // ★首次确认分叉：落持久 marker + 把副本版本标到 current rootRev；之后即使经历同步失败，
+        //   上面的 marker 先判仍 preserved，绝不让 stale 版本差覆盖档内自演化。
+        await models.ChronicleV2.updateOne(
+          { _id: copy._id },
+          { $set: { 'metadata.rosterLocalFork': true, 'metadata.rosterSyncRev': rootRev } }
+        );
+        preserved++;
+        continue;
+      }
+      if (sameAsRoot && copy.beadManifest?.flesh?.rawText === rootRawText && copyRev === rootRev) continue;
+      if (sameAsRoot && !adoptedThis && !staleCopy && copyRev === rootRev) {
+        // 内容已经一致，仅旧 rawText 派生字段坏了：允许修派生文本（不改业务字段）。
+        if (copy.beadManifest?.flesh?.rawText !== rootRawText) {
+          await models.ChronicleV2.updateOne({ _id: copy._id }, { $set: { 'beadManifest.flesh.rawText': rootRawText } });
+          updated++;
+        }
+        continue;
+      }
+      {
+        const setCopy = {
+          summary: root.summary, ageTag: root.ageTag, spacetime: root.spacetime,
+          'beadManifest.flesh.rawText': rootRawText,
+          'metadata.rosterSyncRev': rootRev,
+          'metadata.rosterBaselineHash': rootFingerprint
+        };
+        if (root.metadata?.roster) setCopy['metadata.roster'] = root.metadata.roster;
+        const r = await models.ChronicleV2.updateOne({ _id: copy._id }, { $set: setCopy });
+        updated += Number(r?.modifiedCount) || 0;
+      }
+    }
+    _probe('名册-同步', `根=${root.entryId} 档数=${saves.length} 新增=${added} 更新=${updated} 认亲=${adopted} 保留=${preserved}`);
+    return { ok: true, added, updated, adopted, preserved };
+  } catch (e) {
+    Logger.warn('[RosterFacts] 名册模板→全档同步失败（不阻塞主写）:', e.message);
+    return { ok: false, reason: 'sync_error', added, updated, adopted, preserved };
+  }
+}
+
+/**
+ * ★名册面板手动「填入」：模板正源的一整个势力名册 → 所选有效存档（saveId）或全部未软删有效存档（saveId=null）。
+ *   沿用同一基线守卫：补缺副本；仍与上次同步基线同文的更新；档内分叉（localFork/baselineHash）保留；不删档内条目。
+ *   只写档内副本，不改模板根。
+ */
+async function syncFactionRosterTemplate({ gameId, factionId, saveId = null } = {}) {
+  const empty = { added: 0, updated: 0, adopted: 0, preserved: 0, failed: 0 };
+  if (!gameId || !factionId) return { ok: false, reason: 'param_missing', roots: 0, saves: 0, ...empty };
+  const models = require('../models');
+  try {
+    let targetIds = null;
+    if (saveId !== null && saveId !== undefined && saveId !== '') {
+      if (String(saveId) === '__template__') return { ok: false, reason: 'invalid_save', roots: 0, saves: 0, ...empty };
+      const s = await models.UserSave.findOne({ _id: String(saveId), gameId, isDeleted: { $ne: true } }).select('_id').lean();
+      if (!s) return { ok: false, reason: 'save_not_found', roots: 0, saves: 0, ...empty };
+      targetIds = [String(s._id)];
+    } else {
+      const saves = await models.UserSave.find({ gameId, isDeleted: { $ne: true } }).select('_id').lean();
+      targetIds = saves.map(s => String(s._id));
+    }
+    const roots = await models.ChronicleV2.find({
+      gameId, saveId: '__template__', ownerType: 'faction', ownerId: String(factionId),
+      qianlong: true, source: 'qianlong_framework', eventType: 'yaobian', layerType: 'era',
+      'targetCharIds.0': { $exists: true }
+    }).select('entryId').lean();
+    const totals = { ...empty };
+    for (const r of roots) {
+      const res = await syncRosterEntryToSaves({ entryId: r.entryId, previous: null, saveIds: targetIds });
+      if (res.ok) {
+        totals.added += res.added || 0; totals.updated += res.updated || 0;
+        totals.adopted += res.adopted || 0; totals.preserved += res.preserved || 0;
+      } else totals.failed++;
+    }
+    const scope = saveId ? String(saveId) : '__all__';
+    _probe('名册-填入', `势力=${String(factionId).slice(-6)} 目标=${saveId ? String(saveId).slice(-8) : '全部有效档'} 根=${roots.length} 档=${targetIds.length} 新增=${totals.added} 更新=${totals.updated} 认亲=${totals.adopted} 保留=${totals.preserved} 失败=${totals.failed}`);
+    return { ok: totals.failed === 0, ...(totals.failed ? { reason: 'sync_error' } : {}), scope, roots: roots.length, saves: targetIds.length, ...totals };
+  } catch (e) {
+    Logger.warn('[RosterFacts] 手动名册填入失败:', e.message);
+    return { ok: false, reason: 'sync_error', roots: 0, saves: 0, ...empty };
+  }
+}
+
+/**
+ * ★TD-20261222-ROSTER-LEADER-TIME · 名册专用修订写口（唯一入口，不走通用潜龙事件 PUT）。
+ * 可改：summary（叙事主体）、kind、broughtBy/role/origin（轻标注）、spacetime（日历年→机器重算 ageTag）。
+ * 不可改：layerType/flesh/source/targetCharIds/personType/ageTag 手填；模板原件修订后按
+ * materializedFrom 同步其档内副本（同一条史实在各档应同一内容/时间）。
+ */
+async function updateRosterEntry(input = {}) {
+  const { factionId, entryId } = input;
+  if (!factionId || !entryId) return { ok: false, reason: 'param_missing' };
+  const has = (k) => Object.prototype.hasOwnProperty.call(input, k) && input[k] !== undefined;
+  const fields = ['summary', 'kind', 'broughtBy', 'role', 'origin', 'spacetime'];
+  if (!fields.some(has)) return { ok: false, reason: 'param_missing' };
+  const models = require('../models');
+  const bead = await models.ChronicleV2.findOne({
+    entryId: String(entryId), ownerType: 'faction', ownerId: String(factionId),
+    qianlong: true, source: 'qianlong_framework', eventType: 'yaobian', layerType: 'era',
+    'targetCharIds.0': { $exists: true }
+  }).select('entryId saveId ageTag spacetime summary metadata.roster metadata.rosterSyncRev').lean();
+  if (!bead) return { ok: false, reason: 'not_found' };
+  // 模板正源是唯一可改写口：副本随 materializedFrom 同改，避免只改副本造成源与档分叉。
+  if (bead.saveId !== '__template__') return { ok: false, reason: 'template_only' };
+
+  const setRoot = {};
+  if (has('kind') && !ROSTER_KINDS.includes(input.kind)) return { ok: false, reason: 'kind_invalid' };
+  if (has('summary')) {
+    const s = String(input.summary ?? '').trim();
+    if (!s) return { ok: false, reason: 'summary_invalid' };
+    if (s !== bead.summary) {
+      setRoot.summary = s;
+      // ★名册规范：summary 一改，beadManifest.flesh.rawText 必须同步成「【对话】+summary」。
+      setRoot['beadManifest.flesh.rawText'] = `【对话】${s}`;
+    }
+  }
+
+  const hadMeta = !!(bead.metadata && bead.metadata.roster);
+  const baseMeta = hadMeta
+    ? { ...bead.metadata.roster }
+    : { kind: 'join', origin: '', broughtBy: '', role: '', personType: 'character' };
+  const nextMeta = { ...baseMeta };
+  if (has('kind')) nextMeta.kind = input.kind;
+  for (const k of ['broughtBy', 'role', 'origin']) {
+    if (has(k)) nextMeta[k] = String(input[k] ?? '');
+  }
+  // ★只有实际变了才写 metadata.roster（前端每次都会带 kind+broughtBy，同值不得冒充修订 → rev+1）。
+  if (JSON.stringify(nextMeta) !== JSON.stringify(baseMeta)) {
+    setRoot['metadata.roster'] = nextMeta;
+  }
+
+  let ageTag = bead.ageTag;
+  let storedSpacetime = bead.spacetime;
+  if (has('spacetime')) {
+    const sp = normalizeRosterTime(input.spacetime);
+    if (!sp) return { ok: false, reason: 'spacetime_invalid' };
+    const oldSp = bead.spacetime || {};
+    // ★前端表单只填年/月/日、不传 hour：未提供 hour 时保留原 hour（不能把预填 ymd 的保存当成清 hour）。
+    const inputSp = input.spacetime || {};
+    const hourProvided = Object.prototype.hasOwnProperty.call(inputSp, 'hour')
+      && inputSp.hour !== undefined && inputSp.hour !== null && inputSp.hour !== '';
+    storedSpacetime = {
+      year: sp.year, month: sp.month ?? null, day: sp.day ?? null,
+      hour: hourProvided ? sp.hour : (oldSp.hour ?? null)
+    };
+    ageTag = await computeRosterAgeTag(factionId, sp.year);
+    const sameSpacetime = oldSp.year === storedSpacetime.year
+      && (oldSp.month ?? null) === storedSpacetime.month
+      && (oldSp.day ?? null) === storedSpacetime.day
+      && (oldSp.hour ?? null) === storedSpacetime.hour;
+    // ★真实前端每次保存都会回传预填的同一个 spacetime；同值不得冒充修订、不得升版。
+    if (!sameSpacetime || ageTag !== bead.ageTag) {
+      setRoot.spacetime = storedSpacetime;
+      setRoot.ageTag = ageTag;
+    }
+  }
+
+  let updatedCopies = 0;
+  let syncResult = null;
+  if (Object.keys(setRoot).length) {
+    // ★每次模板实质性变更：同步版本 +1（用于“失败后自愈 vs 档内分叉保护”的区分）。
+    setRoot['metadata.rosterSyncRev'] = Number(bead.metadata?.rosterSyncRev || 0) + 1;
+    await models.ChronicleV2.updateOne({ _id: bead._id }, { $set: setRoot });
+  }
+  // ★无论本次是否有字段变化，都走全档基线同步：
+  //   · 新/修订的模板基线条目收敛全部有效存档；缺副本补齐；旧无锚同文认亲；
+  //   · 上次同步失败留下的旧基线副本（rev 落后、baselineHash 仍匹配）可被识别并自愈；
+  //   · 档内分叉（localFork / baselineHash 不匹配）保留；无锚且不同文的档内新条目不被改。
+  syncResult = await syncRosterEntryToSaves({ entryId, previous: bead });
+  updatedCopies = (syncResult?.updated || 0) + (syncResult?.added || 0);
+  return {
+    ok: true,
+    unchanged: !Object.keys(setRoot).length,
+    entryId: String(entryId),
+    summary: setRoot.summary !== undefined ? setRoot.summary : bead.summary,
+    kind: nextMeta.kind || 'join',
+    spacetime: storedSpacetime,
+    ageTag,
+    updatedCopies,
+    ...(syncResult ? { syncedCopies: syncResult } : {})
+  };
+}
+
+/**
+ * ★2026-12-22 作者勘误：删除一条**模板正源**名册行，并同步删除其未分叉的 materializedFrom 副本。
+ *   · 仅模板原件可删；副本直删 template_only（不能只删一个档的副本）。
+ *   · 档内已分叉副本（rosterLocalFork）不删，改为 unset materializedFrom（保留为档内条目）。
+ *   · 物理删除用于作者纠错（例如误触发的重复首领行）；正常名册流程仍以记离册为准。
+ */
+async function deleteRosterEntry({ factionId, entryId } = {}) {
+  if (!factionId || !entryId) return { ok: false, reason: 'param_missing' };
+  const models = require('../models');
+  const bead = await models.ChronicleV2.findOne({
+    entryId: String(entryId), ownerType: 'faction', ownerId: String(factionId),
+    qianlong: true, source: 'qianlong_framework', eventType: 'yaobian', layerType: 'era',
+    'targetCharIds.0': { $exists: true }
+  }).lean();
+  if (!bead) return { ok: false, reason: 'not_found' };
+  if (bead.saveId !== '__template__') return { ok: false, reason: 'template_only' };
+  const copies = await models.ChronicleV2.find({
+    ownerType: 'faction', ownerId: String(factionId), qianlong: true,
+    materializedFrom: String(entryId)
+  }).lean();
+  const rootComparable = _rosterComparable(bead);
+  const isForkCopy = (c) => {
+    if (c.metadata?.rosterLocalFork === true) return true;
+    const baseline = c.metadata?.rosterBaselineHash;
+    if (baseline) return _rosterFingerprint(c) !== baseline;
+    // 无基线指纹时保守：内容已与当前根不同 → 当分叉保留，不能误删。
+    return _rosterComparable(c) !== rootComparable;
+  };
+  const forks = copies.filter(isForkCopy);
+  const baseline = copies.filter(c => !isForkCopy(c));
+  await models.ChronicleV2.deleteMany({ _id: { $in: [bead._id, ...baseline.map(c => c._id)] } });
+  if (forks.length) {
+    await models.ChronicleV2.updateMany({ _id: { $in: forks.map(c => c._id) } }, { $unset: { materializedFrom: 1 } });
+  }
+  _probe('名册-删除', `势力=${String(factionId).slice(-6)} 根=${entryId} 删副本=${baseline.length} 留分叉=${forks.length}`);
+  return { ok: true, entryId: String(entryId), deletedRoot: 1, deletedCopies: baseline.length, keptForks: forks.length };
 }
 
 /**
@@ -297,7 +748,13 @@ async function listRoster({ gameId, factionId, saveId = null } = {}) {
     //     ⇒ F-1/F-3 的旧珠（手写形状·无 metadata.roster）被排除 ⇒ 面板空。
     //     名册=带指称锚（targetCharIds）的势力 qianlong 珠（与读面同键·才是一回事）；
     //     kind/origin/broughtBy/role 从 metadata.roster 读（F-4 新珠有）·旧珠兜底 kind='join'（它们本就是入册行）。
-    const q = { gameId, ownerType: 'faction', ownerId: String(factionId), qianlong: true, 'targetCharIds.0': { $exists: true } };
+    // ★TD-20261222-ROSTER-LEADER-TIME：与 isRosterBead/buildRosterSegment 同一形状判据；
+    //   普通势力事件（qianlong_api + targetCharId）不得混进名册列，也不能被专用改时口改。
+    const q = {
+      gameId, ownerType: 'faction', ownerId: String(factionId), qianlong: true,
+      source: 'qianlong_framework', eventType: 'yaobian', layerType: 'era',
+      'targetCharIds.0': { $exists: true }
+    };
     if (saveId) q.saveId = saveId;
     const beads = await models.ChronicleV2.find(q)
       .select('entryId summary ageTag spacetime targetCharIds metadata.roster')
@@ -331,6 +788,14 @@ module.exports = {
   buildRosterSegment,
   recordRosterEntry,
   listRoster,
+  updateRosterEntry,
+  deleteRosterEntry,
+  resolveRosterTime,
+  normalizeRosterTime,
+  isRosterBead,
+  rosterAgeTagFromFounding,
+  syncRosterEntryToSaves,
+  syncFactionRosterTemplate,
   ROSTER_KINDS,
   SEG_TITLE,
   ROSTER_CAP

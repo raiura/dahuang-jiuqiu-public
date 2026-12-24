@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const config = require('../config');
 const Logger = require('../utils/logger');
+const { assertExternalAIAllowed } = require('../utils/testExternalAiGuard');
 const DialogueContextBuilder = require('./dialogueContextBuilder');
 const DialoguePromptBuilder = require('./dialoguePromptBuilder');
 const normalizeCharacterData = require('../utils/normalizeCharacterData');
@@ -19,6 +20,8 @@ const DialogueBeadService = require('./dialogueBeadService');
 const ScheduleService = require('./scheduleService');
 const PendingUtterance = require('./pendingUtterance');
 const { isTruncatedResponse } = require('../utils/aiResponseValidator'); // TD-QMZ-1677FIX FIX-3
+// ★2026-12-23 轻量版：主回答真实 usage 归一（只观测，不改请求体/不改返回正文）
+const AiUsage = require('../utils/aiUsage');
 // TD-20260915-MOVEMENT-PHASE 案C：对话珠相位词表单源化——引用 constants/beadExpansion 基座
 const { DIALOGUE_PHASE } = require('../constants/beadExpansion');
 // ★★DIALOGSEAL-P2B（令 TD-20261212-DIALOGSEAL-P2B §一-6）：封珠等待期 sealing 锁唯一读写口。
@@ -326,6 +329,11 @@ function _formatAiFailureForPlayer(error) {
   }
   if (status === 404) {
     return prefix + 'AI 接口地址或模型名没对上。请到「用户设置 → AI 配置」检查 Base URL 和模型，点「测试连接」确认。';
+  }
+  // ★2026-12-23 轻量版：402 = 账户余额不足（DeepSeek 官方错误码），旧实现落到 >=400 的
+  //   "模型名/上下文/参数不兼容" 泛提示，会误导玩家改配置。单独给人话 + 下一步。
+  if (status === 402) {
+    return prefix + 'AI 账户余额不足了。请到服务商控制台充值后再试；DeepSeek 可在主窗口「设置」里先看余额。';
   }
   if (status === 429) {
     return prefix + 'AI 服务现在太忙，或额度/频率到了上限。请过一会儿再试；一直这样，请检查账户余额或限流。';
@@ -2263,6 +2271,7 @@ class DialogueService {
   //   `{systemPrompt, temperature, maxTokens, timeoutMs, thinking:'disabled', singleAttempt}`。
   //   只改本次请求体/超时/重试策略，不改任何既有调用方语义（缺省 = 旧逻辑一字不动）。
   static async callAIAPI(prompt, settings, moduleType = 'dialogue', probeCtx = {}, callOverrides = null) {
+    assertExternalAIAllowed('dialogueService.callAIAPI');
     Logger.info('AI API 调用配置:', {
         model: settings.model,
         apiUrl: settings.apiUrl,
@@ -2406,6 +2415,10 @@ class DialogueService {
       }
       // ★V-26：`singleAttempt` ⇒ 本函数**不升额重试**（重试由独立判定层自己数：P5 `尝试=n/2`）
       const singleAttempt = !!(callOverrides && callOverrides.singleAttempt === true);
+      // ★2026-12-23 轻量版：只读记录 provider usage（每次 HTTP 尝试一个，重试也累计）。
+      //   不写数据库、不进入请求体；成功后在 return 前挂 probeCtx.usage 供 generateResponse 透出。
+      const providerUsageEvents = [];
+      let totalAttempts = 0;
 
       // TD-QMZ-1677FIX FIX-3（雷定音 2026-08-10「重试代价可接受」）：截断检测 + 单次重试
       // 服务端可能在生成中途断开（ERR_BAD_RESPONSE / 返回截断 content，如 1677 实测「她垂眸看着杯中自」断句）。
@@ -2447,6 +2460,11 @@ class DialogueService {
       };
       for (let attempt = 0; attempt < (singleAttempt ? 1 : 2); attempt++) {
         const response = await axios.post(apiUrl, requestBody, axiosOptions);
+        totalAttempts += 1;
+        // ★2026-12-23 轻量版：拿到就记（即使后面因空正文/安全拦截抛错，这次实际也消耗了；
+        //   本轮成功时再把各次尝试的 usage 求和，来源标 provider）。
+        const _providerUsage = AiUsage.normalizeProviderUsage(response.data && response.data.usage);
+        if (_providerUsage) providerUsageEvents.push(_providerUsage);
         const finishReason = response.data?.choices?.[0]?.finish_reason ?? null;
 
         // 验证响应
@@ -2597,6 +2615,26 @@ class DialogueService {
         break;
       }
 
+      // ★2026-12-23 轻量版：主回答用量摘要（只给本次调用；不含判官/感知/后台凝练）。
+      //   provider 无 usage 时 buildMainAnswerUsage 才用本地估算，并标 source='estimate'。
+      const usageSummary = AiUsage.buildMainAnswerUsage({
+        events: providerUsageEvents,
+        attempts: totalAttempts,
+        promptText: String(systemPrompt || '') + '\n' + String(prompt || ''),
+        completionText: content || '',
+        model
+      });
+      if (probeCtx && typeof probeCtx === 'object') {
+        try { probeCtx.usage = usageSummary; } catch (_) { /* 调用方传了冻结对象等：不因观测挂点打断正文 */ }
+      }
+      try {
+        const { probe } = require('../utils/probeLogger');
+        probe('AI用量',
+          `链=${moduleType} 模型=${model} 入=${usageSummary.promptTokens != null ? usageSummary.promptTokens : '-'}`
+          + ` 出=${usageSummary.completionTokens != null ? usageSummary.completionTokens : '-'}`
+          + ` 计=${usageSummary.totalTokens != null ? usageSummary.totalTokens : '-'}`
+          + ` 来源=${usageSummary.source} 调用=${usageSummary.attempts} 档=${probeCtx && probeCtx.saveId ? probeCtx.saveId : '-'}`);
+      } catch (_) { /* 观测静默 */ }
       return content;
     } catch (error) {
       // 侦察补强（2026-07-31）：主对话 AI 调用失败落盘——终端可丢，证据不丢
@@ -3313,6 +3351,7 @@ class DialogueService {
     let updatedGameTime = null;
     let updatedAtmosphere = '';
     let updatedLocationName = '';
+    let currentSceneDescription = '';
     let currentSceneId = '';
     let currentGameTime = null;
     let prompt = '';
@@ -3329,6 +3368,9 @@ class DialogueService {
     let monologues = [];
     // ★V-26/P4：正文模型调用耗时（串行总耗时读数的正文段；判定段 = `inviteJudgeElapsedMs`）
     let bodyElapsedMs = 0;
+    // ★2026-12-23 轻量版：本次「主回答」真实 token 用量摘要（只含正文生成调用，含其重试；
+    //   不含判官/感知/后台凝练）。失败分支无 → 保持 null，不冒充有读数。
+    let mainAnswerUsage = null;
     // ★★V-26 F1（P3 打回 · 2026-12-14）：独立判定的**回包/重试缓存**载体——
     //   · 声明在 try 之外 ⇒ 失败回包（catch 的受控出口）也能带上已有判定；
     //   · 供 `runManualSealRound` 在正文重试时经 `internalOptions.inviteJudge` 传回 ⇒ 判定只调 1 次。
@@ -3349,14 +3391,17 @@ class DialogueService {
         moduleSettings = this._applyModuleOverrides(settings, 'experience');
         
         Logger.info('[Experience模式] 透传前端Prompt，直接调用AI API');
-        const aiResponse = await this.callAIAPI(message, moduleSettings, 'experience', { characterId, saveId });
+        const _expUsageCtx = { characterId, saveId };
+        const aiResponse = await this.callAIAPI(message, moduleSettings, 'experience', _expUsageCtx);
+        mainAnswerUsage = _expUsageCtx.usage || null;
         
         // 原样返回AI原始响应，让前端自行解析为经历JSON
         return {
           success: true,
           data: aiResponse,
           commands: { favorDelta: 0, trustDelta: 0, newMood: null },
-          message: '经历生成成功'
+          message: '经历生成成功',
+          usage: mainAnswerUsage
         };
       }
       // ===========================================================
@@ -3722,6 +3767,7 @@ class DialogueService {
               if (scene) {
                 updatedLocationName = scene.sceneName;
                 updatedAtmosphere = TimeEngine.getHourAtmosphere(scene, gameTime.hour, calendar);
+                currentSceneDescription = typeof scene.description === 'string' ? scene.description : '';
               }
             }
 
@@ -3738,7 +3784,9 @@ class DialogueService {
       // #endregion
       // ★V-26/P4：串行耗时的**正文段**读数（判定段在 buildPrompt 内单独计时；本处只量正文模型调用）
       const bodyStartedAt = Date.now();
-      const aiResponse = await this.callAIAPI(prompt, moduleSettings, moduleType, { characterId, saveId });
+      const _mainUsageCtx = { characterId, saveId };
+      const aiResponse = await this.callAIAPI(prompt, moduleSettings, moduleType, _mainUsageCtx);
+      mainAnswerUsage = _mainUsageCtx.usage || null;
       bodyElapsedMs = Date.now() - bodyStartedAt;
       // #region debug-point B:ai-call-end
       __dbgReport('B', 'dialogueService.js:generateResponse', 'AI API 调用完成', { gameId, saveId, aiResponseLength: aiResponse.length });
@@ -3780,6 +3828,100 @@ class DialogueService {
       // 原 `director-responses.log` 原文审计保留（遥测豁免，见上方 try）；声明块不落珠/不展示。
       // ═══════════════════════════════════════════════════════════════════════════════
       let directorResponseText = aiResponse;
+      let noResponseApplied = false;
+      let candidateTextReplaced = false;
+      // TD-20261223-FIELD-RESPONSE-P0 · 场域照鉴：只在「scene+0 standard + 测试作者无应真值」时代候选。
+      //   位次必须在 invite/stay/claims/parse 前：替换后的文本才是下游唯一正文来源。
+      //   无 marker / 非法 marker 全部逐字旧行为；不猜场景、不新增 AI、不改全局解析或珠形。
+      try {
+        const { readAuthorNoResponse, buildNoResponseText } = require('./fieldResponsePresenter');
+        const noResponse = readAuthorNoResponse(internalOptions);
+        if (
+          effectiveMode === 'scene'
+          && presentCharacters.length === 0
+          && buildPromptResult.effectivePath === 'standard'
+          && noResponse
+        ) {
+          directorResponseText = buildNoResponseText({
+            locationName: updatedLocationName,
+            atmosphere: updatedAtmosphere
+          });
+          noResponseApplied = true;
+          candidateTextReplaced = true;
+          try {
+            require('../utils/probeLogger').probe(
+              '场域-无应',
+              `档=${String(saveId || '').slice(-8)} 场景=${updatedLocationName || '未知'} 结果=代候选 候选长度=${String(aiResponse || '').length}`
+            );
+          } catch (_) { /* 探针永不阻塞主流程 */ }
+        } else if (internalOptions && internalOptions.fieldResponse !== undefined) {
+          try {
+            require('../utils/probeLogger').probe(
+              '场域-无应',
+              `档=${String(saveId || '').slice(-8)} 场景=${updatedLocationName || '未知'} 结果=旧路 原因=invalid_marker`
+            );
+          } catch (_) { /* 探针永不阻塞主流程 */ }
+        }
+      } catch (fieldResponseErr) {
+        // 能力入口异常同样回旧行为，不把不可判改判无应。
+        Logger.warn('[generateResponse] 场域无应真值读取失败，回退既有正文:', fieldResponseErr.message);
+      }
+      // TD-20261224-FIELD-FRAME-P01 · 只消费测试作者的严格五键场域帧。
+      // closed 无 reset 锁旧帧；合法 reset 只许重开，正文仍由 background/interactive 内容权决定。
+      // 所有替换共用 candidateTextReplaced，invite/VRC/去向不得再读原候选。
+      try {
+        const hasFieldFrame = internalOptions != null
+          && Object.prototype.hasOwnProperty.call(internalOptions, 'fieldFrame');
+        if (hasFieldFrame && !candidateTextReplaced) {
+          const {
+            readAuthorFieldFrame,
+            buildClosedFrameText,
+            buildBackgroundText,
+            resolveFieldFrameAction
+          } = require('./fieldResponsePresenter');
+          const frame = readAuthorFieldFrame(internalOptions);
+          const action = resolveFieldFrameAction(frame);
+          let probeResult = '旧路';
+          let probeReason = 'invalid_frame';
+          if (frame && action) {
+            const contentAction = action === 'reopen'
+              ? (frame.actorMode === 'background' ? 'background' : 'sourced_required')
+              : action;
+            if (contentAction === 'hold_closed') {
+              directorResponseText = buildClosedFrameText({
+                locationName: updatedLocationName,
+                atmosphere: updatedAtmosphere
+              });
+              probeReason = 'closed_no_reset';
+            } else if (contentAction === 'background') {
+              directorResponseText = buildBackgroundText({
+                locationName: updatedLocationName,
+                description: currentSceneDescription
+              });
+              probeReason = action === 'reopen' ? `${frame.resetReason};内容=background` : 'open';
+            } else if (contentAction === 'sourced_required') {
+              const place = updatedLocationName || '此处';
+              directorResponseText = `${place}尚无可承接此番交互的既定素材。话语停在此刻，未再添新的变化。`;
+              probeReason = action === 'reopen'
+                ? `${frame.resetReason};内容=sourced_required` : 'missing_author_source';
+            }
+            candidateTextReplaced = true;
+            pendingDestination = null;
+            probeResult = action;
+          }
+          try {
+            require('../utils/probeLogger').probe(
+              '场域-帧',
+              `档=${String(saveId || '').slice(-8)} 场景=${updatedLocationName || '未知'}`
+              + ` 状态=${frame ? frame.frameState : '未知'} 模式=${frame ? frame.actorMode : '未知'}`
+              + ` 结果=${probeResult} 原因=${probeReason}`
+            );
+          } catch (_) { /* 探针永不阻塞主流程 */ }
+        }
+      } catch (fieldFrameErr) {
+        // 帧读取/渲染入口异常回旧行为，不擅自判无应。
+        Logger.warn('[generateResponse] 场域帧读取失败，回退既有正文:', fieldFrameErr.message);
+      }
       // ═══════════════════════════════════════════════════════════════════════════
       // ★★V-14 乙案 件2（令 §二 件2）：**invite 机器块剥离先行**——顺序 = invite 剥离 → claims gate → parseResponse。
       //   为什么必须先行：`[[INVITE_BEGIN]]…[[INVITE_END]]` 若不先剥，声明审计会把机器块当叙事段/正文素材；
@@ -3791,7 +3933,7 @@ class DialogueService {
       try {
         const InviteMarker = require('./inviteMarker');
         if (InviteMarker.isEnabled()) {
-          const inviteExtract = InviteMarker.extract(aiResponse);
+          const inviteExtract = InviteMarker.extract(candidateTextReplaced ? directorResponseText : aiResponse);
           // ★★V-27 K-2（TD-20261214-V27-INVITEREG）：`邀请-一致` 暗坑针——"正文写了她邀你、
           //   `[[INVITE_BEGIN]]` 块却没出"要能被看见。**只检测不纠正**：不改正文/不改 inviteIntent/
           //   不建幕间；词表只在 `inviteJudgeService` 的探针词表里（不进 prompt/判定/正文）。
@@ -4167,7 +4309,7 @@ class DialogueService {
           sceneContext: vrcData.sceneContext,
           parsedResponse,
           aggregatedCommands,
-          aiRawText: aiResponse,
+          aiRawText: candidateTextReplaced ? directorResponseText : aiResponse,
           userMessage: message, // P1-F06: 传入用户输入，辅助 VRC 情绪推导
           character,
           allCharacters: presentCharacters,
@@ -4233,14 +4375,16 @@ class DialogueService {
         // 注：pendingDestination/monologues 变量声明在 try 层（见方法体顶部），
         //     此处仅赋值——若在 else 块内声明，try 层 return 引用即 ReferenceError。
         try {
-          pendingDestination = await this.resolvePendingDestination({
-            aiText,
-            characterId,
-            gameId,
-            saveId,
-            gameTime: currentGameTime,
-            currentSceneId
-          });
+          if (!candidateTextReplaced) {
+            pendingDestination = await this.resolvePendingDestination({
+              aiText,
+              characterId,
+              gameId,
+              saveId,
+              gameTime: currentGameTime,
+              currentSceneId
+            });
+          }
           // 独白摘要优先取思考层 thoughts.present（原关键词模式对括号旁白式内心恒空，
           // QMZ-20260811-004 提取层修复），无 thoughts 时回退 extractMonologues 正则。
           const thoughtMap = {};
@@ -4262,7 +4406,9 @@ class DialogueService {
         //       ②"跟着走"弹窗（把"她说了地方但我认不出"伪装成"她说随便"）——`121:253` 禁止一律静默。
         //     药：unresolved ⇒ **不赋值**（`pendingDestination` 保持 P2 旧值）+ 针 `邀请-未解析`；不猜、不拿日程顶替。
         //     `sceneId` 用 `invite.sceneId`（已含 W-3 反查结果）⇒ 修地基 §四 4.3b「翻好了又被抹成 null」。
-        if (inviteIntent && inviteIntent.unresolved === true) {
+        if (candidateTextReplaced) {
+          pendingDestination = null;
+        } else if (inviteIntent && inviteIntent.unresolved === true) {
           try {
             require('../utils/probeLogger').probe('邀请-未解析',
               `档=${String(saveId || '').slice(-8)} 珠=- 地名=${inviteIntent.toSceneName || '-'}`
@@ -4470,6 +4616,8 @@ class DialogueService {
         data: responseItems,
         commands: aggregatedCommands,
         message: '对话生成成功',
+        // ★2026-12-23 轻量版（additive）：本次主回答的实际 token 用量；旧前端天然忽略。
+        usage: mainAnswerUsage,
         debug: {
           prompt: prompt,
           promptLength: prompt.length,
@@ -4747,6 +4895,28 @@ class DialogueService {
    *   ...(deferHistory ? {historyPayload} : {})}`；
    *   最终失败 ⇒ `{ok:false, status:'failed', reason, attempts, elapsedMs}`
    */
+  /**
+   * HISTORY-UX H1b：把本次 generateResponse 顶层五格归一成手动收束回执。
+   * 五格必须同轮齐全才允许给出 effectivePath；缺格只报 null，绝不猜 standard。
+   */
+  static resolveManualSealChainReceipt(receipt) {
+    const source = receipt || {};
+    const requestedPresent = typeof source.requestedScriptwriterMode === 'boolean';
+    const modeSourcePresent = typeof source.modeSource === 'string' && source.modeSource.trim().length > 0;
+    const effectiveModePresent = typeof source.effectiveMode === 'string' && source.effectiveMode.trim().length > 0;
+    const pathPresent = source.effectivePath === 'scriptwriter' || source.effectivePath === 'standard';
+    const fallbackPresent = Object.prototype.hasOwnProperty.call(source, 'fallbackReason')
+      && (source.fallbackReason === null || typeof source.fallbackReason === 'string');
+    const complete = requestedPresent && modeSourcePresent && effectiveModePresent && pathPresent && fallbackPresent;
+    return {
+      requestedScriptwriterMode: requestedPresent ? source.requestedScriptwriterMode : false,
+      modeSource: modeSourcePresent ? source.modeSource : null,
+      effectiveMode: effectiveModePresent ? source.effectiveMode : null,
+      effectivePath: complete ? source.effectivePath : null,
+      fallbackReason: fallbackPresent ? source.fallbackReason : null
+    };
+  }
+
   static async runManualSealRound({
     gameId = null, saveId = null, userId = null, characterId = null,
     mode = 'single', useScriptwriterMode = false, aiSettings = null,
@@ -4964,8 +5134,10 @@ class DialogueService {
             historyWritten = await this._writeManualSealHistory(historyPayload) === true;
           } catch (_) { historyWritten = false; }
         }
+        const chainReceipt = this.resolveManualSealChainReceipt(response);
         return {
           ok: true,
+          ...chainReceipt,
           // 正文（= AI 剥完机器块后的干净正文；/close 回包 `sealRound.text` 的来源）
           text: String(round.text).trim(),
           // ★W-3/C-4：同一批条目（与 `/api/dialogue` 的 data 同形）——前端在 `_afterSeal` 之前上屏

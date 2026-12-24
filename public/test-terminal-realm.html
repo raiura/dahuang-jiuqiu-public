@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>终态游境 · 测试内部原型</title>
+  <link rel="stylesheet" href="/css/test-terminal-realm.css">
+</head>
+<body>
+  <main class="terminal-shell">
+    <header class="terminal-header">
+      <div>
+        <p class="eyebrow">TD-20261224-TERMINAL-REALM-P0 · testTool=true</p>
+        <h1>终态游境 · 封存与回访</h1>
+        <p class="subtitle">真实测试路由与领域服务；不接公共地图、真实移动、公共珠或真实 AI。</p>
+      </div>
+      <span id="test-tool-badge" class="badge">静态直达 · 等待显式动作</span>
+    </header>
+
+    <section id="gate-panel" class="gate-panel" aria-live="polite">
+      请先开启测试工具：<code>localStorage.galgame_test_tools='1'</code>。未开启时本页不发送任何请求。
+    </section>
+
+    <section class="fixture-card" aria-label="测试夹具">
+      <label>测试用户
+        <input id="user-id" value="user-terminal-realm-test" readonly>
+      </label>
+      <label>测试存档
+        <select id="save-select">
+          <option value="save-terminal-main">save-terminal-main</option>
+          <option value="save-terminal-fail">save-terminal-fail</option>
+          <option value="save-terminal-other">save-terminal-other</option>
+        </select>
+      </label>
+      <label>当前 passage
+        <select id="passage-select">
+          <option value="sword-rift">sword-rift · 沉剑裂隙</option>
+          <option value="fail_once">fail_once · 固定首次失败</option>
+        </select>
+      </label>
+      <label>父场景
+        <input id="parent-scene-id" value="dahuang/jiuqiu/qingqiu/luoxing/xijianchi" readonly>
+      </label>
+    </section>
+
+    <section class="actions" aria-label="游境动作">
+      <button id="enter-button" data-action="enter">进入（enter）</button>
+      <button id="reenter-button" data-action="enter">再次进入（revisit）</button>
+      <button id="read-button" data-action="read">读取封存（read）</button>
+      <button id="continue-button" data-action="continue">终态继续探索</button>
+      <button id="leave-button" data-action="leave">离开（leave）</button>
+      <button id="retry-button" class="retry" data-action="enter" hidden>失败后的显式重试</button>
+    </section>
+
+    <section class="status-grid" aria-live="polite">
+      <div><span>当前视图</span><strong id="view-name">父场景视图</strong></div>
+      <div><span>状态</span><strong id="realm-state">latent（未请求）</strong></div>
+      <div><span>localRealmId</span><strong id="local-realm-id">—</strong></div>
+      <div><span>生成器调用次数</span><strong id="generator-calls">0</strong></div>
+      <div><span>当前测试用户</span><strong id="current-user">user-terminal-realm-test</strong></div>
+      <div><span>当前测试存档</span><strong id="current-save">save-terminal-main</strong></div>
+    </section>
+
+    <section id="failure-panel" class="failure-panel" hidden>
+      <strong>生成失败，状态已回 latent</strong>
+      <p id="failure-text"></p>
+    </section>
+
+    <section class="content-card">
+      <div class="section-heading"><h2>sealedText 原文</h2><span>首次成功生成后冻结</span></div>
+      <pre id="sealed-text">尚未生成；请点击“进入”。</pre>
+    </section>
+
+    <section class="content-card">
+      <div class="section-heading"><h2>终态机器回应</h2><span>无 AI</span></div>
+      <p id="machine-text" class="machine-text">尚未请求终态继续探索。</p>
+    </section>
+
+    <section class="content-card">
+      <div class="section-heading"><h2>动作记录</h2><span id="request-state">尚无请求</span></div>
+      <ol id="action-log" class="action-log">
+        <li>页面已加载，未自动执行 enter/read/leave。</li>
+      </ol>
+    </section>
+  </main>
+  <script src="/js/test/terminal-realm.js" defer></script>
+</body>
+</html>

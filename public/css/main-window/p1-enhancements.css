@@ -552,6 +552,8 @@
 
 #panel-history .history-meta {
     display: flex;
+    flex-wrap: wrap;
+    row-gap: 4px;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 4px;
@@ -560,8 +562,21 @@
 }
 
 #panel-history .history-speaker {
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--gold-primary);
     font-weight: 500;
+}
+
+#panel-history .history-time {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+#panel-history .history-pending-tag,
+#panel-history .history-offline-tag {
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 #panel-history .history-text {
@@ -570,6 +585,8 @@
 
 
 #panel-history .history-replay-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
     margin-left: 8px;
     padding: 2px 8px;
     background: rgba(138, 109, 59, 0.2);

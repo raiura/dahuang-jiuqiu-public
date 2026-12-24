@@ -24,6 +24,96 @@ function saveUserPersonalSettings() {
     } catch (e) { console.warn('[UserSettings] 本地保存失败', e); }
 }
 
+// ==================== ★AICFG-UX B0：单一真源读回 / 写回 ====================
+// 2026-12-22 雷定音：服务端 resolver 为唯一权威。本页不再把 localStorage 当数据源；
+// 读 = GET /user/ai-config（完整文档，含 presets），按 resolver 同序选出生效预设；
+// 写 = 既写顶层（capabilities/modules 等只有顶层被读），也更新生效预设（连接/参数真源）。
+let activeUserAIPreset = null;
+
+function _unwrapUserAIDoc(resp) {
+    if (!resp || typeof resp !== 'object') return null;
+    if (resp.data && typeof resp.data === 'object') return resp.data;
+    return resp;
+}
+
+function _inferProviderFromBaseUrl(url) {
+    const u = String(url || '').toLowerCase();
+    if (u.includes('deepseek')) return 'deepseek';
+    if (u.includes('siliconflow')) return 'siliconflow';
+    if (u.includes('openrouter')) return 'openrouter';
+    if (u.includes('anthropic')) return 'anthropic';
+    if (u.includes('generativelanguage') || u.includes('googleapis')) return 'google';
+    if (u.includes('moonshot')) return 'moonshot';
+    if (u.includes('dashscope') || u.includes('aliyun')) return 'aliyun';
+    if (u.includes('openai.azure')) return 'azure';
+    if (u.includes('openai')) return 'openai';
+    if (u.includes('localhost') || u.includes('127.0.0.1')) return 'local';
+    return u ? 'custom' : 'deepseek';
+}
+
+function _pickUserAIActivePreset(presets) {
+    if (window.AIConfigStandard && typeof window.AIConfigStandard.pickEffectivePreset === 'function') {
+        return window.AIConfigStandard.pickEffectivePreset(presets);
+    }
+    const list = Array.isArray(presets) ? presets : [];
+    const keyOf = (p) => !!(p && p.apiKey);
+    return list.find((p) => p && p.isDefault && keyOf(p))
+        || list.find((p) => p && !p.isBuiltin && keyOf(p))
+        || list.find(keyOf)
+        || null;
+}
+
+/**
+ * 把「后端完整文档 + 生效预设」转成 AIConfigStandard 标准形状。
+ * 与服务端 resolver 同取值：预设优先（isDefault>非内置>有key）→ 顶层兜底；
+ * 但 modules/capabilities 始终取顶层（resolver 也是这么返回后台链的）。
+ */
+function _buildStandardFromUserAIDoc(doc, preset) {
+    const baseCfg = (preset && preset.config) || {};
+    const modelSrc = baseCfg.model || {};
+    const genSrc = baseCfg.generation || baseCfg.parameters || doc.parameters || {};
+    const apiUrl = preset ? (preset.apiUrl || modelSrc.baseUrl || baseCfg.connection?.baseUrl || '') : (doc.apiUrl || '');
+    const apiKey = preset ? (preset.apiKey || modelSrc.apiKey || baseCfg.connection?.apiKey || '') : (doc.apiKey || '');
+    const modelName = preset
+        ? (preset.modelName || modelSrc.name || modelSrc.customModelName || '')
+        : (doc.model || doc.customModel || '');
+    const provider = preset
+        ? (preset.provider || modelSrc.provider || baseCfg.connection?.provider || _inferProviderFromBaseUrl(apiUrl))
+        : _inferProviderFromBaseUrl(apiUrl);
+    const generation = { ...genSrc };
+    if (preset) {
+        // 预设顶层的标量是 resolver/对话链实际消费的参数；以它们覆盖 config.generation 的旧值。
+        if (preset.temperature !== undefined) generation.temperature = preset.temperature;
+        if (preset.maxTokens !== undefined) generation.maxTokens = preset.maxTokens;
+        if (preset.topP !== undefined) generation.topP = preset.topP;
+        if (preset.presencePenalty !== undefined) generation.presencePenalty = preset.presencePenalty;
+        if (preset.frequencyPenalty !== undefined) generation.frequencyPenalty = preset.frequencyPenalty;
+    }
+    const nested = {
+        model: {
+            ...modelSrc,
+            provider,
+            name: modelName,
+            // 自定义模型显示名：模型名不在内置目录时 loadData 会用 customModelName 回填输入框。
+            customModelName: modelSrc.customModelName || '',
+            apiKey,
+            baseUrl: apiUrl
+        },
+        generation,
+        streaming: baseCfg.streaming || { enabled: true, chunkSize: 10 },
+        chainOfThought: preset ? (baseCfg.chainOfThought || {}) : (doc.chainOfThought || {}),
+        modules: (doc.modules && typeof doc.modules === 'object') ? doc.modules : (baseCfg.modules || undefined),
+        capabilities: (doc.capabilities && typeof doc.capabilities === 'object') ? doc.capabilities : (baseCfg.capabilities || undefined)
+    };
+    let std;
+    if (window.AIConfigStandard && typeof window.AIConfigStandard.normalize === 'function') {
+        std = window.AIConfigStandard.normalize(nested);
+    } else {
+        std = nested;
+    }
+    return std;
+}
+
 // ==================== 用户个性化功能 ====================
 function saveUserPrompt() {
     const prompt = {
@@ -101,12 +191,16 @@ async function testUserAIConnection() {
 async function saveUserAIConfig() {
     if (!aiConfigEditor) {
         showToast('AI配置编辑器未初始化', 'error');
-        return;
+        return false;
     }
     
     const config = (typeof aiConfigEditor.getStandardConfig === 'function')
         ? aiConfigEditor.getStandardConfig()
         : aiConfigEditor.getConfig();
+    // 同一个编辑器当前快照（含 chainOfThought 等标准格式不带的结构）；供本页装配与预设同步复用。
+    const editorConfig = (typeof aiConfigEditor.getConfig === 'function')
+        ? aiConfigEditor.getConfig()
+        : config;
 
     userPersonalSettings.config = config;
     saveUserPersonalSettings();
@@ -129,9 +223,11 @@ async function saveUserAIConfig() {
                 model: config.model?.name || '',
                 customModel: config.model?.customModelName || '',
                 parameters: {
-                    temperature: parseFloat(config.generation?.temperature) || 0.7,
+                    temperature: Number.isFinite(parseFloat(config.generation?.temperature))
+                        ? parseFloat(config.generation?.temperature) : 0.7,
                     maxTokens: parseInt(config.generation?.maxTokens) || 2000,
-                    topP: parseFloat(config.generation?.topP) || 0.9,
+                    topP: Number.isFinite(parseFloat(config.generation?.topP))
+                        ? parseFloat(config.generation?.topP) : 0.9,
                     frequencyPenalty: parseFloat(config.generation?.frequencyPenalty) || 0,
                     presencePenalty: parseFloat(config.generation?.presencePenalty) || 0
                 }
@@ -148,26 +244,31 @@ async function saveUserAIConfig() {
         //   写 null 会清掉 applyPreset 链已落库的 CoT 格 ⇒ CoT 仍只走 applyPreset 链落库。
         const gen = standard.generation || {};
         backendConfig.parameters = {
-            temperature: parseFloat(gen.temperature) || 0.7,
+            // ★AICFG-UX B0：0 是合法采样值，不能被 `|| 0.7` 吞掉。
+            temperature: Number.isFinite(parseFloat(gen.temperature)) ? parseFloat(gen.temperature) : 0.7,
             maxTokens: parseInt(gen.maxTokens) || 2000,
-            topP: parseFloat(gen.topP) || 1,
+            topP: Number.isFinite(parseFloat(gen.topP)) ? parseFloat(gen.topP) : 1,
             frequencyPenalty: parseFloat(gen.frequencyPenalty) || 0,
             presencePenalty: parseFloat(gen.presencePenalty) || 0
         };
 
-        // 补充 memory / context / modules，与后端 Schema 对齐
-        // DC-01 Phase 3: memory.depth / memory.coreDepth 已废弃——★AICFG-G1（R-2）已摘除
-        // 这两格的静默回写（前端无输入格、每次保存重写默认 10/5、后端 0 消费）；
-        // 只保留 enabled/autoSummarize（schema 未废弃）。★不回填历史数据。
-        backendConfig.memory = {
-            enabled: config.memory?.enabled !== undefined ? !!config.memory.enabled : true,
-            autoSummarize: config.memory?.autoSummarize !== undefined ? !!config.memory.autoSummarize : true
+        // ★AICFG-UX B0：CoT 现在真可编辑、真落库。
+        //   旧 G1「保存链永不写 chainOfThought」是为了不把旧 UI 的默认 false 清掉已存 true；
+        //   现在本页先从后端生效预设回填完整 CoT 再保存，并同步当前预设 config.chainOfThought
+        //   （resolver/对话链对预设读的是 config.chainOfThought），因此可安全写回。
+        const cot = editorConfig.chainOfThought || {};
+        backendConfig.chainOfThought = {
+            enabled: !!cot.enabled,
+            effort: cot.effort === 'max' ? 'max' : 'high',
+            showThinking: cot.showThinking !== false
         };
-        // DC-01 Phase 3: 同步上下文配置到后端；标准格式尚未提供 UI 时，使用默认值。
-        backendConfig.context = standard.context || config.context || {
-            rawDialogue: { enabled: true, rounds: 3 },
-            tokenBudget: 100000
-        };
+
+        // ★AICFG-UX B0（2026-12-22）：本页没有 memory / context 编辑口。
+        //   旧代码每次保存都用默认 3 轮 / 100000 覆盖主窗口调好的 context（G1 时只摘了
+        //   depth/coreDepth，仍留下 context 默认回写）。现在：
+        //   - 不传就由后端局部更新保留原值（PUT 只解构 undefined 跳过）；
+        //   - 若要恢复编辑，必须提供真回填+真控件，而不是默认值。
+        //   memory.enabled/autoSummarize 同样无消费口，停止静默重写。
         // ★AICFG-G1（R-3·Lead 追加裁）：retry 回写段已摘除——config.retry?.maxAttempts/timeout
         // 是标准对象里不存在的键（恒走默认值），且 retry 全仓后端 0 消费 ⇒ 死代码回写。
         if (standard.modules) {
@@ -176,6 +277,48 @@ async function saveUserAIConfig() {
         // ★2c：能力开关（独立字段）随保存链下发
         if (standard.capabilities) {
             backendConfig.capabilities = standard.capabilities;
+        }
+
+        // ★AICFG-UX B0：本页编辑的是「当前生效连接」。若存在生效预设，必须同步更新它，
+        //   否则只在顶层写、resolver 仍按旧预设取 → 又是「保存了但不生效」。
+        //   顶层仍写（capabilities/modules 等只有顶层被 resolver 读取；同时作为兜底镜像）。
+        let active = null;
+        try {
+            const resp = await window.API.get('/user/ai-config');
+            const doc = _unwrapUserAIDoc(resp);
+            active = _pickUserAIActivePreset(doc?.presets || []);
+        } catch (e) {
+            console.warn('[Settings] 读取当前生效预设失败，只写顶层:', e && e.message);
+        }
+        let nextPresetCfg = null;
+        if (active) {
+            // 保留预设 config 里本页不编辑的旧字段（如 context）；并用当前表单连接覆盖
+            // connection 镜像，避免 toBackendPreset 优先取旧的 connection.apiKey/baseUrl 把新值盖回去。
+            const prevPresetCfg = (active && active.config) || {};
+            nextPresetCfg = JSON.parse(JSON.stringify(editorConfig));
+            nextPresetCfg.connection = {
+                ...(prevPresetCfg.connection || {}),
+                provider: nextPresetCfg.model?.provider || '',
+                apiKey: nextPresetCfg.model?.apiKey || '',
+                baseUrl: nextPresetCfg.model?.baseUrl || ''
+            };
+            if (!nextPresetCfg.context && prevPresetCfg.context) {
+                nextPresetCfg.context = JSON.parse(JSON.stringify(prevPresetCfg.context));
+            }
+        }
+        if (active && nextPresetCfg && window.API && typeof window.API.post === 'function'
+            && window.AIConfigPresetBridge && typeof window.AIConfigPresetBridge.toBackendPreset === 'function') {
+            const backendPreset = window.AIConfigPresetBridge.toBackendPreset({
+                ...active,
+                config: nextPresetCfg
+            });
+            // ★必须带 setDefault:true：服务端 upsert 是整条替换；不带会把既有 isDefault 丢成 false
+            //   （B0 E2E 实测：保存后 isDefault false，resolver 回退错误连接）。唯一写口仍由服务端重算。
+            await window.API.post('/user/ai-config/presets', { preset: backendPreset, setDefault: true });
+            activeUserAIPreset = { id: active.id, name: active.name };
+        } else if (active && nextPresetCfg && typeof aiConfigEditor.syncPresetToBackend === 'function') {
+            // 旧兼容兜底（极端环境无 API 桥）：只 upsert，不保证保持选中态
+            await aiConfigEditor.syncPresetToBackend({ ...active, config: nextPresetCfg });
         }
 
         if (window.userSettingsService?.saveAIConfig) {
@@ -190,15 +333,79 @@ async function saveUserAIConfig() {
             window.DataSync.notify('ai_settings', { action: 'save' });
         }
         showToast('AI 配置已保存', 'success');
+        return true;
     } catch (e) {
         console.warn('[Settings] Failed to save AI config to backend:', e);
         showToast('AI 配置保存失败: ' + (e.message || '未知错误'), 'error');
+        return false;
     }
 }
 
-// 加载AI配置
-function loadUserAIConfig() {
+// 加载AI配置 —— ★AICFG-UX B0：先读后端（唯一真源；按 resolver 同序选生效预设），
+// 网络/未登录失败时才回落旧 localStorage，避免「页面显示旧 OpenAI、实际跑 DeepSeek」。
+async function loadUserAIConfig() {
     if (!aiConfigEditor) return;
+
+    try {
+        if (window.API && typeof window.API.get === 'function') {
+            // 新用户首屏可能与 /user/settings 的“懒建默认档”并发 → userId 唯一键 500；
+            // 短暂重试一次即可读到刚建好的档（也可避免第一次显示退回旧本地缓存）。
+            let resp = null;
+            for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                    resp = await window.API.get('/user/ai-config');
+                    break;
+                } catch (e) {
+                    if (attempt === 0) { await new Promise((r) => setTimeout(r, 300)); continue; }
+                    throw e;
+                }
+            }
+            const doc = _unwrapUserAIDoc(resp);
+            if (doc && typeof doc === 'object') {
+                const presets = Array.isArray(doc.presets) ? doc.presets : [];
+                const active = _pickUserAIActivePreset(presets);
+                const std = _buildStandardFromUserAIDoc(doc, active);
+                // ★AICFG-UX B0：未配置（无有效预设、无顶层 key）时，别沿用旧 schema 默认的
+                //   OpenAI/gpt-4o（老库/旧进程创建的默认档就是它）；用推荐 DeepSeek 默认作为
+                //   新手起点（modules/capabilities 等其它已存字段仍保留在 std 里）。
+                if (!active && !doc.apiKey && window.AIConfigStandard?.defaults) {
+                    const d = window.AIConfigStandard.defaults;
+                    std.connection = { ...(std.connection || {}), ...d.connection };
+                    std.model = { ...(std.model || {}), name: d.model.name, provider: d.model.provider };
+                }
+                const editorCfg = (typeof aiConfigEditor.fromStandardConfig === 'function')
+                    ? aiConfigEditor.fromStandardConfig(std)
+                    : std;
+                // fromStandardConfig 只映射 behavior.thinkChain（boolean）；effort/showThinking 会被默认值盖回。
+                // B0 起 CoT effort 可真编辑，必须保留源值（否则 UI 显示 high、库中实为 max → 再保存改回 high）。
+                const cotSrc = active ? active.config?.chainOfThought : doc.chainOfThought;
+                if (cotSrc && typeof cotSrc === 'object' && editorCfg.chainOfThought) {
+                    editorCfg.chainOfThought = {
+                        ...editorCfg.chainOfThought,
+                        ...(cotSrc.enabled !== undefined ? { enabled: !!cotSrc.enabled } : {}),
+                        ...(cotSrc.effort ? { effort: cotSrc.effort } : {}),
+                        ...(cotSrc.showThinking !== undefined ? { showThinking: !!cotSrc.showThinking } : {})
+                    };
+                }
+                activeUserAIPreset = active ? { id: active.id, name: active.name } : null;
+                aiConfigEditor.loadData(editorCfg);
+                if (active && window.AIPresetManager && typeof window.AIPresetManager.setSelectedPresetId === 'function') {
+                    try { window.AIPresetManager.setSelectedPresetId(active.id); } catch (e) {}
+                }
+                try {
+                    const listEl = document.getElementById('ai_presetsList');
+                    if (listEl && typeof aiConfigEditor.renderPresetsList === 'function') {
+                        listEl.innerHTML = aiConfigEditor.renderPresetsList();
+                    }
+                } catch (e) {}
+                console.log('[Settings] Loaded effective AI config from backend:',
+                    active ? ('preset=' + active.name) : 'top-level/default');
+                return;
+            }
+        }
+    } catch (e) {
+        console.warn('[Settings] 从后端读取 AI 配置失败，回落本地缓存:', e && e.message);
+    }
 
     // 优先从标准格式 v2.0 加载
     if (window.AIConfigStandard) {
@@ -463,7 +670,9 @@ function bindUserActionButtons() {
 
     const bind = function (selector, handler) {
         const el = document.querySelector(selector);
-        if (el) el.addEventListener('click', handler);
+        if (!el || el.__userSettingsBound) return;
+        el.__userSettingsBound = true;
+        el.addEventListener('click', handler);
     };
 
     bind('[data-action="logout"]', logout);
@@ -476,7 +685,8 @@ function bindUserActionButtons() {
     // TD-2026-0725: 用户设置已拆分至 user-settings.html
     // 事件委托挂在 .user-settings-page 容器上（兼容新旧页面）
     const page = document.querySelector('.user-settings-page') || document.getElementById('page-user-settings');
-    if (page) {
+    if (page && !page.__userSettingsActionsBound) {
+        page.__userSettingsActionsBound = true;
         page.addEventListener('click', function (e) {
             const btn = e.target.closest('[data-action]');
             if (!btn) return;

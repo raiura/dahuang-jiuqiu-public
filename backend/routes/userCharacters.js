@@ -358,24 +358,35 @@ router.put('/:id', validateBody(userCharacterSchemas.updateUserCharacter), async
         const nextFactionId = character.factionId ? String(character.factionId) : null;
         if (String(prevFactionId || '') !== String(nextFactionId || '')) {
           const modelsRef = require('../models');
-          const tpl = await modelsRef.UserSave.findById('__template__').select('data.worldState.gameTime').lean().catch(() => null);
-          const gt = tpl?.data?.worldState?.gameTime || {};
-          const spacetime = Number.isFinite(Number(gt.year)) ? { year: gt.year, month: gt.month ?? 1, day: gt.day ?? 1 } : { year: 1, month: 1, day: 1 };
           const rosterFacts = require('../services/rosterFactsService');
           const jobs = [];
           if (prevFactionId) {
             const pf = await modelsRef.Faction.findById(prevFactionId).select('gameId').lean();
-            if (pf) jobs.push(rosterFacts.recordRosterEntry({
-              gameId: pf.gameId, factionId: prevFactionId, personId: String(character._id),
-              personType: 'playerCharacter', kind: 'leave', spacetime, saveId: '__template__', userId
-            }));
+            if (pf) {
+              const timeRes = await rosterFacts.resolveRosterTime({ gameId: pf.gameId });
+              if (timeRes.ok) {
+                jobs.push(rosterFacts.recordRosterEntry({
+                  gameId: pf.gameId, factionId: prevFactionId, personId: String(character._id),
+                  personType: 'playerCharacter', kind: 'leave', spacetime: timeRes.spacetime, saveId: '__template__', userId
+                }));
+              } else {
+                try { require('../utils/probeLogger').probe('名册-联动', `玩家=${character.name || '未命名'} 记名册=0/1 因=${timeRes.reason} 档=__template__`); } catch (_) { /* 静默 */ }
+              }
+            }
           }
           if (nextFactionId) {
             const nf = await modelsRef.Faction.findById(nextFactionId).select('gameId').lean();
-            if (nf) jobs.push(rosterFacts.recordRosterEntry({
-              gameId: nf.gameId, factionId: nextFactionId, personId: String(character._id),
-              personType: 'playerCharacter', kind: 'join', spacetime, saveId: '__template__', userId
-            }));
+            if (nf) {
+              const timeRes = await rosterFacts.resolveRosterTime({ gameId: nf.gameId });
+              if (timeRes.ok) {
+                jobs.push(rosterFacts.recordRosterEntry({
+                  gameId: nf.gameId, factionId: nextFactionId, personId: String(character._id),
+                  personType: 'playerCharacter', kind: 'join', spacetime: timeRes.spacetime, saveId: '__template__', userId
+                }));
+              } else {
+                try { require('../utils/probeLogger').probe('名册-联动', `玩家=${character.name || '未命名'} 记名册=0/1 因=${timeRes.reason} 档=__template__`); } catch (_) { /* 静默 */ }
+              }
+            }
           }
           const results = await Promise.allSettled(jobs);
           const okCount = results.filter(r => r.status === 'fulfilled' && r.value && r.value.ok).length;

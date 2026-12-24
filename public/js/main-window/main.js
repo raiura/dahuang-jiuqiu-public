@@ -3,29 +3,29 @@
  * Phase 2：接入真实后端 API（登录/存档/角色）
  */
 
-import { renderCharacters, renderDialogue, renderOpeningNarration, refreshOpeningNarration, clearStage } from './renderer.js?v=70';
-import { initCamera } from './camera.js?v=70';
-import { bindEvents } from './interactions.js?v=70';
-import { setState, state } from './state.js?v=70';
-import { parseUrlParams } from './state-bridge.js?v=70';
-import { authApi, saveApi, characterApi, sceneApi, gameApi, aiConfigApi, settingsApi, dialogueApi } from './api.js?v=70';
-import { setToken, getToken, setUserId, getUserId } from './auth-helpers.js?v=70';
-import { updateHUD, refreshCelestialData, startHUDAutoRefresh } from './hud.js?v=70';
-import { bindTimeAxisEvents } from './time-axis.js?v=70';
-import { bindTimeControls } from './time-control.js?v=70';
-import { refreshParticles } from './particle-background.js?v=70';
-import { getStoredUISettings, applyUISettings } from './ui-settings.js?v=70';
-import { init as initVoiceService } from './voice-service.js?v=70';
+import { renderCharacters, renderDialogue, renderOpeningNarration, refreshOpeningNarration, clearStage } from './renderer.js?v=78';
+import { initCamera } from './camera.js?v=78';
+import { bindEvents } from './interactions.js?v=78';
+import { setState, state } from './state.js?v=78';
+import { parseUrlParams } from './state-bridge.js?v=78';
+import { authApi, saveApi, characterApi, sceneApi, gameApi, aiConfigApi, settingsApi, dialogueApi } from './api.js?v=78';
+import { setToken, getToken, setUserId, getUserId } from './auth-helpers.js?v=78';
+import { updateHUD, refreshCelestialData, startHUDAutoRefresh } from './hud.js?v=78';
+import { bindTimeAxisEvents } from './time-axis.js?v=78';
+import { bindTimeControls } from './time-control.js?v=78';
+import { refreshParticles } from './particle-background.js?v=78';
+import { getStoredUISettings, applyUISettings } from './ui-settings.js?v=78';
+import { init as initVoiceService } from './voice-service.js?v=78';
 // ★T-10 / G3：对话表头「📜 同行路程」回看入口（只读弹层；不写对话历史）
-import { initJourneyIndex } from './journey-index.js?v=70';
+import { initJourneyIndex } from './journey-index.js?v=78';
 
-import { ingestVRC } from './vrc-adapter.js?v=70';
-import { loadDialogueHistory, fetchAndMergeDialogueHistory } from './dialogue-service.js?v=70';
-import { moveToScene, refreshStageCharacters } from './panels.js?v=70';
+import { ingestVRC } from './vrc-adapter.js?v=78';
+import { loadDialogueHistory, fetchAndMergeDialogueHistory } from './dialogue-service.js?v=78';
+import { moveToScene, refreshStageCharacters } from './panels.js?v=78';
 // ★S3：dev 调试面需直接驱动心跳处理器（见 init() 末 `window.__dhjqDebug`）；生产路径不使用本导入。
-import { handleHeartbeatEvents } from './heartbeat-handler.js?v=70';
-import { watchWorldSettling } from './world-settlement.js?v=70';
-import { getStoredStageSettings, DEFAULT_SETTINGS as DEFAULT_STAGE_SETTINGS } from './stage-settings.js?v=70';
+import { handleHeartbeatEvents } from './heartbeat-handler.js?v=78';
+import { watchWorldSettling } from './world-settlement.js?v=78';
+import { getStoredStageSettings, DEFAULT_SETTINGS as DEFAULT_STAGE_SETTINGS } from './stage-settings.js?v=78';
 
 function initDevMode() {
     const params = parseUrlParams();
@@ -152,7 +152,7 @@ async function loadInitialSave() {
                 if (!payload || !payload.targetSceneId) return;
                 try {
                     window.focus();
-                    const mod = await import('./movement-dialog.js?v=70');
+                    const mod = await import('./movement-dialog.js?v=78');
                     mod.openMovementInviteDialog({
                         targetSceneId: payload.targetSceneId,
                         targetSceneName: payload.targetSceneName || ''
@@ -292,7 +292,7 @@ async function loadInitialSave() {
         //   （★今天只有 1 条 ⇒ 行为与旧 `shouldPlayPrologue` **逐字同**）；
         //   companionRef 缺省 ⇒ 无立绘·不抛错；任意失败降级直接进入（开场永不该挡住进世界）。
         try {
-            const { resolveOpeningSequence, resolveLedgerInstance, playOpening } = await import('./prologue.js?v=70');
+            const { resolveOpeningSequence, resolveLedgerInstance, playOpening } = await import('./prologue.js?v=78');
             const openingInstance = resolveLedgerInstance(resolveOpeningSequence(state.game), state.save);
             if (openingInstance) {
                 await playOpening(openingInstance, { save: state.save, gameId: state.gameId, saveId: state.saveId });
@@ -327,6 +327,9 @@ async function loadUserPreferences() {
         const prefs = settings.preferences || {};
         const features = settings.features || {};
         const stageSettings = settings.stageSettings || {};
+        const rawScriptwriterMode = features.scriptwriterMode;
+        const scriptwriterMode = rawScriptwriterMode === undefined ? 'auto' : rawScriptwriterMode;
+        const scriptwriterModeValid = ['auto', 'on', 'off'].includes(scriptwriterMode);
 
         if (prefs.typewriterSpeed && ['slow', 'medium', 'fast', 'instant'].includes(prefs.typewriterSpeed)) {
             setState({ typewriterSpeed: prefs.typewriterSpeed });
@@ -348,8 +351,12 @@ async function loadUserPreferences() {
                 //   ★默认 **false**（关）；与特效不同，本项是**后端行为开关**，
                 //   面板（`character-autonomy-settings.js`）打开时**会再取一次后端**并做写后回读核对，
                 //   故此处仅为"启动时已知值"，**不作权威**。
-                characterAutonomy: features.characterAutonomy === true
-            }
+                characterAutonomy: features.characterAutonomy === true,
+                ...(scriptwriterModeValid ? { scriptwriterMode } : {})
+            },
+            scriptwriterModeStatus: scriptwriterModeValid ? 'ready' : 'invalid',
+            scriptwriterModeConfirmed: scriptwriterModeValid ? scriptwriterMode : state.scriptwriterModeConfirmed,
+            scriptwriterModeError: scriptwriterModeValid ? '' : '服务端返回了无法识别的导演设置，本轮临时走标准兼容链'
         });
         console.log('[MainWindow] 场景交互特效设置已加载:', sceneEffects,
             '· 角色自主:', features.characterAutonomy === true);
@@ -376,6 +383,10 @@ async function loadUserPreferences() {
         }
     } catch (error) {
         console.warn('[MainWindow] 加载用户偏好失败:', error.message);
+        setState({
+            scriptwriterModeStatus: 'source_unavailable',
+            scriptwriterModeError: '导演设置来源暂时不可用，本轮临时走标准兼容链'
+        });
         // 后端不可用：尝试从 localStorage 恢复舞台设置
         try {
             const fallbackSettings = getStoredStageSettings();
@@ -398,9 +409,17 @@ async function loadUserPreferences() {
 function loadUISettings() {
     try {
         const settings = getStoredUISettings();
-        setState({ uiSettings: settings });
-        applyUISettings(settings);
-        console.log('[MainWindow] 界面设置已恢复:', settings);
+        // 本地只补纯界面项；后端行为键即使在旧 JSON 里残留，也不得覆盖刚读到的服务端值。
+        const {
+            scriptwriterMode: _localScriptwriterMode,
+            sceneEffects: _localSceneEffects,
+            characterAutonomy: _localCharacterAutonomy,
+            ...localOnly
+        } = settings || {};
+        const merged = { ...state.uiSettings, ...localOnly };
+        setState({ uiSettings: merged });
+        applyUISettings(merged);
+        console.log('[MainWindow] 界面设置已恢复:', merged);
     } catch (error) {
         console.warn('[MainWindow] 加载界面设置失败:', error.message);
     }
@@ -540,7 +559,7 @@ async function init() {
 
     // ★2026-10-26（TD-20261026-VOICE-NAV · 雷定音「来信提示」）：传音角标轮询
     //   ★面板关了也跑（来信提示不该依赖"你开了传音窗"）——★同一 `POLL_MS`，不新增请求频率。
-    const { startBadgePolling } = await import('./message-window.js?v=70');
+    const { startBadgePolling } = await import('./message-window.js?v=78');
     startBadgePolling();
 
     // Phase 2：自动加载存档与角色

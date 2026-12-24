@@ -4,9 +4,9 @@
  * 2026-07-08: 新增，支持游戏内快速调整
  */
 
-import { state, setState } from './state.js?v=70';
-import { settingsApi } from './api.js?v=70';
-import { renderParticles } from './particle-background.js?v=70';
+import { state, setState } from './state.js?v=78';
+import { settingsApi } from './api.js?v=78';
+import { renderParticles } from './particle-background.js?v=78';
 
 const SCENE_EFFECTS_STORAGE_KEY = 'dhjq.sceneEffects';
 

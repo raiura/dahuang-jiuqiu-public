@@ -144,8 +144,11 @@
 
     /**
      * ★G3b 事2 路径 A：把内置模板参数**合并进当前生效预设**（保留基底 id/name/apiKey）。
-     * 合并面（令文口径）：模板 model.name · connection.baseUrl · generation 参数 · chainOfThought · context · modules；
-     * 其余基底字段（provider/apiUrl/description/isBuiltin…）一律保留 ⇒ 用户「应用」只换参数、不换密钥、不多造一条。
+     * ★AICFG-UX B0（2026-12-22 雷定音）：内置模板是「风格/参数模板」，**不得改连接三键**。
+     *   旧写法把模板的 `model.name` / `connection.baseUrl` 合并进基底 ⇒ DeepSeek 预设被
+     *   「创意模式」改成 `model=gpt-4` + DeepSeek URL 的错配（库中实际发生）。
+     *   现在合并面仅：generation 参数 · chainOfThought · context · modules；model/connection/
+     *   provider/apiUrl 一律保留基底。用户「应用」只换风格参数，不换模型/地址/密钥、不多造一条。
      * ★必须**扁平字段与 config 双写同源**：resolver ②a 真吃的是扁平 `modelName/apiUrl/apiKey`，
      *   而 CoT/context/modules 的载体是 `config.*`（`aiConfigResolver.js`:284/:286/:288）——只写一边就是新错位。
      */
@@ -153,15 +156,13 @@
         const baseDoc = base || {};
         const tplCfg = cloneJson(template.config || {}) || {};
         const baseCfg = cloneJson(baseDoc.config || {}) || {};
-        const tplModel = tplCfg.model || {};
-        const tplConn = tplCfg.connection || {};
         const tplGen = tplCfg.generation || tplCfg.parameters || {};
 
         const mergedCfg = {
             ...baseCfg,
-            // ★只换模板的 model.name（令文口径：model.name 合入）；provider/contextWindow 等基底值不动
-            model: { ...(baseCfg.model || {}), ...(tplModel.name ? { name: tplModel.name } : {}) },
-            connection: { ...(baseCfg.connection || {}), ...(tplConn.baseUrl ? { baseUrl: tplConn.baseUrl } : {}) },
+            // ★AICFG-UX B0：连接（model/provider/baseUrl/apiKey）只认基底，模板只供风格参数。
+            model: { ...(baseCfg.model || {}) },
+            connection: { ...(baseCfg.connection || {}) },
             generation: { ...(baseCfg.generation || {}), ...tplGen }
         };
         if (tplCfg.chainOfThought) mergedCfg.chainOfThought = { ...(baseCfg.chainOfThought || {}), ...tplCfg.chainOfThought };
@@ -180,9 +181,9 @@
 
         return {
             ...baseRest,
-            provider: baseDoc.provider || mergedCfg.connection.provider || '',
-            modelName: tplModel.name || baseDoc.modelName || baseDoc.model || '',
-            apiUrl: tplConn.baseUrl || baseDoc.apiUrl || mergedCfg.connection.baseUrl || '',
+            provider: baseDoc.provider || mergedCfg.model.provider || mergedCfg.connection.provider || '',
+            modelName: baseDoc.modelName || mergedCfg.model.name || baseDoc.model || '',
+            apiUrl: baseDoc.apiUrl || mergedCfg.connection.baseUrl || mergedCfg.model.baseUrl || '',
             apiKey: presetApiKeyOf(baseDoc),   // ★保留基底 apiKey（明文入 body，服务端加密入库）
             temperature: pickNumber(0.7, gen.temperature, baseDoc.temperature),
             topP: pickNumber(0.9, gen.topP, baseDoc.topP),
@@ -197,20 +198,39 @@
     /**
      * ★G3b 事2 路径 B：以模板 config + 编辑器当前 apiKey **新建**预设（name = 「模板：<名>」）。
      * 调用方保证 apiKey 非空——无 key 时**不许**走本函数（否则正好造出「无 apiKey 的 isDefault 假档」）。
+     * ★AICFG-UX B0：若编辑器当前有完整的连接（provider + model），新预设的连接取「当前表单」，
+     *   模板只提供风格参数；避免新用户只填了 DeepSeek Key 却被模板带去 OpenAI/gpt-4。
+     *   （旧调用/测试没有 connectionCfg 时，仍按模板连接向后兼容。）
      */
-    function buildPresetFromTemplate(template, apiKey) {
+    function buildPresetFromTemplate(template, apiKey, connectionCfg) {
         const tplCfg = cloneJson(template.config || {}) || {};
         const tplModel = tplCfg.model || {};
         const tplConn = tplCfg.connection || {};
         const tplGen = tplCfg.generation || tplCfg.parameters || {};
+        const curModel = (connectionCfg && connectionCfg.model) || {};
+        const useCurrent = !!(curModel.provider && (curModel.name || curModel.customModelName));
+        const provider = useCurrent ? curModel.provider : (tplModel.provider || tplConn.provider || '');
+        const modelName = useCurrent ? (curModel.name || curModel.customModelName) : (tplModel.name || '');
+        const baseUrl = useCurrent
+            ? (curModel.baseUrl || connectionCfg.connection?.baseUrl || '')
+            : (tplConn.baseUrl || tplModel.baseUrl || '');
+        const mergedCfg = {
+            ...tplCfg,
+            model: useCurrent
+                ? { ...tplModel, ...curModel, provider, name: modelName }
+                : { ...tplModel },
+            connection: useCurrent
+                ? { ...tplConn, provider, baseUrl }
+                : { ...tplConn }
+        };
         return {
             id: 'preset_' + Date.now(),
             name: '模板：' + template.name,
             description: template.description || `由内置模板「${template.name}」创建`,
-            provider: tplModel.provider || tplConn.provider || '',
-            modelName: tplModel.name || '',
+            provider,
+            modelName,
             apiKey: apiKey,
-            apiUrl: tplConn.baseUrl || tplModel.baseUrl || '',
+            apiUrl: baseUrl,
             temperature: pickNumber(0.7, tplGen.temperature),
             topP: pickNumber(0.9, tplGen.topP),
             maxTokens: pickInt(2000, tplGen.maxTokens),
@@ -219,7 +239,7 @@
             thinkChain: (tplCfg.chainOfThought && tplCfg.chainOfThought.enabled !== undefined) ? !!tplCfg.chainOfThought.enabled : false,
             jsonMode: false,
             systemPrompt: '',
-            config: tplCfg,
+            config: mergedCfg,
             isBuiltin: false
         };
     }
@@ -293,7 +313,10 @@
             // 2026-08-12 根治（QMZ-20260812-003）：应用预设不仅写 localStorage 选中，
             // 同时同步到后端顶层配置（PUT /user/settings/ai-config）——主窗口 buildAISettings
             // 读后端顶层 /user/ai-config，不依赖浏览器 localStorage 与缓存版本，切换即刻全局生效。
-            if (window.userSettingsService && typeof window.userSettingsService.saveAIConfig === 'function') {
+            // ★AICFG-UX B0：内置模板是风格模板，只更新「当前生效预设」（下面的 G3b 分支）。
+            //   不再把模板里的旧 model/apiUrl 镜像写进顶层（那正是 DeepSeek 错配/顶层被清空的来源）。
+            //   非内置用户预设仍按旧路径写顶层（其连接来自用户自己的选择）。
+            if (!preset.isBuiltin && window.userSettingsService && typeof window.userSettingsService.saveAIConfig === 'function') {
                 const conn = preset.config?.connection || {};
                 const model = preset.config?.model || {};
                 const gen = preset.config?.generation || {};
@@ -323,7 +346,7 @@
             if (preset.isBuiltin) {
                 const targetPreset = builtinBase
                     ? buildMergedPreset(builtinBase, preset)                  // 路径 A（有生效预设）
-                    : buildPresetFromTemplate(preset, editorApiKey);         // 路径 B（无生效预设·有 key）
+                    : buildPresetFromTemplate(preset, editorApiKey, this.config); // 路径 B（无生效预设·有 key；连接取当前表单）
                 let synced = false;
                 if (window.API) {
                     try {
@@ -337,6 +360,12 @@
                     }
                 }
                 await refreshPresetsAfterApply(this, targetPreset.id);
+                // ★AICFG-UX B0：上面 `loadData(preset.config)` 曾把模板的旧 model 载入表单；
+                //   实际保存/生效的是保留基底连接的 targetPreset。回填它，避免「表单显示 gpt-4、
+                //   实际仍是 DeepSeek」的新错位（也是再次点保存时复发的入口）。
+                if (targetPreset && targetPreset.config) {
+                    try { this.loadData(targetPreset.config); } catch (e) { /* 预览失败不阻塞提示 */ }
+                }
                 showToast(synced
                     ? `已应用模板「${preset.name}」（已启用）`
                     : `已应用模板「${preset.name}」，但启用状态未能写入服务器（实际生效可能未变）`,
@@ -509,6 +538,15 @@
     };
 
     // 导入/导出功能已拆分到 ai-config-editor-import-export.js
+
+    // ★AICFG-UX B0：把既有 toBackendPreset 暴露给用户设置页做「保存当前生效预设」，
+    //   不改 syncPresetToBackend 的「不写 isDefault」纪律（唯一写口仍是服务端 setDefault:true）。
+    //   同时复用一份映射，避免 settings-user 另抄字段。
+    if (window && typeof window === 'object') {
+        window.AIConfigPresetBridge = {
+            toBackendPreset: toBackendPreset
+        };
+    }
 
     // 订阅 AIPresetManager 变更，统一刷新 AI 配置页预设列表
     if (window.AIPresetManager && typeof window.AIPresetManager.onPresetsChange === 'function') {

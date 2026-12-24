@@ -53,6 +53,7 @@ const { Character, ChronicleV2, UserSave, UserCharacter } = require('../models')
 const QianlongService = require('../services/qianlongService');
 const ChronicleService = require('../services/chronicleService');
 const ownerResolver = require('../services/ownerResolver');
+const rosterFacts = require('../services/rosterFactsService');
 const entityRefResolver = require('../services/entityRefResolver');   // ★TD-20261117-ENTITYREF 件A：target 侧唯一入口
 const relationshipPairViewService = require('../services/relationshipPairViewService');   // ★TD-20261124-RELIDPAIR-VIEW：只读关系对投影
 // ★C-2（TD-DEADBUCKET-2）：**后端分数轴**（含月/日/辰小数）——越界判据用它（理由见 `outOfRangeWarning`）
@@ -685,7 +686,7 @@ router.get('/:id/qianlong', qianlongAuthGuard, async (req, res) => {
     const beads = await ChronicleV2.find({
       gameId, saveId, ownerType: owner.ownerType, ownerId: owner.ownerId, qianlong: true
     }).sort({ layer: -1, 'spacetime.year': 1, createdAt: 1 })
-      .select('entryId layerType layer ageTag summary flesh eventType source spacetime createdAt yaoProfile.hexagram yaoProfile.yaoOffsets yaoProfile.yaoArray yaoAnchor yaoChange versionHistory renown eventActorIds').lean();   // flesh 入选择集（2026-09-02：编辑卡 detail 预填需要·否则修订时看不见原文）；yaoProfile（ID-QIANLONG-YAOFACE 风险④·GET 缺卦象→前端编辑取不到旧卦）；yaoProfile.yaoArray（TD-QIANLONG-YAOFACE-A 2026-09-05 边改边测：六爻图示阴阳棒需要·否则 fallback 全阳爻·难观察明细）；yaoAnchor/yaoChange/versionHistory（TD-QIANLONG-YAOFACE-A 2026-09-05：事件珠"触及之爻"读回预填需要·否则改了刷新不见·复用经历珠结构 chronicle-v2.js `yaoProfile`（原 :357-386）/`versionHistory`（原 :500-515））；★renown（2026-09-28 雷实测「勾了此事必传，关闭再打开勾又没了」）——**读侧投影白名单漏字段**：写侧八段已通（库内 renown=true），但本投影不取 ⇒ 编辑器收不到 ⇒ 勾选框永远填不上。与物化/同步白名单漏字段（EMB-5/YAOFACE-Q3/renown）**同型·第四例**（判例㉒）；★eventActorIds（★TD-20260928-ACTORS N-2d·§四-甲 **第 7 段**·写口链九段之第 7 段·**同型第五例**）：`world` 事件珠「涉及人物」写侧九段全通而此处不取 ⇒ **读不回**（多选框永远填不上）⇒ C-E1 契约锚（写入口字段必须能读回）会强制本键存在。
+      .select('entryId layerType layer ageTag summary flesh eventType source spacetime createdAt yaoProfile.hexagram yaoProfile.yaoOffsets yaoProfile.yaoArray yaoAnchor yaoChange versionHistory renown eventActorIds targetCharIds metadata.roster qianlong ownerType ownerId').lean();   // ★TD-20261222-ROSTER-LEADER-TIME：补 ownerType/ownerId/targetCharIds/metadata.roster/qianlong 以给 isRoster 标记（与名册读面同一判据，见下方 withLabels）。其余投影注释照旧：flesh 入选择集（2026-09-02：编辑卡 detail 预填需要·否则修订时看不见原文）；yaoProfile（ID-QIANLONG-YAOFACE 风险④·GET 缺卦象→前端编辑取不到旧卦）；yaoProfile.yaoArray（TD-QIANLONG-YAOFACE-A 2026-09-05 边改边测：六爻图示阴阳棒需要·否则 fallback 全阳爻·难观察明细）；yaoAnchor/yaoChange/versionHistory（TD-QIANLONG-YAOFACE-A 2026-09-05：事件珠"触及之爻"读回预填需要·否则改了刷新不见·复用经历珠结构 chronicle-v2.js `yaoProfile`（原 :357-386）/`versionHistory`（原 :500-515））；★renown（2026-09-28 雷实测「勾了此事必传，关闭再打开勾又没了」）——**读侧投影白名单漏字段**：写侧八段已通（库内 renown=true），但本投影不取 ⇒ 编辑器收不到 ⇒ 勾选框永远填不上。与物化/同步白名单漏字段（EMB-5/YAOFACE-Q3/renown）**同型·第四例**（判例㉒）；★eventActorIds（★TD-20260928-ACTORS N-2d·§四-甲 **第 7 段**·写口链九段之第 7 段·**同型第五例**）：`world` 事件珠「涉及人物」写侧九段全通而此处不取 ⇒ **读不回**（多选框永远填不上）⇒ C-E1 契约锚（写入口字段必须能读回）会强制本键存在。
 
     // ★TL-6（W8·令 §四「物化缺口警报针」）：faction/world 档内 0 珠而模板有珠 ⇒ 警报——「新档空树」欠账
     //   （TL-4 令 :90）的机器可读哨（师兄现象回潮的第一信号·TD-B2 §五 S51-物化缺口族）。
@@ -721,7 +722,13 @@ router.get('/:id/qianlong', qianlongAuthGuard, async (req, res) => {
     // 跨角色对表用（拜师珠与收徒珠同一时间锚）；服务端算好，前端零换算；精度到日不到辰（雷定音）。
     const CalendarDisplay = require('../services/calendarDisplay');
     const cal = await CalendarDisplay._load(gameId);
-    const withLabels = beads.map(b => ({ ...b, labels: CalendarDisplay.computeLabels(b.spacetime, cal) }));
+    // ★TD-20261222-ROSTER-LEADER-TIME：读侧显式给 isRoster（服务端名册域同判据），
+    //   前端不再靠形状/三元组猜“名册可不可编”；通用事件 PUT 亦据此拒写（见下方 PUT）。
+    const withLabels = beads.map(b => ({
+      ...b,
+      labels: CalendarDisplay.computeLabels(b.spacetime, cal),
+      ...(rosterFacts.isRosterBead(b) ? { isRoster: true, rosterKind: b.metadata?.roster?.kind || 'join' } : {})
+    }));
     return ResponseUtil.success(res, {
       characterId: owner.ownerId,
       ownerType: owner.ownerType,
@@ -1032,6 +1039,11 @@ router.put('/:id/qianlong/:beadId', qianlongAuthGuard, validateBody(qianlongSche
       ownerType: beadOwnerType, ownerId: req.params.id, qianlong: true
     });
     if (!bead) return ResponseUtil.error(res, '潜龙事件珠不存在（或非 qianlong 珠·禁改）', 404);
+    // ★TD-20261222-ROSTER-LEADER-TIME：名册档案不是作者事件珠——不许穿通用事件卡 PUT 改时间/层/flesh。
+    //   名册专用改时口 = PUT /api/factions/:id/roster/:entryId/time（loose coupling：路由单闸、先拒后写）。
+    if (rosterFacts.isRosterBead(bead)) {
+      return ResponseUtil.error(res, '名册档案由势力名册专用写口维护——通用潜龙事件 PUT 禁改（请到势力面板📋名册修订时间）', 409);
+    }
 
     // ★★TD-20260928-ACTORS（N-2d·**S-1 补修**·P3 反核 · P0 裁定「400 响亮」）：PUT 同闸——
     //   非 world 携带 `eventActorIds`（含 `[]`）⇒ **400**，不许静默忽略。

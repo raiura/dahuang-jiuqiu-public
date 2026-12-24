@@ -30,6 +30,8 @@
     // ★TD-20261212-FRONTEND-ROSTERUI-V2（A1·存档列表缓存·工程既有能力 GET /api/user/saves）
     let _fcSaves = [];           // 存档列表 [{id,name}]（取不到 ⇒ 空 ⇒ 面板降级为只看模板正源）
     let _fcRosterViewSave = '__template__';   // 名册面板当前查看的档（默认模板正源·A1）
+    let _fcRosterEditEntryId = null;          // ★名册行修订态：null=记新行；非空=改既有模板行的内容/时间
+    let _fcRosterTplRows = [];                // 模板正源行缓存（供 ✎ 修订回填表单）
     let _fcEditing = null;   // 正在编辑的势力 id（null=新建）
 
     // ========== API（面板只读写不越权） ==========
@@ -38,17 +40,47 @@
         create: (data) => global.API.post('/factions', { ...data, gameId: _fcGameId() }),
         update: (id, data) => global.API.put(`/factions/${encodeURIComponent(id)}`, data),
         remove: (id) => global.API.delete(`/factions/${encodeURIComponent(id)}`),
-        setLeader: (id, characterId) => global.API.put(`/factions/${encodeURIComponent(id)}/leader`, { leaderId: characterId }),
+        // ★TD-20261222-ROSTER-LEADER-TIME：可带名册变更时间；省略=后端取主干历起点（不再回退1年）。
+        setLeader: (id, characterId, rosterSpacetime) => global.API.put(`/factions/${encodeURIComponent(id)}/leader`,
+            rosterSpacetime ? { leaderId: characterId, rosterSpacetime } : { leaderId: characterId }),
         listChars: () => global.API.get('/characters', { gameId: _fcGameId() }),
         listScenes: () => global.API.get(`/games/${encodeURIComponent(_fcGameId())}/scenes`),
         // ★TD-INTELSPREAD-F4（名册面板·雷 2026-11-23 批准乙案）：名册读/写两路（走名册写口·形状内建）
         rosterList: (id, saveId) => global.API.get(`/factions/${encodeURIComponent(id)}/roster`, saveId ? { saveId } : {}),
         rosterRecord: (id, data) => global.API.post(`/factions/${encodeURIComponent(id)}/roster`, data),
+        // ★名册专用修订（内容/轻标注/时间；模板原件改后后端按 materializedFrom 同步副本）。
+        rosterUpdate: (id, entryId, data) => global.API.put(`/factions/${encodeURIComponent(id)}/roster/${encodeURIComponent(entryId)}`, data),
+        // ★作者勘误：删除模板名册行（连同其基线副本；档内分叉保留并解锚）。
+        rosterDelete: (id, entryId) => global.API.delete(`/factions/${encodeURIComponent(id)}/roster/${encodeURIComponent(entryId)}`),
+        // ★手动「填入」：不带 saveId=全部未软删有效存档；带 saveId=只填所选档（沿用基线守卫，不覆盖档内分叉）。
+        rosterSyncTemplate: (id, saveId) => global.API.post(`/factions/${encodeURIComponent(id)}/roster/sync`, saveId ? { saveId } : {}),
         listPlayerChars: () => global.API.get('/user-characters'),
         // ★TD-20261212-FRONTEND-ROSTERUI-V2（A1）：存档列表（**既有端点·不新造接口**）——
         //   成法照潜龙编辑器顶部档位选择器（public/js/qianlong-editor/api.js:255 loadSaves）
         listSaves: () => global.API.get('/user/saves', { gameId: _fcGameId(), limit: 100 })
     };
+
+    // ★TD-20261222-ROSTER-LEADER-TIME：面板时间输入唯一归一（年必填才发；全空=让后端取主干历起点）。
+    function _fcReadRosterSpacetime(prefix) {
+        const yRaw = (document.getElementById(prefix + 'Year')?.value || '').trim();
+        const mRaw = (document.getElementById(prefix + 'Month')?.value || '').trim();
+        const dRaw = (document.getElementById(prefix + 'Day')?.value || '').trim();
+        if (!yRaw) {
+            if (mRaw || dRaw) return { ok: false, msg: '填月/日时须同时填年（全空=使用本书主干历起点）' };
+            return { ok: true, value: null };
+        }
+        const y = Number(yRaw);
+        if (!Number.isInteger(y) || y <= 0) return { ok: false, msg: '年须为正整数' };
+        const sp = { year: y };
+        if (mRaw) { const m = Number(mRaw); if (!Number.isInteger(m) || m < 1 || m > 12) return { ok: false, msg: '月须为 1–12' }; sp.month = m; }
+        if (dRaw) {
+            if (!mRaw) return { ok: false, msg: '填日时须同时填月（大荒历 12 月 × 30 日）' };
+            const d = Number(dRaw);
+            if (!Number.isInteger(d) || d < 1 || d > 30) return { ok: false, msg: '日须为 1–30' };
+            sp.day = d;
+        }
+        return { ok: true, value: sp };
+    }
 
     // ========== 渲染 ==========
     function _fcRenderList() {
@@ -71,8 +103,8 @@
                     <button class="btn btn-sm btn-secondary" data-action="fcEdit" data-fid="${_fcEsc(f._id)}">✏️ 编辑</button>
                     <button class="btn btn-sm btn-secondary" data-action="fcLeader" data-fid="${_fcEsc(f._id)}">👑 首领</button>
                     <button class="btn btn-sm btn-danger" data-action="fcDelete" data-fid="${_fcEsc(f._id)}" data-name="${_fcEsc(f.name)}">🗑️ 解散</button>
-                    ${f.isRogueCollective ? '' : `<button class="btn btn-sm btn-secondary" data-action="fcQianlong" data-fid="${_fcEsc(f._id)}">🐉 潜龙珠</button>`}
-                    ${f.isRogueCollective ? '' : `<button class="btn btn-sm btn-secondary" data-action="fcQianlongTpl" data-fid="${_fcEsc(f._id)}" title="势力正源（模板层 __template__）——血肉写在正源，开档物化/显式同步下发">📜 正源</button>`}
+                    ${f.isRogueCollective ? '' : `<button class="btn btn-sm btn-secondary" data-action="fcQianlong" data-fid="${_fcEsc(f._id)}" title="潜龙珠：当前存档的势力珠串（档内可编；各档数据按 saveId 隔离）">🐉 潜龙珠·当前档</button>`}
+                    ${f.isRogueCollective ? '' : `<button class="btn btn-sm btn-secondary" data-action="fcQianlongTpl" data-fid="${_fcEsc(f._id)}" title="正源：书级模板正源 __template__（跨档共享的骨架与过去史；写这里不等于改某个具体档）">📜 正源·模板</button>`}
                     ${f.isRogueCollective ? '' : `<button class="btn btn-sm btn-secondary" data-action="fcRoster" data-fid="${_fcEsc(f._id)}" data-name="${_fcEsc(f.name)}" title="名册（TD-INTELSPREAD-F4）——势力的在册案卷：谁带来的/来自哪里/职位或大变更（入册→变更→离册·名册成时间线）">📋 名册</button>`}
                 </td>
             </tr>`).join('');
@@ -182,6 +214,14 @@
                 <p class="form-hint">当前首领：${f.leaderName ? _fcEsc(f.leaderName) : '（待定）'} ｜ 势力卦象：${f.hexagram ? _fcEsc(f.hexagram) : '待定'}（=首领本命卦，首领变更后自动重算）</p>
                 <div class="form-group"><label class="form-label">新首领</label>
                     <select class="form-input" id="fcLeaderPick">${_fcCharOptions(f.leaderId)}</select></div>
+                <div class="form-group"><label class="form-label">名册变更时间（可选；留空=本书主干历起点，不再落1年1月1日）</label>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <input class="form-input" id="fcLeaderRosterYear" type="number" min="1" step="1" placeholder="年（留空=历法起点）" style="width:180px;">
+                        <input class="form-input" id="fcLeaderRosterMonth" type="number" min="1" max="12" step="1" placeholder="月(可空)" style="width:110px;">
+                        <input class="form-input" id="fcLeaderRosterDay" type="number" min="1" max="30" step="1" placeholder="日(可空)" style="width:110px;">
+                    </div>
+                    <p class="form-hint" style="font-size:11px;color:#8a94a8;">首领变更会自动记一条名册档案到模板正源；填了年才用你给的时间，层标「第N世」由后端按势力立宗年重算。</p>
+                </div>
                 <div style="margin-top:10px;display:flex;gap:8px;">
                     <button class="btn btn-success" data-action="fcLeaderSave" data-fid="${_fcEsc(f._id)}">💾 确认变更</button>
                     <button class="btn btn-secondary" data-action="fcCancel">取消</button>
@@ -390,8 +430,10 @@
 
     async function fcLeaderSave(fid) {
         const leaderId = document.getElementById('fcLeaderPick')?.value || null;
+        const timeRead = _fcReadRosterSpacetime('fcLeaderRoster');
+        if (!timeRead.ok) { _fcMsg(timeRead.msg); return; }
         try {
-            await fcApi.setLeader(fid, leaderId);
+            await fcApi.setLeader(fid, leaderId, timeRead.value);
             _fcEditing = null;
             await fcReload();
             await _fcSyncCharacterCache();   // 角色卡 👑 徽标同步
@@ -499,7 +541,7 @@
                 <span class="fc-roster-time" style="flex:0 0 136px;white-space:nowrap;font-size:12px;color:#8ab;">${_fcEsc(_fcRosterTime(r))}</span>
                 <span class="fc-roster-kind" style="flex:0 0 44px;white-space:nowrap;font-size:12px;color:${_FC_KIND_COLOR[r.kind] || '#8ab'};font-weight:600;">${_FC_KIND_NAME[r.kind] || r.kind}</span>
                 <span class="fc-roster-sum" title="${_fcEsc(r.summary || '')}" style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#dfe6f2;">${_fcEsc(r.summary || '')}</span>
-                <span style="flex:0 0 auto;">${(r.kind !== 'leave' && canLeave) ? `<button class="btn btn-sm btn-secondary" data-action="fcRosterLeave" data-fid="${_fcEsc(f._id)}" data-pid="${_fcEsc(r.personId)}" data-pt="${_fcEsc(r.personType)}">记离册</button>` : ''}</span>
+                <span style="flex:0 0 auto;display:flex;gap:5px;">${canLeave ? `<button class="btn btn-sm btn-secondary" data-action="fcRosterEdit" data-fid="${_fcEsc(f._id)}" data-eid="${_fcEsc(r.entryId)}" title="在下文名册表单中修订内容/时间">✎ 修订</button>` : ''}${(r.kind !== 'leave' && canLeave) ? `<button class="btn btn-sm btn-secondary" data-action="fcRosterLeave" data-fid="${_fcEsc(f._id)}" data-pid="${_fcEsc(r.personId)}" data-pt="${_fcEsc(r.personType)}" title="先按主干历起点记离册；生成后可用✎修订改到有据时间">记离册</button>` : ''}${canLeave ? `<button class="btn btn-sm btn-danger" data-action="fcRosterDelete" data-fid="${_fcEsc(f._id)}" data-eid="${_fcEsc(r.entryId)}" title="删除这条模板名册行及其基线副本；档内分叉副本保留">🗑️ 删除</button>` : ''}</span>
             </div>`).join('');
     }
 
@@ -561,7 +603,7 @@
         const viewName = st.isTplView ? '模板正源（__template__）' : (st.viewLabel || st.viewSave);
         return `
             <div class="fc-roster-sec" data-src="${st.isTplView ? 'template' : 'save'}" data-view="${_fcEsc(st.viewSave)}" style="margin-top:10px;">
-                <div class="fc-roster-sec-title" style="font-size:12px;font-weight:700;color:${st.isTplView ? '#8ab' : '#9c9'};padding:4px 2px;">${st.isTplView ? '📜' : '📄'} ${_fcEsc(viewName)} · ${st.nView} 行${st.isTplView ? '' : '（只读查看）'}</div>
+                <div class="fc-roster-sec-title" style="font-size:12px;font-weight:700;color:${st.isTplView ? '#8ab' : '#9c9'};padding:4px 2px;">${st.isTplView ? '📜' : '📄'} ${_fcEsc(viewName)} · ${st.nView} 行${st.isTplView ? '' : '（查看）'}</div>
                 <div class="qe-bead-list" style="border:1px solid rgba(255,255,255,.08);border-radius:6px;">${_fcRowHtml(f, st.viewRows, st.isTplView) || _fcEmptyHtml(st.isTplView ? '（模板正源尚无记录）' : '（该档尚无记录）')}</div>
             </div>`;
     }
@@ -578,36 +620,52 @@
         if (diffEl) diffEl.outerHTML = _fcDiffHtml(st);
         const secEl = host.querySelector('.fc-roster-sec');
         if (secEl) secEl.outerHTML = _fcViewSectionHtml(f, st);
+        // ★换档时必须同步「填入所选存档」按钮的禁用态：初始模板视图是禁用的，选了档才放开。
+        const syncSelBtn = host.querySelector('[data-action="fcRosterSyncSelected"]');
+        if (syncSelBtn) {
+            syncSelBtn.disabled = st.isTplView || !st.saves.length;
+            syncSelBtn.title = st.isTplView
+                ? '请先在上方「看哪个档」选择一个存档'
+                : '把模板正源名册填入当前所选存档：补缺、对齐同基线副本；档内分叉保留';
+        }
     }
 
     async function fcRoster(f) {
         const host = document.getElementById('fcFormHost');
         if (!host) return;
-        // ★TD-20261212-FRONTEND-ROSTERUI-V2（A1/A3·只读查看 + 差异对照）：
-        //   模板正源（__template__）与**所选档**分开取；所选档由面板顶部选择器决定（默认模板正源）。
-        //   ★本批**只读**：除下方「记名册」表单外**无任何写动作**；**不做注入**（另批·口径待定）。
-        //   ★写入目标**固定模板正源**（A2）——记名册/记离册都写 __template__，不再随当前档变化。
+        // ★TD-20261212-FRONTEND-ROSTERUI-V2（A1/A3·查看对照）＋ 手动填充（2026-12-22）：
+        //   模板正源（__template__）与所选档分开取；记名册/记离册写模板；「📥 填入」按钮把模板基线手动填入选定或全部有效档。
+        //   直接编辑行仍只对模板开放（所选存档行只读）。
         _fcRosterFid = f._id;
         const st = await _fcRosterState(f);
+        _fcRosterEditEntryId = null;
+        _fcRosterTplRows = st.tplRows || [];
         const { npcs, players } = await _fcRosterChars();
         const npcOpts = npcs.map(c => `<option value="${_fcEsc(c._id)}" data-pt="character">${_fcEsc(c.name)}</option>`).join('');
         const playerOpts = players.map(c => `<option value="${_fcEsc(c._id || c.characterId)}" data-pt="playerCharacter">${_fcEsc(c.name)}（玩家）</option>`).join('');
-        // ★A1·档选择器（默认模板正源·只读查看）
+        // ★A1·档选择器（默认模板正源；选档可查看，也可手动把模板名册填入该档）
         const pickerOpts = ['<option value="__template__"' + (st.isTplView ? ' selected' : '') + '>📜 模板正源（__template__）</option>']
             .concat(st.saves.map(s => '<option value="' + _fcEsc(s.id) + '"' + (s.id === st.viewSave ? ' selected' : '') + '>📄 ' + _fcEsc(s.name || ('…' + s.id.slice(-8))) + '（…' + _fcEsc(s.id.slice(-8)) + '）</option>')).join('');
         const viewPickerHtml = `
             <div class="fc-roster-picker" style="margin:10px 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:nowrap;">
                 <label class="form-label" for="fcRosterViewSave" style="flex:0 0 auto;white-space:nowrap;">看哪个档</label>
                 <select id="fcRosterViewSave" style="flex:1 1 auto;min-width:0;">${pickerOpts}</select>
-                <span style="flex:0 0 auto;font-size:11px;color:#8a94a8;white-space:nowrap;">（只读查看 · 本批不注入）</span>
+                <span style="flex:0 0 auto;font-size:11px;color:#8a94a8;white-space:nowrap;">（查看对照）</span>
             </div>`
             + (st.saves.length ? '' : '<div style="font-size:11px;color:#e0a060;margin-bottom:4px;">★存档列表取不到（未登录或端点失败）——暂时只能看模板正源。</div>');
+        // ★手动填入：以前这处只有“只读查看”，现在给出清楚的「所选档 / 全部有效档」按钮。
+        const syncBarHtml = `
+            <div class="fc-roster-syncbar" style="margin:6px 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-primary" data-action="fcRosterSyncSelected" data-fid="${_fcEsc(f._id)}" ${(st.isTplView || !st.saves.length) ? 'disabled' : ''} title="${st.isTplView ? '请先在上方「看哪个档」选择一个存档' : '把模板正源名册填入当前所选存档：补缺、对齐同基线副本；档内分叉保留'}">📥 填入所选存档</button>
+                <button class="btn btn-sm btn-primary" data-action="fcRosterSyncAll" data-fid="${_fcEsc(f._id)}" ${st.saves.length ? '' : 'disabled'} title="把模板正源名册填入全部未删除的有效存档：补缺、对齐同基线副本；档内分叉保留">📥 一键填入全部存档</button>
+                <span id="fcRosterSyncMsg" style="font-size:11px;color:#9fb1cc;">只填模板基线条目：不删档内名册、不覆盖档内分叉、不改模板。</span>
+            </div>`;
         // ★A2·写入目标**固定模板正源**——面板上写明（写口调用方式不变·只改 saveId 取法）
         //   ★P3 反核低危#2 已修：本条**只出现一次**（原写法上方 + 表单上方各渲染一遍·易被读成两个写入目标）。
         const writeTargetHtml = `
             <div class="fc-roster-writetarget" data-write-save="__template__" style="margin:8px 0;padding:8px 12px;border-radius:6px;border:1px solid rgba(138,170,221,.45);background:rgba(138,170,221,.08);font-size:12px;">
                 ✍️ 写入目标：<code style="color:#cfe0ff;">__template__（模板正源 · 过去史 · 全体档共享）</code>
-                <span style="color:#9aa6bd;">——记名册与记离册**都写这里**；上面选的存档只用于查看对照。</span>
+                <span style="color:#9aa6bd;">——记名册与记离册**都写这里**；上方「📥 填入」可手动把模板名册基线补进所选/全部存档。</span>
             </div>`;
         host.innerHTML = `
         <div class="card"><div class="card-body">
@@ -629,27 +687,34 @@
             <h3>📋 名册 · ${_fcEsc(f.name)}（势力的在册案卷）</h3>
             <p class="form-hint">名册只记关键骨架——写一句像档案的事件（谁带来的/来自哪里/职位或大变更·**融在句子里**）。入册→变更→离册（名册成时间线·不物理删）。</p>
             ${viewPickerHtml}
+            ${syncBarHtml}
             ${writeTargetHtml}
             ${_fcDiffHtml(st)}
             ${_fcViewSectionHtml(f, st)}
-            <p class="form-hint" style="font-size:11px;color:#888;margin-top:8px;">★模板正源 = 势力正源（过去史·写一次·各档共享）——**记名册与记离册都写这里**。★所选存档**只读查看**（看它已有什么、与模板差在哪）；★「模板 → 所选档」的注入属**另批**（会复制数据·口径未定）——本批不写库。</p>
+            <p class="form-hint" style="font-size:11px;color:#888;margin-top:8px;">★模板正源 = 势力正源（过去史·写一次·各档共享）——**记名册与记离册都写这里**。★保存模板修订会自动同步到所有有效存档；也可用上方「📥 填入所选存档 / 一键填入全部存档」手动补齐（只动模板基线副本，不删档内名册、不覆盖与上次同步基线不同的档内分叉）。</p>
             <hr/>
-            <h4>记名册行（写一句像档案的事件）</h4>
-            <div style="font-size:11px;color:#8a94a8;margin:0 0 6px;">↑ 这一条记入 <code style="color:#cfe0ff;">__template__</code> 模板正源——写入目标固定不变，与上面「看哪个档」无关。</div>
+            <h4 id="fcRosterFormTitle">记名册行（写一句像档案的事件）</h4>
+            <div id="fcRosterFormHint" style="font-size:11px;color:#8a94a8;margin:0 0 6px;">↑ 这一条记入 <code style="color:#cfe0ff;">__template__</code> 模板正源——写入目标固定不变，与上面「看哪个档」无关。</div>
             <div class="fc-roster-form">
             <div style="margin-bottom:8px;">
                 <textarea id="fcRosterSummary" rows="2" style="width:100%;resize:vertical;" placeholder="如：林婉，东海散仙丘人氏，家族获罪收录入宗。初列为侍，后归长公主轩辕霓裳近身，为贴身侍女。"></textarea>
+            </div>
+            <div class="form-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
+                <div><label class="form-label">事件年（留空=本书主干历起点）</label><input class="form-input" id="fcRosterYear" type="number" min="1" step="1" placeholder="年（正整数）"></div>
+                <div><label class="form-label">月（可空）</label><input class="form-input" id="fcRosterMonth" type="number" min="1" max="12" step="1" placeholder="1–12"></div>
+                <div><label class="form-label">日（可空；填日须填月）</label><input class="form-input" id="fcRosterDay" type="number" min="1" max="30" step="1" placeholder="1–30"></div>
             </div>
             <div class="form-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
                 <div><label class="form-label">人（指称锚·必填·${npcs.length} 人）</label>
                     <select id="fcRosterPerson"><optgroup label="角色">${npcOpts}</optgroup><optgroup label="玩家角色">${playerOpts}</optgroup></select></div>
                 <div><label class="form-label">变更类型</label>
-                    <select id="fcRosterKind"><option value="join">入册</option><option value="change">变更</option></select></div>
+                    <select id="fcRosterKind"><option value="join">入册</option><option value="change">变更</option><option value="leave">离册</option></select></div>
                 <div><label class="form-label">谁带来的（可选·软标注）</label><input id="fcRosterBy" placeholder="如：轩辕霓裳（融在句子里·此格只作标注）"></div>
             </div>
             </div>
             <div style="margin-top:8px;">
-                <button class="btn btn-success" data-action="fcRosterSave" data-fid="${_fcEsc(f._id)}">💾 记名册</button>
+                <button class="btn btn-success" id="fcRosterSaveBtn" data-action="fcRosterSave" data-fid="${_fcEsc(f._id)}">💾 记名册</button>
+                <button class="btn btn-secondary" id="fcRosterCancelEdit" data-action="fcRosterCancelEdit" data-fid="${_fcEsc(f._id)}" style="display:none;">取消修订</button>
                 <button class="btn btn-secondary" data-action="fcCancel">关闭</button>
             </div>
             <div id="fcRosterMsg" class="form-hint" style="margin-top:6px;"></div>
@@ -663,25 +728,43 @@
         const personId = personSel?.value || '';
         const personType = personSel?.selectedOptions?.[0]?.dataset?.pt || 'character';
         const summary = document.getElementById('fcRosterSummary')?.value?.trim() || '';
-        if (!personId) { if (msg) msg.textContent = '请先选在册人'; return; }
+        const editingId = _fcRosterEditEntryId;
+        if (!editingId && !personId) { if (msg) msg.textContent = '请先选在册人'; return; }
         if (!summary) { if (msg) msg.textContent = '请写一句像档案的事件（叙事是主体·作者的原文就是珠的话）'; return; }
+        const timeRead = _fcReadRosterSpacetime('fcRoster');
+        if (!timeRead.ok) { if (msg) msg.textContent = timeRead.msg; return; }
+        const kind = document.getElementById('fcRosterKind')?.value || 'join';
+        const broughtBy = document.getElementById('fcRosterBy')?.value || '';
         // ★TD-20261212-FRONTEND-ROSTERUI-V2（A2·写入目标**固定模板正源**）：
         //   改前取 localStorage 当前档（有当前档时写进档内）⇒ 改后**恒写 __template__**（写口调用方式不变·只改 saveId 取法）。
         const saveId = '__template__';
         try {
-            const r = await fcApi.rosterRecord(fid, {
-                personId, personType, summary,
-                broughtBy: document.getElementById('fcRosterBy')?.value || '',
-                kind: document.getElementById('fcRosterKind')?.value || 'join',
-                saveId
-            });
-            const tip = r?.duplicate ? '已记（幂等·同日同事不重复）' : `已记名册（${r?.entryId || ''}）`;
+            let tip;
+            if (editingId) {
+                // ★名册专用修订：内容/轻标注/时间一起提交；只改模板原件，副本由后端按 materializedFrom 同步。
+                const r = await fcApi.rosterUpdate(fid, editingId, {
+                    summary, kind, broughtBy,
+                    ...(timeRead.value ? { spacetime: timeRead.value } : {})
+                });
+                const syncWarn = r?.syncedCopies && r.syncedCopies.ok === false;
+                tip = syncWarn
+                    ? `模板已保存（${r.ageTag || '层标未变'}），但同步到存档失败（${r.syncedCopies.reason || 'sync_error'}）——请稍后再点「保存修订」重试（不会丢本次模板修订）`
+                    : `已保存修订 · ${r.ageTag || '层标未变'}${r.updatedCopies ? ' · 同步档内副本 ' + r.updatedCopies + ' 条' : ''}${r.syncedCopies?.preserved ? ' · 保留档内分叉 ' + r.syncedCopies.preserved + ' 条' : ''}`;
+                _fcRosterEditEntryId = null;
+            } else {
+                const r = await fcApi.rosterRecord(fid, {
+                    personId, personType, summary, broughtBy, kind, saveId,
+                    ...(timeRead.value ? { spacetime: timeRead.value } : {})
+                });
+                tip = r?.duplicate ? '已记（幂等·同日同事不重复）' : `已记名册（${r?.entryId || ''}）`;
+                if (r?.synced && r.synced.ok === false) tip += ` —— 但同步到存档失败（${r.synced.reason || 'sync_error'}），请稍后重新提交同名册行重试`;
+            }
             const f = _fcList.find(x => String(x._id) === String(fid));
             if (f) await fcRoster(f);   // ★面板重绘（新行入列）
             // ★面板重绘会把提示消息一起冲掉 ⇒ 补写回**新的**消息位（否则「点了像没反应」）
             const msg2 = document.getElementById('fcRosterMsg');
             if (msg2) msg2.textContent = tip;
-        } catch (e) { if (msg) msg.textContent = e.message || '记名册失败'; }
+        } catch (e) { if (msg) msg.textContent = e.message || (editingId ? '保存修订失败' : '记名册失败'); }
     }
 
     async function fcRosterLeave(fid, pid, pt) {
@@ -691,7 +774,86 @@
             await fcApi.rosterRecord(fid, { personId: pid, personType: pt || 'character', kind: 'leave', saveId });
             const f = _fcList.find(x => String(x._id) === String(fid));
             if (f) await fcRoster(f);
+            const msg2 = document.getElementById('fcRosterMsg');
+            if (msg2) msg2.textContent = '已记离册（默认记在主干历起点；可点行内「✎ 修订」改成有据时间）';
         } catch (e) { global.alert(e.message || '记离册失败'); }
+    }
+
+    // ★名册行内修订：不弹浏览器 prompt——复用下方「记名册」同款表单回填（叙事/类型/时间/谁带来），
+    //   点击行内「✎ 修订」进入编辑态，保存走 PUT /roster/:entryId（内容+时间一并）；人锚不在此改。
+    function fcRosterEdit(fid, entryId) {
+        const row = _fcRosterTplRows.find(x => String(x.entryId) === String(entryId));
+        if (!row) return;
+        _fcRosterEditEntryId = String(entryId);
+        const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v == null ? '' : String(v); };
+        setV('fcRosterSummary', row.summary || '');
+        setV('fcRosterBy', row.broughtBy || '');
+        setV('fcRosterKind', row.kind || 'join');
+        const sp = row.spacetime || {};
+        setV('fcRosterYear', sp.year != null ? sp.year : '');
+        setV('fcRosterMonth', sp.month != null ? sp.month : '');
+        setV('fcRosterDay', sp.day != null ? sp.day : '');
+        const p = document.getElementById('fcRosterPerson');
+        if (p) { p.value = row.personId || ''; p.disabled = true; }
+        const title = document.getElementById('fcRosterFormTitle');
+        if (title) title.textContent = '✎ 修订名册行（内容 / 类型 / 时间）';
+        const hint = document.getElementById('fcRosterFormHint');
+        if (hint) hint.textContent = '正在修订既有名册档案：人锚固定；保存后写入模板正源并按 materializedFrom 同步副本；时间留空=保持原时间，填了则后端重算层标。';
+        const btn = document.getElementById('fcRosterSaveBtn');
+        if (btn) btn.textContent = '💾 保存修订';
+        const cancel = document.getElementById('fcRosterCancelEdit');
+        if (cancel) cancel.style.display = '';
+        const msg = document.getElementById('fcRosterMsg');
+        if (msg) msg.textContent = '';
+        const form = document.querySelector('.fc-roster-form');
+        if (form && form.scrollIntoView) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function fcRosterCancelEdit(fid) {
+        _fcRosterEditEntryId = null;
+        const f = _fcList.find(x => String(x._id) === String(fid));
+        if (f) await fcRoster(f);
+    }
+
+    // ★作者勘误：删除模板名册行（模板原件 + 未分叉基线副本）；档内分叉副本保留并解除物化锚。
+    async function fcRosterDelete(fid, entryId) {
+        const row = _fcRosterTplRows.find(x => String(x.entryId) === String(entryId));
+        if (!row) return;
+        const sample = String(row.summary || '').slice(0, 80);
+        if (!global.confirm(`确定删除这条名册行？\n${row.personName || '佚名'}：${sample}\n\n会同时删除模板原件与同基线的档内副本；档内已分叉副本会保留。删除后不可在界面撤销。`)) return;
+        try {
+            const r = await fcApi.rosterDelete(fid, entryId);
+            const f = _fcList.find(x => String(x._id) === String(fid));
+            if (f) await fcRoster(f);
+            const msg2 = document.getElementById('fcRosterMsg');
+            if (msg2) msg2.textContent = `已删除名册行；删除档内基线副本 ${r.deletedCopies || 0} 条${r.keptForks ? '；保留档内分叉 ' + r.keptForks + ' 条' : ''}`;
+        } catch (e) { global.alert(e.message || '删除名册行失败'); }
+    }
+
+    // ★手动「填入」：所选档 或 全部未软删有效存档。只写模板基线副本（补缺/对齐），档内分叉 localFork/baselineHash 保留。
+    async function fcRosterSyncTemplate(fid, mode) {
+        const msg = document.getElementById('fcRosterSyncMsg');
+        const f = _fcList.find(x => String(x._id) === String(fid));
+        if (!f) return;
+        const viewSave = _fcRosterViewSave || '__template__';
+        if (mode === 'selected' && viewSave === '__template__') {
+            if (msg) msg.textContent = '请先在「看哪个档」选择一个存档，再点「填入所选存档」。';
+            return;
+        }
+        const selLabel = document.getElementById('fcRosterViewSave')?.selectedOptions?.[0]?.textContent?.trim() || '所选存档';
+        if (msg) msg.textContent = '正在填入…';
+        try {
+            const r = await fcApi.rosterSyncTemplate(fid, mode === 'selected' ? viewSave : null);
+            if (!r || r.ok === false) throw new Error(r?.reason === 'sync_error' ? '部分模板根同步失败，请再试一次' : '名册填入失败');
+            await _fcRosterRefreshView();
+            const msg2 = document.getElementById('fcRosterSyncMsg');
+            const scope = mode === 'selected' ? `「${selLabel}」` : `全部有效存档（${r.saves} 档）`;
+            const text = `已填入${scope}：模板 ${r.roots} 根；新增 ${r.added}、更新 ${r.updated}、认亲 ${r.adopted}、保留档内分叉 ${r.preserved}。`;
+            if (msg2) msg2.textContent = text;
+            else global.alert(text);
+        } catch (e) {
+            if (msg) msg.textContent = e.message || '名册填入失败';
+        }
     }
 
     // ========== 事件绑定（全局委托，对齐 settings-objects 模式） ==========
@@ -711,6 +873,11 @@
             else if (action === 'fcRoster') { const f = _fcList.find(x => String(x._id) === btn.dataset.fid); if (f) fcRoster(f); }   // ★TD-INTELSPREAD-F4：名册面板
             else if (action === 'fcRosterSave') fcRosterSave(btn.dataset.fid);   // ★F4：记名册行
             else if (action === 'fcRosterLeave') fcRosterLeave(btn.dataset.fid, btn.dataset.pid, btn.dataset.pt);   // ★F4：记离册
+            else if (action === 'fcRosterEdit') fcRosterEdit(btn.dataset.fid, btn.dataset.eid);
+            else if (action === 'fcRosterCancelEdit') fcRosterCancelEdit(btn.dataset.fid);
+            else if (action === 'fcRosterDelete') fcRosterDelete(btn.dataset.fid, btn.dataset.eid);
+            else if (action === 'fcRosterSyncSelected') fcRosterSyncTemplate(btn.dataset.fid, 'selected');
+            else if (action === 'fcRosterSyncAll') fcRosterSyncTemplate(btn.dataset.fid, 'all');
             else if (action === 'fcCancel') { _fcEditing = null; const h = document.getElementById('fcFormHost'); if (h) h.innerHTML = ''; }
         });
         // ★TD-20261212-FRONTEND-ROSTERUI-V2（A1·档选择器切换 → 只读刷新名册与差异摘要·不写库）

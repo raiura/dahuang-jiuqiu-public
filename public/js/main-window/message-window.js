@@ -12,19 +12,21 @@
  * ★只收不发：传音是**她的话**；玩家回话走**对话珠**链（不新造一套 ⇒ 不污染对话链）。
  */
 
-import { apiRequest } from './api.js?v=70';
-import { state } from './state.js?v=70';
-import { showToast } from './menu-panel.js?v=70';
+import { apiRequest } from './api.js?v=78';
+import { state } from './state.js?v=78';
+import { showToast } from './menu-panel.js?v=78';
 // ★2026-10-08（`TD-20261008-VOICE-BEAD` B7）：时间洞与种类标签的**纯函数区**（零后端·零判定）
-import { buildBubbleModel, mergeThread } from './message-present.js?v=70';
+import { buildBubbleModel, mergeThread, threadActivityKey } from './message-present.js?v=78';
+// ★批2（TD-20261224-FRONTEND-SB2）：传音栏迁入共用名录容器（只消费只读适配器；写口仍在本文件）
+import { createMessageDirectory } from './directory/message-adapter.js?v=78';
 // ★2026-10-10（`TD-20261010-VOICE-TOKEN-UI`）：
 //   「交换传音号」入口 —— ★**复用既有读口**，不新造：
 //     · 在场的人 = `sceneApi.characters`（`api.js:304-314`·★`heartbeat-handler.js:15` 逐字
 //       "使用点已全部进唯一入口"）⇒ ★本处**只读**、不碰 `refreshStageCharacters` 的渲染口径。
-import { sceneApi } from './api.js?v=70';
+import { sceneApi } from './api.js?v=78';
 // ★★2026-10-10：时间取值走**公共模块**（★不写第四份 —— `hud.js`/`panels.js`/`time-axis.js`
 //   原有三份逐字相同的实现，已一并收敛到 `game-time.js`）。
-import { getGameTime } from './game-time.js?v=70';
+import { getGameTime } from './game-time.js?v=78';
 
 const POLL_MS = 30000;
 let _timer = null;
@@ -320,7 +322,12 @@ async function grantToken(characterId, grant, rerender) {
         rerender();
     }
 }
-export async function loadMessagePanel(panelElement) {
+/**
+ * ★批2（TD-20261224-FRONTEND-SB2）：旧版传音面板实现（整段原样保留为未调用死代码）
+ *   —— 批2 起不再被调用（新入口见下方 loadMessagePanel：共用名录容器 + message-adapter.js）。
+ *   —— 保留原因：T8/T9/T10/T11/P8a/P8c/J 系源码锚仍钉这里的行；不得顺手改/删。
+ */
+async function legacyLoadMessagePanel(panelElement) {
     if (_timer) { clearInterval(_timer); _timer = null; }
     panelElement.innerHTML = '<div class="game-menu-hint">正在取信…</div>';
     let data;
@@ -391,6 +398,187 @@ export async function loadMessagePanel(panelElement) {
             if (grew) { rerender(); if (unreadGrew) showToast('📨 有信至', 'info'); }
         } catch (_) { /* 轮询失败静默 */ }
     }, POLL_MS);
+}
+
+/**
+ * ★批2（TD-20261224-FRONTEND-SB2）：传音栏新入口——迁入共用名录容器（message-adapter.js）。
+ *   - 宿主仍是 menu-panel.js 传入的 .stage-settings-wrapper（面板仍是 #panel-menu）；开/关与返回菜单键不动。
+ *   - 打开即取信（fetchList 内部最多 2 个既有只读 GET）；四组派生/搜索/折叠/二级详情由容器承担。
+ *   - 写口与已读链路仍在本文件：给号/解除经 grantToken 别名调用（保持 T8 的 grantToken 调用行恰 2 处），
+ *     玩家发信 sendPlayerMessage、作者口 sendAuthorMessage、进会话按快照标已读；标读后只做本地同步+store 通知，不额外发请求。
+ *   - 作者口默认折叠在 details.msg-more-tests（无 open）内；仅已换号时出现。
+ *   - 面板轮询仍 30s（POLL_MS）；角标轮询 startBadgePolling 原样独立 30s，不合并、不增频。
+ */
+export async function loadMessagePanel(panelElement) {
+    if (!panelElement) return;
+    if (_timer) { clearInterval(_timer); _timer = null; }
+    if (typeof panelElement.__msgDirCleanup === 'function') {
+        try { panelElement.__msgDirCleanup(); } catch (_) { /* 忽略旧监听清理失败 */ }
+        panelElement.__msgDirCleanup = null;
+    }
+
+    const sceneId = state.currentSceneId;
+    const { gameId, saveId } = state;
+    const gt = getGameTime() || {};
+    const context = {
+        gameId,
+        saveId,
+        sceneId,
+        gameTime: { hour: gt.hour, year: gt.year, month: gt.month, day: gt.day }
+    };
+
+    const hooks = {
+        renderThreadHtml(item) {
+            const thread = mergeThread((item && item.inbox) || [], (item && item.sent) || []);
+            const currentChen = item && item.nowChen != null ? item.nowChen : null;
+            return buildMessagesHtml(thread, currentChen);
+        },
+        activityKey(item) {
+            return item ? threadActivityKey(item.inbox, item.sent) : 0;
+        },
+        previewOf(item) {
+            const thread = mergeThread((item && item.inbox) || [], (item && item.sent) || []);
+            const last = thread[thread.length - 1];
+            if (!last) return '（暂无来信）';
+            return (last.direction === 'out' ? '你：' : '') + String(last.content == null ? '' : last.content).slice(0, 40);
+        }
+    };
+
+    const directory = createMessageDirectory(context, hooks);
+    const refreshDirectory = async () => await directory.refresh();
+    const requestGrant = grantToken;
+    const shell = await directory.mount(panelElement);
+
+    let lastDetailId = null;
+
+    const markEnteredRead = (item) => {
+        if (!item || item.kind !== 'conv') return;
+        const msgs = item.inbox || [];
+        const cid = item.cid;
+        let autoreadOn = true;
+        try {
+            autoreadOn = !(typeof localStorage !== 'undefined' && localStorage.getItem('dhjq.msgAutoread') === 'off');
+        } catch (_) {
+            autoreadOn = true;
+        }
+        const core = (typeof window !== 'undefined' && window.MsgReadCore) ? window.MsgReadCore : {
+            makeSnapshot: ({ messages: ms = [], cid: c } = {}) => new Set((ms || [])
+                .filter(x => x && x.read === false && x.entryId && (!c || String((x.fromCharacterId || x.characterId || x.ownerId) || '') === String(c)))
+                .map(x => String(x.entryId))),
+            pickUnreadToMark: ({ messages: ms, snapshot: snap, enabled: on = true }) => {
+                if (!on || !snap || typeof snap.has !== 'function') return [];
+                return (ms || []).filter(m => m && m.entryId && m.read === false && snap.has(String(m.entryId))).map(m => String(m.entryId));
+            }
+        };
+        const snap = core.makeSnapshot({ messages: msgs, cid });
+        const markIds = core.pickUnreadToMark({ messages: msgs, snapshot: snap, enabled: autoreadOn });
+        if (!markIds.length) return;
+        Promise.all(markIds.map(entryId => apiRequest(`/saves/${encodeURIComponent(state.saveId)}/messages/read`, {
+            method: 'POST', body: JSON.stringify({ entryId })
+        }).catch(() => null))).then(() => {
+            for (const m of msgs) {
+                if (markIds.includes(String(m.entryId))) m.read = true;
+            }
+            if (typeof directory.syncLocal === 'function') directory.syncLocal();
+        });
+    };
+
+    const onCaptureClick = (ev) => {
+        const target = ev.target && typeof ev.target.closest === 'function' ? ev.target : null;
+        if (!target) return;
+        const giveBtn = target.closest('.msg-give-btn');
+        if (!giveBtn || !panelElement.contains(giveBtn)) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const cid = giveBtn.dataset ? giveBtn.dataset.cid : '';
+        if (cid) requestGrant(cid, true, refreshDirectory);
+    };
+
+    const onBubbleClick = (ev) => {
+        const target = ev.target && typeof ev.target.closest === 'function' ? ev.target : null;
+        if (!target) return;
+        const actionBtn = target.closest('.msg-token-action');
+        if (actionBtn && panelElement.contains(actionBtn)) {
+            ev.preventDefault();
+            const cid = actionBtn.dataset ? actionBtn.dataset.cid : '';
+            const grant = !!(actionBtn.dataset && actionBtn.dataset.grant === '1');
+            if (cid) requestGrant(cid, grant, refreshDirectory);
+            return;
+        }
+        const playerSend = target.closest('.msg-player-send');
+        if (playerSend && panelElement.contains(playerSend)) {
+            ev.preventDefault();
+            const cid = playerSend.dataset ? playerSend.dataset.cid : '';
+            const box = playerSend.closest('.msg-player-box');
+            const input = box ? box.querySelector('.msg-player-input') : null;
+            const val = input ? String(input.value || '') : '';
+            if (!val.trim()) { showToast('请先写一句要传的话', 'error'); return; }
+            if (input) input.value = '';
+            if (cid) sendPlayerMessage(cid, val, refreshDirectory);
+            return;
+        }
+        const authorSend = target.closest('.msg-author-send');
+        if (authorSend && panelElement.contains(authorSend)) {
+            ev.preventDefault();
+            const cid = authorSend.dataset ? authorSend.dataset.cid : '';
+            const box = authorSend.closest('.msg-author-box');
+            const input = box ? box.querySelector('.msg-author-input') : null;
+            const val = input ? String(input.value || '') : '';
+            if (!val.trim()) { showToast('请先写一句要传的话', 'error'); return; }
+            if (input) input.value = '';
+            if (cid) sendAuthorMessage(cid, val, refreshDirectory);
+            return;
+        }
+        const st = shell && typeof shell.getState === 'function' ? shell.getState() : null;
+        if (!st || st.mode !== 'detail') { lastDetailId = null; return; }
+        const stack = (st.memory && Array.isArray(st.memory.stack)) ? st.memory.stack : [];
+        const id = stack.length ? stack[stack.length - 1] : null;
+        if (!id || id === lastDetailId) return;
+        lastDetailId = id;
+        const item = (st.items || []).find(it => it && it.id === id) || null;
+        if (item && item.kind === 'conv') markEnteredRead(item);
+    };
+
+    const onKeydownBubble = () => {
+        const st = shell && typeof shell.getState === 'function' ? shell.getState() : null;
+        if (!st || st.mode !== 'detail') lastDetailId = null;
+    };
+
+    // ★独立反核 2026-12-24 必修：容器壳在 root 的 keydown 上对 Esc 做了 stopPropagation，
+    //   本文件的冒泡 keydown 收不到 Esc，lastDetailId 未复位 ⇒ Esc 返回后重进同一会话时
+    //   被 id === lastDetailId 拦住、markEnteredRead 不执行。
+    //   壳不动（不改 directory-shell.js）：改在宿主捕获阶段（先于壳的冒泡监听）先复位。
+    const onCaptureKeydown = (ev) => {
+        if (ev && ev.key === 'Escape') lastDetailId = null;
+    };
+
+    panelElement.addEventListener('click', onCaptureClick, true);
+    panelElement.addEventListener('click', onBubbleClick, false);
+    panelElement.addEventListener('keydown', onCaptureKeydown, true);
+    panelElement.addEventListener('keydown', onKeydownBubble, false);
+    panelElement.__msgDirCleanup = () => {
+        panelElement.removeEventListener('click', onCaptureClick, true);
+        panelElement.removeEventListener('click', onBubbleClick, false);
+        panelElement.removeEventListener('keydown', onCaptureKeydown, true);
+        panelElement.removeEventListener('keydown', onKeydownBubble, false);
+    };
+
+    _timer = setInterval(async () => {
+        if (!document.body.contains(panelElement)) {
+            if (_timer) { clearInterval(_timer); _timer = null; }
+            return;
+        }
+        const before = typeof directory.peek === 'function' ? directory.peek() : null;
+        const beforeMsgs = before && Array.isArray(before.messages) ? before.messages : [];
+        try {
+            const next = await directory.refresh();
+            const nextMsgs = next && Array.isArray(next.messages) ? next.messages : [];
+            const grew = nextMsgs.length !== beforeMsgs.length;
+            const unreadGrew = nextMsgs.filter(x => x && !x.read).length > beforeMsgs.filter(x => x && !x.read).length;
+            if (grew && unreadGrew) showToast('📨 有信至', 'info');
+        } catch (_) { /* 轮询失败静默 */ }
+    }, POLL_MS);
+    return shell;
 }
 
 /** 一级：会话列表（按人聚合·未读角标·最后一句预览）+ ★「可给号的人」段

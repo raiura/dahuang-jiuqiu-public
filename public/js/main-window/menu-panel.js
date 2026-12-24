@@ -3,31 +3,31 @@
  * 先展示功能列表，点击“舞台设置”等再进入细节页
  */
 
-import { state, setState } from './state.js?v=70';
-import { closeAllPanels, togglePanel } from './interactions.js?v=70';
-import { loadStageSettingsPanel } from './stage-settings.js?v=70';
-import { loadUISettingsPanel } from './ui-settings.js?v=70';
-import { loadSceneEffectsPanel } from './scene-effects-settings.js?v=70';
-import { loadCharacterAutonomyPanel } from './character-autonomy-settings.js?v=70';
+import { state, setState } from './state.js?v=78';
+import { closeAllPanels, togglePanel } from './interactions.js?v=78';
+import { loadStageSettingsPanel } from './stage-settings.js?v=78';
+import { loadUISettingsPanel } from './ui-settings.js?v=78';
+import { loadSceneEffectsPanel } from './scene-effects-settings.js?v=78';
+import { loadCharacterAutonomyPanel } from './character-autonomy-settings.js?v=78';
 // ★2026-09-22 传音窗口（`TD-20260922-RENDEZVOUS` §九 未做项 1）——像"开个聊天窗口"
-import { loadMessagePanel } from './message-window.js?v=70';
-import { saveApi } from './api.js?v=70';
+import { loadMessagePanel } from './message-window.js?v=78';
+import { saveApi } from './api.js?v=78';
 
 const MENU_ITEMS = [
-    { id: 'resume', label: '▶ 继续游戏', icon: '▶', desc: '关闭菜单，回到对话' },
-    { id: 'quick-save', label: '💾 快速保存', icon: '💾', desc: '保存当前进度' },
-    { id: 'stage-settings', label: '🎭 舞台设置', icon: '🎭', desc: '调整角色站位、镜头、聚焦效果' },
-    { id: 'ui-settings', label: '🖼️ 界面设置', icon: '🖼️', desc: '调整对话栏透明度、音频开关' },
-    { id: 'scene-effects', label: '✨ 场景特效', icon: '✨', desc: '开关背景色调、光照、天气粒子' },
+    { id: 'resume', label: '继续游戏', icon: '▶', desc: '关闭菜单，回到对话' },
+    { id: 'quick-save', label: '快速保存', icon: '💾', desc: '保存当前进度' },
+    { id: 'stage-settings', label: '舞台设置', icon: '🎭', desc: '调整角色站位、镜头、聚焦效果' },
+    { id: 'ui-settings', label: '界面设置', icon: '🖼️', desc: '调整对话栏透明度、音频开关' },
+    { id: 'scene-effects', label: '场景特效', icon: '✨', desc: '开关背景色调、光照、天气粒子' },
     // ★2026-09-21（雷定音「设置项要在主窗口的设置中开放出来」）：角色自主开关
     //   ★与「场景特效」的区别：特效是**前端渲染**偏好；本项是**后端行为**开关
     //     （决定爻变后是否由 AI 判定她的行动）⇒ 权威只在后端，面板每次现取后端并**写后回读核对**。
-    { id: 'character-autonomy', label: '🧠 角色自主', icon: '🧠', desc: '让她在爻变后自己决定怎么走（由 AI 判定）' },
+    { id: 'character-autonomy', label: '角色自主', icon: '🧠', desc: '让她在爻变后自己决定怎么走（由 AI 判定）' },
     // ★2026-09-22 雷定音「信物就是类似给个 QQ 号的性质，像是开个聊天窗口」⇒ 传音窗口
-    { id: 'messages', label: '📨 传音', icon: '📨', desc: '收她传来的话（只收不发；换过传音号的人才传得来）' },
-    { id: 'system-settings', label: '⚙️ 系统设置', icon: '⚙️', desc: '前往完整设置页面' },
-    { id: 'world-entrance', label: '🌍 返回世界入口', icon: '🌍', desc: '返回故事选择界面' },
-    { id: 'logout', label: '🚪 退出到标题', icon: '🚪', desc: '重新登录' }
+    { id: 'messages', label: '传音', icon: '📨', desc: '收她传来的话（只收不发；换过传音号的人才传得来）' },
+    { id: 'system-settings', label: '系统设置', icon: '⚙️', desc: '前往完整设置页面' },
+    { id: 'world-entrance', label: '返回世界入口', icon: '🌍', desc: '返回故事选择界面' },
+    { id: 'logout', label: '退出到标题', icon: '🚪', desc: '重新登录' }
 ];
 
 let currentMenuView = 'main'; // 'main' | 'stage-settings' | 'ui-settings' | 'scene-effects' | 'character-autonomy'

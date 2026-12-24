@@ -10,19 +10,19 @@
          ⇒ 改了样式浏览器仍用缓存 ⇒「代码对了界面没变」。现统一补当前全站版本串。
          ★**历史值不动**（V5b 纪律）：dialogue.css 与 p1-enhancements.css 保持各自既有版本串原值。
          ★注：本注释**刻意不写版本串字面量**——V5b 判据按全文件计数，注释里的举例同样会被算作命中。 -->
-    <link rel="stylesheet" href="/public/css/core/core.css?v=70" data-page-node-id="ypJUoYcNSTDz9ZalVFCnJS">
-    <link rel="stylesheet" href="/public/css/main-window/variables.css?v=70" data-page-node-id="r0fxXFc6mKrHk5rqgzUHKy">
-    <link rel="stylesheet" href="/public/css/main-window/base.css?v=70" data-page-node-id="ApGCecHbw7RCvym1QgMy46">
-    <link rel="stylesheet" href="/public/css/main-window/stage.css?v=70" data-page-node-id="aTsJyGbBMSObtembu6zsph">
-    <link rel="stylesheet" href="/public/css/main-window/characters.css?v=70" data-page-node-id="QNDW4R4gn4RPUofftGZXGM">
+    <link rel="stylesheet" href="/public/css/core/core.css?v=78" data-page-node-id="ypJUoYcNSTDz9ZalVFCnJS">
+    <link rel="stylesheet" href="/public/css/main-window/variables.css?v=78" data-page-node-id="r0fxXFc6mKrHk5rqgzUHKy">
+    <link rel="stylesheet" href="/public/css/main-window/base.css?v=78" data-page-node-id="ApGCecHbw7RCvym1QgMy46">
+    <link rel="stylesheet" href="/public/css/main-window/stage.css?v=78" data-page-node-id="aTsJyGbBMSObtembu6zsph">
+    <link rel="stylesheet" href="/public/css/main-window/characters.css?v=78" data-page-node-id="QNDW4R4gn4RPUofftGZXGM">
     <link rel="stylesheet" href="/public/css/main-window/dialogue.css?v=18" data-page-node-id="sMKnVw9A1jVCBmq4oGgrlX">
-    <link rel="stylesheet" href="/public/css/main-window/hud.css?v=70" data-page-node-id="WkzJ3pbsASwrKMsFUxgXBo">
-    <link rel="stylesheet" href="/public/css/main-window/panels.css?v=70" data-page-node-id="X0A13PuXRIYaA9t7Qm9Gqx">
+    <link rel="stylesheet" href="/public/css/main-window/hud.css?v=78" data-page-node-id="WkzJ3pbsASwrKMsFUxgXBo">
+    <link rel="stylesheet" href="/public/css/main-window/panels.css?v=78" data-page-node-id="X0A13PuXRIYaA9t7Qm9Gqx">
     <link rel="stylesheet" href="/public/css/main-window/p1-enhancements.css?v=17" data-page-node-id="h9Krte5MjHUDfnGvP4zUEp">
     <!-- MASTER-20260915-CHARCHRONICLE 批一：角色志弹窗样式（模块自带；条目样式仍走 panels.css） -->
-    <link rel="stylesheet" href="/public/css/main-window/character-chronicle.css?v=70">
+    <link rel="stylesheet" href="/public/css/main-window/character-chronicle.css?v=78">
     <!-- TD-20260915-MOVEMENT-UI 批二：移动辰珠「弹出对话框」样式（模块自带·与 js 同版本串） -->
-    <link rel="stylesheet" href="/public/css/main-window/movement-dialog.css?v=70">
+    <link rel="stylesheet" href="/public/css/main-window/movement-dialog.css?v=78">
     <!-- ★TD-20261019-MOVE-QMZ C1.5（雷 2026-10-19 驳回后合并）：移动辰珠**不再是独立一层**，
          它 = `#dialogue-layer[data-mode="movement"]`。本文件只剩"移动特有差异"的样式
          （进度行 / 来源标 / 各息回看 / 提示行 / 模式切换时该藏/该露的几处），
@@ -30,12 +30,12 @@
          ★为什么仍单独成件而不并进 dialogue.css：后者的版本串被登记为「历史值不动」
            （movement-ui-wiring V5b 硬钉）⇒ 改了也会被浏览器缓存挡住。
          ★此处**刻意不写版本串字面量**（V5b 按全文件计数，注释里的举例同样算命中）。 -->
-    <link rel="stylesheet" href="/public/css/main-window/movement-layer.css?v=70">
+    <link rel="stylesheet" href="/public/css/main-window/movement-layer.css?v=78">
     <!-- ★2026-10-26（TD-20261026-VOICE-NAV · 雷红线「CSS 别写成巨石」）：传音窗样式独立小件
          ★30 处内联样式 → 本件（`messages.css`）· 与 movement-dialog.css / character-chronicle.css 同构 -->
-    <link rel="stylesheet" href="/public/css/main-window/messages.css?v=70">
+    <link rel="stylesheet" href="/public/css/main-window/messages.css?v=78">
     <!-- 批1（TD-20261219-FRONTEND-SB1）：名录容器样式（独立小件·与容器 js 同版本串） -->
-    <link rel="stylesheet" href="/public/css/main-window/directory.css?v=70">
+    <link rel="stylesheet" href="/public/css/main-window/directory.css?v=78">
 
     <!-- GSAP for camera zoom and transitions -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
@@ -99,11 +99,11 @@
             <div id="character-layer" data-page-node-id="vtHsQBoITNZus6KNJFD9If"></div>
         </div>
 
-        <!-- 底部导航：Phase 4 四入口（场景 / 角色 / 经历 / 设置），可折叠 -->
+        <!-- 底部导航：六个面板入口（场景 / 角色 / 经历 / 历史 / 设置 / 势力），另有地图与传音，可折叠 -->
         <div id="bottom-nav" data-page-node-id="zg2sEWqErXv4GGryBb01SG">
             <div class="nav-toggle" id="nav-toggle-btn" title="展开/收起导航" data-page-node-id="k8A3EUHMvnVn02qSGwL6pN">☰</div>
             <div class="nav-item" data-panel="scene" id="nav-scene" data-page-node-id="yIJjsF6e7R8gLK9EYv71gG">
-                <div class="nav-icon" data-page-node-id="KpjyBDgXwz63wuvzouyvo1">🗺️</div>
+                <div class="nav-icon" data-page-node-id="KpjyBDgXwz63wuvzouyvo1">🏞️</div>
                 <div class="nav-label" data-page-node-id="OXv20dsG4NLkbK9YAP0MON">场景</div>
             </div>
             <div class="nav-item" data-panel="character" id="nav-character" data-page-node-id="QXzDwqx4a6jUFcB6G7IyYk">
@@ -113,6 +113,10 @@
             <div class="nav-item" data-panel="experience" id="nav-experience" data-page-node-id="2HPWms7UBBYBBJsITuZQoo">
                 <div class="nav-icon" data-page-node-id="hamllka0sSvS3BDBW4Bp8F">📜</div>
                 <div class="nav-label" data-page-node-id="F7rD4D0kPHmbGhgStyCjJX">经历</div>
+            </div>
+            <div class="nav-item" data-panel="history" id="nav-history">
+                <div class="nav-icon">↺</div>
+                <div class="nav-label">历史</div>
             </div>
             <div class="nav-item" data-panel="settings" id="nav-settings" data-page-node-id="L00ByUIL1gv9ghFNw7MF3l">
                 <div class="nav-icon" data-page-node-id="qhciobDIe9A19I3LC08bAp">⚙️</div>
@@ -329,9 +333,9 @@
     <div id="right-floaters" data-page-node-id="t9WBHbFLg9j9Lum6n8u7DN">
         <div class="floater-btn" id="btn-auto" title="自动播放" data-page-node-id="XbetZyqaze2ishNZG6RCdZ">A</div>
         <div class="floater-btn" title="跳过" data-page-node-id="LpJZEHvS1JdkiwxRccWJj4">»</div>
-        <div class="floater-btn" data-panel="history" title="历史回看" data-page-node-id="5MlXckAdx2R2H9VMEA8d9C">☰</div>
+        <div class="floater-btn" data-panel="history" title="历史回看" data-page-node-id="5MlXckAdx2R2H9VMEA8d9C">↺</div>
         <div class="floater-btn" id="btn-camera" title="镜头缩放" data-page-node-id="98xNhF1orgRWQ15OCGj6FY">🎥</div>
-        <div class="floater-btn" data-panel="settings" title="快速设置" data-page-node-id="AvPVJWCgY4RaFRaoAVRY6U">⚙️</div>
+        <div class="floater-btn" data-panel="settings" title="快速设置" data-page-node-id="AvPVJWCgY4RaFRaoAVRY6U">🎛️</div>
     </div>
 
     <!-- P1-4: 场景切换全屏过渡遮罩 -->
@@ -478,6 +482,6 @@
     <script src="/public/js/shared/constitution-editor.js?v=1"></script>
     <!-- ★P-8（A 案·快照法）纯函数核心：必须先于 message-window.js 加载（classic script ⇒ window.MsgReadCore） -->
 <script src="/public/js/main-window/msg-read-core.js?v=1"></script>
-<script type="module" src="/public/js/main-window/main.js?v=70"></script>
+<script type="module" src="/public/js/main-window/main.js?v=78"></script>
 </body>
 </html>

@@ -17,12 +17,13 @@
         return {
             version: '2.0',
             model: {
-                provider: 'openai',
-                name: 'gpt-4o',
+                // ★AICFG-UX B0：默认推荐 DeepSeek；只需填 Key 即可工作。
+                provider: 'deepseek',
+                name: 'deepseek-flash',
                 contextWindow: 128000,
                 customModelName: '',
                 apiKey: '',
-                baseUrl: ''
+                baseUrl: 'https://api.deepseek.com/v1'
             },
             generation: {
                 temperature: 0.7,
@@ -89,6 +90,7 @@
                 { id: 'deepseek/deepseek-chat', name: 'DeepSeek V2.5', context: 64000, cost: '低' }
             ],
             deepseek: [
+                { id: 'deepseek-flash', name: 'DeepSeek Flash', context: 128000, cost: '低' },
                 { id: 'deepseek-chat', name: 'DeepSeek V3', context: 64000, cost: '低' },
                 { id: 'deepseek-reasoner', name: 'DeepSeek R1', context: 64000, cost: '低' }
             ],

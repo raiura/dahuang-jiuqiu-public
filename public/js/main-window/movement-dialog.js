@@ -18,8 +18,8 @@
  *   - 呈现一律**用名非 ID**（判例「用名非ID」）；珠 id 只取后 8 位。
  */
 
-import { movementApi, chronicleApi, sceneApi } from './api.js?v=70';
-import { state, setState } from './state.js?v=70';
+import { movementApi, chronicleApi, sceneApi } from './api.js?v=78';
+import { state, setState } from './state.js?v=78';
 
 const OVERLAY_ID = 'movement-dialog-overlay';
 
@@ -795,7 +795,7 @@ function buildInviteCtx(targetSceneId, targetSceneName, preferInteractive = fals
         hint: '不邀请任何人',
         onSelect: async () => {
             closeMovementDialog();
-            const { moveToScene } = await import('./panels.js?v=70');
+            const { moveToScene } = await import('./panels.js?v=78');
             await moveToScene(targetSceneId);
         }
     });
@@ -859,7 +859,7 @@ async function runInvite({ targetSceneId, characterId, characterName, customText
     if (preferInteractive) {
         setBusy(true);
         try {
-            const layer = await import('./movement-layer.js?v=70');
+            const layer = await import('./movement-layer.js?v=78');
             const handled = await layer.openInteractiveMovement({
                 targetSceneId,
                 characterName,
@@ -1467,7 +1467,7 @@ async function runRespondChoice({ choice, customText, toScene, toSceneName = '',
  */
 async function enterInteractiveMovementFromRespond({ interactive, characterId, companionName, toSceneId, toSceneName }) {
     try {
-        const mod = await import('./movement-layer.js?v=70');
+        const mod = await import('./movement-layer.js?v=78');
         if (!mod || typeof mod.enterMovementModeFromPayload !== 'function') {
             console.warn('[MovementDialog] movement-layer 缺少 enterMovementModeFromPayload');
             return false;
@@ -1487,7 +1487,7 @@ async function enterInteractiveMovementFromRespond({ interactive, characterId, c
 
 /** 位置已由后端迁移 ⇒ 刷新面板/舞台/地图（不重复调 save 写接口） */
 function refreshAfterExternalMove() {
-    import('./panels.js?v=70')
+    import('./panels.js?v=78')
         .then(m => m.refreshAfterExternalMove())
         .catch(e => console.warn('[MovementDialog] 位置刷新失败（静默）:', e.message));
 }

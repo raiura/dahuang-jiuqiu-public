@@ -934,6 +934,8 @@ router.post('/close', async (req, res) => {
         sealed: true,
         sealRound: {
           text: sealRoundResult.text,
+          // HISTORY-UX H1b additive：只消费同一纯投影；旧后端/缺格仍为 null，不补 standard。
+          ...DialogueService.resolveManualSealChainReceipt(sealRoundResult),
           stay: sealRoundResult.stayIntent ? sealRoundResult.stayIntent.stay === true : null,
           items: sealRoundResult.items,
           roundIndex: sealRoundResult.roundIndex,

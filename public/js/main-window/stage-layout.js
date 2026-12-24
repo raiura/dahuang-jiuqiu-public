@@ -1,4 +1,4 @@
-import { state } from './state.js?v=70';
+import { state } from './state.js?v=78';
 
 /**
  * 舞台动态站位引擎
@@ -272,21 +272,31 @@ function computeVRCPositions(characters, options) {
     const n = characters.length;
     if (n === 0) return [];
 
-    const scale = computeAutoScale(n, options.zoomFactor);
     const vrcStates = state._vrcCharacterStates || {};
+    const resolveSlot = (c) => {
+        const vrc = vrcStates[c.id];
+        return vrc?.slot || c.stageAnchor || 'center';
+    };
+
+    // 批 C1 止血：多人同时收到 center 槽位时不再按 8% 步进收拢，退回等距平铺；
+    // 单人居中与 left/center/right 唯一槽位仍保持原 VRC 锚点布局。
+    const centerCount = characters.filter(c => resolveSlot(c) === 'center').length;
+    if (centerCount >= 2) {
+        return computeEqualSpacing(characters, options);
+    }
+
+    const scale = computeAutoScale(n, options.zoomFactor);
 
     // 按 slot 分组，同 slot 多角色时微调偏移
     const slotGroups = new Map();
     characters.forEach(c => {
-        const vrc = vrcStates[c.id];
-        const slot = vrc?.slot || c.stageAnchor || 'center';
+        const slot = resolveSlot(c);
         if (!slotGroups.has(slot)) slotGroups.set(slot, []);
         slotGroups.get(slot).push(c);
     });
 
     return characters.map(c => {
-        const vrc = vrcStates[c.id];
-        const slot = vrc?.slot || c.stageAnchor || 'center';
+        const slot = resolveSlot(c);
         const group = slotGroups.get(slot);
         const idx = group.indexOf(c);
         const offsetIdx = idx - (group.length - 1) / 2;

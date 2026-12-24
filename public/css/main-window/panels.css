@@ -780,6 +780,220 @@
     background: rgba(255, 255, 255, 0.1);
 }
 
+/* AICFG-UX B4A：设置面板信息层级与控件统一；只在本面板作用域内扩展，复用既有 token/组件。 */
+#panel-settings {
+    color-scheme: dark;
+}
+
+#panel-settings .settings-section {
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(138, 109, 59, 0.16);
+}
+
+#panel-settings .settings-section h4 {
+    margin-bottom: 8px;
+}
+
+#panel-settings .settings-hint {
+    margin: 4px 0 10px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+#panel-settings .settings-muted {
+    color: var(--text-secondary);
+}
+
+#panel-settings .settings-effective,
+#panel-settings .settings-status-card {
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: var(--radius-button);
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 12px;
+    line-height: 1.6;
+    word-break: break-word;
+}
+
+#panel-settings .settings-effective {
+    margin: 6px 0 10px;
+    font-size: 13px;
+}
+
+#panel-settings .settings-effective[data-health="warn"] {
+    border-color: rgba(255, 152, 0, 0.55);
+    background: rgba(255, 152, 0, 0.10);
+    color: #feca57;
+}
+
+#panel-settings .settings-usage-stack,
+#panel-settings .settings-context-fields,
+#panel-settings .settings-preference-list {
+    display: grid;
+    gap: 12px;
+}
+
+#panel-settings .settings-status-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+#panel-settings #setting-ai-balance {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+#panel-settings #setting-ai-balance[data-state="low"],
+#panel-settings .settings-balance-low {
+    color: #feca57;
+    font-weight: 600;
+}
+
+#panel-settings #setting-ai-balance[data-state="error"],
+#panel-settings #setting-ai-balance[data-state="muted"] {
+    color: var(--text-secondary);
+}
+
+#panel-settings #setting-ai-balance-refresh {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+#panel-settings .settings-refresh-button {
+    padding: 2px 9px;
+    font-size: 11px;
+}
+
+#panel-settings .settings-refresh-button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+#panel-settings .settings-status-card .stage-setting-desc {
+    margin-top: 4px;
+}
+
+#panel-settings .settings-usage-note {
+    margin: 4px 2px 0;
+    font-size: 11px;
+}
+
+#panel-settings .settings-section label.settings-field,
+#panel-settings .settings-section label.settings-checkbox-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 0;
+}
+
+#panel-settings .settings-field .stage-setting-label,
+#panel-settings .settings-checkbox-field .stage-setting-label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+#panel-settings .settings-section input[type="number"],
+#panel-settings .settings-section select {
+    min-width: 0;
+    padding: 6px 9px;
+    border: 1px solid rgba(138, 109, 59, 0.3);
+    border-radius: 6px;
+    background: rgba(20, 20, 40, 0.72);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+#panel-settings .settings-section select {
+    flex: 1 1 auto;
+}
+
+#panel-settings .settings-section select option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+#panel-settings .settings-section input[type="number"]:focus,
+#panel-settings .settings-section select:focus {
+    border-color: var(--gold-primary);
+    outline: 1px solid var(--gold-glow);
+}
+
+#panel-settings .settings-number-compact {
+    flex: 0 0 64px;
+    width: 64px;
+}
+
+#panel-settings .settings-number-budget {
+    flex: 0 0 124px;
+    width: 124px;
+}
+
+#panel-settings .settings-checkbox-field input[type="checkbox"] {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--gold-primary);
+}
+
+#panel-settings .stage-slider-row input[type="range"] {
+    margin-top: 0;
+    padding: 0;
+    border: none;
+}
+
+#panel-settings .settings-help {
+    margin-top: 10px;
+}
+
+#panel-settings .settings-help summary {
+    padding: 4px 0;
+    color: var(--gold-secondary);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+#panel-settings .settings-help[open] summary {
+    color: var(--gold-primary);
+}
+
+#panel-settings .settings-help-body {
+    margin-top: 4px;
+    padding-left: 10px;
+    border-left: 2px solid rgba(138, 109, 59, 0.28);
+}
+
+#panel-settings .settings-help-body .settings-hint:last-child {
+    margin-bottom: 0;
+}
+
+#panel-settings .panel-actions {
+    position: sticky;
+    bottom: -20px;
+    z-index: 2;
+    flex-shrink: 0;
+    margin: 12px -20px -20px;
+    padding: 12px 20px 20px;
+    background: linear-gradient(180deg, rgba(22, 33, 62, 0), #16213e 24%);
+}
+
+@media (max-width: 480px) {
+    #panel-settings .settings-section label.settings-field {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    #panel-settings .settings-number-compact,
+    #panel-settings .settings-number-budget {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+}
+
 /* 响应式 */
 @media (max-width: 900px) {
     .char-pos-4-far-left,
@@ -1474,6 +1688,38 @@
     color: #ff9b9b;
     font-size: 11px;
     line-height: 1.4;
+}
+
+/* HISTORY-UX H1b：同一 data-tone 同时驱动文字、左边条与浅底，避免回退级别只靠文案分辨。 */
+#ui-scriptwriter-fallback:empty {
+    display: none;
+}
+
+#ui-scriptwriter-fallback[data-tone="info"],
+#ui-scriptwriter-fallback[data-tone="warning"],
+#ui-scriptwriter-fallback[data-tone="error"] {
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-radius: 0 4px 4px 0;
+    line-height: 1.5;
+}
+
+#ui-scriptwriter-fallback[data-tone="info"] {
+    color: var(--v3-info, #2196f3);
+    border-left: 3px solid var(--v3-info, #2196f3);
+    background: color-mix(in srgb, var(--v3-info, #2196f3) 12%, transparent);
+}
+
+#ui-scriptwriter-fallback[data-tone="warning"] {
+    color: var(--status-warning, var(--v3-warning, #ff9800));
+    border-left: 3px solid var(--status-warning, var(--v3-warning, #ff9800));
+    background: color-mix(in srgb, var(--status-warning, var(--v3-warning, #ff9800)) 12%, transparent);
+}
+
+#ui-scriptwriter-fallback[data-tone="error"] {
+    color: var(--status-danger, var(--v3-danger, #f44336));
+    border-left: 3px solid var(--status-danger, var(--v3-danger, #f44336));
+    background: color-mix(in srgb, var(--status-danger, var(--v3-danger, #f44336)) 12%, transparent);
 }
 /* F6：贴底横排导航展开时，不再套用旧侧栏的280px左补偿。 */
 @media (max-width: 600px) {

@@ -40,7 +40,9 @@ const userSettingsSchema = new mongoose.Schema({
     //     ⇒ 不声明 = **设置改了、后端读不到**（★本文件 2026-08-24「个人提示词只存前端 localStorage、后端零消费＝摆设」
     //     即同一类事故的判例）⇒ 故"声明 + 读回 + 探针"三段一起做（见 `services/decisionAutoWire.js`、
     //     `scripts/check-decision-autowire.js`）。
-    characterAutonomy: { type: Boolean, default: false }
+    characterAutonomy: { type: Boolean, default: false },
+    // HISTORY-UX H1b：用户级导演链选择；后端为唯一权威，本地 UI 偏好不再保存此键。
+    scriptwriterMode: { type: String, enum: ['auto', 'on', 'off'], default: 'auto' }
   },
   
   // 阅读/对话偏好

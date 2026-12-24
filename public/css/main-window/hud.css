@@ -192,6 +192,11 @@
     display: block;
 }
 
+/* HISTORY-UX H1：仅历史入口在默认收起态也保留可识别文字，其它标签显隐不变。 */
+#bottom-nav #nav-history .nav-label {
+    display: block;
+}
+
 .nav-item {
     display: flex;
     flex-direction: column;
@@ -368,14 +373,20 @@
     }
 
     #bottom-nav {
-        gap: 4px;
         padding: 0 6px;
         max-width: 100vw;
         box-sizing: border-box;
+        /* H1-P3：默认态也留横向滚动兜底，端项不得因新增历史入口永久离屏。 */
+        overflow-x: auto;
+    }
+
+    /* panels.css 后置的同 ID 窄屏 gap 会盖普通规则；只给默认态收束到原拟 4px。 */
+    #bottom-nav:not(.expanded) {
+        gap: 4px;
     }
 
     #bottom-nav .nav-item {
-        padding: 8px 6px;
+        padding: 8px 5px;
         flex-shrink: 0;
     }
 

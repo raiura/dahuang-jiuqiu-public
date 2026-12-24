@@ -6,7 +6,7 @@
     <title>大荒九丘 - 用户设置</title>
     <link rel="stylesheet" href="public/css/core/core.css">
     <link rel="stylesheet" href="public/css/settings-components.css">
-    <link rel="stylesheet" href="public/css/user-settings.css">
+    <link rel="stylesheet" href="public/css/user-settings.css?v=20261223b">
 </head>
 <body>
     <div class="bg-animation"></div>
@@ -26,13 +26,25 @@
                     </h1>
                     <p class="page-subtitle">管理个人账户、AI 模型与向量检索配置，定制属于你的大荒体验。</p>
                 </div>
-                <div class="page-actions">
-                    <button class="btn btn-secondary" data-action="testUserAIConnection">🔌 测试 AI 连接</button>
-                </div>
             </div>
         </div>
 
-        <!-- ========== 账户信息 + 个人提示词 + 连接测试 ========== -->
+        <!-- ========== AI 配置编辑器 ========== -->
+        <div class="section-header">
+            <div>
+                <h2 class="section-title"><span class="card-icon">🤖</span> DeepSeek 快速接入</h2>
+                <p class="section-desc">先接入 DeepSeek，再开始对话。通常只需 API Key，其余保持默认即可。</p>
+            </div>
+        </div>
+        <div class="ai-config-panel">
+            <div id="aiConfigContainer">
+                <!-- AI配置编辑器将在这里初始化 -->
+            </div>
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- ========== 账户信息 + 个人提示词（接入后管理） ========== -->
         <div class="content-grid">
             <div class="card card--gold">
                 <div class="card-header">
@@ -67,33 +79,6 @@
                 </div>
             </div>
 
-            <div class="card card--blue">
-                <div class="card-header">
-                    <h3 class="card-title"><span class="card-icon">🔌</span> AI 连接测试</h3>
-                </div>
-                <div class="card-body">
-                    <p class="page-subtitle" style="margin-bottom: var(--v3-space-md);">使用当前用户 AI 配置测试后端连通性，验证对话模型是否可用。</p>
-                    <button class="btn btn-secondary" data-action="testUserAIConnection">🔌 测试连接</button>
-                </div>
-            </div>
-        </div>
-
-        <hr class="section-divider">
-
-        <!-- ========== AI 配置编辑器 ========== -->
-        <div class="section-header">
-            <div>
-                <h2 class="section-title"><span class="card-icon" style="background: rgba(118, 75, 162, 0.2); border-color: rgba(118, 75, 162, 0.3);">🤖</span> AI 配置</h2>
-                <p class="section-desc">配置对话模型、生成参数与记忆策略。</p>
-            </div>
-            <div class="page-actions">
-                <button class="btn btn-primary" data-action="saveUserAIConfig">💾 保存配置</button>
-            </div>
-        </div>
-        <div class="ai-config-panel">
-            <div id="aiConfigContainer">
-                <!-- AI配置编辑器将在这里初始化 -->
-            </div>
         </div>
 
         <!-- ★G4（TD-20261024-AICFG-G4 事4·L3 高级区折叠）：向量（Embedding）卡与语音（Voice）卡
@@ -102,7 +87,7 @@
              折叠复用全仓既有 details/summary 先例（settings.html:813、user-character.html:2976）。 -->
         <details class="l3-advanced-fold" id="l3AdvancedFold" style="margin-top: 24px;">
             <summary style="cursor: pointer; padding: 14px 18px; border: 1px solid rgba(138,109,59,0.25); border-radius: 10px; background: rgba(138,109,59,0.08); font-weight: 600;">
-                ⚙️ 高级设置 <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary); margin-left: 8px;">L3 专业深度面：向量模型配置 · 语音配置（默认收起，点开仍可正常填写/保存/测试）</span>
+                🎛️ 向量与语音（专业配置） <span style="font-size: 12px; font-weight: normal; color: var(--text-secondary); margin-left: 8px;">记忆检索与角色配音；默认收起，点开仍可正常填写/保存/测试</span>
             </summary>
 
         <!-- ========== 向量模型配置（Embedding）========== -->
@@ -269,25 +254,25 @@
     <script src="public/js/core/api.js"></script>
 
     <!-- 第2层：数据标准 -->
-    <script src="public/js/core/ai-config-standard.js"></script>
+    <script src="public/js/core/ai-config-standard.js?v=20261223b"></script>
 
     <!-- 第3层：后端同步服务 -->
     <script src="public/js/settings/modules/user-settings-service.js"></script>
 
     <!-- 第4层：AI 配置编辑器（主类必须先加载，子模块通过 prototype 扩展注入） -->
-    <script src="public/js/settings/ai-config-editor/ai-config-editor.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor.js?v=20261223b"></script>
     <script src="public/js/settings/ai-config-editor/ai-config-editor-utils.js"></script>
-    <script src="public/js/settings/ai-config-editor/ai-config-editor-data.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-data.js?v=20261223b"></script>
     <script src="public/js/settings/ai-config-editor/ai-config-editor-preset-manager.js"></script>
-    <script src="public/js/settings/ai-config-editor/ai-config-editor-connection.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-connection.js?v=20261223b"></script>
     <script src="public/js/settings/ai-config-editor/ai-config-editor-generation.js"></script>
     <script src="public/js/settings/ai-config-editor/ai-config-editor-module.js"></script>
-    <script src="public/js/settings/ai-config-editor/ai-config-editor-presets.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-presets.js?v=20261223b"></script>
     <script src="public/js/settings/ai-config-editor/ai-config-editor-import-export.js"></script>
-    <script src="public/js/settings/ai-config-editor/ai-config-editor-test.js"></script>
+    <script src="public/js/settings/ai-config-editor/ai-config-editor-test.js?v=20261223b"></script>
 
     <!-- 第5层：用户设置 UI 逻辑 -->
-    <script src="public/js/settings/modules/settings-user.js"></script>
+    <script src="public/js/settings/modules/settings-user.js?v=20261223b"></script>
 
     <!-- 第6层：认证 -->
     <!-- 2026-08-24 修复：auth-helpers.js 是 ES module（main-window import 依赖），普通 script 加载=export SyntaxError → 改 module 类型；
@@ -363,7 +348,7 @@
                 }
             } catch(e) {}
 
-            // 5. 绑定事件（settings-user.js 的 DOMContentLoaded 也会绑定，这里是双保险）
+            // 5. 绑定事件（与 settings-user.js 的 DOMContentLoaded 并存；bindUserActionButtons 已幂等）
             if (typeof bindUserActionButtons === 'function') {
                 bindUserActionButtons();
             }

@@ -161,33 +161,113 @@ class AIConfigEditor {
 
         container.innerHTML = `
             <div class="ai-config-editor">
-                <!-- 预设选择 -->
-                <div class="config-presets-card">
-                    <div class="config-presets-header">
-                        <span>💾 配置预设</span>
-                        <div class="preset-actions">
-                            <button class="btn-text" data-ai-action="saveCurrentAsPreset">+ 保存当前</button>
-                            <button class="btn-text" data-ai-action="importPreset">导入</button>
-                            <button class="btn-text" data-ai-action="exportAllPresets">导出</button>
-                        </div>
-                    </div>
-                    <div class="config-presets-list" id="ai_presetsList">
-                        ${this.renderPresetsList()}
-                    </div>
-                </div>
+                <!-- 模块专属配置 (v2.0) —— ★G4（事4·L3 折叠）：本 section 已整体移入下方
+                     「⚙️ 高级设置」折叠区（#ai_l3AdvancedFold），纯 DOM 层级，字段 id 不变 -->
 
-                <!-- 使用说明 -->
-                <div class="config-help-card" style="margin-bottom: 20px;">
-                    <div class="config-help-header">
-                        <span>📖 使用说明</span>
+                <!-- ★AICFG-UX B4B：DeepSeek 快速接入置顶；其他服务商/模型/地址仍进原折叠。 -->
+                <div class="config-section" data-section="model">
+                    <div class="config-section-header">
+                        <span class="section-icon">🔌</span>
+                        <span>DeepSeek 快速接入</span>
+                        <span style="font-size: 11px; color: var(--text-secondary); margin-left: 8px;">只需填 API Key</span>
                     </div>
-                    <div class="config-help-content">
-                        <p><strong>1. 选择模型提供商：</strong>根据你的 API 来源选择对应的提供商。OpenAI、DeepSeek、Moonshot、SiliconFlow、阿里云等均支持 OpenAI 兼容格式。</p>
-                        <p><strong>2. 填写 API 信息：</strong>在「API 密钥」和「API Base URL」中填入你的密钥和接口地址。Base URL 会根据所选提供商自动提示默认值。</p>
-                        <p><strong>3. 自定义模型：</strong>如果下拉列表中没有你要使用的模型，可在「模型选择」中选择「✏️ 自定义模型...」，手动输入模型名称。</p>
-                        <p><strong>4. 测试连接：</strong>配置完成后，点击「🔌 测试连接」按钮，系统会发送一个简单的请求验证 API 是否可用。</p>
-                        <p><strong>5. 应用预设与保存：</strong>左侧「配置预设」可快速切换常用的参数组合；调整完成后点击页面右上角的「💾 保存配置」即可生效。</p>
-                        <p style="color: var(--text-secondary); font-size: 12px; margin-top: 10px;">💡 提示：API 密钥在保存到服务器前会进行加密，服务器端以密文形式存储；测试连接由后端代理发起，前端不会直接暴露密钥。</p>
+                    <div class="config-section-body">
+                        <div class="ai-onboarding-intro">
+                            <p class="ai-current-connection">当前连接：<strong>${this.config.model?.provider === 'deepseek' ? 'DeepSeek' : this.escapeHtml(this.config.model?.provider || '自定义')} · ${this.escapeHtml(this.config.model?.name || 'deepseek-flash')}</strong></p>
+                            <p>已默认使用 <strong>DeepSeek</strong>，模型与接口地址已填好。粘贴 API Key，点「保存并测试」即可。</p>
+                            <p><a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">去 DeepSeek 开放平台创建 API Key →</a></p>
+                        </div>
+                        <div class="form-group">
+                            <label for="ai_apiKey">API 密钥</label>
+                            <input type="password" class="form-input" id="ai_apiKey" placeholder="sk-...">
+                            <p class="form-hint" id="ai_apiKeyHint">粘贴你的 DeepSeek API Key；保存时会加密，测试由后端代理发出。</p>
+                        </div>
+
+                        <details id="ai_connectionAdvanced" style="margin: 10px 0 14px;">
+                            <summary style="cursor:pointer; color:var(--text-secondary); font-size:13px;">使用其他服务商 / 更换模型 / 自定义接口地址（进阶）</summary>
+                            <div style="margin-top:12px;">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>模型提供商</label>
+                                        <select class="form-select" id="ai_provider">
+                                            <option value="openai">OpenAI</option>
+                                            <option value="anthropic">Anthropic (Claude)</option>
+                                            <option value="google">Google (Gemini)</option>
+                                            <option value="openrouter">OpenRouter</option>
+                                            <option value="deepseek">DeepSeek</option>
+                                            <option value="moonshot">Moonshot (Kimi)</option>
+                                            <option value="siliconflow">SiliconFlow</option>
+                                            <option value="aliyun">阿里云 (通义千问)</option>
+                                            <option value="azure">Azure OpenAI</option>
+                                            <option value="local">本地模型</option>
+                                            <option value="custom">自定义</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>模型选择</label>
+                                        <select class="form-select" id="ai_model" style="margin-bottom: 8px;">
+                                            <!-- 动态生成 -->
+                                        </select>
+                                        <input type="text" class="form-input" id="ai_customModel"
+                                            placeholder="输入自定义模型名称" style="display: none;">
+                                    </div>
+                                </div>
+
+                                <div class="model-info" id="ai_modelInfo" style="display: none;">
+                                    <div class="model-badge">
+                                        <span class="model-name"></span>
+                                        <span class="model-context"></span>
+                                        <span class="model-cost"></span>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>API Base URL</label>
+                                    <input type="text" class="form-input" id="ai_baseUrl" placeholder="https://api.deepseek.com/v1">
+                                    <p class="form-hint" id="ai_baseUrlHint">OpenAI 兼容格式的 API 地址</p>
+                                </div>
+
+                                <!-- 死字段先下架 UI（AICFG-UX B0）；保留 DOM 以不动 collectData/旧锚，后续逐格拔出。 -->
+                                <div hidden>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label>上下文窗口</label>
+                                            <select class="form-select" id="ai_contextWindow" style="margin-bottom: 8px;">
+                                                <option value="4096">4K</option>
+                                                <option value="8192" selected>8K</option>
+                                                <option value="16384">16K</option>
+                                                <option value="32768">32K</option>
+                                                <option value="64000">64K</option>
+                                                <option value="128000">128K</option>
+                                                <option value="200000">200K</option>
+                                                <option value="1000000">1M (Gemini)</option>
+                                                <option value="2000000">2M (Gemini)</option>
+                                                <option value="custom">✏️ 自定义</option>
+                                            </select>
+                                            <input type="number" class="form-input" id="ai_customContextWindow"
+                                                placeholder="输入自定义上下文长度" style="display: none;" min="1">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="checkbox-label">
+                                                <input type="checkbox" id="ai_streaming" checked>
+                                                <span>启用流式输出</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </details>
+
+                        <div class="form-actions" style="margin-top: 6px;">
+                            <button class="btn btn-primary" data-ai-action="testConnection" id="ai_testConnectionBtn">
+                                保存并测试
+                            </button>
+                            <button class="btn btn-secondary" data-action="saveUserAIConfig">
+                                仅保存
+                            </button>
+                            <span id="ai_testConnectionResult" style="margin-left: 12px; font-size: 13px;"></span>
+                        </div>
+                        <p class="form-hint">保存成功后自动测试当前填写；「仅保存」不发起测试。</p>
                     </div>
                 </div>
 
@@ -195,119 +275,26 @@ class AIConfigEditor {
                 <div class="config-section" data-section="capabilities" style="margin-bottom: 20px;">
                     <div class="config-section-header">
                         <span class="section-icon">🧠</span>
-                        <span>AI 能力</span>
-                        <span style="font-size: 11px; color: var(--text-secondary); margin-left: 8px;">控制各叙事面是否启用 AI（关闭 ⇒ 模板兜底）</span>
+                        <span>AI 功能</span>
+                        <span style="font-size: 11px; color: var(--text-secondary); margin-left: 8px;">选择哪些环节由 AI 参与；不启用时回落模板</span>
                     </div>
                     <div class="config-section-body">
-                        <div class="form-row" style="display:flex; align-items:center; gap:8px;">
+                        <div class="form-row" style="display:flex; align-items:flex-start; gap:8px; flex-wrap:wrap;">
                             <label class="checkbox-label" style="margin:0; display:flex; align-items:center; gap:6px;">
                                 <input type="checkbox" id="ai_cap_movementNarrative" ${this.config.capabilities?.movementNarrative?.enabled !== false ? 'checked' : ''}>
                                 <span>🚶 移动叙事 AI（默认开启）</span>
                             </label>
-                            <span style="font-size:11px; color:var(--text-secondary);">不勾"专属配置"也走预设 AI；此项关掉才回落模板</span>
+                            <span style="font-size:12px; color:var(--text-secondary); line-height:1.6;">用 AI 生成移动旅程的旁白；关闭后改用模板文字。使用上面的主连接，无需另配 Key。</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- 模块专属配置 (v2.0) —— ★G4（事4·L3 折叠）：本 section 已整体移入下方
-                     「⚙️ 高级设置」折叠区（#ai_l3AdvancedFold），纯 DOM 层级，字段 id 不变 -->
-
-                <!-- 基本设置 -->
-                <div class="config-section" data-section="model">
-                    <div class="config-section-header">
-                        <span class="section-icon">🎯</span>
-                        <span>基本设置</span>
-                    </div>
-                    <div class="config-section-body">
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>模型提供商</label>
-                                <select class="form-select" id="ai_provider">
-                                    <option value="openai">OpenAI</option>
-                                    <option value="anthropic">Anthropic (Claude)</option>
-                                    <option value="google">Google (Gemini)</option>
-                                    <option value="openrouter">OpenRouter</option>
-                                    <option value="deepseek">DeepSeek</option>
-                                    <option value="moonshot">Moonshot (Kimi)</option>
-                                    <option value="siliconflow">SiliconFlow</option>
-                                    <option value="aliyun">阿里云 (通义千问)</option>
-                                    <option value="azure">Azure OpenAI</option>
-                                    <option value="local">本地模型</option>
-                                    <option value="custom">自定义</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>模型选择</label>
-                                <select class="form-select" id="ai_model" style="margin-bottom: 8px;">
-                                    <!-- 动态生成 -->
-                                </select>
-                                <input type="text" class="form-input" id="ai_customModel"
-                                    placeholder="输入自定义模型名称" style="display: none;">
-                            </div>
-                        </div>
-
-                        <div class="model-info" id="ai_modelInfo" style="display: none;">
-                            <div class="model-badge">
-                                <span class="model-name"></span>
-                                <span class="model-context"></span>
-                                <span class="model-cost"></span>
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>上下文窗口</label>
-                                <select class="form-select" id="ai_contextWindow" style="margin-bottom: 8px;">
-                                    <option value="4096">4K</option>
-                                    <option value="8192" selected>8K</option>
-                                    <option value="16384">16K</option>
-                                    <option value="32768">32K</option>
-                                    <option value="64000">64K</option>
-                                    <option value="128000">128K</option>
-                                    <option value="200000">200K</option>
-                                    <option value="1000000">1M (Gemini)</option>
-                                    <option value="2000000">2M (Gemini)</option>
-                                    <option value="custom">✏️ 自定义</option>
-                                </select>
-                                <input type="number" class="form-input" id="ai_customContextWindow"
-                                    placeholder="输入自定义上下文长度" style="display: none;" min="1">
-                            </div>
-                            <div class="form-group">
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="ai_streaming" checked>
-                                    <span>启用流式输出</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>API 密钥</label>
-                                <input type="password" class="form-input" id="ai_apiKey" placeholder="sk-...">
-                                <p class="form-hint" id="ai_apiKeyHint">你的 API 密钥，保存后会被加密</p>
-                            </div>
-                            <div class="form-group">
-                                <label>API Base URL</label>
-                                <input type="text" class="form-input" id="ai_baseUrl" placeholder="https://api.openai.com/v1">
-                                <p class="form-hint" id="ai_baseUrlHint">OpenAI 兼容格式的 API 地址</p>
-                            </div>
-                        </div>
-
-                        <div class="form-actions" style="margin-top: 10px;">
-                            <button class="btn btn-secondary" data-ai-action="testConnection" id="ai_testConnectionBtn">
-                                🔌 测试连接
-                            </button>
-                            <span id="ai_testConnectionResult" style="margin-left: 12px; font-size: 13px;"></span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 生成参数 -->
-                <div class="config-section" data-section="generation">
-                    <div class="config-section-header">
+                <!-- 生成参数（进阶折叠） -->
+                <details class="config-section" data-section="generation" style="margin-top: 12px;">
+                    <summary class="config-section-header" style="cursor: pointer;">
                         <span class="section-icon">🎛️</span>
-                        <span>生成参数</span>
-                    </div>
+                        <span>生成参数（一般不用改）</span>
+                    </summary>
                     <div class="config-section-body">
                         <!-- Temperature -->
                         <div class="param-control" data-param="temperature">
@@ -347,7 +334,7 @@ class AIConfigEditor {
                              纯 DOM 层级，滑块 id 不变、collectData 零变化 -->
 
                         <!-- Stop Sequences -->
-                        <div class="form-group">
+                        <div class="form-group" hidden>
                             <label>停止序列 (Stop Sequences)</label>
                             <div class="stop-sequences-list" id="ai_stopSequences">
                                 <!-- 动态生成 -->
@@ -355,14 +342,14 @@ class AIConfigEditor {
                             <button class="btn-text" data-ai-action="addStopSequence">+ 添加停止词</button>
                         </div>
                     </div>
-                </div>
+                </details>
 
-                <!-- 思维链设置 -->
-                <div class="config-section" data-section="cot">
-                    <div class="config-section-header">
+                <!-- 思维链设置（进阶折叠） -->
+                <details class="config-section" data-section="cot" style="margin-top: 12px;">
+                    <summary class="config-section-header" style="cursor: pointer;">
                         <span class="section-icon">🧠</span>
                         <span>思维链 (Chain of Thought)</span>
-                    </div>
+                    </summary>
                     <div class="config-section-body">
                         <div class="form-group">
                             <label class="checkbox-label">
@@ -373,7 +360,8 @@ class AIConfigEditor {
                         </div>
 
                         <div class="cot-options" id="ai_cotOptions" style="display: none;">
-                            <div class="form-group">
+                            <!-- 显示思考过程：后端 0 消费，先下架 UI 保留 DOM（B1 逐格拔）。 -->
+                            <div class="form-group" hidden>
                                 <label class="checkbox-label">
                                     <input type="checkbox" id="ai_showThinking" checked>
                                     <span>显示思考过程</span>
@@ -383,10 +371,10 @@ class AIConfigEditor {
                                  「⚙️ 高级设置」折叠区（#ai_l3AdvancedFold），radio name="cotEffort" 不变 -->
                         </div>
                     </div>
-                </div>
+                </details>
 
-                <!-- 安全与过滤 -->
-                <div class="config-section" data-section="safety">
+                <!-- 安全与过滤（后端 0 消费；先下架 UI，保留 DOM 待 B1 逐格拔出） -->
+                <div class="config-section" data-section="safety" hidden>
                     <div class="config-section-header">
                         <span class="section-icon">🛡️</span>
                         <span>安全与过滤</span>
@@ -430,25 +418,45 @@ class AIConfigEditor {
                 <details class="config-section l3-advanced-fold" id="ai_l3AdvancedFold" style="margin-bottom: 20px;">
                     <summary class="config-section-header" style="cursor: pointer;">
                         <span class="section-icon">⚙️</span>
-                        <span>高级设置</span>
-                        <span style="font-size: 11px; color: var(--text-secondary); margin-left: 8px;">L3 专业深度面：模块专属配置 · Top P / Penalties · 重试 · 思考强度（默认收起）</span>
+                        <span>进阶设置</span>
+                        <span style="font-size: 11px; color: var(--text-secondary); margin-left: 8px;">配置预设 · 对话系统提示词 · 思考强度（默认收起）</span>
                     </summary>
                     <div class="config-section-body" style="padding-top: 12px;">
+
+                        <!-- ★AICFG-UX B0：配置预设从首屏移到进阶区（保留全部选中/应用/导入导出能力） -->
+                        <div class="config-presets-card" style="margin-bottom: 18px;">
+                            <div class="config-presets-header">
+                                <span>💾 配置预设</span>
+                                <div class="preset-actions">
+                                    <button class="btn-text" data-ai-action="saveCurrentAsPreset">+ 保存当前</button>
+                                    <button class="btn-text" data-ai-action="importPreset">导入</button>
+                                    <button class="btn-text" data-ai-action="exportAllPresets">导出</button>
+                                </div>
+                            </div>
+                            <p class="form-hint" style="margin: 4px 0 8px;">「平衡 / 创意 / 精确」等是风格参数模板，只改生成参数，不会改你的服务商、模型、地址或密钥。</p>
+                            <div class="config-presets-list" id="ai_presetsList">
+                                ${this.renderPresetsList()}
+                            </div>
+                        </div>
 
                         <!-- 模块专属配置 (v2.0)（G4：自原 data-section="modules" 位整体迁入） -->
                         <div class="config-section" data-section="modules" style="margin-bottom: 20px;">
                             <div class="config-section-header">
                                 <span class="section-icon">⚙️</span>
-                                <span>模块专属配置</span>
-                                <span style="font-size: 11px; color: var(--text-secondary); margin-left: 8px;">为不同AI模块设置独立的模型和参数</span>
+                                <span>对话系统提示词</span>
+                                <span style="font-size: 11px; color: var(--text-secondary); margin-left: 8px;">只对对话模块生效</span>
                             </div>
                             <div class="config-section-body">
-                                ${this.renderModulePanel('dialogue', '💬 对话模块', this.config.modules?.dialogue)}
-                                ${this.renderModulePanel('memory', '🧠 记忆整理', this.config.modules?.memory)}
-                                ${this.renderModulePanel('experience', '✨ 经历生成', this.config.modules?.experience)}
+                                <div class="form-group" style="margin-bottom: 12px;">
+                                    <label style="font-size: 12px;">对话专属系统提示词（可选）</label>
+                                    <textarea class="form-input" id="ai_module_dialogue_systemPrompt" rows="3" placeholder="留空则使用全局默认提示词">${this.config.modules?.dialogue?.systemPrompt || ''}</textarea>
+                                    <p class="form-hint">只影响对话口吻/定位；留空回到默认。记忆整理、经历生成的专属提示词当前后端未消费，先不显示；专属 API 覆盖同样已下架。</p>
+                                </div>
                             </div>
                         </div>
 
+                        <!-- ★AICFG-UX B0：以下均为后端 0 消费的死字段，先下架 UI；DOM/id 保留给旧锚与 collectData，后续逐格拔出。 -->
+                        <div hidden>
                         <!-- Top P / Penalties（G4：自「生成参数」区迁入，滑块 id 原样） -->
                         <div class="param-control" data-param="topP">
                             <div class="param-header">
@@ -491,9 +499,10 @@ class AIConfigEditor {
                             </div>
                             <div class="param-description" id="ai_presDesc"></div>
                         </div>
+                        </div>
 
                         <!-- retry（G4：自「安全与过滤」区迁入，id 原样） -->
-                        <div class="form-row">
+                        <div class="form-row" hidden>
                             <div class="form-group">
                                 <label>最大重试次数</label>
                                 <input type="number" class="form-input" id="ai_maxRetries"
@@ -506,9 +515,9 @@ class AIConfigEditor {
                             </div>
                         </div>
 
-                        <!-- CoT effort（G4：自「思维链」区迁入，radio name="cotEffort" 原样） -->
+                        <!-- CoT effort：★AICFG-UX B0 起保存链会写入当前生效预设，真生效 -->
                         <div class="form-group">
-                            <label>思考强度（reasoning_effort）</label>
+                            <label>思考强度（开启思维链时生效）</label>
                             <div class="radio-group">
                                 <label class="radio-label">
                                     <input type="radio" name="cotEffort" value="high" checked>
@@ -525,7 +534,7 @@ class AIConfigEditor {
                 </details>
 
                 <!-- 参数说明 -->
-                <div class="config-help-card">
+                <div class="config-help-card" hidden>
                     <div class="config-help-header">
                         <span>💡 参数说明</span>
                     </div>
@@ -567,6 +576,10 @@ class AIConfigEditor {
         const providerSelect = document.getElementById('ai_provider');
         if (providerSelect) {
             providerSelect.addEventListener('change', (e) => {
+                const prevProvider = this.config?.model?.provider || '';
+                if (typeof this.autoFillBaseUrlForProvider === 'function') {
+                    this.autoFillBaseUrlForProvider(prevProvider, e.target.value);
+                }
                 this.updateModelOptions();
                 this.collectData();
             });
@@ -711,7 +724,7 @@ class AIConfigEditor {
                     case 'saveCurrentAsPreset': this.saveCurrentAsPreset(); break;
                     case 'importPreset': this.importPreset(); break;
                     case 'exportAllPresets': this.exportAllPresets(); break;
-                    case 'testConnection': this.testConnection(); break;
+                    case 'testConnection': this.saveAndTestConnection(); break;
                     case 'addStopSequence': this.addStopSequence(); break;
                     case 'closePresetModal': this.closePresetModal(); break;
                     case 'confirmSavePreset': this.confirmSavePreset(); break;
@@ -759,8 +772,8 @@ class AIConfigEditor {
     }
 
     collectData() {
-        const provider = document.getElementById('ai_provider')?.value || 'openai';
-        let modelName = document.getElementById('ai_model')?.value || 'gpt-4o';
+        const provider = document.getElementById('ai_provider')?.value || 'deepseek';
+        let modelName = document.getElementById('ai_model')?.value || 'deepseek-flash';
         const customModelName = document.getElementById('ai_customModel')?.value?.trim() || '';
 
         if (modelName === '__custom__' && customModelName) {
@@ -780,19 +793,27 @@ class AIConfigEditor {
             }
         }
 
+        const rawBaseUrl = this.sanitizeApiKey(document.getElementById('ai_baseUrl')?.value || '');
+        // ★AICFG-UX B0：空 Base URL 不再允许保存成 '' 落回 SiliconFlow fallback。
+        //   对已知服务商自动用其默认地址；custom/Azure 仍交给用户填写。
+        const baseUrl = rawBaseUrl || (typeof this.getDefaultBaseUrl === 'function' ? this.getDefaultBaseUrl(provider) : '');
+
         this.config.model = {
             provider: provider,
             name: modelName,
             contextWindow: contextWindow || modelInfo?.context || 8192,
             customModelName: customModelName,
             apiKey: this.sanitizeApiKey(document.getElementById('ai_apiKey')?.value || ''),
-            baseUrl: this.sanitizeApiKey(document.getElementById('ai_baseUrl')?.value || '')
+            baseUrl: baseUrl
         };
 
         this.config.generation = {
-            temperature: parseFloat(document.getElementById('ai_temperature')?.value) || 0.7,
+            // ★AICFG-UX B0：0 是合法采样值；用 ?? / Number.isFinite，不用 || 0.7。
+            temperature: Number.isFinite(parseFloat(document.getElementById('ai_temperature')?.value))
+                ? parseFloat(document.getElementById('ai_temperature')?.value) : 0.7,
             maxTokens: parseInt(document.getElementById('ai_maxTokens')?.value) || 2000,
-            topP: parseFloat(document.getElementById('ai_topP')?.value) || 0.9,
+            topP: Number.isFinite(parseFloat(document.getElementById('ai_topP')?.value))
+                ? parseFloat(document.getElementById('ai_topP')?.value) : 0.9,
             frequencyPenalty: parseFloat(document.getElementById('ai_frequencyPenalty')?.value) || 0,
             presencePenalty: parseFloat(document.getElementById('ai_presencePenalty')?.value) || 0,
             stopSequences: this.config.generation?.stopSequences || []
@@ -831,9 +852,12 @@ class AIConfigEditor {
 
         if (!this.config.modules) this.config.modules = {};
         for (const moduleType of ['dialogue', 'memory', 'experience']) {
+            const prevMod = this.config.modules[moduleType] || {};
             const enabledEl = document.getElementById(`ai_module_${moduleType}_enabled`);
-            const enabled = enabledEl ? !!enabledEl.checked : (this.config.modules[moduleType]?.enabled || false);
-            const systemPrompt = document.getElementById(`ai_module_${moduleType}_systemPrompt`)?.value || '';
+            // ★AICFG-UX B0：模块覆盖控件多数已下架；缺 DOM 时保留库中值，不能静默清空。
+            const enabled = enabledEl ? !!enabledEl.checked : (prevMod.enabled || false);
+            const systemPromptEl = document.getElementById(`ai_module_${moduleType}_systemPrompt`);
+            const systemPrompt = systemPromptEl ? systemPromptEl.value : (prevMod.systemPrompt || '');
 
             const moduleConf = {
                 enabled: enabled,
@@ -846,8 +870,10 @@ class AIConfigEditor {
                     apiKey: document.getElementById(`ai_module_${moduleType}_apiKey`)?.value || '',
                     baseUrl: document.getElementById(`ai_module_${moduleType}_baseUrl`)?.value || ''
                 };
-            } else {
+            } else if (document.getElementById(`ai_module_${moduleType}_overrideConn`)) {
                 moduleConf.overrideConnection = null;
+            } else {
+                moduleConf.overrideConnection = prevMod.overrideConnection ?? null;
             }
 
             if (document.getElementById(`ai_module_${moduleType}_overrideModel`)?.checked) {
@@ -856,8 +882,10 @@ class AIConfigEditor {
                     provider: document.getElementById(`ai_module_${moduleType}_provider`)?.value || '',
                     customModelName: document.getElementById(`ai_module_${moduleType}_customModel`)?.value || ''
                 };
-            } else {
+            } else if (document.getElementById(`ai_module_${moduleType}_overrideModel`)) {
                 moduleConf.overrideModel = null;
+            } else {
+                moduleConf.overrideModel = prevMod.overrideModel ?? null;
             }
 
             if (document.getElementById(`ai_module_${moduleType}_overrideGen`)?.checked) {
@@ -866,8 +894,10 @@ class AIConfigEditor {
                 moduleConf.overrideGeneration = {};
                 if (tempVal !== '' && tempVal !== undefined) moduleConf.overrideGeneration.temperature = parseFloat(tempVal);
                 if (maxVal !== '' && maxVal !== undefined) moduleConf.overrideGeneration.maxTokens = parseInt(maxVal);
-            } else {
+            } else if (document.getElementById(`ai_module_${moduleType}_overrideGen`)) {
                 moduleConf.overrideGeneration = null;
+            } else {
+                moduleConf.overrideGeneration = prevMod.overrideGeneration ?? null;
             }
 
             this.config.modules[moduleType] = moduleConf;
@@ -981,7 +1011,12 @@ class AIConfigEditor {
         }
 
         setValue('ai_apiKey', this.config.model.apiKey || '');
-        setValue('ai_baseUrl', this.config.model.baseUrl || '');
+        let loadedBaseUrl = this.config.model.baseUrl || '';
+        if (!loadedBaseUrl && typeof this.getDefaultBaseUrl === 'function') {
+            loadedBaseUrl = this.getDefaultBaseUrl(this.config.model.provider) || '';
+            this.config.model.baseUrl = loadedBaseUrl;
+        }
+        setValue('ai_baseUrl', loadedBaseUrl);
 
         setValue('ai_temperature', this.config.generation.temperature);
         setText('ai_tempValue', this.config.generation.temperature);
@@ -1071,22 +1106,26 @@ class AIConfigEditor {
 
     toStandardConfig() {
         const config = this.collectData();
+        const _temperature = Number.isFinite(parseFloat(config.generation.temperature))
+            ? parseFloat(config.generation.temperature) : 0.7;
+        const _topP = Number.isFinite(parseFloat(config.generation.topP))
+            ? parseFloat(config.generation.topP) : 0.9;
         return {
             version: '2.0',
             connection: {
-                provider: config.model.provider || 'openai',
+                provider: config.model.provider || 'deepseek',
                 apiKey: config.model.apiKey || '',
                 baseUrl: config.model.baseUrl || ''
             },
             model: {
-                name: config.model.name || 'gpt-4o',
-                provider: config.model.provider || 'openai',
+                name: config.model.name || 'deepseek-flash',
+                provider: config.model.provider || 'deepseek',
                 customModelName: config.model.customModelName || ''
             },
             generation: {
-                temperature: parseFloat(config.generation.temperature) || 0.7,
+                temperature: _temperature,
                 maxTokens: parseInt(config.generation.maxTokens) || 2000,
-                topP: parseFloat(config.generation.topP) || 0.9,
+                topP: _topP,
                 frequencyPenalty: parseFloat(config.generation.frequencyPenalty) || 0,
                 presencePenalty: parseFloat(config.generation.presencePenalty) || 0
             },

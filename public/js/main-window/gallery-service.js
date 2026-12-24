@@ -3,8 +3,8 @@
  * 负责角色 CG 匹配、缓存与管理
  */
 
-import { galleryV2Api } from './api.js?v=70';
-import { state } from './state.js?v=70';
+import { galleryV2Api } from './api.js?v=78';
+import { state } from './state.js?v=78';
 
 // 缓存：characterId -> { url, cgId, timestamp }
 const cgCache = new Map();

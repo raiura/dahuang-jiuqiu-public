@@ -3,24 +3,27 @@
  * 封装 AI 对话生成、历史记录管理与 VRC 渲染
  */
 
-import { dialogueApi } from './api.js?v=70';
-import { state, setState, isSealingLocked } from './state.js?v=70';
-import { renderDialogue, triggerYaoChangeBlink, updateStageFocus } from './renderer.js?v=70';
-import { ingestVRC, getVRCSegmentSpeaker } from './vrc-adapter.js?v=70';
-import { getEmotionCGUrl } from './gallery-service.js?v=70';
+import { dialogueApi } from './api.js?v=78';
+import { state, setState, isSealingLocked } from './state.js?v=78';
+import { renderDialogue, triggerYaoChangeBlink, updateStageFocus } from './renderer.js?v=78';
+import { ingestVRC, getVRCSegmentSpeaker } from './vrc-adapter.js?v=78';
+import { getEmotionCGUrl } from './gallery-service.js?v=78';
 // ENABLE_MULTI_DIALOGUE_QUEUE：控制多句对话队列推进；PLACEHOLDER_AVATAR：旁白/无 CG 时的兜底头像
-import { PLACEHOLDER_AVATAR, ENABLE_MULTI_DIALOGUE_QUEUE, TYPEWRITER_SPEEDS } from './config.js?v=70';
+import { PLACEHOLDER_AVATAR, ENABLE_MULTI_DIALOGUE_QUEUE, TYPEWRITER_SPEEDS } from './config.js?v=78';
 // DESIGN-20260922-TOUCHMOOD 批1（锚 C）：情绪「唯一出处」——对话标签与舞台心境徽记**共用**，勿再内联回退
-import { resolveVisibleEmotion } from './emotion-source.js?v=70';
+import { resolveVisibleEmotion } from './emotion-source.js?v=78';
 // ★★V-24 P2（TD-20261214-V24-P2 W-5）：类别提示渲染/清理。
 //   ★只挂 `typewriteText`（显影收尾 + 瞬间档）与 `updateDialogueUI`（起始先清旧提示）**两处**，
 //     **禁进 `advanceDialogue`**（两套根由测试用 `new Function` 抽该函数体真跑、绑定清单固定 ⇒
 //     体内新增自由标识符必然 ReferenceError = v22b/p3 一起红；见 INV-V24-P1 R-a）。
 //   ★本模块 → quick-actions → movement-dialog → api/state，静态图无环；发送口仍由 interactions 注入。
-import { renderCategoryHints, hideCategoryHints } from './quick-actions.js?v=70';
+import { renderCategoryHints, hideCategoryHints } from './quick-actions.js?v=78';
+// ★2026-12-23 轻量版：最近一次主回答的 token 用量（只 UI 展示缓存，不参与业务）
+import { saveLastAiUsage } from './ai-usage-store.js?v=78';
 // ★★B3（TD-20261214-B3-CLOSELEAVE · 令 B-4/B-3）：结束/邀约动作句（可改）。默认句单源住 `closing-action.js`；
 //   本文件**不写死任何动作句字面**：缺省（默认）⇒ 不发 `syntheticMessage`，由后端回落默认句。
-import { getClosingActionForSend } from './closing-action.js?v=70';
+import { getClosingActionForSend } from './closing-action.js?v=78';
+import { renderDialogueChainTrace } from './ui-settings.js?v=78';
 
 // 【遗留探针已清理 · 2026-09-15】
 // 此处原有 `__dbgReport` 调试探针：#region debug-point helper + 8 处调用点，
@@ -201,11 +204,68 @@ export function willSealThisRound(meta) {
 }
 
 function refreshHUD() {
-    import('./hud.js?v=70').then(m => m.updateHUD()).catch(() => {});
+    import('./hud.js?v=78').then(m => m.updateHUD()).catch(() => {});
 }
 
 function showSealingToast(text, type = 'info') {
-    import('./menu-panel.js?v=70').then(m => m.showToast(text, type)).catch(() => {});
+    import('./menu-panel.js?v=78').then(m => m.showToast(text, type)).catch(() => {});
+}
+
+/**
+ * HISTORY-UX H1b · 普通与主动手动唯一的导演请求判据（纯函数）。
+ * 非 ready / off 明确 false；on 连 single 也明确请求；auto 只在 scene 且估计 ≥1 人时请求。
+ */
+export function resolveScriptwriterRequest(options = {}) {
+    const selectedMode = ['auto', 'on', 'off'].includes(options.selectedMode) ? options.selectedMode : 'unknown';
+    const settingStatus = options.settingStatus || 'loading';
+    const participantCount = Number.isFinite(options.participantCount) ? options.participantCount : 0;
+    let useScriptwriterMode = false;
+    if (settingStatus === 'ready') {
+        if (selectedMode === 'on') useScriptwriterMode = true;
+        else if (selectedMode === 'auto') useScriptwriterMode = options.mode === 'scene' && participantCount >= 1;
+    }
+    return { selectedMode, settingStatus, useScriptwriterMode };
+}
+
+/** 同一轮 trace 的纯归一：只有五格齐全才 success；其余一律 unknown，不沿用旧 actualPath。 */
+export function resolveDialogueChainTrace(request, status = 'pending', receipt = null) {
+    const selectedMode = request?.selectedMode || 'unknown';
+    const requested = request?.useScriptwriterMode === true || request?.requested === true;
+    const base = {
+        selectedMode,
+        requested,
+        actualStatus: status,
+        effectivePath: null,
+        fallbackReason: null,
+        requestedScriptwriterMode: null,
+        modeSource: null,
+        effectiveMode: null
+    };
+    if (status !== 'success') return base;
+    const source = receipt || {};
+    const complete = typeof source.requestedScriptwriterMode === 'boolean'
+        && typeof source.modeSource === 'string' && source.modeSource.trim().length > 0
+        && typeof source.effectiveMode === 'string' && source.effectiveMode.trim().length > 0
+        && ['scriptwriter', 'standard'].includes(source.effectivePath)
+        && Object.prototype.hasOwnProperty.call(source, 'fallbackReason')
+        && (source.fallbackReason === null || typeof source.fallbackReason === 'string');
+    if (!complete) return { ...base, actualStatus: 'unknown' };
+    return {
+        ...base,
+        effectivePath: source.effectivePath,
+        fallbackReason: source.fallbackReason,
+        requestedScriptwriterMode: source.requestedScriptwriterMode,
+        modeSource: source.modeSource,
+        effectiveMode: source.effectiveMode
+    };
+}
+
+/** 普通 / close 共用的唯一写入口；只动独立 trace，不碰 dialogueMeta 或封珠意向。 */
+export function writeDialogueChainTrace(trace) {
+    const next = { ...trace };
+    setState({ dialogueChainTrace: next });
+    renderDialogueChainTrace(next);
+    return next;
 }
 
 /**
@@ -313,7 +373,7 @@ export function startSealingPoll({ intervalMs = SEALING_POLL_MS } = {}) {
         }
         if (!state.saveId) return;
         try {
-            const { saveApi } = await import('./api.js?v=70');
+            const { saveApi } = await import('./api.js?v=78');
             const result = await saveApi.get(state.saveId); // 读存档（既有端点，不新增请求）
             const freshSave = result?.data || result;
             if (freshSave) setState({ save: freshSave });
@@ -462,7 +522,7 @@ export async function restoreActiveDialogueFromServer(saveId = state.saveId) {
     }
     // ④ 立即刷新 HUD：结束按钮常显可点（L-7；不等 30s 定时刷新）
     try {
-        const hudMod = await import('./hud.js?v=70');
+        const hudMod = await import('./hud.js?v=78');
         if (hudMod && typeof hudMod.updateHUD === 'function') hudMod.updateHUD();
     } catch (_) { /* 刷新失败静默：下一拍 HUD 自刷 */ }
     console.info(`[DialogueService] 逃生① 恢复 open 对话 phase=${restored.phase} 息=${restored.roundCount == null ? '-' : restored.roundCount} 入口=active`);
@@ -687,16 +747,17 @@ export async function generateDialogue(message = '', characterId = state.current
     // MULTI-DIALOGUE-P0: 场景模式下不传 characterId，由后端根据 saveId 推导在场角色
     const isScene = state.dialogueMode === 'scene';
     // DC-01 Phase 2: 复活 contextRounds，默认 3；Phase 3 将从 UserAIConfig.context.rawDialogue.rounds 读取
-    const contextRounds = state.aiSettings?.context?.rawDialogue?.rounds ?? 3;
+        const contextRounds = state.aiSettings?.context?.rawDialogue?.rounds ?? 36;
 
-    // QMZ-SCRIPTWRITER-20260729: 根据界面设置计算是否启用剧本师模式
-    const swMode = state.uiSettings?.scriptwriterMode ?? 'auto';
+    // HISTORY-UX H1b：普通路与主动手动共用唯一纯判据；未知来源临时 standard。
     const participantCount = Array.isArray(state.currentParticipants) ? state.currentParticipants.length : 0;
-    const useScriptwriterMode = swMode === 'on'
-        ? true
-        : swMode === 'off'
-            ? false
-            : isScene && participantCount >= 2; // auto：场景模式且在场角色≥2时启用
+    const scriptwriterRequest = resolveScriptwriterRequest({
+        selectedMode: state.uiSettings?.scriptwriterMode,
+        mode: state.dialogueMode,
+        participantCount,
+        settingStatus: state.scriptwriterModeStatus
+    });
+    const useScriptwriterMode = scriptwriterRequest.useScriptwriterMode;
 
     const payload = {
         message: userMessage,
@@ -712,6 +773,7 @@ export async function generateDialogue(message = '', characterId = state.current
     if (!isScene && characterId) {
         payload.characterId = characterId;
     }
+    writeDialogueChainTrace(resolveDialogueChainTrace(scriptwriterRequest, 'pending', null));
 
     // ★P2B 进入路①：**封珠候选轮**——下一息即到九息封顶（V-13 丙案：该轮回包 waits for 封珠完成），
     //   故请求一发出（尚未回包）就进入 sealing 等待态：四类操作禁用、HUD 显示「封珠中…」。
@@ -726,6 +788,11 @@ export async function generateDialogue(message = '', characterId = state.current
         const response = result?.data || result;
 
         if (response) {
+            writeDialogueChainTrace(resolveDialogueChainTrace(scriptwriterRequest, 'success', response));
+            // ★2026-12-23 轻量版：后端回包 additive `usage`（仅主回答生成调用）→ 设置面板可见。
+            //   旧后端无该键 ⇒ 返回 null，不显示伪数值。
+            const usageRecord = saveLastAiUsage(response.usage, state.saveId);
+            if (usageRecord) setState({ lastAiUsage: usageRecord });
             ingestVRC(response);
             updateDialogueUI(response);
             // P1-CB: 写入对话辰珠展开态元数据，供 HUD 显示「时辰·第N息」
@@ -784,6 +851,7 @@ export async function generateDialogue(message = '', characterId = state.current
             }
         } else {
             // 无回包（极少见）：封珠候选轮不得停在 sealing（否则四类操作永久禁用）
+            writeDialogueChainTrace(resolveDialogueChainTrace(scriptwriterRequest, 'unknown', null));
             leaveSealingWait();
         }
 
@@ -792,6 +860,7 @@ export async function generateDialogue(message = '', characterId = state.current
         // ★P2B 进入路③（生成侧）：后端 sealing 标记挡下开对话 ⇒ 409 `seal_pending`。
         //   **不是失败**：进入「封珠中」等待态并轮询直到标记清除；不弹「封珠失败」。
         if (error && error.code === 'seal_pending') {
+            writeDialogueChainTrace(resolveDialogueChainTrace(scriptwriterRequest, 'unknown', null));
             enterSealingWait({
                 startedAt: (error.sealing && error.sealing.startedAt) || null,
                 beadEntryId: (error.sealing && error.sealing.beadEntryId) || null,
@@ -802,6 +871,7 @@ export async function generateDialogue(message = '', characterId = state.current
             return null;
         }
         // 真失败（网络/5xx）：解锁回原态，保留可重试入口
+        writeDialogueChainTrace(resolveDialogueChainTrace(scriptwriterRequest, 'error', null));
         leaveSealingWait();
         console.error('[DialogueService] 生成对话失败:', error);
         return null;
@@ -817,47 +887,19 @@ function isValidApiKey(key) {
 
 function buildAISettings() {
     const presets = state.aiPresets || [];
-
-    // 第一优先：用户显式选中的预设（localStorage ai_selected_preset，user-settings.html「应用」时记录）
-    // 修复 2026-08-12：此前只读后端顶层配置与「第一个有效预设」——用户在设置页应用 DeepSeekFlash
-    // 后主窗口仍走 pro（顶层配置 priority 高于用户选择），导致「设置里保存了但主窗口读不到」。
-    // 现在用户选择优先于顶层配置；无选中或选中预设失效则回退。
-    const selectedId = (typeof window.getAISelectedPreset === 'function' && window.getAISelectedPreset()) || null;
-    if (selectedId) {
-        const selected = presets.find(p => p.id === selectedId);
-        if (selected && isValidApiKey(selected.apiKey)) {
-            return {
-                apiKey: selected.apiKey,
-                apiUrl: selected.apiUrl,
-                model: selected.modelName || selected.model,
-                parameters: {
-                    temperature: selected.temperature,
-                    maxTokens: selected.maxTokens,
-                    topP: selected.topP,
-                    presencePenalty: selected.presencePenalty
-                },
-                context: selected.config?.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 100000 },
-                chainOfThought: selected.config?.chainOfThought || null
-            };
-        }
-    }
-
-    // 第二优先：基础配置已有有效 apiKey（后端顶层 /user/ai-config）
     const config = state.aiSettings || {};
-    if (isValidApiKey(config.apiKey)) {
-        return {
-            apiKey: config.apiKey,
-            apiUrl: config.apiUrl,
-            model: config.model || config.customModel,
-            parameters: config.parameters || {},
-            memory: config.memory || {},
-            context: config.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 100000 },
-            chainOfThought: config.chainOfThought || null
-        };
-    }
 
-    // 第三优先：第一个有效预设（无用户选择时兜底）
-    const preset = presets.find(p => isValidApiKey(p.apiKey));
+    // ★AICFG-UX B0（TD-20261222-AICFG-UX · 雷定音「单一真源」）：
+    //   主对话链不再以 localStorage `ai_selected_preset` 为先——那条路会与 resolver 的
+    //   isDefault 预设优先口径分叉（主窗口下拉切 isDefault 后对话仍可能走旧 selected）。
+    //   此处逐级镜像 aiConfigResolver ②a/②b/②c：
+    //     isDefault 且有 key ＞ 非内置且有 key ＞ 任意有 key。
+    const hasKey = (p) => !!(p && isValidApiKey(p.apiKey));
+    const preset = presets.find((p) => p && p.isDefault && hasKey(p))
+        || presets.find((p) => p && !p.isBuiltin && hasKey(p))
+        || presets.find((p) => hasKey(p));
+
+    // 第二级：预设都没命中时，才回落到顶层配置（resolver 新序 ③）。
     if (preset) {
         return {
             apiKey: preset.apiKey,
@@ -869,8 +911,21 @@ function buildAISettings() {
                 topP: preset.topP,
                 presencePenalty: preset.presencePenalty
             },
-            context: preset.config?.context || { rawDialogue: { enabled: true, rounds: 3 }, tokenBudget: 100000 },
+            // resolver：context 顶层优先、预设 config 兜底；与后台链同口径。
+                context: config.context || preset.config?.context || { rawDialogue: { enabled: true, rounds: 36 }, tokenBudget: 450000 },
             chainOfThought: preset.config?.chainOfThought || null
+        };
+    }
+
+    if (isValidApiKey(config.apiKey)) {
+        return {
+            apiKey: config.apiKey,
+            apiUrl: config.apiUrl,
+            model: config.model || config.customModel,
+            parameters: config.parameters || {},
+            memory: config.memory || {},
+            context: config.context || { rawDialogue: { enabled: true, rounds: 36 }, tokenBudget: 450000 },
+            chainOfThought: config.chainOfThought || null
         };
     }
 
@@ -1040,7 +1095,7 @@ export function displayDialogueItem(item, sourceResponse = null, segmentIndex = 
         const oldHex = window.__mainWindowState.save.data.worldState?.celestial?.composite?.hexagram;
         const newHex = worldState?.celestial?.composite?.hexagram;
         window.__mainWindowState.save.data.worldState = worldState;
-        import('./hud.js?v=70').then(m => m.updateHUD());
+        import('./hud.js?v=78').then(m => m.updateHUD());
         // P1-2: 卦象变化时触发角色头顶卦象角标闪烁
         if (newHex && newHex !== oldHex) {
             triggerYaoChangeBlink();
@@ -1088,7 +1143,11 @@ function backendHistoryToFrontend(backendHistory) {
 
     for (const round of backendHistory) {
         if (!round) continue;
-        const baseTime = round.createdAt ? Date.parse(round.createdAt) : Date.now();
+        const parsedCreatedAt = round.createdAt == null || round.createdAt === '' ? NaN : Date.parse(round.createdAt);
+        const hasValidCreatedAt = Number.isFinite(parsedCreatedAt);
+        const createdAt = hasValidCreatedAt ? round.createdAt : null;
+        // timestamp 只供合并/稳定排序；缺坏原始落库时间明确归 0，不冒充“现在”。
+        const baseTime = hasValidCreatedAt ? parsedCreatedAt : 0;
         const gameTime = round.gameTime || null;
         const worldState = gameTime ? { gameTime } : null;
         const roundId = round._id || null;
@@ -1100,6 +1159,7 @@ function backendHistoryToFrontend(backendHistory) {
                 role: 'user',
                 speaker: '你',
                 text: round.userMessage,
+                createdAt,
                 timestamp: baseTime,
                 offline: false,
                 source: 'backend',
@@ -1120,6 +1180,7 @@ function backendHistoryToFrontend(backendHistory) {
                 speaker: item.type || '角色',
                 characterId: item.characterId || round.characterId || null,
                 text: item.content,
+                createdAt,
                 timestamp: baseTime + idx,
                 offline: false,
                 source: 'backend',
@@ -1568,24 +1629,33 @@ function setDialogueLoading(isLoading) {
  *
  * 为什么要有：`/close` 的收束轮走后端同一条 `generateResponse` 链（剧本师/标准），它需要知道
  * 「这次是场景群像还是单角色、对象是谁、剧本师开关怎么算」——这三样与 `/api/dialogue` 的算法**同源**
- * （见 `generateDialogue` 里的同名三行），不在这里另造判据。
+ * （见 `generateDialogue` 里的同一纯函数），不在这里另造判据。
  * 缺省/异常 ⇒ `{ mode: 'scene', characterId: null, useScriptwriterMode: false }`（后端 scene 派生在场）。
  * @returns {{mode:string, characterId:string|null, useScriptwriterMode:boolean}}
  */
 function buildManualSealRoundContext() {
     const isScene = state.dialogueMode === 'scene';
     const participantCount = Array.isArray(state.currentParticipants) ? state.currentParticipants.length : 0;
-    const swMode = state.uiSettings?.scriptwriterMode ?? 'auto';
-    const useScriptwriterMode = swMode === 'on'
-        ? true
-        : swMode === 'off'
-            ? false
-            : (isScene && participantCount >= 2);
-    return {
+    const scriptwriterRequest = resolveScriptwriterRequest({
+        selectedMode: state.uiSettings?.scriptwriterMode,
+        mode: state.dialogueMode,
+        participantCount,
+        settingStatus: state.scriptwriterModeStatus
+    });
+    const context = {
         mode: isScene ? 'scene' : 'single',
         characterId: isScene ? null : (state.currentCharacterId || null),
-        useScriptwriterMode
+        useScriptwriterMode: scriptwriterRequest.useScriptwriterMode
     };
+    // 非枚举回调不会进入 JSON；既有关闭链源码抽取锚可继续注入无回调的窄桩。
+    Object.defineProperty(context, 'recordDialogueChainTrace', {
+        enumerable: false,
+        value: (status, receipt = null) => writeDialogueChainTrace(
+            resolveDialogueChainTrace(scriptwriterRequest, status, receipt)
+        )
+    });
+    context.recordDialogueChainTrace('pending');
+    return context;
 }
 
 /**
@@ -1835,7 +1905,7 @@ export const DIALOGUE_MOVE_TIME_LOCK_TIP = '对话中无法移动/推时，请�
 
 /** L-4 统一提示出口（time-control / panels / interactions 共用；失败静默——提示不是业务） */
 export function showDialogueMoveTimeLockToast() {
-    import('./menu-panel.js?v=70')
+    import('./menu-panel.js?v=78')
         .then((m) => { if (m && typeof m.showToast === 'function') m.showToast(DIALOGUE_MOVE_TIME_LOCK_TIP, 'info'); })
         .catch(() => { /* 提示失败静默 */ });
 }
@@ -1864,7 +1934,7 @@ function _confirmEndDialogueAndGo() {
     return new Promise((resolve) => {
         let settled = false;
         const done = (v) => { if (settled) return; settled = true; resolve(v); };
-        import('./movement-dialog.js?v=70').then((m) => {
+        import('./movement-dialog.js?v=78').then((m) => {
             if (!m || typeof m.openMovementDialog !== 'function') {
                 showDialogueMoveTimeLockToast();
                 done(false);
@@ -1975,7 +2045,7 @@ export async function endDialogueAndGo(options = {}) {
     } catch (e) {
         // ★不可逆点：对话已封（收束轮已跑、封珠内已推 1 辰），移动失败 ⇒ 如实明示 + 可重试（普通移动）
         _reportEndDialogueAndGo('封珠成-移动败', `原因=${(e && e.message) || '未知'}`);
-        import('./menu-panel.js?v=70')
+        import('./menu-panel.js?v=78')
             .then((m) => {
                 if (m && typeof m.showToast === 'function') {
                     m.showToast(`对话已结束，但移动失败：${(e && e.message) || '未知'}`, 'error');
@@ -2052,6 +2122,11 @@ export async function closeCurrentDialogue(closeReason = 'natural', options = {}
         // ★F-2'：`/close` 对"已封"是**幂等成功**（后端契约：已封 200 alreadyClosed:true /
         //   真无会话 200 closed:false）⇒ 与手动封珠成功走**同一个出口**；source 仅供注释/探针。
         const sealSource = resolveCloseSealSource(result);
+        const sealRoundReceipt = result?.data?.sealRound || null;
+        sealRoundContext.recordDialogueChainTrace?.(
+            sealSource === 'manual' && sealRoundReceipt ? 'success' : 'unknown',
+            sealRoundReceipt
+        );
         // ★★MANUALCLOSE C-4/W-3：**收束正文在 `_afterSeal` 之前单独上屏**——
         //   `_afterSeal` 尾部会把 phase 收成 'sealed'（封珠态）；在那之后上屏会与墓碑/同行卡抢屏。
         //   ★不复用 `updateDialogueUI`（回包里没有可喂它的 parsedResponse/VRC 形状）⇒ 手工喂单条 item。
@@ -2073,7 +2148,7 @@ export async function closeCurrentDialogue(closeReason = 'natural', options = {}
         const p5Dest = result && result.data && result.data.pendingDestination;
         if (p5Dest && p5Dest.initiator === 'player') {
             try {
-                const m = await import('./movement-dialog.js?v=70');
+                const m = await import('./movement-dialog.js?v=78');
                 if (m && typeof m.followPlayerInvite === 'function') {
                     await m.followPlayerInvite({
                         toScene: p5Dest.sceneId == null ? null : p5Dest.sceneId,
@@ -2091,6 +2166,7 @@ export async function closeCurrentDialogue(closeReason = 'natural', options = {}
         //   **不是失败**：进入「封珠中」等待态并轮询直到标记清除；返回哨兵供 interactions 分流
         //   （不弹「封珠失败」、不清可重试入口之外的任何东西）。
         if (error && error.code === 'seal_pending') {
+            sealRoundContext.recordDialogueChainTrace?.('unknown');
             enterSealingWait({
                 startedAt: (error.sealing && error.sealing.startedAt) || null,
                 beadEntryId: (error.sealing && error.sealing.beadEntryId) || null,
@@ -2105,10 +2181,12 @@ export async function closeCurrentDialogue(closeReason = 'natural', options = {}
         // ★★V-14 P5 W-6：玩家邀约被入口闸拒（400 `PLAYER_INVITE_REJECTED`）⇒ **文案 + 收手**：
         //   封珠根本没发生（不许冒充「封珠失败」、不许清会话态）；文案用后端给的原句。
         if (error && error.code === 'PLAYER_INVITE_REJECTED') {
+            sealRoundContext.recordDialogueChainTrace?.('error');
             leaveSealingWait();
             console.warn('[DialogueService] 玩家邀约未成立（封珠未发生）:', error.message);
             return { playerInviteRejected: true, message: error.message || '这次邀约没成立' };
         }
+        sealRoundContext.recordDialogueChainTrace?.('error');
         leaveSealingWait();
         console.error('[DialogueService] 关闭对话辰珠失败:', error);
         return null;
@@ -2153,8 +2231,8 @@ export async function _afterSeal(source, options = {}) {
     //   三路（手动 / 九息自动 / 已封幂等）都经本函数 ⇒ 一处覆盖三路。
     let sealSaveSynced = false;
     try {
-        const { saveApi } = await import('./api.js?v=70');
-        const { setState } = await import('./state.js?v=70');
+        const { saveApi } = await import('./api.js?v=78');
+        const { setState } = await import('./state.js?v=78');
         if (state.saveId) {
             const saveResult = await saveApi.get(state.saveId);
             const freshSave = saveResult?.data || saveResult;
@@ -2173,7 +2251,7 @@ export async function _afterSeal(source, options = {}) {
     //    ⇒ 必须重取在场角色（**唯一入口** panels.refreshStageCharacters；动态 import 防与 panels.js 成环；
     //    失败静默，绝不整页 reload）。★必须在对表**之后**（await 保序），否则仍按旧辰取在场。
     try {
-        const panelsMod = await import('./panels.js?v=70');
+        const panelsMod = await import('./panels.js?v=78');
         await panelsMod.refreshStageCharacters();
     } catch (e) {
         console.warn('[DialogueService] 封珠后刷新舞台角色失败（静默）:', e.message);
@@ -2185,7 +2263,7 @@ export async function _afterSeal(source, options = {}) {
     // ④ 触动提示卡有界轮询：封珠即凝是 fire-and-forget（AI 30~60s）⇒ 只能事后拉取。
     //    since 取封珠时刻 -5s 冗余（防客户端/服务端时钟微差）；失败静默。
     try {
-        const { startTouchWatch } = await import('./character-chronicle/touch-card.js?v=70');
+        const { startTouchWatch } = await import('./character-chronicle/touch-card.js?v=78');
         startTouchWatch({
             gameId: state.gameId,
             saveId: state.saveId,
@@ -2215,7 +2293,7 @@ export async function _afterSeal(source, options = {}) {
     });
 
     // ⑥ 刷新 HUD（清态之后再刷：按钮隐藏 + 「此段已封珠」回显；不等 30s 定时刷新）
-    import('./hud.js?v=70').then(m => m.updateHUD()).catch(() => {});
+    import('./hud.js?v=78').then(m => m.updateHUD()).catch(() => {});
 
     // 探针（source 的唯一用途）：三条路各报一次，P4 真机据此核对"自动封珠也走了出口"。
     console.info(`[DialogueService] 封珠出口 _afterSeal(${source})：舞台刷新+同行判定+触动轮询已触发`);
@@ -2271,7 +2349,7 @@ function maybeOpenMovementRespondDialog({ result, pinnedDestination, frontSceneI
     }
     const gameTime = result?.data?.advanceResult?.gameTime || null;
     const closedCount = Array.isArray(result?.data?.closedEntryIds) ? result.data.closedEntryIds.length : 0;
-    import('./movement-dialog.js?v=70')
+    import('./movement-dialog.js?v=78')
         .then(m => {
             // ★不传 `variant` 形参：弹层按 `pendingDestination.sceneId == null` 自判（INV §三-5）
             //   ⇒ `reopen()` /「继续想想」重开时自动保持空场景文案（形参在 reopen 路会丢）。

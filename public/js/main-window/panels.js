@@ -3,7 +3,7 @@
  * Phase 4：场景 / 角色 / 经历 / 设置 面板内容填充
  */
 
-import { state, setState, isDialogueOpen } from './state.js?v=70';
+import { state, setState, isDialogueOpen } from './state.js?v=78';
 // ★★DLGLOCK L-5（TD-20261214-DLGLOCK §一 · 丙案）：对话展开中移动入口改为「结束并前往」。
 //   `endDialogueAndGo` = 预检 → 确认 → 手动收束轮封珠 → 原移动 的**唯一**编排口；
 //   `showDialogueMoveTimeLockToast` = L-4 统一提示（唯一文案，见 dialogue-service.js）。
@@ -11,9 +11,9 @@ import { state, setState, isDialogueOpen } from './state.js?v=70';
 import {
     endDialogueAndGo,
     showDialogueMoveTimeLockToast
-} from './dialogue-service.js?v=70';
+} from './dialogue-service.js?v=78';
 // ★2026-10-10（`TD-20261010-VOICE-TOKEN-UI`）：`getGameTime` 提为公共模块（★不重复实现）
-import { getGameTime } from './game-time.js?v=70';
+import { getGameTime } from './game-time.js?v=78';
 import {
     apiRequest,
     characterApi,
@@ -22,23 +22,25 @@ import {
     chronicleApi,
     settingsApi,
     saveApi
-} from './api.js?v=70';
-import { TYPEWRITER_SPEEDS } from './config.js?v=70';
-import { renderCharacters, triggerYaoChangeBlink, refreshOpeningNarration } from './renderer.js?v=70';
-import { loadStageSettingsPanel } from './stage-settings.js?v=70';
+} from './api.js?v=78';
+import { TYPEWRITER_SPEEDS } from './config.js?v=78';
+import { renderCharacters, triggerYaoChangeBlink, refreshOpeningNarration } from './renderer.js?v=78';
+import { loadStageSettingsPanel } from './stage-settings.js?v=78';
+// ★2026-12-23 轻量版：最近一次主回答 token 用量（只读本地展示缓存，不参与业务判据）
+import { readLastAiUsage } from './ai-usage-store.js?v=78';
 // ★G3（TD-20261025-AICFG-G3）：弹层预设切换需 toast（复用既有 showToast，不另造提示件）
-import { renderMainMenu, resetMenuView, showToast } from './menu-panel.js?v=70';
-import { playSceneTransition } from './scene-transition.js?v=70';
-import { watchWorldSettling } from './world-settlement.js?v=70';
-import { updateHUD, refreshCelestialData } from './hud.js?v=70';
-import { handleHeartbeatEvents } from './heartbeat-handler.js?v=70';
+import { renderMainMenu, resetMenuView, showToast } from './menu-panel.js?v=78';
+import { playSceneTransition } from './scene-transition.js?v=78';
+import { watchWorldSettling } from './world-settlement.js?v=78';
+import { updateHUD, refreshCelestialData } from './hud.js?v=78';
+import { handleHeartbeatEvents } from './heartbeat-handler.js?v=78';
 // MASTER-20260915-CHARCHRONICLE 批一：角色志（深读层）模块——
 // 长文渲染函数已迁入 character-chronicle/render.js；本面板只留"当下快照"所需的两个摘要函数。
 // 依赖方向单向：panels.js → character-chronicle/*（模块内禁反向 import 本文件）。
-import { renderYaoLines, renderHoutianSummary } from './character-chronicle/render.js?v=70';
-import { openCharacterChronicle } from './character-chronicle/index.js?v=70';
+import { renderYaoLines, renderHoutianSummary } from './character-chronicle/render.js?v=78';
+import { openCharacterChronicle } from './character-chronicle/index.js?v=78';
 // 批1（TD-20261219-FRONTEND-SB1）：共用名录容器 · 势力适配器（依赖方向单向：panels.js → directory/faction-adapter.js）
-import { createFactionDirectory } from './directory/faction-adapter.js?v=70';
+import { createFactionDirectory } from './directory/faction-adapter.js?v=78';
 
 // ===== 工具函数 =====
 
@@ -310,7 +312,7 @@ export function loadMenuPanel() {
  * @returns {Promise<void>}
  */
 function openMovementInviteDialogFor(targetSceneId, targetSceneName) {
-    return import('./movement-dialog.js?v=70')
+    return import('./movement-dialog.js?v=78')
         .then(m => m.openMovementInviteDialog({
             targetSceneId,
             targetSceneName: targetSceneName || '',
@@ -1287,6 +1289,105 @@ export async function loadExperiencePanel() {
     }
 }
 
+// ===== 设置面板：余额 / 最近一次回答用量展示（★2026-12-23 轻量版）=====
+// 只读展示用的纯格式函数；数值来源：后端 /user/settings/ai-config/balance 与 /api/dialogue 回包 usage。
+// 注意：这些数字都**不是**上下文预算（450000）；余额是账户的钱，usage 是本次实际 tokens。
+
+function _fmtTokenNumber(n) {
+    if (n === null || n === undefined || n === '') return '—';
+    const num = Number(n);
+    if (!Number.isFinite(num)) return '—';
+    return String(Math.trunc(num)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function _fmtUsageTime(iso) {
+    const d = iso ? new Date(iso) : null;
+    if (!d || Number.isNaN(d.getTime())) return '';
+    const pad = (x) => String(x).padStart(2, '0');
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function buildLastAiUsageHtml(usage) {
+    if (!usage || typeof usage !== 'object') {
+        return '<span class="settings-muted">还没有记录。发一条消息后回到设置，即可看到最近一次主回答的实际 token 消耗。</span>';
+    }
+    const total = Number(usage.totalTokens);
+    if (!Number.isFinite(total)) {
+        return '<span class="settings-muted">还没有可显示的用量读数。</span>';
+    }
+    const isEstimate = usage.source === 'estimate';
+    const inT = _fmtTokenNumber(usage.promptTokens);
+    const outT = _fmtTokenNumber(usage.completionTokens);
+    const parts = [];
+    parts.push(`输入 ${inT} + 输出 ${outT} ${isEstimate ? '≈' : '='} <strong>${_fmtTokenNumber(total)} tokens</strong>`);
+    if (usage.attempts > 1) parts.push(`共 ${usage.attempts} 次调用（含重试）`);
+    if (usage.partial) parts.push('部分尝试未返回 usage');
+    if (isEstimate) parts.push('服务商未返回 usage，这是本地估算');
+    const details = [];
+    if (usage.cacheHitTokens != null) details.push(`缓存命中 ${_fmtTokenNumber(usage.cacheHitTokens)}`);
+    if (usage.reasoningTokens != null) details.push(`思考 ${_fmtTokenNumber(usage.reasoningTokens)}`);
+    if (usage.cacheMissTokens != null) details.push(`缓存未命中 ${_fmtTokenNumber(usage.cacheMissTokens)}`);
+    const at = _fmtUsageTime(usage.at || usage.updatedAt);
+    const title = details.length ? ` title="${escapeHtml(details.join(' · '))}"` : '';
+    return `<span${title}><strong>最近一次回答：</strong>${parts.join(' · ')}${at ? ` <span class="settings-muted">（${at}）</span>` : ''}</span>`;
+}
+
+function _fmtMoneyAmount(currency, raw) {
+    // 空串/缺字段不是 0：不能把“接口没给金额”显示成 ¥0.00（失败必须显示为查不到）。
+    if (raw === null || raw === undefined || raw === '') return '';
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return '';
+    const c = String(currency || '').toUpperCase();
+    if (c === 'CNY') return '¥' + n.toFixed(2);
+    if (c === 'USD') return '$' + n.toFixed(2);
+    return c ? `${c} ${n.toFixed(2)}` : n.toFixed(2);
+}
+
+/**
+ * 余额接口回包 → 一行可读文字 + 状态。
+ * 失败/不支持只显示原因，**绝不把失败显示成 ¥0**。
+ * @returns {{state:'ok'|'low'|'error'|'muted', html:string}}
+ */
+function buildAiBalanceView(data) {
+    if (!data || typeof data !== 'object') {
+        return { state: 'error', html: 'DeepSeek 余额暂时查不到，点「刷新」重试。' };
+    }
+    if (data.supported === false) {
+        return { state: 'muted', html: escapeHtml(data.message || '当前连接不支持查询余额（仅支持 DeepSeek 官方接口）。') };
+    }
+    if (data.ok !== true) {
+        return { state: 'error', html: escapeHtml(data.message || 'DeepSeek 余额暂时查不到，点「刷新」重试。') };
+    }
+    const balances = Array.isArray(data.balances) ? data.balances : [];
+    const lines = balances
+        .map((b) => escapeHtml(_fmtMoneyAmount(b.currency, b.totalBalance)))
+        .filter(Boolean);
+    if (!lines.length) {
+        return { state: 'error', html: '余额接口没有返回可用金额，点「刷新」重试。' };
+    }
+    // 低余额提示：仅按常见币种给保守阈值（CNY < 10 / USD < 2）；is_available=false 也提示。
+    const low = data.isAvailable === false || balances.some((b) => {
+        if (b.totalBalance === null || b.totalBalance === undefined || b.totalBalance === '') return false;
+        const n = Number(b.totalBalance);
+        const c = String(b.currency || '').toUpperCase();
+        return Number.isFinite(n) && ((c === 'CNY' && n < 10) || (c === 'USD' && n < 2));
+    });
+    const at = _fmtUsageTime(data.fetchedAt);
+    const tail = [
+        data.cached ? '缓存' : '',
+        at ? `${at} 更新` : ''
+    ].filter(Boolean).join(' · ');
+    const lowTag = low
+        ? ' <span class="settings-balance-low">· 余额偏低，记得充值</span>'
+        : '';
+    const tailHtml = tail ? ` <span class="settings-muted">（${tail}）</span>` : '';
+    const title = escapeHtml(`DeepSeek 官方余额接口 · 币种 ${balances.map((b) => b.currency || '—').join('/')}`);
+    return {
+        state: low ? 'low' : 'ok',
+        html: `<span title="${title}"><strong>DeepSeek 余额：</strong>${lines.join(' / ')}${lowTag}${tailHtml}</span>`
+    };
+}
+
 // ===== 设置面板 =====
 
 export async function loadSettingsPanel() {
@@ -1339,15 +1440,22 @@ export async function loadSettingsPanel() {
         const effective = buildEffectiveAiConnectionDisplay(ai, presetsForDisplay);
         const ctx = ai.context || {};
         const rawDialogue = ctx.rawDialogue || {};
-        const tokenBudget = ctx.tokenBudget ?? 100000;
-        const contextRounds = rawDialogue.rounds ?? 3;
+        // ★2026-12-23 雷定音：默认 36 轮 / 450000 tokens（旧值只作兜底时也随默认更新）
+        const tokenBudget = ctx.tokenBudget ?? 450000;
+        const contextRounds = rawDialogue.rounds ?? 36;
+        // ★2026-12-23 轻量版：最近一次主回答实际用量（先读内存态，再读本地展示缓存；不同存档不串）
+        const _stateUsage = state.lastAiUsage && (!state.lastAiUsage.saveId || state.lastAiUsage.saveId === state.saveId)
+            ? state.lastAiUsage
+            : null;
+        const lastUsage = _stateUsage || readLastAiUsage(state.saveId);
+        const lastUsageHtml = buildLastAiUsageHtml(lastUsage);
 
         // ★G3（TD-20261025-AICFG-G3 · 事3）：预设下拉选项 = 预设名；选中项 = 当前 isDefault；
         //   无 isDefault ⇒ 显示「自动（数组首个）」（= resolver 新序 ②b/②c 的等效描述：数组顺序）
         const presetOptionsHtml = showPresetSelect
             ? `
-                <label title="切换后立即生效（后端 resolver 按 isDefault 选中该预设）">
-                    AI 预设:
+                <label class="settings-field" title="切换后立即生效（后端 resolver 按 isDefault 选中该连接预设）">
+                    <span class="stage-setting-label">当前 AI 连接:</span>
                     <select id="setting-ai-preset">
                         <option value="" ${defaultPreset ? 'disabled' : 'selected'}>自动（数组首个）</option>
                         ${presetList.map((p) => `<option value="${escapeHtml(p.id)}" ${(defaultPreset && p.id === defaultPreset.id) ? 'selected' : ''}>${escapeHtml(p.name || p.id || '未命名')}</option>`).join('')}
@@ -1357,55 +1465,105 @@ export async function loadSettingsPanel() {
             : '';
 
         container.innerHTML = `
-            <div class="settings-section">
+            <div class="settings-section" data-settings-group="connection">
                 <h4>AI 配置</h4>
                 <!-- ★3f C1：玩家可读提示（不露技术细节） -->
-                <p class="settings-hint" id="setting-ai-hint" style="color:var(--text-secondary,#999);font-size:12px;line-height:1.6;margin:4px 0 8px;">
-                    这里只调整上下文与偏好。<strong>模型与接口由预设/顶层配置决定</strong>，要新建或修改预设，请点『前往完整设置』。
+                <p class="settings-hint" id="setting-ai-hint">
+                    这里可切换当前 AI 连接、调整上下文与偏好。<strong>要填写 Key、修改连接或新增连接预设</strong>，请点『前往完整设置』。
                 </p>
                 <!-- ★3f A-1：只读显示"实际生效连接"（与后端 resolver 同口径；不可编辑） -->
-                <div class="settings-effective" id="setting-ai-effective" data-kind="${effective.kind}">
+                <div class="settings-effective" id="setting-ai-effective" data-kind="${effective.kind}" data-health="${effective.health || 'ok'}"
+                     title="${escapeHtml((effective.model || '—') + ' · ' + (effective.apiUrl || '默认地址'))}">
                     实际生效：${escapeHtml(effective.label)}
                 </div>
                 <!-- ★G3（TD-20261025-AICFG-G3 · 事3 / D6）：预设下拉（仅 GET 成功且有预设时渲染） -->
                 ${presetOptionsHtml}
             </div>
-            <div class="settings-section">
+            <div class="settings-section" data-settings-group="account-usage">
+                <h4>账户与用量</h4>
+                <div class="settings-usage-stack">
+                <!-- ★2026-12-23 轻量版：DeepSeek 账户余额（只读、服务端代理、可刷新；失败绝不显示 0） -->
+                    <div class="settings-status-card" id="setting-ai-balance-box">
+                        <div class="settings-status-line">
+                            <span id="setting-ai-balance">DeepSeek 余额：查询中…</span>
+                            <button class="btn-secondary settings-refresh-button" type="button" id="setting-ai-balance-refresh">刷新</button>
+                        </div>
+                        <div class="stage-setting-desc">余额是账号里剩下的钱，不是下面的上下文预算；仅支持 DeepSeek 官方接口。</div>
+                    </div>
+                    <div>
+                        <!-- ★2026-12-23 轻量版：最近一次主回答实际用量（不是 450000 预算；不含后台其它 AI 调用） -->
+                        <div class="settings-status-card" id="setting-last-usage">${lastUsageHtml}</div>
+                        <p class="settings-hint settings-usage-note">
+                            只统计<strong>普通发送的主回答</strong>这一次模型调用（含重试）；手动封珠的收束轮暂不更新这一行；不含判官、感知、后台整理等其它调用。上下文里的 450000 是预算上限，不是这次实际花掉的量。
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-section" data-settings-group="context">
                 <h4>上下文</h4>
-                <label title="AI 生成时召回最近多少轮对话原文（0=不召回）">
-                    对话上下文轮数:
-                    <input type="number" id="setting-context-rounds" min="0" max="50" value="${contextRounds}" />
-                </label>
-                <label title="Prompt 总 token 预算上限（Phase 4 生效）">
-                    Token 预算:
-                    <input type="number" id="setting-token-budget" min="500" max="1000000" value="${tokenBudget}" />
-                </label>
+                <p class="settings-hint">
+                    默认已设为 <strong>36 轮 / 450000 tokens</strong>，通常不用改；下面用白话说明。
+                </p>
+                <div class="settings-context-fields">
+                    <div class="stage-setting-row">
+                        <label class="settings-field" title="AI 每次回答前会回看最近多少轮原始对话；一轮=你一句+角色一次回应。0=不回看。范围 0–50。">
+                            <span class="stage-setting-label">对话轮数（回看多少轮）:</span>
+                            <input class="settings-number-compact" type="number" id="setting-context-rounds" min="0" max="50" value="${contextRounds}" />
+                        </label>
+                    </div>
+                    <div class="stage-setting-row">
+                        <label class="settings-field" title="一次生成可用的上下文总容量（包含角色设定、记忆、世界书和对话原文），不是回复长度上限。范围 500–1,000,000。">
+                            <span class="stage-setting-label">Token 预算（上下文总容量）:</span>
+                            <!-- 450000/1000000 是六/七位数；旧默认输入框宽度只够 100000，数字会被裁掉最后一位。 -->
+                            <input class="settings-number-budget" type="number" id="setting-token-budget" min="500" max="1000000" value="${tokenBudget}" />
+                        </label>
+                    </div>
+                </div>
+                <details class="settings-help">
+                    <summary>轮数与 Token 说明</summary>
+                    <div class="settings-help-body">
+                        <p class="settings-hint">
+                            每次回答前，AI 会回看最近多少轮对话原文（<strong>一轮 = 你说一句 + 角色回一次</strong>）。<br>
+                            填 0 就不回看旧对话；轮数越多越连贯，也更慢、更费 token；最多 50 轮。
+                        </p>
+                        <p class="settings-hint">
+                            Token 是 AI 计量文字的单位；这里指一次回答能带的<strong>全部上下文容量</strong>（角色设定、记忆、世界书、对话原文都算），<strong>不是回复字数上限</strong>。<br>
+                            调大更不容易忘事，但更慢、更贵；调小更省钱，但可能记不住前文。范围 500–1,000,000。
+                        </p>
+                    </div>
+                </details>
                 <!-- DC-01 Phase 3: memory.depth / memory.coreDepth 已废弃，如需旧版完整设置请前往 settings.html -->
             </div>
-            <div class="settings-section">
-                <h4>能力</h4>
+            <div class="settings-section" data-settings-group="capabilities-preferences">
+                <h4>能力与偏好</h4>
                 <!-- ★G2（TD-20261024-AICFG-G2）：能力开关下沉 L1——与完整设置页 🧠 区同键同源
                      （capabilities.movementNarrative.enabled），读法 !==false 即开 -->
-                <label title="关闭后移动正文退回模板（不再调用 AI 生成移动叙事）">
-                    🚶 移动叙事 AI:
-                    <input type="checkbox" id="setting-cap-movement" ${capMovementEnabled ? 'checked' : ''} />
-                </label>
-                <p class="settings-hint" style="color:var(--text-secondary,#999);font-size:12px;line-height:1.6;margin:4px 0 8px;">
-                    关闭后移动正文退回模板。
-                </p>
-            </div>
-            <div class="settings-section">
-                <h4>偏好</h4>
-                <label>音量: <input type="range" id="setting-volume" value="${prefs.volume ?? 80}" /></label>
-                <!-- P1: 逐字显影速度档位 -->
-                <label>
-                    对话逐字速度:
-                    <select id="setting-typewriter-speed">
-                        ${Object.keys(TYPEWRITER_SPEEDS).map(k =>
-                            `<option value="${k}" ${state.typewriterSpeed === k ? 'selected' : ''}>${speedLabel(k)}</option>`
-                        ).join('')}
-                    </select>
-                </label>
+                <div class="settings-preference-list">
+                    <div class="stage-setting-row">
+                        <label class="settings-checkbox-field" title="关闭后移动正文退回模板（不再调用 AI 生成移动叙事）">
+                            <span class="stage-setting-label">🚶 移动叙事 AI:</span>
+                            <input type="checkbox" id="setting-cap-movement" ${capMovementEnabled ? 'checked' : ''} />
+                        </label>
+                        <div class="stage-setting-desc">关闭后移动正文退回模板。</div>
+                    </div>
+                    <div class="stage-setting-row">
+                        <label class="stage-setting-label" for="setting-volume">音量:</label>
+                        <div class="stage-slider-row">
+                            <input type="range" id="setting-volume" value="${prefs.volume ?? 80}" />
+                        </div>
+                    </div>
+                    <div class="stage-setting-row">
+                        <!-- P1: 逐字显影速度档位 -->
+                        <label class="settings-field">
+                            <span class="stage-setting-label">对话逐字速度:</span>
+                            <select id="setting-typewriter-speed">
+                                ${Object.keys(TYPEWRITER_SPEEDS).map(k =>
+                                    `<option value="${k}" ${state.typewriterSpeed === k ? 'selected' : ''}>${speedLabel(k)}</option>`
+                                ).join('')}
+                            </select>
+                        </label>
+                    </div>
+                </div>
             </div>
             <div class="panel-actions">
                 <button class="btn-primary" id="btn-save-settings">保存设置</button>
@@ -1415,11 +1573,39 @@ export async function loadSettingsPanel() {
 
         container.querySelector('#btn-save-settings').addEventListener('click', saveSettingsFromPanel);
         container.querySelector('#btn-open-settings-page').addEventListener('click', () => {
-            // ★G-4a：带当前世界 id（旧 V1 无 id ⇒ settings 落到「创建新世界」）
-            const gid = state.gameId || state.gameSlug || '';
-            // ★绝对路径：main-window 在 /public/ 下，相对 settings.html 会落到 /public/settings.html（404）
-            window.location.href = '/settings.html' + (gid ? '?id=' + encodeURIComponent(gid) : '');
+            // ★AICFG-UX B0（2026-12-22 雷定音）：`settings.html` 是书籍设置；
+            //   用户专用设置页是 `user-settings.html`。此前指到 settings.html，拆分后那里早已没有
+            //   AI 配置容器（真机/无头均验证 aiConfigContainer 不存在）。这里必须指回用户页。
+            window.location.href = '/user-settings.html';
         });
+
+        // ★2026-12-23 轻量版：余额查询不阻塞设置面板首屏（先渲染，再异步填这一行）。
+        //   服务端已做 120s 缓存；这里只在打开设置/手动刷新/切换预设时请求。
+        const loadAiBalance = async (forceRefresh = false) => {
+            const balanceEl = container.querySelector('#setting-ai-balance');
+            const refreshBtn = container.querySelector('#setting-ai-balance-refresh');
+            if (!balanceEl) return;
+            balanceEl.textContent = 'DeepSeek 余额：查询中…';
+            balanceEl.dataset.state = 'loading';
+            if (refreshBtn) refreshBtn.disabled = true;
+            try {
+                const res = await apiRequest('/user/settings/ai-config/balance' + (forceRefresh ? '?refresh=1' : ''));
+                const view = buildAiBalanceView(res && res.data ? res.data : res);
+                if (!document.body.contains(balanceEl)) return;
+                balanceEl.innerHTML = view.html;
+                balanceEl.dataset.state = view.state;
+                balanceEl.title = '余额来自 DeepSeek 官方 /user/balance；只读，不扣费。';
+            } catch (e) {
+                if (document.body.contains(balanceEl)) {
+                    balanceEl.textContent = 'DeepSeek 余额暂时查不到（网络/服务异常），点「刷新」重试。';
+                    balanceEl.dataset.state = 'error';
+                }
+            } finally {
+                if (refreshBtn && document.body.contains(refreshBtn)) refreshBtn.disabled = false;
+            }
+        };
+        container.querySelector('#setting-ai-balance-refresh')?.addEventListener('click', () => loadAiBalance(true));
+        loadAiBalance(false);
 
         // ★G3（TD-20261025-AICFG-G3 · 事3 / D6）：选中预设 ⇒ 调既有 POST /user/ai-config/presets
         //   带 setDefault:true（**不新造接口**；服务端唯一性重算 isDefault = 选中态唯一写口）。
@@ -1448,12 +1634,21 @@ export async function loadSettingsPanel() {
                     // 本地镜像服务端唯一性（目标 true、其余 false），不重读接口
                     presetList.forEach((p) => { if (p) p.isDefault = (p.id === pickedId); });
                     defaultPreset = picked;
+                    // ★AICFG-UX B0：buildAISettings() 在对话时读 state.aiPresets。
+                    //   只改上面的 local presetList 不够——必须同步 state，否则「弹层显示已切、下一句仍走旧预设」。
+                    state.aiPresets = presetList;
+                    // 顺带维护旧 localStorage 缓存（不再作为决策源；只为旧模块/回退一致）。
+                    if (typeof window.setAISelectedPreset === 'function') {
+                        try { window.setAISelectedPreset(pickedId); } catch (e) {}
+                    }
                     const effEl = document.getElementById('setting-ai-effective');
                     if (effEl) {
                         const eff = buildEffectiveAiConnectionDisplay(ai, presetList);
                         effEl.dataset.kind = eff.kind;
                         effEl.textContent = '实际生效：' + eff.label;
                     }
+                    // 换预设可能换了账号/Key ⇒ 余额随生效连接重查（服务端按 key 指纹分区缓存）。
+                    loadAiBalance(true);
                     showToast(`已切换预设：${picked.name || pickedId}（立即生效）`, 'success');
                 } catch (e) {
                     console.warn('[Panels] 切换预设失败（不阻塞弹层其余）:', e);
@@ -1483,6 +1678,34 @@ export async function loadSettingsPanel() {
  * @param {Array} presets
  * @returns {{kind:'preset'|'top'|'none', label:string, model:string, apiUrl:string, presetName?:string}}
  */
+// ★AICFG-UX B0：把「实际生效」从内部字段 dump 改成用户能读的话。
+//   不让主窗口首层出现 model=/url= 与长 URL 截断；原始值只放 title 供悬停诊断。
+function _aiConnectionProviderName(apiUrl) {
+    const u = String(apiUrl || '').toLowerCase();
+    if (u.includes('deepseek')) return 'DeepSeek';
+    if (u.includes('siliconflow')) return 'SiliconFlow';
+    if (u.includes('openrouter')) return 'OpenRouter';
+    if (u.includes('anthropic')) return 'Anthropic';
+    if (u.includes('generativelanguage') || u.includes('googleapis')) return 'Google Gemini';
+    if (u.includes('moonshot')) return 'Moonshot';
+    if (u.includes('dashscope') || u.includes('aliyun')) return '阿里云';
+    if (u.includes('openai.azure')) return 'Azure OpenAI';
+    if (u.includes('openai')) return 'OpenAI';
+    if (u.includes('localhost') || u.includes('127.0.0.1')) return '本地模型';
+    return '自定义服务';
+}
+
+// 只对官方直连域做「一眼模型不匹配」提示；代理/聚合/本地不误报（模型名可能自定义）。
+function _aiConnectionModelMismatch(apiUrl, model) {
+    const u = String(apiUrl || '').toLowerCase();
+    const m = String(model || '');
+    if (!m) return false;
+    if (u.includes('api.deepseek.com')) return !/deepseek/i.test(m);
+    if (u.includes('api.anthropic.com')) return !/claude/i.test(m);
+    if (u.includes('generativelanguage.googleapis.com')) return !/gemini/i.test(m);
+    return false;
+}
+
 function buildEffectiveAiConnectionDisplay(aiConfig = {}, presets = []) {
     const ai = aiConfig || {};
     const list = Array.isArray(presets) ? presets : [];
@@ -1495,27 +1718,38 @@ function buildEffectiveAiConnectionDisplay(aiConfig = {}, presets = []) {
     if (pick) {
         const model = pick.modelName || pick.model || '';
         const url = pick.apiUrl || '';
+        const provider = _aiConnectionProviderName(url);
+        const mismatch = _aiConnectionModelMismatch(url, model);
         return {
             kind: 'preset',
             presetName: pick.name || '',
             model,
             apiUrl: url,
-            label: '预设「' + (pick.name || '未命名') + '」 · model=' + (model || '—') + ' · url=' + (url || '默认')
+            // 保留真实值给诊断；显示用「服务商 · 模型 · 预设名」，不把 URL 直接铺在脸上。
+            health: mismatch ? 'warn' : 'ok',
+            label: mismatch
+                ? provider + ' · 模型「' + (model || '—') + '」与接口不匹配，请去完整设置检查'
+                : provider + ' · ' + (model || '未指定模型') + (pick.name ? '（预设：' + pick.name + '）' : '')
         };
     }
     // ★G5 换位（2026-10-25）：② 没有可用预设 ⇒ **顶层兜底**（= resolver 新序 ③·降级但**不删**）
     if (ai.apiKey) {
         const model = ai.model || ai.customModel || '';
         const url = ai.apiUrl || '';
+        const provider = _aiConnectionProviderName(url);
+        const mismatch = _aiConnectionModelMismatch(url, model);
         return {
             kind: 'top',
             model,
             apiUrl: url,
-            label: '顶层配置 · model=' + (model || '—') + ' · url=' + (url || '默认')
+            health: mismatch ? 'warn' : 'ok',
+            label: mismatch
+                ? provider + ' · 模型「' + (model || '—') + '」与接口不匹配，请去完整设置检查'
+                : provider + ' · ' + (model || '未指定模型') + '（顶层配置）'
         };
     }
     // ③ 都没有
-    return { kind: 'none', model: '', apiUrl: '', label: '未配置 AI 连接（请前往完整设置）' };
+    return { kind: 'none', model: '', apiUrl: '', health: 'ok', label: '尚未配置 AI 连接（请前往完整设置）' };
 }
 
 function speedLabel(key) {
@@ -1530,8 +1764,8 @@ async function saveSettingsFromPanel() {
     //   后端 PUT userSettings.js:186 已直通，零后端改动）。
     const volume = parseInt(document.getElementById('setting-volume')?.value || '80', 10);
     const typewriterSpeed = document.getElementById('setting-typewriter-speed')?.value || 'medium';
-    const contextRounds = parseInt(document.getElementById('setting-context-rounds')?.value || '3', 10);
-    const tokenBudget = parseInt(document.getElementById('setting-token-budget')?.value || '100000', 10);
+    const contextRounds = parseInt(document.getElementById('setting-context-rounds')?.value || '36', 10);
+    const tokenBudget = parseInt(document.getElementById('setting-token-budget')?.value || '450000', 10);
     // ★G2：能力开关读勾选（!==false 口径；元素缺失按默认开）
     const capMovementEnabled = document.getElementById('setting-cap-movement')?.checked !== false;
 

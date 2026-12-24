@@ -1,6 +1,7 @@
 const axios = require('axios');
 const Logger = require('../utils/logger');
 const config = require('../config');
+const { assertExternalAIAllowed } = require('../utils/testExternalAiGuard');
 // ★TD-20261126-TOLDSPEAKER（F-46）：【可被告知的人】候选与写口解析**同源构建**（纯函数·零 DB）
 const { buildToldCandidates } = require('./toldSpeakerResolver');
 
@@ -86,6 +87,7 @@ class ModelProvider {
    * 质量可持续调优，数据一断全链皆断。
    */
   async condenseEx(prompt, options = {}) {
+    assertExternalAIAllowed('modelProvider.condenseEx');
     switch (this.provider) {
       case 'local':
         return this._callLocal(prompt, options);
@@ -102,6 +104,7 @@ class ModelProvider {
    * @param {Object} options.aiConfig - 外部传入的 AI 配置（优先使用）
    */
   async _callCloud(prompt, options = {}) {
+    assertExternalAIAllowed('modelProvider._callCloud');
     // ★★P-12（2026-12-12 雷定音）：**usage 观测探针**（只读响应，不改请求体）。
     //   由来：12-11「三月凝练追溯」要判"无事日是否还凝"，但 modelProvider 不记 usage
     //   ⇒ 只能按字符估（22 prompt / 72,962 字 ≈ 5.5万–7.5万 token，估不准）。
@@ -305,6 +308,7 @@ class ModelProvider {
    * 混合模式调用（预留）
    */
   async _callHybrid(prompt, options) {
+    assertExternalAIAllowed('modelProvider._callHybrid');
     try {
       return await this._callCloud(prompt, options);
     } catch (err) {
@@ -317,6 +321,7 @@ class ModelProvider {
    * 本地模式调用（预留）
    */
   async _callLocal(prompt, options) {
+    assertExternalAIAllowed('modelProvider._callLocal');
     Logger.warn('[ModelProvider] 本地模式尚未实现，返回默认摘要');
     return { text: this._fallbackSummary(prompt), meta: { fellBack: true } };
   }

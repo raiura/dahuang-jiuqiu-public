@@ -13,6 +13,42 @@
 
     const proto = window.AIConfigEditor.prototype;
 
+    // ★AICFG-UX B4B：保留原按钮 ID / data-ai-action，把主动作升级为「保存并测试」。
+    //   保存函数只增加 boolean 返回；成功才走下方既有 testConnection，失败绝不拿旧值假验。
+    proto.saveAndTestConnection = async function() {
+        const btn = document.getElementById('ai_testConnectionBtn');
+        const resultEl = document.getElementById('ai_testConnectionResult');
+        const originalText = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '⏳ 保存中...';
+        }
+
+        let saved = false;
+        try {
+            if (typeof window.saveUserAIConfig !== 'function') {
+                if (resultEl) resultEl.textContent = '保存入口尚未就绪，未发起连接测试。';
+                return false;
+            }
+            saved = (await window.saveUserAIConfig()) === true;
+            if (!saved) {
+                if (resultEl) resultEl.textContent = '保存失败，未发起连接测试。';
+                return false;
+            }
+        } catch (err) {
+            if (resultEl) resultEl.textContent = '保存失败，未发起连接测试。';
+            return false;
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        await this.testConnection();
+        return true;
+    };
+
     proto.testConnection = async function() {
         const btn = document.getElementById('ai_testConnectionBtn');
         const resultEl = document.getElementById('ai_testConnectionResult');

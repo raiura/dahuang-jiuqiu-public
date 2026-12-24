@@ -23,7 +23,7 @@ import {
     setMemoryGroupFilter,
     setMemoryQuery,
     toggleMemoryCollapsed
-} from './directory-core.js?v=70';
+} from './directory-core.js?v=78';
 
 function esc(text) {
     return String(text == null ? '' : text)

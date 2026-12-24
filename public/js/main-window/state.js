@@ -3,7 +3,7 @@
  * Phase 1：从原型极简状态扩展为工程级状态
  */
 
-import { DEFAULT_ZOOM, DEFAULT_TYPEWRITER_SPEED } from './config.js?v=70';
+import { DEFAULT_ZOOM, DEFAULT_TYPEWRITER_SPEED } from './config.js?v=78';
 
 export const state = {
     // 视图状态
@@ -96,9 +96,15 @@ export const state = {
         voiceEnabled: true,      // AIVOICE·角色档
         voiceNarratorEnabled: true, // AIVOICE·旁白档
         // QMZ-SCRIPTWRITER-20260729: 千目凝珠导演模式开关
-        // auto = 场景模式且在场角色≥2时自动启用；on = 强制启用；off = 强制关闭
+        // auto = 场景模式且前端估计在场角色≥1时请求导演；on = 每轮请求；off = 主动标准兼容
         scriptwriterMode: 'auto'
     },
+    // HISTORY-UX H1b：设置来源与最后确认值独立于本地 uiSettings；非 ready 一律临时 standard。
+    scriptwriterModeStatus: 'loading',
+    scriptwriterModeConfirmed: null,
+    scriptwriterModeError: '',
+    // 每轮独立实际链回执：pending/success/error/unknown；绝不用上一轮冒充本轮。
+    dialogueChainTrace: null,
 
     // 数据缓存
     game: null,
@@ -108,6 +114,9 @@ export const state = {
     settings: null,
     aiSettings: null,
     aiPresets: [],
+    // ★2026-12-23 轻量版：最近一次主回答的真实 token 用量（来自后端回包 usage）；
+    //   只用于设置面板提示，不参与任何业务判据。null = 还没有/旧后端未返回。
+    lastAiUsage: null,
     dialogueHistory: [],
     dialogueHistoryMeta: {
         loaded: 0,       // 已加载的后端条目数（按后端回合计数）

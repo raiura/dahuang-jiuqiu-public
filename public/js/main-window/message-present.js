@@ -182,6 +182,55 @@ function mergeThread(inbox, sent) {
     });
 }
 
+/**
+ * ★批2（TD-20261224-FRONTEND-SB2）：会话层「最近活动序值」——给名录容器组内排序用的纯排序键。
+ *   ★只读既有 sentAtChen/arriveAtChen/createdAt（缺 createdAt 时退 entryId 内嵌毫秒作同辰次序），
+ *     零 DOM / 零网络 / 零历法换算 / 不改入参；返回可比较数值（越大 = 越近）；空或全无辰序 ⇒ 0。
+ * @param {Array} inbox 该会话她的话
+ * @param {Array} sent  该会话我发出的
+ * @returns {Number}
+ */
+function threadActivityKey(inbox, sent) {
+    const rows = [...(Array.isArray(inbox) ? inbox : []), ...(Array.isArray(sent) ? sent : [])];
+    const chenOf = (m) => {
+        if (!m) return null;
+        const raw = m.sentAtChen != null ? m.sentAtChen : m.arriveAtChen;
+        if (raw == null) return null;
+        const n = Number(raw);
+        return Number.isFinite(n) ? n : null;
+    };
+    const msOf = (m) => {
+        if (!m) return 0;
+        const raw = m.createdAt;
+        if (raw instanceof Date) {
+            const t = raw.getTime();
+            return Number.isFinite(t) ? t : 0;
+        }
+        if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+        if (raw != null) {
+            const parsed = Date.parse(String(raw));
+            if (Number.isFinite(parsed)) return parsed;
+        }
+        const id = String(m.entryId || '');
+        const hit = id.match(/_(\d{10,})$/) || id.match(/(\d{13})/);
+        return hit ? Number(hit[1]) : 0;
+    };
+    let bestChen = null;
+    let bestMs = 0;
+    for (const row of rows) {
+        const chen = chenOf(row);
+        if (chen == null) continue;
+        const ms = msOf(row);
+        if (bestChen == null || chen > bestChen || (chen === bestChen && ms > bestMs)) {
+            bestChen = chen;
+            bestMs = ms;
+        }
+    }
+    if (bestChen == null) return 0;
+    const within = bestMs > 0 ? (bestMs % 3600000) / 3600000 : 0;
+    return bestChen + within;
+}
+
 // ==MESSAGE_PRESENT_PURE_END==
 
-export { CHEN_PER_DAY, KIND_LABEL, formatTimeGap, kindLabel, payloadSummary, buildBubbleModel, mergeThread };
+export { CHEN_PER_DAY, KIND_LABEL, formatTimeGap, kindLabel, payloadSummary, buildBubbleModel, mergeThread, threadActivityKey };

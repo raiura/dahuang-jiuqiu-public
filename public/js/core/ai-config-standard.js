@@ -22,16 +22,18 @@
 
     const CONFIG_VERSION = '2.0';
 
-    // 默认值
+    // 默认值 —— ★AICFG-UX B0（2026-12-22 雷定音）：默认推荐 DeepSeek。
+    //   小白只需填 Key；OpenAI 等其它服务商退到进阶。旧值 OpenAI/gpt-4o 不再作默认。
+    //   ⚠只改「默认值」，不改 schema 字段集；老用户已存的数据不会被这里改写。
     const DEFAULTS = {
         connection: {
-            provider: 'openai',
+            provider: 'deepseek',
             apiKey: '',
-            baseUrl: ''
+            baseUrl: 'https://api.deepseek.com/v1'
         },
         model: {
-            name: 'gpt-4o',
-            provider: '',
+            name: 'deepseek-flash',
+            provider: 'deepseek',
             customModelName: ''
         },
         generation: {
@@ -76,6 +78,25 @@
             }
         }
     };
+
+    /** 数值兜底：0 是合法值，不能用 `|| fallback` 吞掉。 */
+    function _num(v, fallback) {
+        const n = parseFloat(v);
+        return Number.isFinite(n) ? n : fallback;
+    }
+
+    /**
+     * ★AICFG-UX B0：与服务端 aiConfigResolver ②a/②b/②c 同序的生效预设选择。
+     *   只用于「读展示 / 编辑目标」；不得据此另写一套 isDefault。
+     */
+    function pickEffectivePreset(presets) {
+        const list = Array.isArray(presets) ? presets : [];
+        const keyOf = (p) => !!(p && p.apiKey);
+        return list.find((p) => p && p.isDefault && keyOf(p))
+            || list.find((p) => p && !p.isBuiltin && keyOf(p))
+            || list.find(keyOf)
+            || null;
+    }
 
     /**
      * 深度合并对象
@@ -147,11 +168,11 @@
                 customModelName: model.customModelName || model.customModel || DEFAULTS.model.customModelName
             };
             result.generation = {
-                temperature: parseFloat(gen.temperature) || DEFAULTS.generation.temperature,
-                maxTokens: parseInt(gen.maxTokens) || DEFAULTS.generation.maxTokens,
-                topP: parseFloat(gen.topP) || DEFAULTS.generation.topP,
-                frequencyPenalty: parseFloat(gen.frequencyPenalty) || DEFAULTS.generation.frequencyPenalty,
-                presencePenalty: parseFloat(gen.presencePenalty) || DEFAULTS.generation.presencePenalty
+                temperature: _num(gen.temperature, DEFAULTS.generation.temperature),
+                maxTokens: parseInt(gen.maxTokens, 10) || DEFAULTS.generation.maxTokens,
+                topP: _num(gen.topP, DEFAULTS.generation.topP),
+                frequencyPenalty: _num(gen.frequencyPenalty, DEFAULTS.generation.frequencyPenalty),
+                presencePenalty: _num(gen.presencePenalty, DEFAULTS.generation.presencePenalty)
             };
             result.behavior = {
                 streaming: stream.enabled !== undefined ? !!stream.enabled : DEFAULTS.behavior.streaming,
@@ -196,11 +217,11 @@
             };
             const params = raw.parameters || {};
             result.generation = {
-                temperature: parseFloat(params.temperature) || DEFAULTS.generation.temperature,
-                maxTokens: parseInt(params.maxTokens) || DEFAULTS.generation.maxTokens,
-                topP: parseFloat(params.topP) || DEFAULTS.generation.topP,
-                frequencyPenalty: parseFloat(params.frequencyPenalty) || DEFAULTS.generation.frequencyPenalty,
-                presencePenalty: parseFloat(params.presencePenalty) || DEFAULTS.generation.presencePenalty
+                temperature: _num(params.temperature, DEFAULTS.generation.temperature),
+                maxTokens: parseInt(params.maxTokens, 10) || DEFAULTS.generation.maxTokens,
+                topP: _num(params.topP, DEFAULTS.generation.topP),
+                frequencyPenalty: _num(params.frequencyPenalty, DEFAULTS.generation.frequencyPenalty),
+                presencePenalty: _num(params.presencePenalty, DEFAULTS.generation.presencePenalty)
             };
             result.behavior = {
                 streaming: raw.streaming !== undefined ? !!raw.streaming : DEFAULTS.behavior.streaming,
@@ -221,11 +242,11 @@
                 customModelName: raw.customModel || DEFAULTS.model.customModelName
             };
             result.generation = {
-                temperature: parseFloat(raw.temperature) || DEFAULTS.generation.temperature,
-                maxTokens: parseInt(raw.maxTokens) || DEFAULTS.generation.maxTokens,
-                topP: parseFloat(raw.topP) || DEFAULTS.generation.topP,
-                frequencyPenalty: parseFloat(raw.frequencyPenalty) || DEFAULTS.generation.frequencyPenalty,
-                presencePenalty: parseFloat(raw.presencePenalty) || DEFAULTS.generation.presencePenalty
+                temperature: _num(raw.temperature, DEFAULTS.generation.temperature),
+                maxTokens: parseInt(raw.maxTokens, 10) || DEFAULTS.generation.maxTokens,
+                topP: _num(raw.topP, DEFAULTS.generation.topP),
+                frequencyPenalty: _num(raw.frequencyPenalty, DEFAULTS.generation.frequencyPenalty),
+                presencePenalty: _num(raw.presencePenalty, DEFAULTS.generation.presencePenalty)
             };
             result.behavior = {
                 streaming: raw.streaming !== undefined ? !!raw.streaming : DEFAULTS.behavior.streaming,
@@ -323,8 +344,9 @@
                 jsonMode: modConfig.behavior.jsonMode,
                 systemPrompt: modConfig.systemPrompt,
                 context: {
-                    rawDialogue: { enabled: true, rounds: 3 },
-                    tokenBudget: 100000
+                    // ★2026-12-23 雷定音：默认 36 轮 / 450000 tokens
+                    rawDialogue: { enabled: true, rounds: 36 },
+                    tokenBudget: 450000
                 }
             },
             context: context
@@ -419,11 +441,11 @@
             c.model.name = legacy.model || c.model.name;
             c.model.provider = legacy.provider || c.model.provider;
             c.model.customModelName = legacy.customModel || c.model.customModelName;
-            c.generation.temperature = parseFloat(legacy.temperature) || c.generation.temperature;
-            c.generation.maxTokens = parseInt(legacy.maxTokens) || c.generation.maxTokens;
-            c.generation.topP = parseFloat(legacy.topP) || c.generation.topP;
-            c.generation.frequencyPenalty = parseFloat(legacy.frequencyPenalty) || c.generation.frequencyPenalty;
-            c.generation.presencePenalty = parseFloat(legacy.presencePenalty) || c.generation.presencePenalty;
+            c.generation.temperature = _num(legacy.temperature, c.generation.temperature);
+            c.generation.maxTokens = parseInt(legacy.maxTokens, 10) || c.generation.maxTokens;
+            c.generation.topP = _num(legacy.topP, c.generation.topP);
+            c.generation.frequencyPenalty = _num(legacy.frequencyPenalty, c.generation.frequencyPenalty);
+            c.generation.presencePenalty = _num(legacy.presencePenalty, c.generation.presencePenalty);
             c.behavior.streaming = legacy.streaming !== undefined ? !!legacy.streaming : c.behavior.streaming;
             c.behavior.thinkChain = legacy.thinkChain !== undefined ? !!legacy.thinkChain : c.behavior.thinkChain;
             c.behavior.jsonMode = legacy.jsonMode !== undefined ? !!legacy.jsonMode : c.behavior.jsonMode;
@@ -456,7 +478,8 @@
         saveToStorage: saveToStorage,
         loadFromStorage: loadFromStorage,
         flattenToLegacy: flattenToLegacy,
-        updateFromLegacy: updateFromLegacy
+        updateFromLegacy: updateFromLegacy,
+        pickEffectivePreset: pickEffectivePreset
     };
 
     console.log('[AIConfigStandard] v2.0 已加载');

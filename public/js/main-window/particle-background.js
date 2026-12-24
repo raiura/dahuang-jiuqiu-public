@@ -3,7 +3,7 @@
  * 根据当前天气与灵气浓度动态生成纯 CSS 粒子，不依赖 JS 动画帧
  */
 
-import { state, setState } from './state.js?v=70';
+import { state, setState } from './state.js?v=78';
 
 const PARTICLE_LAYER_ID = 'particle-layer';
 
