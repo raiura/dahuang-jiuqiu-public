@@ -282,6 +282,10 @@ app.get('/health', (req, res) => {
   app.use('/api/auth', require('./routes/auth'));
   const terminalRealmTestRouter = require('./routes/terminalRealmTest');
   app.use('/api/test/terminal-realm', terminalRealmTestRouter);
+  const terminalRealmLiveTestRouter = require('./routes/terminalRealmLiveTest');
+  app.use('/api/test/terminal-realm-live', terminalRealmLiveTestRouter.accessGuard, authMiddleware.verifyToken, terminalRealmLiveTestRouter);
+  const terminalRealmBlueprintTestRouter = require('./routes/terminalRealmBlueprintTest');
+  app.use('/api/test/terminal-realm-blueprint', terminalRealmBlueprintTestRouter.accessGuard, authMiddleware.verifyToken, terminalRealmBlueprintTestRouter);
 
   // 2. 混合路由（公开+私有，使用 optionalAuth）
   // 这些路由内部根据 req.userId 是否存在来判断用户是否登录
@@ -370,6 +374,8 @@ app.get('/health', (req, res) => {
   // AIVOICE · TTS 代理（optionalAuth——无 userId 时可由 env 兜底，前端主窗口带 token）
   app.use('/api/voice', authMiddleware.optionalAuth, require('./routes/voice'));
   app.use('/api/user/saves', authMiddleware.verifyToken, require('./routes/userSaves'));
+  // TD-20261224-TERMINAL-REALM-PROD：正式认证 API；不要求 x-test-tools，身份只取 req.userId。
+  app.use('/api/terminal-realms', authMiddleware.verifyToken, require('./routes/terminalRealms'));
   // ★★P1 读侧：`positionTrail`（凝缩态位移轨迹）独立只读端点。
   //   为什么单独挂一个前缀：它**不属于任何珠**（设计稿 §四「不写珠，写地」），
   //   住在 `usersaves.data.worldState`，走 chronicle 的珠查询永远取不到；
@@ -423,6 +429,17 @@ app.get('/health', (req, res) => {
     Logger.error('[索引构建监听] 接线失败:', err && err.message ? err.message : String(err));
   }
 
+  try {
+    const registration = require('./services/terminalRealmProductionService').validateRegistration();
+    if (registration.ok) {
+      Logger.info(`[TerminalRealm] 三集合/唯一索引声明/runtime registry 自检通过：${registration.collections.join(', ')}`);
+    } else {
+      Logger.warn(`[TerminalRealm] 持久化注册自检失败：${registration.problems.join(' | ')}`);
+    }
+  } catch (error) {
+    Logger.warn('[TerminalRealm] 持久化注册自检异常:', error.message);
+  }
+
   // 启动备份服务：自动恢复空集合 + 定时全量备份
   // TRACK-2026-0720 问题5.3: 测试环境跳过备份服务——测试库会被反复清空重建，
   // 触发"数据量骤减"误告警，且 restoreAllIfEmpty 可能把生产 JSON 备份灌进测试库
@@ -441,6 +458,19 @@ app.get('/health', (req, res) => {
   } catch (err) {
     _logBootStep('备份服务启动失败', { error: err.message });
     Logger.error('[Server] 备份服务启动失败:', err.message);
+  }
+
+  // activationId 可恢复 Saga：必须先 restoreAllIfEmpty，再续做镜像中的 quota_reserved/realm_created。
+  // 否则空库首次启动会扫到 0，恢复后又遗留预占，需第二次重启才自愈。
+  if (!isTestEnv) {
+    try {
+      const recovery = await require('./services/terminalRealmProductionService').recoverPendingActivations();
+      Logger.info(`[TerminalRealm] activation 恢复扫描=${recovery.scanned} 续做=${recovery.resumed} 释放=${recovery.released} 待重试=${recovery.failed}`);
+      const beadRecovery = await require('./services/terminalRealmProductionService').recoverPendingRealmBeads();
+      Logger.info(`[TerminalRealm] 游境珠恢复扫描=${beadRecovery.scanned} 补写=${beadRecovery.written} 读回=${beadRecovery.existing} 待重试=${beadRecovery.failed}`);
+    } catch (error) {
+      Logger.error('[TerminalRealm] activation 启动恢复失败:', error);
+    }
   }
 
   // TD-QMZ-006（雷定音 2026-08-10）：对话封珠超时兜底（会典 §3.5.3 D 组合「后端超时兜底」落地）

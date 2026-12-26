@@ -32,7 +32,7 @@
  *   过滤——月/年级的账不归日级自愈管（scene 甲案 TD-20261115-SCENE-OWNL1 那条线管）。
  *
  * ── 口径（与 triggerDayConsolidation owners 聚合 :678-689 同口径·锁位档 §二-③-2）──
- *   L1：layer:1 + condensedTo 缺 + 非 blocked + spacetime 年月日**数字型**（$type:'number'）；
+ *   L1：layer:1 + condensedTo 缺 + 非 blocked + 非 claimsAudit.tainted（2026-12-25 补）+ spacetime 年月日**数字型**（$type:'number'）；
  *   排除 `__template__`/`save-`/`test_` 前缀档；L2 差集 = 同 owner 同日 layer:2 查无；
  *   窗判 = `toGameDayAxis(存档 gameTime) > toGameDayAxis(组合日)`（镜像 condenserQueue.js:787 语义）。
  */
@@ -132,6 +132,8 @@ async function _scanMissingDayCombos(saveIds) {
     layer: 1,
     condensedTo: { $exists: false },
     'metadata.consolidationBlocked': { $ne: true },
+    // ★2026-12-25 L-06 补功课：自愈重发扫描同样排除声明审计 tainted 珠（防 tainted 跳过后被自愈当未凝料重凝）
+    'metadata.claimsAudit.tainted': { $ne: true },
     'spacetime.year': { $type: 'number' },
     'spacetime.month': { $type: 'number' },
     'spacetime.day': { $type: 'number' }

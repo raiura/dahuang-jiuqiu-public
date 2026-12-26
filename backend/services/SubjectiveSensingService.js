@@ -22,10 +22,30 @@
 'use strict';
 
 const models = require('../models');
+const { genderShort, buildPlayerAnchorLine } = require('../utils/genderPromptSupport');
 const Logger = require('../utils/logger');
 const ModelProvider = require('./modelProvider');
 const normalizeCharacterData = require('../utils/normalizeCharacterData');
 const { getEffectiveHexagram } = require('./dialoguePromptBuilder'); // TD-QMZ-1677FIX 问题A①：卦象兜底
+
+// ★L-10 live 独白 taint 隔离（雷 2026-12-25 17:44 批准「live 独白也纳入」并要求先补架构图）
+//   权威链路契约：docs/会典/声明审计与taint隔离链路架构.md §六
+//   · 归属键 = 该段独白的「生成触发时刻」metadata.lastSenseTriggeredAt（不是异步落库 createdAt，防坑 3/坑 4）；
+//   · 场景锚 = metadata.senseSceneId（本轮回应现场场景，不用写库时重读的可能已移动的位置）；
+//   · 三通道闭环：封珠即刻 updateMany + 模块级短期窗口写时自查（兜在飞独白）+ 20s 幂等补扫（跨重启兜底）；
+//   · 续写隔离：tainted 独白辰珠不再被选作 existingSense 续写，后续同辰干净独白另写干净珠（防坑 2）。
+const LIVE_TAINT_WINDOW_TTL_MS = 15 * 60 * 1000;
+const LIVE_TAINT_MAX_WINDOWS_PER_KEY = 20;
+const LIVE_TAINT_SWEEP_DELAY_MS = 20 * 1000;
+const _taintWindows = new Map();
+
+function _pruneLiveTaintWindows(nowMs = Date.now()) {
+  for (const [k, arr] of _taintWindows.entries()) {
+    const alive = (Array.isArray(arr) ? arr : []).filter(w => w && Number.isFinite(w.expireAtMs) && w.expireAtMs > nowMs);
+    if (alive.length) _taintWindows.set(k, alive.slice(-LIVE_TAINT_MAX_WINDOWS_PER_KEY));
+    else _taintWindows.delete(k);
+  }
+}
 
 class SubjectiveSensingService {
 
@@ -45,8 +65,11 @@ class SubjectiveSensingService {
    * @param {Number} [params.contextRounds] - 独白气血息数上限（Q6 复用用户 contextRounds；≤0/空=全量）
    * @returns {Object|null} 主观珠子（失败返回 null）
    */
-  static async sense({ gameId, saveId, characterId, character, sceneContext, playerMessage, aiResponse, userId = null, aiSettings = null, contextRounds = null, currentTrip = null, sourceTimeRefByEntryId = {} }) {
+  static async sense({ gameId, saveId, characterId, character, sceneContext, playerMessage, aiResponse, userId = null, aiSettings = null, contextRounds = null, currentTrip = null, sourceTimeRefByEntryId = {}, userCharacter = null, senseTriggeredAt = null }) {
     const { ChronicleV2 } = models;
+    // L-10：本段独白的生成触发时刻（由 dialogueService 在回应完成、创建独白链时同步捕获；缺省退回当前时刻）
+    const senseTrigMs = Number.isFinite(Number(senseTriggeredAt)) && Number(senseTriggeredAt) > 0
+      ? Number(senseTriggeredAt) : Date.now();
 
     // 2026-08-09 P0：主观感知按辰去重（兜底最小改动）。
     // 依据：元册19 §7.3「每次对话后」轻量独白 + 辰为最小时间单位——一辰一角色至多一颗主观珠。
@@ -55,6 +78,7 @@ class SubjectiveSensingService {
     // F3（2026-09-02 雷定音）：保留辰级去重，但改为"同辰续命"——不 return null 丢弃，
     // 而是找到同辰主观珠，把新独白 append 进该珠（逐息累加·对齐实时感知拼息·方便查询纠错）。
     // 新增 exaltExisting 携带该辰已有主观珠（若存在），供 _writeSubjectiveBead 走 append 分支。
+    // ★L-10 续写隔离：只续写非 tainted 独白珠（tainted 珠封存不续写，防封珠后同辰新干净独白被旧 taint 标吞掉）。
     let existingSense = null;
     try {
       const { UserSave } = models;
@@ -67,6 +91,7 @@ class SubjectiveSensingService {
           gameId, saveId,
           ownerType: 'character', ownerId: characterId,
           eventType: 'subjective_sensing',
+          'metadata.claimsAudit.tainted': { $ne: true },
           'spacetime.year': spacetime.year,
           'spacetime.month': spacetime.month,
           'spacetime.day': spacetime.day,
@@ -130,7 +155,7 @@ class SubjectiveSensingService {
     // 3. 生成角色内心独白（轻量级 AI 调用 ~200 tokens）
     const reasoning = await this._generateReasoning({
       character, sceneContext, playerMessage, aiResponse, resonance, latestBead, aiSettings,
-      drillMemories, drillTrigger, gameId, saveId, contextRounds, userId, currentTrip, sourceTimeRefByEntryId
+      drillMemories, drillTrigger, gameId, saveId, contextRounds, userId, currentTrip, sourceTimeRefByEntryId, userCharacter
     });
     if (!reasoning) {
       Logger.warn('[SubjectiveSensing] 独白生成为空，跳过写珠:', character?.name || characterId);
@@ -147,7 +172,7 @@ class SubjectiveSensingService {
     // 4. 写入主观珠子（F3：existingSense 存在 → 走 append 续命分支·同辰逐息累加）
     return this._writeSubjectiveBead({
       gameId, saveId, characterId, character, latestBead, resonance, reasoning, sceneContext, userId,
-      drillMemories, drillTrigger, existingSense
+      drillMemories, drillTrigger, existingSense, senseTriggeredAt: senseTrigMs
     });
   }
 
@@ -260,8 +285,18 @@ class SubjectiveSensingService {
     });
   }
 
-  static async _generateReasoning({ character, sceneContext, playerMessage, aiResponse, resonance, latestBead, aiSettings, drillMemories = [], drillTrigger = null, gameId = null, saveId = null, contextRounds = null, userId = null, currentTrip = null, sourceTimeRefByEntryId = {} }) {
-    const name = character?.name || '她';
+  static async _generateReasoning({ character, sceneContext, playerMessage, aiResponse, resonance, latestBead, aiSettings, drillMemories = [], drillTrigger = null, gameId = null, saveId = null, contextRounds = null, userId = null, currentTrip = null, sourceTimeRefByEntryId = {}, userCharacter = null }) {
+    const name = character?.name || character?.characterName || '角色';
+    const _selfGender = genderShort(character?.gender);
+    // 2026-12-25 P0：本函数原本就有多次相同 UserSave.findById 查询，合并为函数内惰性单次缓存，零新增查询
+    let _saveDocCache = null;
+    let _saveDocLoaded = false;
+    const _getSaveDoc = async () => {
+      if (_saveDocLoaded) return _saveDocCache;
+      _saveDocLoaded = true;
+      try { _saveDocCache = await models.UserSave.findById(saveId).lean(); } catch (_) { _saveDocCache = null; }
+      return _saveDocCache;
+    };
     // TD-QMZ-1677FIX 问题A①：卦象兜底——latestBead 与 saveMemory 并行竞态导致为空时，
     // 回退角色文档本命卦（对齐 `DialoguePromptBuilder.getEffectiveHexagram(character)` 回退·CharacterAgent.js 原 :145·今 :157 的做法），避免【共振】无 + system 无卦象双重裸奔
     const hexagram = latestBead?.yaoProfile?.hexagram || getEffectiveHexagram(character) || '';
@@ -381,7 +416,7 @@ class SubjectiveSensingService {
         const charId = character?._id?.toString?.() || character?.id || '';
         let now = null;
         try {
-          const saveDoc = await models.UserSave.findById(saveId).lean();
+          const saveDoc = await _getSaveDoc();
           now = saveDoc?.data?.worldState?.gameTime || null;
         } catch (_) { /* now 降级 null=宁召不漏 */ }
         const recalled = await recallByTimeWindow({
@@ -412,7 +447,7 @@ class SubjectiveSensingService {
             } catch (_) { /* 埋点静默·不阻塞主链 */ }
           }
           const items = galleryLines.join('\n');
-          memoryGalleryLine = `\n【她的记忆】—— 你的记忆长廊（时间由近及远）\n${items}`;
+          memoryGalleryLine = `\n【${name}的记忆】（时间由近及远）\n${items}`;
         }
       }
     } catch (galleryErr) {
@@ -431,7 +466,7 @@ class SubjectiveSensingService {
         const wmCharId = character?._id?.toString?.() || character?.id || '';
         let wmNow = null;
         try {
-          const wmSaveDoc = await models.UserSave.findById(saveId).lean();
+          const wmSaveDoc = await _getSaveDoc();
           wmNow = wmSaveDoc?.data?.worldState?.gameTime || null;
         } catch (_) { /* gameTime 取不到 ⇒ builder 降级 null（R-1：不落段不落针） */ }
         const voiceWm = await require('./voiceWorkingMemory').buildVoiceWorkingMemory({
@@ -472,7 +507,7 @@ class SubjectiveSensingService {
         const qCharId = character?._id?.toString?.() || character?.id || '';
         let qNow = null;
         try {
-          const qSaveDoc = await models.UserSave.findById(saveId).lean();
+          const qSaveDoc = await _getSaveDoc();
           qNow = qSaveDoc?.data?.worldState?.gameTime || null;
         } catch (_) { /* now 降级 null=宁召不漏 */ }
         // ★TD-20261110-DEEPGOVERN-40A（事件珠共振臂·接线段）：此刻卦 = 实算当前卦（→ 兜底 :258 `hexagram`）
@@ -502,13 +537,13 @@ class SubjectiveSensingService {
           // 才出"（触及·X爻·显影：…）"行；框架珠爻色层空→零行。独白面·四渲染面之一。
           const qianlongRoadSvc = require('./qianlongRoadService');
           const qItems = road.map(b =>
-            `  · ${qianlongRoadSvc.roadItemPrefix(b)}${b.ageTag || b.layerType}·${(b.summary || '').substring(0, 50000)}${(b.flesh && String(b.flesh).trim())
+            `  · ${qianlongRoadSvc.roadItemPrefix(b)}${qianlongRoadSvc.formatRoadLayerTag(b)}·${(b.summary || '').substring(0, 50000)}${qianlongRoadSvc.toldSourceNote(b)}${(b.flesh && String(b.flesh).trim())
               ? `\n      ${String(b.flesh).replace(/\n/g, '\n      ').substring(0, 50000)}`
               : ''}${(b.yaoAnchor && typeof b.yaoAnchor.position === 'number')
                 ? `\n      （触及·${b.yaoAnchor.name || ('第' + (b.yaoAnchor.position + 1) + '爻')}·显影：${String((b.yaoChange && b.yaoChange.postManifest) || '').replace(/\n/g, '\n      ') || '——'}）`
                 : ''}`).join('\n');
           // ★S3：段头走**唯一来源** `qianlongRoadService.ROAD_SECTION_TITLE`（三处渲染面同字·判例㉑）
-          qianlongRoadLine = `\n${qianlongRoadSvc.ROAD_SECTION_TITLE}\n${qItems}`;
+          qianlongRoadLine = `\n${qianlongRoadSvc.buildRoadSectionTitle(name)}\n${qItems}`;
         }
       }
     } catch (qianlongErr) {
@@ -575,7 +610,13 @@ class SubjectiveSensingService {
     const dialogueTerritoryLine = dialogueCollected?.territoryLine || '';
     const dialogueGeoLine = dialogueCollected?.geoLine || ''; // TD-HUANGJI-GEO：地理包含链行随 M-5 形状透传至此
     const dialogueFleshLine = dialogueSegments.length
-      ? `\n${dialogueTerritoryLine ? dialogueTerritoryLine + '\n' : ''}${dialogueGeoLine ? dialogueGeoLine + '\n' : ''}【对话气血】—— 这场对话你亲身经历的原文\n${dialogueSegments.map(s => `${s.speakerName || s.speakerId || '???'}: ${(s.text || '').trim()}`).join('\n')}`
+      ? `\n${dialogueTerritoryLine ? dialogueTerritoryLine + '\n' : ''}${dialogueGeoLine ? dialogueGeoLine + '\n' : ''}【对话气血】—— 这场对话你亲身经历的原文\n${dialogueSegments.map(s => {
+        // 2026-12-25 雷定音配套：玩家段显示标签用玩家真名（仅在有已传入 userCharacter.name 时；不改原文与存储）
+        const isPlayerSeg = s && (s.speakerId === 'player' || s.speakerName === '玩家');
+        const ucName = userCharacter && (userCharacter.name || userCharacter.characterName);
+        const label = (isPlayerSeg && ucName) ? ucName : (s.speakerName || s.speakerId || '???');
+        return `${label}: ${(s.text || '').trim()}`;
+      }).join('\n')}`
       : '';
 
     // 98-雨谜 刀A（2026-08-30）：独白链天气锚——【场景】行后注入天象/天气行（主断口修复）。
@@ -600,6 +641,8 @@ class SubjectiveSensingService {
       }
     } catch (_) { /* 针失败静默 */ }
 
+    const _playerInfo = userCharacter || (await _getSaveDoc())?.data?.userCharacter || null;
+    const _playerAnchorLine = buildPlayerAnchorLine(_playerInfo);
     const prompt = {
       // TD-P1C（2026-07-31 雷定音）：独白语义升级——「事后反思」→「实时感知」
       // AI 调用保留（SubjectiveSensingService→DeepSeek），只改 Prompt 语义，时序不变
@@ -609,10 +652,10 @@ class SubjectiveSensingService {
       // E3-PROMPT-FIX Q5（2026-08-26 雷定音）：不硬截断，prompt 内教 AI 控制字数——
       // 独白是完整内心（非感知碎片），区间 300-500 字起步（待实测调平衡，候选 500-800）。
       // U-01 哨点锚点「的内心。以第一人称写一段内心活动」不受本改动影响（括号在其后）。
-      system: `你是${name}的内心。以第一人称写一段内心活动（输出控制在 300-500 字内）：我此刻在想什么、感受到了什么${hexagram ? `、我的卦象（${hexagram}）有何动静` : ''}。不要对话，不要动作描写，只有内心感受。${personaLine}`,
+      system: `你是${name}${_selfGender ? `（${_selfGender}）` : ''}的内心。以第一人称写一段内心活动（输出控制在 300-500 字内）：我此刻在想什么、感受到了什么${hexagram ? `、我的卦象（${hexagram}）有何动静` : ''}。不要对话，不要动作描写，只有内心感受。${personaLine}`,
       // TD-P1C：去除【我刚才的回应】aiResponse 依赖——不反思我说了什么，只描述我此刻的内心状态
       // TD-P39P0：【对话气血】注入（有开放对话珠且她在场时）——她此刻的内心建立在刚经历的气血之上
-      user: `【场景】${sceneContext?.locationName || ''} ${sceneContext?.atmosphere || ''}${weatherLines}${peerSegment}${rosterSegment}${currentTripLine}\n【共振】${resonanceLine}${evolutionLine}${qianlongRoadLine}${memoryGalleryLine}${voiceWmLine}${coldMemoryLine}${dialogueFleshLine}\n【玩家说】${playerMessage}\n【我此刻的感受】—— 不反思我说了什么，只描述我此刻的内心状态。`
+      user: `【场景】${sceneContext?.locationName || ''} ${sceneContext?.atmosphere || ''}${weatherLines}${peerSegment}${rosterSegment}${currentTripLine}\n【共振】${resonanceLine}${evolutionLine}${qianlongRoadLine}${memoryGalleryLine}${voiceWmLine}${coldMemoryLine}${dialogueFleshLine}\n${_playerAnchorLine ? _playerAnchorLine + '\n' : ''}【玩家说】${playerMessage}\n【我此刻的感受】—— 不反思我说了什么，只描述我此刻的内心状态。`
     };
 
     // === SPRINT-30-SENTINEL: 独白 Prompt 哨点审计 + 全文日志（零 AI，静默降级） ===
@@ -738,13 +781,30 @@ class SubjectiveSensingService {
    * yaoProfile 继承 latestBead——她的卦象坐标，供后续共振召回（主观珠子即她的记忆）
    * TD-P6C：subjective.drillMemories / drillTrigger 落珠——冷层召回留痕，可观测可回溯
    */
-  static async _writeSubjectiveBead({ gameId, saveId, characterId, character, latestBead, resonance, reasoning, sceneContext, userId, drillMemories = [], drillTrigger = null, existingSense = null }) {
+  static async _writeSubjectiveBead({ gameId, saveId, characterId, character, latestBead, resonance, reasoning, sceneContext, userId, drillMemories = [], drillTrigger = null, existingSense = null, senseTriggeredAt = null }) {
     // lazy require：避免与 dialogueService 循环依赖
     const DialogueService = require('./dialogueService');
     const chronicleService = require('./chronicleService');
 
     const save = await models.UserSave.findById(saveId).lean();
     const spacetime = DialogueService._extractSpacetimeFromWorldState(save?.data?.worldState || {});
+
+    // L-10：归属触发时刻与本轮现场场景锚（场景用回应现场的 sceneContext.currentScene，不用写库时可能已移动的存档位置）
+    const senseTrigMs = Number.isFinite(Number(senseTriggeredAt)) && Number(senseTriggeredAt) > 0
+      ? Number(senseTriggeredAt) : Date.now();
+    const senseSceneId = SubjectiveSensingService._resolveSenseSceneId(sceneContext, spacetime);
+    const liveHits = SubjectiveSensingService._matchTaintWindows({
+      gameId, saveId, characterId, sceneId: senseSceneId, senseTriggeredAt: senseTrigMs
+    });
+    const liveClaimsAudit = liveHits.length
+      ? SubjectiveSensingService._buildLiveClaimsAudit(liveHits[0].auditLike, liveHits[0].sharedEntryId)
+      : null;
+    if (liveClaimsAudit) {
+      SubjectiveSensingService._probeLiveTaint(
+        existingSense?.entryId || `chnv2_sub_${Date.now()}`, 1,
+        existingSense?._id ? '在飞自查-append' : '在飞自查-新建', sceneIdSafeTail(senseSceneId)
+      );
+    }
 
     // F3（2026-09-02 雷定音）：existingSense 存在 → 同辰续命 append（逐息累加·对齐实时感知拼息）。
     // 主观珠仍 1 颗（辰级沉淀），但 flesh/subjective.reasoning 累加 `第N息\n{新独白}` 序列——
@@ -759,8 +819,20 @@ class SubjectiveSensingService {
           updatedAt: new Date(),
           // 逐息累加：flesh(顶层·string) 与 subjective.reasoning 同步（flesh 供渲染全文；reasoning 供摘要/凝练）
           flesh: `${curFlesh}${appendText}`,
-          'subjective.reasoning': `${existingSense.subjective?.reasoning || ''}${appendText}`
+          'subjective.reasoning': `${existingSense.subjective?.reasoning || ''}${appendText}`,
+          // L-10：更新最近一次写入触发时刻（归属窗口判据用 lastSenseTriggeredAt，不用首段时刻）
+          'metadata.lastSenseTriggeredAt': senseTrigMs
         };
+        const prevSceneAnchor = existingSense.metadata?.senseSceneId;
+        if (senseSceneId && (typeof prevSceneAnchor !== 'string' || !prevSceneAnchor.trim() || prevSceneAnchor === '[object Object]')) {
+          updSet['metadata.senseSceneId'] = senseSceneId;
+        }
+        if (liveClaimsAudit) {
+          // 点路径合入 claimsAudit 子键，不覆盖该珠其它 metadata/claimsAudit 字段
+          for (const [k, v] of Object.entries(SubjectiveSensingService._claimsAuditDotSet(liveClaimsAudit))) {
+            updSet[k] = v;
+          }
+        }
         updSet[vpKey] = reasoning.substring(0, 500); // 追加后取最新段（F1 主读思考层·moodHint 已改读思考层·viewpoint 语义可弱化）
         const upd = await models.ChronicleV2.updateOne(
           { _id: existingSense._id },
@@ -831,12 +903,172 @@ class SubjectiveSensingService {
           moodDelta: ''
         }
       },
+      metadata: {
+        lastSenseTriggeredAt: senseTrigMs,
+        ...(senseSceneId ? { senseSceneId } : {}),
+        ...(liveClaimsAudit ? { claimsAudit: liveClaimsAudit } : {})
+      },
       source: 'system'
     });
 
     Logger.info(`[SubjectiveSensing] 主观珠子已写入: ${bead?.entryId} (${character?.name || characterId})`);
     return bead;
   }
+
+  // ══════════════════════════════════════════════════════════════════════════════
+  // L-10 live 独白 taint 隔离实现（雷 2026-12-25 17:44 批准）
+  //   契约：docs/会典/声明审计与taint隔离链路架构.md §六。判据用生成触发时刻 lastSenseTriggeredAt，
+  //   不猜 dialogueSharedBeadId、不做字符串切割、不删历史原文，写失败只打针/日志不阻断封珠。
+  // ══════════════════════════════════════════════════════════════════════════════
+
+  static _buildLiveClaimsAudit(auditLike = null, sharedEntryId = '') {
+    let SOURCE_TAG = 'director_claims_audit';
+    try { SOURCE_TAG = require('./directorClaimsAuditService').SOURCE_TAG || SOURCE_TAG; } catch (_) { /* 静默 */ }
+    return {
+      tainted: true,
+      verdict: String(auditLike?.verdict || 'gap'),
+      reasons: Array.isArray(auditLike?.reasons) ? auditLike.reasons.slice(0, 8) : ['live_sensing_window'],
+      batchId: String(sharedEntryId || ''),
+      source: SOURCE_TAG,
+      liveSensingScope: 'scene_time_window'
+    };
+  }
+
+  static _claimsAuditDotSet(claimsAuditObj = {}) {
+    const out = {};
+    for (const [k, v] of Object.entries(claimsAuditObj)) out[`metadata.claimsAudit.${k}`] = v;
+    return out;
+  }
+
+  /**
+   * 解析独白场景锚字符串（2026-12-26 真 E2E 实锤修复）：
+   * 生产 standard 分支 buildPromptResult.currentScene = sc.currentScene 是 **Scene 文档对象**（含 sceneId 字段），
+   * 直接 String(obj) 会写成 '[object Object]' 导致窗口场景匹配永远失配（mock 字符串测不出）。
+   * 规则：非空字符串直用；对象取字符串 `.sceneId`；再回退字符串 `spacetime.sceneId`。
+   */
+  static _resolveSenseSceneId(sceneContext, spacetime) {
+    const pick = (v) => {
+      if (typeof v === 'string') return v.trim();
+      if (v && typeof v === 'object' && typeof v.sceneId === 'string') return v.sceneId.trim();
+      return '';
+    };
+    return pick(sceneContext?.currentScene) || pick(sceneContext?.sceneId) || pick(spacetime?.sceneId);
+  }
+
+  static _windowFilter({ gameId, saveId, sceneId = '', charIds = [], openMs, closeMs }) {
+    const timeOr = [
+      { 'metadata.lastSenseTriggeredAt': { $gte: openMs, $lte: closeMs } },
+      { 'metadata.lastSenseTriggeredAt': { $exists: false }, updatedAt: { $gte: new Date(openMs), $lte: new Date(closeMs) } }
+    ];
+    const andClauses = [{ $or: timeOr }];
+    if (Array.isArray(charIds) && charIds.length) {
+      andClauses.push({ ownerId: { $in: charIds.map(String) } });
+    }
+    if (sceneId) {
+      const sid = String(sceneId);
+      // 场景锚优先 metadata.senseSceneId；兼容未写该键的存量珠回退 spacetime.sceneId / 顶层 sceneId
+      andClauses.push({
+        $or: [
+          { 'metadata.senseSceneId': sid },
+          { 'metadata.senseSceneId': { $in: [null, '', '[object Object]'] }, 'spacetime.sceneId': sid },
+          { 'metadata.senseSceneId': { $in: [null, '', '[object Object]'] }, sceneId: sid }
+        ]
+      });
+    }
+    return {
+      gameId: String(gameId), saveId: String(saveId),
+      ownerType: 'character', eventType: 'subjective_sensing',
+      $and: andClauses
+    };
+  }
+
+  static _windowMatches(win, { characterId, sceneId, senseTriggeredAt }) {
+    if (!win || !Array.isArray(win.charIds) || !win.charIds.includes(String(characterId))) return false;
+    if (!(senseTriggeredAt >= win.openMs && senseTriggeredAt <= win.closeMs)) return false;
+    if (win.sceneId) return !!sceneId && String(sceneId) === String(win.sceneId);
+    return true;
+  }
+
+  static _matchTaintWindows({ gameId, saveId, characterId, sceneId, senseTriggeredAt }) {
+    _pruneLiveTaintWindows();
+    const arr = _taintWindows.get(`${gameId}|${saveId}`) || [];
+    return arr.filter(w => SubjectiveSensingService._windowMatches(w, { characterId, sceneId, senseTriggeredAt }));
+  }
+
+  static _probeLiveTaint(entryIdOrTail, count, modeLabel, sceneTail = '') {
+    try {
+      const { probe } = require('../utils/probeLogger');
+      probe('导演-声明-独白隔离',
+        `珠=${String(entryIdOrTail || '-').slice(-8)} 模式=${modeLabel} 命中=${Number(count) || 0}` +
+        ` 场景尾=${sceneTail || '-'} 结果=ok`);
+    } catch (_) { /* 埋点失败静默 */ }
+  }
+
+  static async sweepLiveSensingTaintWindow({ gameId, saveId, sceneId = '', charIds = [], openMs, closeMs, auditLike = null, sharedEntryId = '' } = {}) {
+    const o = Number(openMs);
+    const c = Number(closeMs);
+    if (!gameId || !saveId || !Number.isFinite(o) || !Number.isFinite(c) || o > c) {
+      return { ok: true, matched: 0, skipped: true };
+    }
+    try {
+      const filter = SubjectiveSensingService._windowFilter({
+        gameId: String(gameId), saveId: String(saveId),
+        sceneId: sceneId || '', charIds: Array.isArray(charIds) ? charIds : [], openMs: o, closeMs: c
+      });
+      const $set = SubjectiveSensingService._claimsAuditDotSet(
+        SubjectiveSensingService._buildLiveClaimsAudit(auditLike, sharedEntryId)
+      );
+      const res = await models.ChronicleV2.updateMany(filter, { $set });
+      const matched = Number((res && (res.matchedCount != null ? res.matchedCount : res.nModified)) || 0);
+      SubjectiveSensingService._probeLiveTaint(sharedEntryId || '-', matched, '窗口扫描', sceneIdSafeTail(sceneId));
+      return { ok: true, matched, filter };
+    } catch (err) {
+      try {
+        const { probe } = require('../utils/probeLogger');
+        probe('导演-声明-独白隔离', `珠=${String(sharedEntryId || '-').slice(-8)} 模式=窗口 结果=fail 原因=${String(err?.message || 'err').slice(0, 60)}`);
+      } catch (_) { /* 静默 */ }
+      Logger.warn('[SubjectiveSensing] live 独白窗口 taint 打标失败（不阻断封珠）:', err?.message);
+      return { ok: false, matched: 0, error: err?.message || String(err) };
+    }
+  }
+
+  static async markLiveSensingTaintedForDialogue({
+    gameId, saveId, sceneId = '', charIds = [], openMs, closeMs,
+    auditLike = null, sharedEntryId = '', registerWindow = true
+  } = {}) {
+    const o = Number(openMs);
+    const c = Number(closeMs);
+    if (registerWindow && gameId && saveId && Number.isFinite(o) && Number.isFinite(c) && o <= c) {
+      _pruneLiveTaintWindows();
+      const key = `${gameId}|${saveId}`;
+      const list = _taintWindows.get(key) || [];
+      const cleanIds = (Array.isArray(charIds) ? charIds : []).map(String);
+      list.push({
+        sceneId: sceneId ? String(sceneId) : '',
+        charIds: cleanIds,
+        openMs: o, closeMs: c,
+        auditLike: auditLike || null,
+        sharedEntryId: String(sharedEntryId || ''),
+        expireAtMs: Date.now() + LIVE_TAINT_WINDOW_TTL_MS
+      });
+      _taintWindows.set(key, list.slice(-LIVE_TAINT_MAX_WINDOWS_PER_KEY));
+    }
+    return SubjectiveSensingService.sweepLiveSensingTaintWindow({
+      gameId, saveId, sceneId, charIds, openMs, closeMs, auditLike, sharedEntryId
+    });
+  }
+
+  /** 测试专用：清空在飞窗口注册表（模拟进程重启丢内存窗） */
+  static _resetTaintWindowsForTest() {
+    _taintWindows.clear();
+  }
 }
+
+function sceneIdSafeTail(sceneId) {
+  const s = String(sceneId || '');
+  return s ? s.slice(-16) : '-';
+}
+
+SubjectiveSensingService.LIVE_TAINT_SWEEP_DELAY_MS = LIVE_TAINT_SWEEP_DELAY_MS;
 
 module.exports = SubjectiveSensingService;

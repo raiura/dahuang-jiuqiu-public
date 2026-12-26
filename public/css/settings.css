@@ -558,6 +558,50 @@
             color: white;
         }
 
+        /* A1-2 (2026-12-26): settings.html does not load components.css (.tab); mirror .tab-btn visuals for .tabs .tab */
+        .tabs .tab {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .tabs .tab:hover {
+            color: var(--text-primary);
+        }
+
+        .tabs .tab.active {
+            background: var(--gradient-1);
+            color: white;
+        }
+
+        /* A1-5 (2026-12-26): 存档上下文只读提示条 */
+        .ts-save-context {
+            margin: -12px 0 16px;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.18);
+            color: var(--text-secondary);
+            font-size: 12px;
+            line-height: 1.5;
+            word-break: break-all;
+        }
+
+        /* A1-3 (2026-12-26): dirty indicator */
+        .ts-dirty-indicator {
+            display: inline-block;
+            font-size: 12px;
+            color: #f39c12;
+            white-space: nowrap;
+        }
+
         .tab-content {
             display: none;
         }

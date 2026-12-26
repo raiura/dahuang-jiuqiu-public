@@ -59,6 +59,54 @@ const CRITICAL_INDEXES = [
     collection: 'chronicle-v2',
     index: 'pendingDest_resolve_spacetime_desc',
     why: '自解析排序走索引序（批三 N29 · partial eventType:dialogue）'
+  },
+  {
+    model: 'TerminalBlueprint',
+    collection: 'terminal_blueprints',
+    index: 'blueprintId_1',
+    why: '终态游境图纸唯一 ID（TD-20261224-TERMINAL-REALM-PROD）'
+  },
+  {
+    model: 'TerminalBlueprint',
+    collection: 'terminal_blueprints',
+    index: 'userId_1_saveId_1_requestId_1',
+    why: '终态游境请求幂等唯一键'
+  },
+  {
+    model: 'TerminalBlueprint',
+    collection: 'terminal_blueprints',
+    index: 'terminal_realm_explore_target_unique',
+    why: 'P2.6 AI explore 同目标在办唯一（不同 requestId 亦守）'
+  },
+  {
+    model: 'TerminalRealm',
+    collection: 'terminal_realms',
+    index: 'saveId_1_parentSceneId_1_passageKey_1',
+    why: '正式游境稳定键唯一'
+  },
+  {
+    model: 'TerminalRealm',
+    collection: 'terminal_realms',
+    index: 'terminal_realm_one_active_view',
+    why: '每用户每档最多一个 active view（partial view.active=true）'
+  },
+  {
+    model: 'TerminalRealmQuota',
+    collection: 'terminal_realm_quotas',
+    index: 'saveId_1',
+    why: '每档一份数量预占账'
+  },
+  {
+    model: 'TerminalRealmDiscovery',
+    collection: 'terminal_realm_discoveries',
+    index: 'discoveryKey_1',
+    why: '游境发现稳定 hash 唯一（P2.6）'
+  },
+  {
+    model: 'TerminalRealmDiscovery',
+    collection: 'terminal_realm_discoveries',
+    index: 'terminal_realm_discovery_unique',
+    why: '用户/档/父场景/passageKey/origin 复合唯一（P2.6）'
   }
 ];
 

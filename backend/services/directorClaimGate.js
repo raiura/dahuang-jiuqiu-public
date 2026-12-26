@@ -27,7 +27,8 @@
  *
  * ── 开关（三态，单源在此）──────────────────────────────────────────────────────
  *   `DIRECTOR_CLAIMS=off|observe|enforce`（显式值优先）；
- *   缺省：`NODE_ENV==='test'` ⇒ **off**（既有测试零变化）；否则 ⇒ **observe**（生产先观察）。
+ *   缺省：一律 **off**（2026-12-25 雷定 L-06-A；此前非 test 缺省 observe，但 11-27 实测产块 0/6、令文 §九原定 off 回滚，
+ *   长挂 observe 只产生误导契约与 token 开销）。显式设 `off|observe|enforce` 仍逐值生效（代码与测试保留）。
  *   `off` ⇒ Prompt 契约零增量、Gate 不运行（旧自由文本行为逐字保留）。
  *
  * @module services/directorClaimGate
@@ -64,7 +65,8 @@ const REJECT_CODE = 'DIRECTOR_CLAIMS_REJECTED';
 function resolveMode() {
   const explicit = String(process.env.DIRECTOR_CLAIMS || '').trim().toLowerCase();
   if (CLAIM_GATE_MODES.includes(explicit)) return explicit;
-  return process.env.NODE_ENV === 'test' ? MODE_OFF : MODE_OBSERVE;
+  // 2026-12-25 雷定 L-06-A：缺省一律 off（test 与非 test 一致）；显式 observe/enforce 仍可开
+  return MODE_OFF;
 }
 
 /** 是否无块（两种标记都没出现）。 */

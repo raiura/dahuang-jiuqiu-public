@@ -258,6 +258,7 @@
                 <div class="preset-actions">
                     <button class="btn-text" data-ai-action="applyPreset" data-ai-preset-id="${preset.id}">应用</button>
                     ${!preset.isBuiltin ? `
+                        <button class="btn-text" data-ai-action="renamePreset" data-ai-preset-id="${preset.id}" title="改名">改名</button>
                         <button class="btn-icon" data-ai-action="updatePreset" data-ai-preset-id="${preset.id}" title="更新">🔄</button>
                         <button class="btn-icon" data-ai-action="deletePreset" data-ai-preset-id="${preset.id}" title="删除">🗑</button>
                     ` : ''}
@@ -415,6 +416,71 @@
         }
 
         document.getElementById('ai_presetModal').style.display = 'flex';
+    };
+
+    proto.openNewPresetModal = function() {
+        const modal = document.getElementById('ai_presetModal');
+        if (!modal) return;
+        const nameInput = document.getElementById('ai_presetName');
+        const descInput = document.getElementById('ai_presetDesc');
+        if (nameInput) nameInput.value = '';
+        if (descInput) descInput.value = '';
+        modal.style.display = 'flex';
+    };
+
+    proto.renamePreset = async function(presetId) {
+        const pm = getPM();
+        if (!pm) return;
+        const preset = pm.getPresets().find(p => p.id === presetId);
+        if (!preset) return;
+
+        if (preset.isBuiltin) {
+            showToast('内置风格模板不能改名', 'error');
+            return;
+        }
+
+        const input = window.prompt(`为预设「${preset.name}」输入新名称`, preset.name);
+        if (input === null) return;
+        const newName = String(input).trim();
+        if (!newName) {
+            showToast('预设名称不能为空', 'error');
+            return;
+        }
+
+        const duplicated = pm.getPresets().find(p => p.id !== preset.id && p.name === newName);
+        if (duplicated) {
+            showToast(`已存在同名预设「${newName}」，请换一个名称`, 'error');
+            return;
+        }
+        if (newName === preset.name) return;
+
+        const updated = { ...preset, name: newName };
+        const backendPreset = toBackendPreset(updated);
+        if (preset.jsonMode !== undefined) backendPreset.jsonMode = preset.jsonMode;
+        if (preset.systemPrompt !== undefined) backendPreset.systemPrompt = preset.systemPrompt;
+        if (!backendPreset.apiKey) backendPreset.apiKey = presetApiKeyOf(preset);
+
+        if (window.API) {
+            try {
+                const payload = { preset: backendPreset };
+                if (preset.isDefault === true) payload.setDefault = true;
+                await window.API.post('/user/ai-config/presets', payload);
+            } catch (e) {
+                console.warn('[AIConfigEditor] 预设改名同步后端失败:', e);
+                showToast('改名失败：' + ((e && e.message) || '后端同步失败'), 'error');
+                return;
+            }
+        }
+
+        pm.savePreset(updated);
+        try {
+            if (typeof this.loadPresetsFromBackend === 'function') await this.loadPresetsFromBackend();
+        } catch (e) {
+            console.warn('[AIConfigEditor] 改名后刷新预设列表失败（不阻塞）:', e);
+        }
+        const listEl = document.getElementById('ai_presetsList');
+        if (listEl) listEl.innerHTML = this.renderPresetsList();
+        showToast(`预设已改名为「${newName}」`, 'success');
     };
 
     proto.closePresetModal = function() {

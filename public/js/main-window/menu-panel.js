@@ -3,15 +3,15 @@
  * 先展示功能列表，点击“舞台设置”等再进入细节页
  */
 
-import { state, setState } from './state.js?v=78';
-import { closeAllPanels, togglePanel } from './interactions.js?v=78';
-import { loadStageSettingsPanel } from './stage-settings.js?v=78';
-import { loadUISettingsPanel } from './ui-settings.js?v=78';
-import { loadSceneEffectsPanel } from './scene-effects-settings.js?v=78';
-import { loadCharacterAutonomyPanel } from './character-autonomy-settings.js?v=78';
+import { state, setState } from './state.js?v=84';
+import { closeAllPanels, togglePanel } from './interactions.js?v=84';
+import { loadStageSettingsPanel } from './stage-settings.js?v=84';
+import { loadUISettingsPanel } from './ui-settings.js?v=84';
+import { loadSceneEffectsPanel } from './scene-effects-settings.js?v=84';
+import { loadCharacterAutonomyPanel } from './character-autonomy-settings.js?v=84';
 // ★2026-09-22 传音窗口（`TD-20260922-RENDEZVOUS` §九 未做项 1）——像"开个聊天窗口"
-import { loadMessagePanel } from './message-window.js?v=78';
-import { saveApi } from './api.js?v=78';
+import { loadMessagePanel } from './message-window.js?v=84';
+import { saveApi } from './api.js?v=84';
 
 const MENU_ITEMS = [
     { id: 'resume', label: '继续游戏', icon: '▶', desc: '关闭菜单，回到对话' },

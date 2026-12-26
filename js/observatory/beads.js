@@ -703,6 +703,11 @@ function getBeadOwnerName(b){
         return '玩家';
     }
     if(b.ownerType === 'world') return '世界';
+    if(b.ownerType === 'playerCharacter'){
+        var pca = b.characterAnchor;
+        if(pca && (pca.characterName || pca.name)) return pca.characterName || pca.name;
+        return '玩家角色';
+    }
     // character 类型：优先从 characterAnchor 取名字
     if(b.ownerType === 'character'){
         var ca = b.characterAnchor;
@@ -891,7 +896,7 @@ function _buildBeadTags(b, ownerType, ownerName, ownerColor, typeName, densityLa
 function renderBeadCard(b){
     var TYPE_NAMES = {
         dialogue: '对话', experience: '经历', star_resonance: '命星',
-        consolidated: '凝缩', move: '移动', state_change: '状态',
+        consolidated: '凝缩', move: '移动', realm: '游境', state_change: '状态',
         celestial_change: '天象', qi_tide: '灵气', faction_change: '势力', faction_month: '势力月报',
         catastrophe: '灾变', world_event: '大势', unknown: '未知',
         // ★TD-20261030-RELATION-B（M4）：关系珠类型标签

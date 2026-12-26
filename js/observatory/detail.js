@@ -92,12 +92,12 @@ function renderTimeline(timeline){
     }
 
     var OWNER_COLORS = {
-        player: '#60a5fa', character: '#4ade80', scene: '#f472b6',
+        player: '#60a5fa', playerCharacter: '#60a5fa', character: '#4ade80', scene: '#f472b6',
         world: '#fbbf24', faction: '#a78bfa', object: '#fb923c'
     };
     var TYPE_NAMES = {
         dialogue: '对话', experience: '经历', star_resonance: '命星',
-        consolidated: '凝缩', move: '移动', celestial_change: '天象',
+        consolidated: '凝缩', move: '移动', realm: '游境', celestial_change: '天象',
         state_change: '状态', subjective_sensing: '独白', unknown: '未知'
     };
 
@@ -1503,5 +1503,4 @@ function renderObjectStateTransitions(transitions, containerId){
     html += '</div>';
     container.innerHTML = html;
 }
-
 

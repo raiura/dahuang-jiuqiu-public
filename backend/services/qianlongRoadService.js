@@ -35,8 +35,8 @@ const OWNER_TYPE_PLAYER_CHARACTER = ownerResolver.OWNER_TYPE_PLAYER_CHARACTER;
 
 /** 条目前缀（`  · ` 与「她的记忆」`  - [` 刻意不同——防串计·135 清单 §6.4 同源纪律） */
 const ROAD_ITEM_PREFIX = '  · ';
-/** 段名（用名非 ID·与既有面逐字一致） */
-const ROAD_TITLE = '她的来路';
+/** 段名（2026-12-25 P1 去代词化） */
+const ROAD_TITLE = '角色的来路';
 /**
  * 段头（★**唯一来源**：四个渲染面共用此常量）
  * ★★S3（TD-20260916-QIANLONG-TIMEFIX）：旧文案「（过去·按层级由远及近）」与实际渲染序**不符** ——
@@ -46,7 +46,16 @@ const ROAD_TITLE = '她的来路';
  *   ★本次**只改文案·不动排序语义**（雷 2026-09-16 未定音排序方案·施工令 §三）：
  *     文案按**实际分块序**如实描述；若雷追认"排序才是契约" ⇒ 再改排序（本常量即切换点）。
  */
-const ROAD_SECTION_TITLE = '【她的来路】—— 你的来时之路（过去·按层级：运/会 → 世 → 年 → 事件珠·块内由远及近）';
+/**
+ * 段头构造函数（2026-12-25 P1：以角色姓名归属，替代「她的来路／你的来时之路」人称混写）。
+ * 自视面（思考/独白）与编排面（导演/标准）同用「<名字>的来路」，姓名归属对任何视角都无歧义。
+ */
+function buildRoadSectionTitle(characterName) {
+  const name = String(characterName == null ? '' : characterName).trim() || '角色';
+  return `【${name}的来路】（过去·按层级：运/会 → 世 → 年 → 事件珠·块内由远及近）`;
+}
+/** 兼容导出：无角色名兜底段头（新代码请用 buildRoadSectionTitle(name) 带名字） */
+const ROAD_SECTION_TITLE = buildRoadSectionTitle('');
 /** ★P2-5 新增段名（与【玩家关系】同族·同段位） */
 const PLAYER_ROAD_TITLE = '玩家的来路';
 const PLAYER_ROAD_SECTION_TITLE = '【玩家的来路】';
@@ -239,6 +248,38 @@ async function attachSourceTimeRefs({ gameId, saveId, beads = [], currentTrip = 
   });
 }
 
+/**
+ * ★W-3（TD-20261226-CHAR-AND-INTEL-FIX）：来路层标段单源纯函数（四面与 renderRoadItems 同用）。
+ * told 且 ageTag 空时把英文 layerType（'hour' 等）映射中文，其余原样 `${b.ageTag || b.layerType}` 零变化。
+ */
+function formatRoadLayerTag(b) {
+  const src = (b && (b.source || b.eventType)) || '';
+  const isTold = b && (b.source === 'told' || b.eventType === 'told');
+  void src;
+  if (!isTold || (b.ageTag != null && b.ageTag !== '')) return `${(b && b.ageTag) || (b && b.layerType) || ''}`;
+  const lt = String(b.layerType || '').trim();
+  const map = { hour: '辰', day: '日', month: '月', year: '年' };
+  if (map[lt]) return map[lt];
+  if (!lt) return '辰';
+  return /[a-zA-Z]/.test(lt) ? '辰' : lt;
+}
+
+/**
+ * ★W-3：told 来源与态度尾注（放在 summary 正文之后，保住「（听说）…层标·原文」所有连续子串锚）。
+ * 只在条目带 toldBy 或解析到 toldByName 时输出；旧测试无 toldBy 样例返回 ''（逐字旧行为）。
+ */
+function toldSourceNote(b) {
+  if (!b || (b.source !== 'told' && b.eventType !== 'told')) return '';
+  const tm = b.toldMeta || {};
+  const by = String(tm.toldBy || '').trim();
+  const who = tm.toldByName
+    ? String(tm.toldByName)
+    : (by ? (tm.toldByKind === 'player' ? '玩家' : '未明') : '');
+  if (!who) return '';
+  const st = String(tm.toldStance || '').trim();
+  return (st === '信' || st === '半信' || st === '疑') ? `（来源：${who}·${st}）` : `（来源：${who}）`;
+}
+
 function renderRoadItems(beads, opts = {}) {
   const withFlesh = opts.withFlesh !== false;      // 缺省带血肉（三面口径；standard 面传 false）
   const clip = Number.isInteger(opts.clip) && opts.clip > 0 ? opts.clip : null;
@@ -246,7 +287,7 @@ function renderRoadItems(beads, opts = {}) {
   const out = [];
   for (const b of (Array.isArray(beads) ? beads : [])) {
     if (!b) continue;
-    let line = `${ROAD_ITEM_PREFIX}${roadItemPrefix(b)}${b.ageTag || b.layerType}·${cut(b.summary || '')}`;
+    let line = `${ROAD_ITEM_PREFIX}${roadItemPrefix(b)}${formatRoadLayerTag(b)}·${cut(b.summary || '')}${toldSourceNote(b)}`;
     if (withFlesh && b.flesh && String(b.flesh).trim()) {
       line += `\n      ${cut(b.flesh).replace(/\n/g, '\n      ')}`;
     }
@@ -298,7 +339,7 @@ async function fetchCrossBeads({ gameId, saveId, userCharacter = null, ownerId =
     summary: (b.summary || '').substring(0, ROAD_CLIP),
     flesh: (typeof b.flesh === 'string' && b.flesh.trim()) ? b.flesh.substring(0, ROAD_CLIP) : '',
     isFramework: !!b.isFramework,
-    ownerType: OWNER_TYPE_PLAYER_CHARACTER
+    ownerType: b.ownerType || OWNER_TYPE_PLAYER_CHARACTER
   }));
 }
 
@@ -323,6 +364,7 @@ module.exports = {
   ROAD_ITEM_PREFIX,
   ROAD_TITLE,
   ROAD_SECTION_TITLE,
+  buildRoadSectionTitle,
   PLAYER_ROAD_TITLE,
   PLAYER_ROAD_SECTION_TITLE,
   ROAD_CLIP,
@@ -332,6 +374,8 @@ module.exports = {
   resolvePlayerOwner,
   renderRoadItems,
   roadItemPrefix,
+  formatRoadLayerTag,
+  toldSourceNote,
   classifyRangeInTrip,
   classifySourceTime,
   attachSourceTimeRefs,

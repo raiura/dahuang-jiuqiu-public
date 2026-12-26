@@ -1,0 +1,28 @@
+{
+  "entity": "terminalRealmQuota",
+  "_schemaVersion": 1,
+  "source": "docs/世录/施工令/TD-20261224-TERMINAL-REALM-PROD_终态游境正式化施工令（草案）.md §一.3（dingyined 2026-12-24）",
+  "_meta": {
+    "entity": "TerminalRealmQuota",
+    "description": "终态游境 activated+sealed 动态数量与 activationId 预占",
+    "model": "backend/models/terminalRealmQuota.js",
+    "collection": "terminal_realm_quotas",
+    "created": "2026-12-24",
+    "created_by": "realm-prod-p2",
+    "purpose": "运行时档内记录、无世界模板权威，不进 COLLECTION_TO_ENTITY。used 只计 AI 动态 activated+sealed，sealed 不释放额度。",
+    "authority_judgement": "所有字段由 activationId 幂等预占、提交或精确释放产生，authority 全部 runtime。"
+  },
+  "fields": {
+    "_id": { "type": "ObjectId", "authority": "runtime", "required": false, "degradation": "SILENT" },
+    "saveId": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR", "description": "每档唯一数量账" },
+    "used": { "type": "Number", "authority": "runtime", "required": true, "degradation": "ERROR", "description": "activated+sealed 的 AI 动态 passage 数，不含代码夹具" },
+    "policyId": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR" },
+    "reservations": { "type": "Array", "authority": "runtime", "required": false, "degradation": "SILENT" },
+    "reservations.activationId": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR", "description": "预占幂等键" },
+    "reservations.passageKey": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR" },
+    "reservations.realmId": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR" },
+    "reservations.state": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR", "enum": ["reserved", "committed", "released"] },
+    "createdAt": { "type": "Date", "authority": "runtime", "required": false, "degradation": "SILENT" },
+    "updatedAt": { "type": "Date", "authority": "runtime", "required": false, "degradation": "SILENT" }
+  }
+}

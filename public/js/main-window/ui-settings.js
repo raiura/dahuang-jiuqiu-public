@@ -4,20 +4,20 @@
  * 参考 stage-settings.js 模式
  */
 
-import { state, setState } from './state.js?v=78';
+import { state, setState } from './state.js?v=84';
 // ★TD-20261019-MOVE-QMZ C1.5：旁白档的**最后一段接线**。
 //   现状：`voice-service.js` 的档位变量在 `init()` 时读一次 `state.uiSettings`
 //   （旁白档 `voiceNarratorEnabled` 早已被读、也早已在 `playSegment` 里分流）⇒
 //   ★缺的不是"档位没有"，而是"翻转开关后没人通知播放器"：旧行为要刷新页面才生效。
 //   ⇒ 这里在 `applyUISettings` 末尾调一次既有的 `refreshSettings()`（本来就 export 的），
 //     不新建通道、不改 voice-service 的判定逻辑。
-import { refreshSettings as refreshVoiceSettings } from './voice-service.js?v=78';
+import { refreshSettings as refreshVoiceSettings } from './voice-service.js?v=84';
 // ★★V-24 P2 W-6（TD-20261214-V24-P2）：快捷动作编辑器 —— 增删改四条（Q4 定音：localStorage，不进存档）。
 //   本面板此前四份全是"开关/滑杆"，这是**第一个列表编辑器**（INV-V24-P1 §5.3 / §八 B-10）；
 //   编辑后立即 `setQuickActions` ⇒ 落盘 + 重绘主窗口动作条（同一份数据，不另存第二份）。
 import {
     getQuickActions, setQuickActions, DEFAULT_QUICK_ACTIONS, MAX_QUICK_ACTIONS, MAX_QUICK_ACTION_LEN
-} from './quick-actions.js?v=78';
+} from './quick-actions.js?v=84';
 // ★★B3（TD-20261214-B3-CLOSELEAVE · 令 B-4/B-5）：结束/邀约动作句编辑器（localStorage 同 V-24 体例：指定快捷动作一条 or 自定义）。
 //   · 提示文案/候选/硬校验/默认句全部住 `closing-action.js`（单源；本文件不写死任何动作句字面）；
 //   · 兜底句不在可编辑面（只在说明里只读列出）。
@@ -25,8 +25,8 @@ import {
     CLOSING_ACTION_HINT, FALLBACK_ACTION, MAX_CLOSING_ACTION_LEN,
     buildClosingActionCandidates, getClosingActionSettings, resolveClosingAction,
     setClosingActionSetting, resetClosingActionSetting
-} from './closing-action.js?v=78';
-import { settingsApi } from './api.js?v=78';
+} from './closing-action.js?v=84';
+import { settingsApi } from './api.js?v=84';
 
 const UI_STORAGE_KEY = 'dhjq.uiSettings';
 let scriptwriterSaveOperation = 0;
@@ -204,6 +204,114 @@ export function describeDialogueChainTrace(trace) {
     return { actualText, fallbackText, tone, detail: reason };
 }
 
+/**
+ * TD-20261226-CHAIN1-HEMOSTASIS W-2：主聊天区实时链路徽标纯函数。
+ * 只读现有 dialogueChainTrace 字段计算展示，不扩 trace 键、不动 prompt 与链路行为。
+ */
+export function describeMainChatChainBadge(trace) {
+    const t = trace || {};
+    const reason = typeof t.fallbackReason === 'string' ? t.fallbackReason : '';
+    const title = [
+        `effectivePath=${t.effectivePath || '-'}`,
+        `requestedScriptwriterMode=${String(t.requestedScriptwriterMode)}`,
+        `fallbackReason=${reason || 'null（未请求时不填）'}`,
+        `effectiveMode=${t.effectiveMode || '-'}`,
+        `modeSource=${t.modeSource || '-'}`,
+        `selectedMode=${t.selectedMode || '-'}`
+    ].join('；');
+    const palette = {
+        pending: { color: '#cfe3ff', backgroundColor: 'rgba(52, 76, 110, 0.88)', borderColor: 'rgba(130, 170, 230, 0.65)' },
+        scriptwriter: { color: '#d8f7e3', backgroundColor: 'rgba(28, 96, 58, 0.9)', borderColor: 'rgba(96, 210, 140, 0.75)' },
+        unrequested: { color: '#f1e6cf', backgroundColor: 'rgba(98, 80, 42, 0.88)', borderColor: 'rgba(200, 170, 100, 0.65)' },
+        fallback: { color: '#ffe4c7', backgroundColor: 'rgba(138, 72, 22, 0.92)', borderColor: 'rgba(240, 150, 70, 0.85)' },
+        unknown: { color: '#ffd7d7', backgroundColor: 'rgba(120, 38, 38, 0.92)', borderColor: 'rgba(230, 100, 100, 0.8)' }
+    };
+    if (!trace || t.actualStatus === 'pending') {
+        return { text: '链路确认中…', tone: 'pending', title, ...palette.pending };
+    }
+    if (t.actualStatus === 'success' && t.effectivePath === 'scriptwriter') {
+        return { text: '链路：导演链', tone: 'scriptwriter', title: `${title}（前置导演编排链）`, ...palette.scriptwriter };
+    }
+    if (t.actualStatus === 'success' && t.effectivePath === 'standard') {
+        if (t.requestedScriptwriterMode === false || t.selectedMode === 'off') {
+            return { text: '链路：标准链·未请求导演', tone: 'unrequested', title: `${title}（未走封珠声明审计）`, ...palette.unrequested };
+        }
+        const shortMap = {
+            mode_not_scene: '单聊非群像',
+            no_present_characters: '当前场景无人',
+            shared_context_unavailable: '场景材料未就绪',
+            empty_character_layers: '角色感知未就绪'
+        };
+        let shortName = shortMap[reason] || '';
+        if (!shortName && reason.startsWith('scriptwriter_error')) shortName = '导演报错回退';
+        if (!shortName) shortName = reason ? reason.slice(0, 16) : '未知原因';
+        return { text: `链路：标准链·回退：${shortName}`, tone: 'fallback', title: `${title}（未走封珠声明审计）`, ...palette.fallback };
+    }
+    return { text: '链路：状态未知（未收到完整回执）', tone: 'unknown', title, ...palette.unknown };
+}
+
+/** 主聊天区徽标 DOM 渲染（幂等单节点；无 DOM/残缺 document 桩安全返回 null，绝不抛错）。 */
+export function renderMainChatChainBadge(trace = state.dialogueChainTrace) {
+    if (typeof document === 'undefined' || !document || typeof document.getElementById !== 'function') return null;
+    const model = describeMainChatChainBadge(trace);
+    let badge = document.getElementById('main-chat-chain-badge');
+    const qs = (sel) => (typeof document.querySelector === 'function' ? document.querySelector(sel) : null);
+    const speakerName = qs('#dialogue-layer .dialogue-header .speaker-name');
+    const header = qs('#dialogue-layer .dialogue-header');
+
+    if (!badge) {
+        if (typeof document.createElement !== 'function') return null;
+        badge = document.createElement('span');
+        badge.id = 'main-chat-chain-badge';
+    }
+    // 挂载：优先说话人名右侧同行；否则对话头部首位；再否则 body 右上角固定兜底
+    const attachToHeader = () => {
+        if (speakerName && speakerName.parentNode && typeof speakerName.parentNode.insertBefore === 'function') {
+            if (badge.parentNode !== speakerName.parentNode || speakerName.nextSibling !== badge) {
+                speakerName.parentNode.insertBefore(badge, speakerName.nextSibling);
+            }
+            return true;
+        }
+        if (header && typeof header.insertBefore === 'function') {
+            if (badge.parentNode !== header) header.insertBefore(badge, header.children ? (header.children[0] || null) : null);
+            return true;
+        }
+        return false;
+    };
+    const attached = attachToHeader();
+    if (!attached && badge.parentNode !== document.body) {
+        if (document.body && typeof document.body.appendChild === 'function') {
+            document.body.appendChild(badge);
+        }
+    }
+
+    Object.assign(badge.style, {
+        display: 'inline-block',
+        flex: '0 0 auto',
+        alignSelf: 'center',
+        marginLeft: '8px',
+        fontSize: '11px',
+        lineHeight: '1.6',
+        padding: '0 8px',
+        borderRadius: '10px',
+        border: '1px solid transparent',
+        cursor: 'help',
+        whiteSpace: 'nowrap',
+        verticalAlign: 'middle',
+        position: attached ? '' : 'fixed',
+        top: attached ? '' : '8px',
+        right: attached ? '' : '16px',
+        zIndex: attached ? '' : '9999',
+        color: model.color,
+        backgroundColor: model.backgroundColor,
+        borderColor: model.borderColor
+    });
+    badge.textContent = model.text;
+    badge.title = model.title;
+    if (badge.dataset) badge.dataset.tone = model.tone;
+    return badge;
+}
+
 function setText(id, text) {
     const el = typeof document !== 'undefined' ? document.getElementById(id) : null;
     if (el) el.textContent = text;
@@ -219,6 +327,8 @@ export function renderDialogueChainTrace(trace = state.dialogueChainTrace) {
             : '';
         fallback.dataset.tone = model.tone;
     }
+    // ★TD-20261226-CHAIN1-HEMOSTASIS W-2：普通轮/手动封珠轮写 trace 均经此函数 ⇒ 同步刷新主聊天区徽标
+    renderMainChatChainBadge(trace);
     return model;
 }
 
@@ -423,10 +533,10 @@ function renderPanel(container) {
             <div class="stage-setting-row">
                 <div class="stage-setting-label">千目凝珠 · 导演模式</div>
                 <div class="stage-setting-desc">
-                    导演优先：场景中有可回应角色时优先导演，无人/单人兼容可落标准；始终请求：普通与主动手动每轮请求，回退会说明；标准兼容：主动使用旧链。旧浏览器里的导演选择不会随迁，请在此确认一次。
+                    默认导演链：单人私聊与多人同场都走千目凝珠导演链，仅导演不可用/异常时兜底回标准链并明示原因；始终请求：同默认导演（兼容旧设置项）；标准兼容：显式关闭导演走旧对照链（仅留兜底/对照）。旧浏览器里的导演选择不会随迁，请在此确认一次。
                 </div>
                 <select id="${UI_SETTINGS_IDS.scriptwriterMode}" style="width:100%;margin-top:6px;padding:5px 8px;background:rgba(0,0,0,0.25);border:1px solid rgba(138,109,59,0.25);border-radius:6px;color:var(--text-primary);font-family:inherit;font-size:12px;">
-                    <option value="auto" ${settings.scriptwriterMode === 'auto' ? 'selected' : ''}>导演优先（推荐）</option>
+                    <option value="auto" ${settings.scriptwriterMode === 'auto' ? 'selected' : ''}>默认导演链（推荐）</option>
                     <option value="on" ${settings.scriptwriterMode === 'on' ? 'selected' : ''}>始终请求导演</option>
                     <option value="off" ${settings.scriptwriterMode === 'off' ? 'selected' : ''}>标准兼容（旧链）</option>
                 </select>

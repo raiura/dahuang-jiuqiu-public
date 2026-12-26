@@ -43,6 +43,19 @@ const COLLECTION_ROUTE_MAP = {
   '/api/scenes': 'scenes',
   '/api/objects': 'objects',
   '/api/characterSchedules': 'characterschedules',
+  // TD-20261224-TERMINAL-REALM-PROD：单路由映射只标主写集合；
+  // 各集合的额外 service 写口由 terminalRealmProductionService / discoveryService 逐一 markDirty。
+  '/api/terminal-realms/observe': 'terminal_realm_discoveries',
+  '/api/terminal-realms/explore': 'terminal_realm_discoveries',
+  '/api/terminal-realms/hint': 'terminal_realm_discoveries',
+  '/api/terminal-realms/blueprint/activate': 'terminal_realm_quotas',
+  '/api/terminal-realms/blueprint': 'terminal_blueprints',
+  '/api/terminal-realms/enter': 'terminal_realms',
+  '/api/terminal-realms/read': 'terminal_realms',
+  '/api/terminal-realms/continue': 'terminal_realms',
+  '/api/terminal-realms/seal': 'terminal_realms',
+  '/api/terminal-realms/leave': 'terminal_realms',
+  '/api/terminal-realms/state': 'terminal_realms',
   // TD-FACTION-P0-2（2026-08-19）：势力系统路由——首领变更走 ensureSingleLeader 单一入口
   '/api/factions': 'factions'
 };

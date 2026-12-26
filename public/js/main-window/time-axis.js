@@ -3,10 +3,10 @@
  * 显示十二辰、当前辰高亮、刻指针，点击展开元会运世简版
  */
 
-import { state, setState } from './state.js?v=78';
+import { state, setState } from './state.js?v=84';
 // ★2026-10-10（`TD-20261010-VOICE-TOKEN-UI`）：`getGameTime` **提为公共模块** ——
 //   ★本文件原有内联实现，与 `hud.js` / `panels.js` **逐字相同** ⇒ 收敛到一处（本仓「不重复实现」）。
-import { getGameTime } from './game-time.js?v=78';
+import { getGameTime } from './game-time.js?v=84';
 
 const SHI_CHEN = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 

@@ -3,7 +3,7 @@
  * Phase 1：从原型极简状态扩展为工程级状态
  */
 
-import { DEFAULT_ZOOM, DEFAULT_TYPEWRITER_SPEED } from './config.js?v=78';
+import { DEFAULT_ZOOM, DEFAULT_TYPEWRITER_SPEED } from './config.js?v=84';
 
 export const state = {
     // 视图状态
@@ -33,9 +33,12 @@ export const state = {
     //   ★★P4（2026-10-20 · 雷「继续按钮承载了两个功能」）：`submit()` **不再**读本队列判
     //     "还有没有下一段"——「继续」只剩"交出一息"一个功能（翻页归点正文/空格/→）。
     movementQueue: [],
-    // ★TD-20261019-MOVE-QMZ C1.5（层合并）：`#dialogue-layer` 当前承的是哪种**模式**。
-    //   'dialogue' = 对话珠（默认）；'movement' = 移动辰珠（同一个层切 data-mode）。
-    //   ★唯一写方 = movement-layer.js 的 `setLayerMode()`（它同时写 DOM 的 data-mode）；
+    // P2.8.1：游境正文队列。与 dialogueQueue/movementQueue 隔离，统一由 advanceDialogue 逐条出队。
+    realmQueue: [],
+    // ★P2.5B：`#dialogue-layer` 当前承的是哪种**模式**。
+    //   'dialogue' = 对话珠（默认）；'movement' = 移动辰珠；'realm' = 终态游境。
+    //   ★唯一写方 = layer-mode.js 的 `setLayerMode()`（它同时写 DOM 的 data-mode）；
+    //     movement-layer.js 只保留兼容包装，realm 由后端 active view 恢复，不靠本地快照。
     //     读方 = interactions.js / hud.js / dialogue-service.js 的模式闸（只读，不写）。
     //   ★与 `dialogueMode`（'scene'/'single'，那是"群像还是私聊"的语义）**无关**，别混用。
     layerMode: 'dialogue',
@@ -153,6 +156,9 @@ export const state = {
     //   为什么单列一格：sealing 锁解除时**不能**把"请求在途"的禁用一起解掉（否则 30s HUD 刷新
     //   会把 loading 中 disabled 的输入框重新放行 ⇒ 重复提交）；`hud.js` 的禁用清单读它做组合。
     _dialogueLoading: false,
+
+    // P2.5B：realm continue/enter/leave 在途锁（唯一写方 = realm-layer.js）；与对话在途锁分格。
+    _realmLoading: false,
 
     // ★★DLGLOCK L-4（TD-20261214-DLGLOCK §一 · 推时锁）：**时间推进请求在途**（唯一写方 = time-control.js）。
     //   为什么单列一格：`hud.js` 的对话中锁要把时间轴三按钮**真禁用**，但"请求在途"的临时禁用由

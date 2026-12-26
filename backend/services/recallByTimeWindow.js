@@ -30,6 +30,13 @@ const { logRecallTrace } = require('../utils/recallTrace');
 const scenePath = require('../utils/scenePath');
 // TD-20260915-MOVEMENT-PHASE 案C：对话珠相位词表单源化——引用 constants/beadExpansion 基座
 const { DIALOGUE_PHASE } = require('../constants/beadExpansion');
+const {
+  REALM_FLESH_MAX_PER_PARAGRAPH,
+  REALM_FLESH_BUDGET_TOTAL,
+  firstRealmNarrativeParagraph,
+  isNarrativeRealmSummary,
+  projectRealmRecallRows
+} = require('./terminalRealmNarrative');
 
 // ── 窗口 V0 参数（雷定音 2026-08-12，参数化供 P3 标定调整）──
 // 皇极经世历法：一日十二辰 / 一月三十日 / 一年十二月（对齐 ChronicleQueryEngineV2.DEFAULT_CALENDAR）
@@ -251,6 +258,51 @@ function attachMovementFleshLines(rows, fleshMap) {
     budget -= para.length;
   }
   return rows;
+}
+
+/**
+ * P2.5C：玩家游境的专用分层读口，不接 NPC selfBeads，也不把玩家经历默认泄给角色。
+ * 第一层只扫 summary/溯源元数据；第二层仅对入选 entryId 补 flesh，并遵守段/总预算。
+ */
+async function recallRealmExperience({ gameId, saveId, ownerId, limit = 10, fleshBudget = REALM_FLESH_BUDGET_TOTAL } = {}) {
+  if (!gameId || !saveId || !ownerId) return [];
+  const cap = Math.min(Math.max(Number.parseInt(limit, 10) || 10, 1), 50);
+  const scan = await models.ChronicleV2.find({
+    gameId,
+    saveId,
+    ownerType: 'playerCharacter',
+    ownerId: String(ownerId),
+    eventType: 'realm',
+    beadType: 'realm',
+    'metadata.claimsAudit.tainted': { $ne: true }
+  })
+    .sort([['spacetime.year', -1], ['spacetime.month', -1], ['spacetime.day', -1], ['spacetime.hour', -1], ['createdAt', -1]])
+    .limit(cap)
+    // 显式不取 flesh：先以 summary 定位，避免扫描期白拉全部封存正文。
+    .select('entryId summary spacetime source eventType beadType metadata.realm createdAt')
+    .lean();
+  const rows = scan.filter(row => isNarrativeRealmSummary(row.summary)).map(row => ({
+    beadId: String(row._id || ''),
+    entryId: row.entryId || '',
+    summary: row.summary,
+    spacetime: row.spacetime || null,
+    source: row.source || '',
+    eventType: 'realm',
+    beadType: 'realm',
+    realm: row.metadata?.realm || null,
+    createdAt: row.createdAt || null
+  }));
+  if (!rows.length) return [];
+  let fleshMap = new Map();
+  try {
+    const fleshDocs = await models.ChronicleV2.find({ _id: { $in: rows.map(row => row.beadId) } })
+      .select('flesh').lean();
+    fleshMap = new Map(fleshDocs.map(row => [String(row._id), row.flesh || '']));
+  } catch (error) {
+    // 正文补取失败只降级为 summary；点题与玩家经历主读口不消失。
+    Logger.warn('[RecallByTimeWindow] 游境 flesh 补取失败（降级 summary）:', error.message);
+  }
+  return projectRealmRecallRows(rows, fleshMap, { fleshBudget });
 }
 
 function toDayAxis(spacetime) {
@@ -542,11 +594,13 @@ async function recallSelfChannel({ gameId, saveId, characterId, now, cfg }) {
 
     // 摘要解析：辰珠记忆（封珠即凝产物）优先
     // TD-P40P2（2026-08-13 雷定音）：月/年层（layer≥3）角色通道优先取她的月/年视角
-    // （subjectiveVersions[charId].viewpoint——凝珠根本，TD-P40P0/P1 生产端产物），
-    // 无视角时 fallback 共享 summary（legacy 存量月/年珠，读侧双兼容不迁移数据）。
+    // ★2026-12-25 第1批（2a）：日层 L2 同理——L2 日视角 viewpoint（第一人称主观产物）已大规模生成（千目凝珠
+    //   「每个角色的记忆是各自的」），原 `layer >= 3` 把 L2 挡在门外、回退读第三人称史官顶层 summary，
+    //   造成同一角色相邻两行一「我」一「她」混排。现 L2 与日/月/年同读 viewpoint，无则回退原链（不迁移数据）。
+    // （subjectiveVersions[charId].viewpoint——凝珠根本，TD-P40P0/P1 生产端产物）
     const sv = bead.subjectiveVersions?.[cid];
     const memory = sv?.memory;
-    const layerViewpoint = layer >= 3 ? (sv?.viewpoint || '').trim() : '';
+    const layerViewpoint = layer >= 2 ? (sv?.viewpoint || '').trim() : '';
     let summary = (layerViewpoint || memory?.summary || bead.summary || '').trim();
     if (!summary) continue;
     if (!layerViewpoint && !memory?.summary && STUB_RE.test(summary)) continue; // 观法 stub 过滤（仅 fallback 路径）
@@ -573,7 +627,7 @@ async function recallSelfChannel({ gameId, saveId, characterId, now, cfg }) {
       ageTag: bead.ageTag || '',
       distanceYears,
       isFrameworkAnchor,
-      // TD-P40P2：她的月/年视角原文透出（viewpoint 与 summary 同值，渲染/哨点按字段语义取）
+      // TD-P40P2：她的日/月/年视角原文透出（viewpoint 与 summary 同值，渲染/哨点按字段语义取；哨点门另判 layer===3 不混）
       viewpoint: layerViewpoint || undefined,
       eventType: bead.eventType || '',
       // Q-C（M1）：形态判别（仅 movement 补正文；其余形态零影响）
@@ -769,10 +823,10 @@ async function mergeResonancePenetration({ gameId, saveId, characterId, characte
   if (!pending.length) return selfBeads;
 
   try {
-    const SELECT_FIELDS = 'summary spacetime layer yaoProfile.hexagram eventType ownerType ownerId entryId source beadType metadata.toldFrom metadata.toldBy metadata.toldByKind metadata.toldHop participants metadata.offstage metadata.coupledWith metadata.socialMeta.relatedNPC metadata.relatedNPC';
+    const SELECT_FIELDS = 'summary spacetime layer yaoProfile.hexagram eventType ownerType ownerId entryId source beadType subjectiveVersions metadata.toldFrom metadata.toldBy metadata.toldByKind metadata.toldHop metadata.claimsAudit.tainted participants metadata.offstage metadata.coupledWith metadata.socialMeta.relatedNPC metadata.relatedNPC';
     let hits;
     try {
-      hits = await models.ChronicleV2.find({ _id: { $in: pending }, gameId, saveId })
+      hits = await models.ChronicleV2.find({ _id: { $in: pending }, gameId, saveId, 'metadata.claimsAudit.tainted': { $ne: true } })
         .select(SELECT_FIELDS).lean();
     } catch (qErr) {
       const okIds = pending.filter(id => /^[0-9a-fA-F]{24}$/.test(id));
@@ -781,7 +835,7 @@ async function mergeResonancePenetration({ gameId, saveId, characterId, characte
         require('../utils/probeLogger').probe('共振穿透-坏ID重试',
           '原 ' + pending.length + ' 个 ⇒ 合法 ' + okIds.length + ' 个 | ' + String(qErr.message || '').slice(0, 120));
       } catch (_) { /* 埋点静默 */ }
-      hits = await models.ChronicleV2.find({ _id: { $in: okIds }, gameId, saveId })
+      hits = await models.ChronicleV2.find({ _id: { $in: okIds }, gameId, saveId, 'metadata.claimsAudit.tainted': { $ne: true } })
         .select(SELECT_FIELDS).lean();
     }
     const nowDays = toDayAxis(now);
@@ -790,23 +844,32 @@ async function mergeResonancePenetration({ gameId, saveId, characterId, characte
       // 即便共振也不该拿到不属于 NPC 自己的记忆」——穿透合流限本人珠；他人珠被拦（如对场景/世界客观珠的
       // 跨角色感应属场景通道/世界层职责，不进「她的记忆」主观容器）。拦截打针供对账。
       const beadOwner = String(bead.ownerId || '');
-      if (bead.ownerType === 'character' && characterId && beadOwner !== String(characterId)) {
+      // ★2026-12-25 第1批（2b 回正 08-23 施工窄化）：穿透合流只放行「本人 character 珠」且非 tainted——
+      //   非本人珠（他人 NPC、world/faction/scene/object/player 等）一律不进个人记忆桶（世界/势力信息走
+      //   信息传播正轨：told 听说池 + hasArrived 大势段，不走「此刻想起」）。内存循环也判 tainted 以兼容测试桩。
+      const isSelfCharacter = bead.ownerType === 'character' && !!characterId && beadOwner === String(characterId);
+      const isTaintedPen = !!(bead.metadata && bead.metadata.claimsAudit && bead.metadata.claimsAudit.tainted === true);
+      if (!isSelfCharacter || isTaintedPen) {
         try {
           const { probe } = require('../utils/probeLogger');
           // 2026-08-23 埋点可读性：角色名优先显示（零 IO——由调用方传 characterName，不查库）
-          probe('共振-越权拦截', '角色=' + (characterName || characterId) + (characterName ? '(' + characterId + ')' : '') + ' 拦下他人珠=' + String(bead._id) + '（属=' + beadOwner + '）');
+          const why = isTaintedPen ? 'tainted排除' : `属=${bead.ownerType || '-'}:${beadOwner || '-'}`;
+          probe('共振-越权拦截', '角色=' + (characterName || characterId) + (characterName ? '(' + characterId + ')' : '') + ' 拦下非本人/越权珠=' + String(bead._id) + '（' + why + '）');
         } catch (_) { /* 埋点静默 */ }
         continue;
       }
       const dist = dayDistance(bead.spacetime, nowDays);
       if (dist < 1) continue; // 窗口内/今日珠：非穿透，跳过
+      const _svPen = (bead.subjectiveVersions && typeof bead.subjectiveVersions.get === 'function')
+        ? bead.subjectiveVersions.get(String(characterId))
+        : (bead.subjectiveVersions ? bead.subjectiveVersions[characterId] : null);
       selfBeads.push({
         beadId: String(bead._id || ''),
         layer: bead.layer ?? 1,
         gameDate: formatGameDate(bead.spacetime),
         gameHour: bead.spacetime?.hour ?? null,
         hexagram: bead.yaoProfile?.hexagram || '',
-        summary: (bead.summary || '').trim(),
+        summary: ((_svPen && (_svPen.memory?.summary || _svPen.viewpoint)) || bead.summary || '').trim(),
         eventType: bead.eventType || '',
         entryId: bead.entryId || '',
         ownerId: bead.ownerId || '',
@@ -815,7 +878,7 @@ async function mergeResonancePenetration({ gameId, saveId, characterId, characte
         source: bead.source || '',
         beadType: bead.beadType || '',
         ...provenanceMetadataField(bead.metadata),
-        ...(bead.metadata && bead.metadata.toldFrom ? { toldMeta: { toldFrom: bead.metadata.toldFrom } } : {}),
+        ...(bead.metadata && bead.metadata.toldFrom ? { toldMeta: { toldFrom: bead.metadata.toldFrom, ...(typeof bead.metadata.toldHop === 'number' ? { toldHop: bead.metadata.toldHop } : {}) } } : {}),
         // 共振穿透标记：此刻想起，而非一直记得
         recalledByResonance: true,
         recalledAt: { gameDate: formatGameDate(bead.spacetime), distance: dist }
@@ -904,7 +967,8 @@ async function recallSceneChannel({ gameId, saveId, sceneId, now, cfg }) {
     // 近日珠（既有单入口，含降级链）
     const ChronicleQueryEngineV2 = require('./chronicleQueryEngineV2');
     const recent = await ChronicleQueryEngineV2.queryRecentDaysForScene({
-      gameId, saveId, sceneId, currentTime: now, recentDays: cfg.dayBeadMaxDistance, limit: cfg.sceneDayMax
+      gameId, saveId, sceneId, currentTime: now, recentDays: cfg.dayBeadMaxDistance, limit: cfg.sceneDayMax,
+      excludeTainted: true // 2026-12-25 L-06 补功课：堵住「此地旧事·近日支」tainted 摘要漏回（干净复测实锤）
     });
     for (const bead of recent?.data || []) {
       const summary = (bead.objective?.summary || bead.summary || '').trim();
@@ -933,7 +997,9 @@ async function recallSceneChannel({ gameId, saveId, sceneId, now, cfg }) {
       // ★★G-2/P0（TD-20261116-ESC-CLEAN·雷裁·WATCH-20261116-SCENEMAP 面③）：esc 上达副本与原件同池——
       //   双计+`[上达] <拼音路径>` 垃圾文本进 prompt；读侧排除副本·原件仍在（零内容损失）；
       //   生产侧 `_escalateToParentScene` 不动·珠不删（观测台可回看）。
-      'metadata.escalationType': { $exists: false }
+      'metadata.escalationType': { $exists: false },
+      // 2026-12-25 L-06 补功课：场景召回月年支同排声明审计 tainted 珠（与角色召回月年支同口径）
+      'metadata.claimsAudit.tainted': { $ne: true }
     })
       .sort([['spacetime.year', -1], ['spacetime.month', -1], ['spacetime.day', -1]])
       .limit(cfg.monthBeadMax + cfg.yearBeadMax)
@@ -1123,6 +1189,11 @@ async function recallByTimeWindow({ gameId, saveId, characterId, characterName =
 }
 
 module.exports = {
+  recallRealmExperience,
+  firstRealmNarrativeParagraph,
+  projectRealmRecallRows,
+  REALM_FLESH_MAX_PER_PARAGRAPH,
+  REALM_FLESH_BUDGET_TOTAL,
   buildMovementFleshLine,
   attachMovementFleshLines,
   MOVEMENT_FLESH_MAX_PER_BEAD,
@@ -1133,4 +1204,3 @@ module.exports = {
   // ★TD-20260916-QIANLONG-TIMEFIX S1：旧 `totalDays`（第二套换算）**已删除** ⇒ 挂点改名 `toDayAxis`
   _internals: { toDayAxis, formatGameDate, dayDistance, distanceYearsOf }
 };
-

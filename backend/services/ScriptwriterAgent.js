@@ -20,6 +20,7 @@
 'use strict';
 
 const { getHexagramLineBits } = require('./celestialEngine');
+const { genderShort, buildPronounMappingLine } = require('../utils/genderPromptSupport');
 const SceneNameResolver = require('./sceneNameResolver');
 // TD-20260915-MOVEMENT-PHASE 案C：对话珠相位词表单源化——引用 constants/beadExpansion 基座
 const { DIALOGUE_PHASE } = require('../constants/beadExpansion');
@@ -596,6 +597,11 @@ ${lines.join('\n')}
       const cogNote = cognitionNote(cogState, _cogDetailOf(p.characterId));
       if (cogState) _cogMatched++;
       lines.push(`◆ ${p.characterName}（本命卦：${p.hexagram || '未知'}）${cogNote}`);
+      // 2026-12-25 P0：块头 `◆ 名（本命卦：…）` 原字保留（兼容 S-10-count 块计数正则），性别单独一行紧随块头
+      // 兜底：未带 p.gender 但带了含 `【性别】` 的 identityCard 时，从卡面解析（同源数据，不二次猜性别）
+      const _cardGMatch = !p.gender && p.identityCard ? String(p.identityCard).match(/【性别】\s*([男女])/) : null;
+      const _blockGender = genderShort(p.gender || p.perception?.gender || (_cardGMatch ? _cardGMatch[1] : ''));
+      if (_blockGender) lines.push(`  性别：${_blockGender}`);
       const currentTripText = require('./memoryGalleryFormatter').formatCurrentTripFact(p.perception?.currentTrip);
       if (currentTripText) lines.push(currentTripText);
       // ★D7b（Y-6 体质格）：感知已带体质行 ⇒ 导演可见（无则零行，不占位）。
@@ -669,7 +675,7 @@ ${lines.join('\n')}
         }
       }
       if (p.perception?.currentActivity) {
-        lines.push(`  她正在：${p.perception.currentActivity}`);
+        lines.push(`  正在：${p.perception.currentActivity}`);
       }
       // SPRINT-34-THOUGHTS：方向B 角色实时感知碎片（draft 不渲染——导演自主权原则）
       // TD-QMZ-PRE2 S-21 排查（雷定音 2026-08-10）：首轮「此刻：」length=3 异常非空壳非失败，
@@ -683,7 +689,7 @@ ${lines.join('\n')}
         lines.push(`  心意：${p.perception.thoughts.intention}`);
       }
       if (p.perception?.moodHint) {
-        lines.push(`  她方才的内心：${p.perception.moodHint}`);
+        lines.push(`  内心：${p.perception.moodHint}`);
       }
       // YAO-DIR-01 断流点B 接通（2026-08-24 批次B）：爻位演化行换存档级实算（perception.yaoState.narrativeArc
       // ——CharacterAgent 实算「本命→当前卦」，saveId 严格隔离不串档）；珠上快照退位为降级兜底。
@@ -707,7 +713,8 @@ ${lines.join('\n')}
       // 时间标签用相对时间（今日/昨日/前日/X日前），让 AI 理解游戏内时间距离。
       if (p.perception?.selfBeads?.length) {
         try { require('../utils/promptSourceTrace').logPromptSource({ saveId, gameId, characterId: p.characterId, surface: 'director', section: 'her_memory', source: 'recall.selfBeads', beads: p.perception.selfBeads }); } catch (_) { /* 追踪静默 */ }
-        lines.push('  她的记忆：');
+        lines.push('  （条目内「我」指本角色）');
+        lines.push('  记忆：');
         const beads = p.perception.selfBeads;
         // 穿透珠优先（recalledByResonance「此刻想起」，S-24 标记不可被裁——QMZ-20260813-002）
         const penetrated = beads.filter(b => b.recalledByResonance);
@@ -995,9 +1002,9 @@ ${lines.join('\n')}
           const road = p.perception.qianlongRoad;
           probe('告知-注入', `面=导演 角色=${p.characterName || p.characterId || '?'} 来路行数=${road.length} 听说行=${road.filter(x => x && x.source === 'told').length}`);
         } catch (_) { /* 探针静默 */ }
-        lines.push('  她的来路：');
+        lines.push('  来路：');
         for (const b of p.perception.qianlongRoad) {
-          lines.push(`  · ${require('./qianlongRoadService').roadItemPrefix(b)}${b.ageTag || b.layerType}·${b.summary}${(b.flesh && String(b.flesh).trim())
+          lines.push(`  · ${require('./qianlongRoadService').roadItemPrefix(b)}${require('./qianlongRoadService').formatRoadLayerTag(b)}·${b.summary}${require('./qianlongRoadService').toldSourceNote(b)}${(b.flesh && String(b.flesh).trim())
             ? `\n      ${String(b.flesh).replace(/\n/g, '\n      ')}`
             : ''}${(b.yaoAnchor && typeof b.yaoAnchor.position === 'number')
               ? `\n      （触及·${b.yaoAnchor.name || ('第' + (b.yaoAnchor.position + 1) + '爻')}·显影：${String((b.yaoChange && b.yaoChange.postManifest) || '').replace(/\n/g, '\n      ') || '——'}）`
@@ -1135,7 +1142,7 @@ ${lines.join('\n')}
       p.present === false &&
       (p.offstageHints?.movements?.length || p.offstageHints?.couplings?.length || p.offstageHints?.activities?.length));
     if (hasArrivalHints || hasLegacyOffstageLife) {
-      lines.push('【角色生活】—— 她们从何处走来');
+      lines.push('【角色生活】—— 各自的来路');
       for (const p of characterPerceptions) {
         // B3①：来路只给导演——每角色只出「近程」一行
         if (p.arrivalHints?.summary) {
@@ -1178,7 +1185,7 @@ ${lines.join('\n')}
       //   （否则 `修为：[object Object]`；★用 `_realm && …` 而非 `cultivation && …`——空 realm 不得漏出"修为"二字）
       const _realm = normalizeCultivation(playerCharacter.cultivation).realm;
       const identity = [
-        playerCharacter.title, playerCharacter.gender, playerCharacter.age && `${playerCharacter.age}岁`,
+        playerCharacter.title, genderShort(playerCharacter.gender), playerCharacter.age && `${playerCharacter.age}岁`,
         playerCharacter.race, playerCharacter.origin && `出身${playerCharacter.origin}`,
         _realm && `修为${_realm}`
       ].filter(Boolean).join('，');
@@ -1236,11 +1243,11 @@ ${lines.join('\n')}
     } catch (_) { /* 埋点静默 */ }
     lines.push('【本场节拍】—— 锣鼓经当前拍（这轮话头的戏剧功能）');
     if (_beatTargets.length) {
-      lines.push(`  · 玩家这轮话头点名了：${_beatTargets.join('、')}（识别方式：${_beatMode === 'name' ? '名字点名' : '人称兜底——话头含「你」且仅她在场'}）——这是「叫头」：被点名的角色必须正面接拍（回应玩家的话，可含蓄但必须是回应，不能只打隐喻擦边）；她们的此刻/心意情绪要外化到对话与动作中。`);
+      lines.push(`  · 玩家这轮话头点名了：${_beatTargets.join('、')}（识别方式：${_beatMode === 'name' ? '名字点名' : '人称兜底——话头含「你」且仅该角色在场'}）——这是「叫头」：被点名的角色必须正面接拍（回应玩家的话，可含蓄但必须是回应，不能只打隐喻擦边）；各角色的此刻/心意情绪要外化到对话与动作中。`);
     } else {
       lines.push(`  · 本轮话头没有点名——是氛围推进拍：谁的情绪被这轮话头触动（感知块「此刻」情绪浓度高者），就给谁戏份与直接回应。`);
     }
-    lines.push('  · 每个角色被这轮话头触碰到的情绪（见感知块此刻/心意/她方才的内心）都要有落点——落在对话、动作或沉默里，避免全员用隐喻回避。');
+    lines.push('  · 每个角色被这轮话头触碰到的情绪（见感知块此刻/心意/内心）都要有落点——落在对话、动作或沉默里，避免全员用隐喻回避。');
     lines.push('');
     // 【导演指令】
     lines.push('【导演指令】');
@@ -1306,13 +1313,18 @@ ${lines.join('\n')}
     lines.push('1. 每个角色的发言必须独占一个段落');
     lines.push('2. 必须使用"**角色名**：对话内容"的格式');
     lines.push('3. 旁白和氛围描写不要以角色发言的格式出现');
-    lines.push('4. 如果某个角色本回合不发言，不需要提及她');
+    lines.push('4. 如果某个角色本回合不发言，不需要提及该角色');
     // UX-001 / QMZ-20260813-009：补「人称/心理/边界」三约束——旁白人称混淆 + 心理直述 + 发言旁白混排
-    lines.push('5. 旁白、动作、环境描写一律用第三人称（她/他），角色发言用第一人称（我）；旁白严禁用「我」');
+    lines.push('5. 旁白、动作、环境描写用第三人称，角色发言用第一人称（我）；旁白严禁用「我」');
+    const _dirPronMap = buildPronounMappingLine({
+      characters: (characterPerceptions || []).map(p => ({ name: p.characterName || p.name, gender: p.gender || p.perception?.gender })),
+      player: playerCharacter ? { name: playerCharacter.name || playerCharacter.characterName, gender: playerCharacter.gender } : null
+    });
+    if (_dirPronMap) lines.push(`   ${_dirPronMap}`);
     lines.push('6. 角色的心理活动不要直述进旁白；内心的情绪与想法用对话或动作暗示，让读者自行体会');
     lines.push('7. 发言段（**角色名**：）只写对话内容，不要混入旁白或动作；旁白与动作单独成段');
     // GW-022 方案A：引语独立成段硬约束（导演路径同源缺陷）
-    lines.push('7.5 【硬性】角色的每一句直接引语必须独立成段、以「**角色名**：」开头；严禁把角色的话嵌进旁白段（禁止「她说：『……』」这类小说体写法——要说的话，让角色自己成段说；小说体引语即使能归属也会丢失动作连续性，视为不合格）');
+    lines.push('7.5 【硬性】角色的每一句直接引语必须独立成段、以「**角色名**：」开头；严禁把角色的话以「某人说：『……』」形式嵌进旁白段——要说的话，让角色自己成段说；小说体引语即使能归属也会丢失动作连续性，视为不合格');
     // QMZ-20260815-001（QMZ-011 导演变体）：玩家边界——玩家的话只能由玩家自己说出；
     // 导演输出中不得出现玩家发言段（含裸文本回显玩家输入原文）；承接玩家的话用 NPC 回应，而非复述玩家台词
     lines.push('8. 玩家的话只能由玩家自己说出——导演输出中不得出现玩家发言段，也不得以裸文本回显或复述【玩家输入】原文；承接玩家的话时用 NPC 的回应，而非复述玩家台词');
@@ -1370,9 +1382,7 @@ ${lines.join('\n')}
     const exNames = (characterPerceptions || []).map(p => p.characterName || '').filter(Boolean);
     const [exA, exB] = exNames.length >= 2 ? exNames : ['甲', '乙'];
     lines.push('示例：');
-    // 98-雨谜 刀D（2026-08-30）：示例去雨——旧示例「雨停了/窗外的积水」位于高模仿权重的输出格式段，
-    // 每条导演 prompt 必注 1 雨字（28/28 命中实证），是雨字基线常量。换中性动作示例（98 档刀位D 锚），
-    // 保三行句式示范（**角色名**：对话 / （旁白） / **角色名**：回应），零天象词。
+    // 保原有行锚（rain-mystery / director-claim-gate 位次与文本锚），并在其后扩一组动作+纯台词样板
     lines.push(`**${exA}**：你来了。`);
     lines.push(`（${exB}没有回答，只是把茶盏推近了些）`);
     lines.push(`**${exB}**：我知道。`);

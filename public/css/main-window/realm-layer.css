@@ -1,0 +1,357 @@
+/* P2.5B · 独立六观／游境窄轨 + 主聊天 realm 模式差异；不改历史 dialogue.css。 */
+
+#realm-rail {
+    position: absolute;
+    top: calc(var(--hud-height) + 14px);
+    bottom: calc(var(--bottom-nav-height) + 14px);
+    left: 10px;
+    /* 高于 dialogue/time-axis 的 50，避免左轨按钮被整片对话层截获；正文已由 padding 让位。 */
+    z-index: 65;
+    width: 48px;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    pointer-events: auto;
+}
+
+#realm-rail[hidden] {
+    display: none !important;
+}
+
+.realm-rail-signature {
+    color: var(--gold-primary);
+    font-size: 13px;
+    line-height: 28px;
+    text-align: center;
+    opacity: 0.72;
+}
+
+#realm-rail-views,
+#realm-rail-entries {
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+}
+
+#realm-rail-entries {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(138, 109, 59, 0.22);
+}
+
+#realm-rail-entries:empty {
+    display: none;
+}
+
+.realm-rail-sign,
+.realm-rail-entry {
+    width: 42px;
+    min-height: 34px;
+    padding: 4px 2px;
+    border: 1px solid rgba(138, 109, 59, 0.24);
+    border-radius: 7px;
+    background: rgba(10, 12, 24, 0.46);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.25;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+}
+
+.realm-rail-sign:hover,
+.realm-rail-entry:hover,
+.realm-rail-entry.is-active {
+    border-color: var(--gold-primary);
+    color: var(--gold-primary);
+}
+
+.realm-rail-entry.origin-ai {
+    border-style: dashed;
+}
+
+.realm-rail-entry-title {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.realm-rail-entry-dimension,
+.realm-rail-entry-mark {
+    display: block;
+}
+
+.realm-rail-entry-mark {
+    color: var(--gold-primary);
+    opacity: 0.72;
+}
+
+#realm-rail-detail {
+    position: fixed;
+    top: calc(var(--hud-height) + 16px);
+    left: 66px;
+    width: min(260px, calc(100vw - 82px));
+    max-height: calc(100vh - var(--hud-height) - var(--dialogue-height) - var(--bottom-nav-height) - 48px);
+    overflow-y: auto;
+    padding: 12px 14px;
+    border: 1px solid rgba(138, 109, 59, 0.34);
+    border-radius: 8px;
+    background: rgba(12, 15, 28, 0.94);
+    color: var(--text-primary);
+    z-index: 66;
+    pointer-events: auto;
+}
+
+#realm-rail-detail[hidden] {
+    display: none !important;
+}
+
+.realm-rail-detail-title {
+    color: var(--gold-primary);
+    margin-bottom: 6px;
+}
+
+.realm-rail-detail-text {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.realm-rail-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.realm-rail-detail-action {
+    padding: 5px 8px;
+    border: 1px solid rgba(138, 109, 59, 0.42);
+    border-radius: 6px;
+    background: rgba(20, 24, 40, 0.86);
+    color: var(--gold-primary);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+}
+
+.realm-rail-detail-status {
+    margin-top: 6px;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.realm-rail-detail-status:empty {
+    display: none;
+}
+
+.realm-rail-detail-status[data-error="true"] {
+    color: #d99898;
+}
+
+body.realm-rail-has-entries #realm-rail {
+    width: 136px;
+}
+
+body.realm-rail-has-entries #dialogue-layer {
+    padding-left: 150px;
+}
+
+body.realm-rail-has-entries #dialogue-layer.nav-expanded {
+    padding-left: 280px;
+}
+
+body.realm-rail-has-entries #realm-rail-detail {
+    left: 154px;
+    width: min(260px, calc(100vw - 170px));
+}
+
+body.realm-rail-has-entries .realm-rail-entry {
+    width: 128px;
+    text-align: left;
+    padding: 6px 8px;
+}
+
+#realm-interaction-hint {
+    margin: 8px 0 0;
+    padding: 7px 0 0;
+    border-top: 1px solid rgba(118, 169, 145, 0.24);
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+#realm-interaction-hint[hidden] {
+    display: none !important;
+}
+
+#realm-interaction-hint .realm-interaction-hint-button {
+    margin-left: 8px;
+    padding: 2px 7px;
+    border: 1px solid rgba(118, 169, 145, 0.48);
+    border-radius: 5px;
+    background: transparent;
+    color: #a9cbbd;
+    cursor: pointer;
+    font: inherit;
+}
+
+#dialogue-layer[data-mode="realm"] #realm-interaction-hint {
+    display: none !important;
+}
+
+/* realm 只留旁白、输入、继续与离开；普通对话/移动附属面全部显式隐藏。 */
+#dialogue-layer[data-mode="realm"] .resonance-label,
+#dialogue-layer[data-mode="realm"] #dialogue-emotion,
+#dialogue-layer[data-mode="realm"] #presence-hint,
+#dialogue-layer[data-mode="realm"] .time-axis,
+#dialogue-layer[data-mode="realm"] #quick-actions,
+#dialogue-layer[data-mode="realm"] #category-hints,
+#dialogue-layer[data-mode="realm"] #dialogue-invite,
+#dialogue-layer[data-mode="realm"] #movement-hint,
+#dialogue-layer[data-mode="realm"] #movement-breath,
+#dialogue-layer[data-mode="realm"] #movement-notice,
+body.realm-mode #character-layer {
+    display: none !important;
+}
+
+#dialogue-layer[data-mode="realm"] {
+    border-top-color: rgba(118, 169, 145, 0.42);
+}
+
+#dialogue-layer[data-mode="realm"] .dialogue-text {
+    white-space: pre-wrap;
+}
+
+/* 场景面板六观 = 默认折叠的完整读面，不删任何 description。 */
+.scene-six-views-fold {
+    margin: 0 0 16px;
+}
+
+.scene-six-views-fold > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    color: var(--gold-primary);
+    list-style: none;
+}
+
+.scene-six-views-fold > summary::-webkit-details-marker {
+    display: none;
+}
+
+.scene-six-views-fold > summary::after {
+    content: '展开';
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.scene-six-views-fold[open] > summary::after {
+    content: '收起';
+}
+
+.scene-six-views-fold > summary .section-label {
+    margin: 0;
+}
+
+.scene-six-views-fold:not([open]) #scene-six-views {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    body.realm-rail-visible #dialogue-layer {
+        padding-left: 66px;
+    }
+
+    body.realm-rail-visible #dialogue-layer.nav-expanded {
+        padding-left: 280px;
+    }
+
+    body.realm-rail-has-entries #realm-rail {
+        width: 124px;
+    }
+
+    body.realm-rail-has-entries #dialogue-layer {
+        padding-left: 138px;
+    }
+
+    body.realm-rail-has-entries .realm-rail-entry {
+        width: 116px;
+    }
+
+    #realm-rail {
+        left: 6px;
+    }
+
+    #realm-rail-detail {
+        left: 58px;
+        width: min(250px, calc(100vw - 68px));
+    }
+
+    body.realm-rail-has-entries #realm-rail-detail {
+        left: 142px;
+        width: min(250px, calc(100vw - 152px));
+    }
+}
+
+@media (max-width: 420px) {
+    #realm-rail {
+        width: 42px;
+    }
+
+    .realm-rail-sign,
+    .realm-rail-entry {
+        width: 38px;
+        font-size: 10px;
+    }
+
+    body.realm-rail-has-entries #realm-rail {
+        width: 116px;
+    }
+
+    body.realm-rail-has-entries #dialogue-layer {
+        padding-left: 126px;
+    }
+
+    body.realm-rail-has-entries #realm-rail-detail {
+        left: 124px;
+        width: min(240px, calc(100vw - 134px));
+    }
+
+    body.realm-rail-has-entries .realm-rail-entry {
+        width: 108px;
+        padding: 5px 6px;
+    }
+}
+.realm-rail-detail-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.realm-rail-detail-close { border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; opacity: .72; padding: 0 4px; }
+.realm-rail-detail-close:hover, .realm-rail-detail-close:focus-visible { opacity: 1; text-decoration: underline; }
+
+#realm-seal {
+    padding: 8px 14px;
+    border: 1px solid rgba(118, 169, 145, 0.52);
+    border-radius: 8px;
+    background: rgba(53, 91, 74, 0.28);
+    color: #b8d8c8;
+    cursor: pointer;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+#realm-seal:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#dialogue-layer[data-mode="realm"] .dialogue-input-row {
+    flex-wrap: wrap;
+}
+
+#dialogue-layer[data-mode="realm"] #dialogue-input {
+    min-width: 120px;
+}

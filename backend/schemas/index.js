@@ -57,7 +57,13 @@ const ENTITY_FILES = {
   //   ★**不进** COLLECTION_TO_ENTITY —— `actions` 是**运行时集合、无模板权威**（仓根 `data/world/`
   //     无模板文件、`import-world-data.js` 不列入 WORLD_COLLECTIONS），加一条无消费者的映射会
   //     凭空改变「受 registry 保护」名单语义；理由逐字写在 registry-action.json 的 `_meta.purpose`。
-  action: 'registry-action.json'
+  action: 'registry-action.json',
+  // TD-20261224-TERMINAL-REALM-PROD：运行时档内记录，全部 authority=runtime；
+  // 故意不进 COLLECTION_TO_ENTITY，禁止世界模板导入覆盖。
+  terminalBlueprint: 'registry-terminal-blueprint.json',
+  terminalRealm: 'registry-terminal-realm.json',
+  terminalRealmQuota: 'registry-terminal-realm-quota.json',
+  terminalRealmDiscovery: 'registry-terminal-realm-discovery.json'
 };
 
 /**

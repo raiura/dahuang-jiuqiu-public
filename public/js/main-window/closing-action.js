@@ -19,7 +19,7 @@
  * ★默认句单源：本文件是前端唯一出处；调用点（interactions / ui-settings / dialogue-service / api）**不得写死字面**。
  */
 
-import { getQuickActions } from './quick-actions.js?v=78';
+import { getQuickActions } from './quick-actions.js?v=84';
 
 // ══════════════════════════════════════════════════════════════════════════
 // 开关（B-8）：能力常量（一行回滚）+ 运行时只关调试口（无 env 可读）

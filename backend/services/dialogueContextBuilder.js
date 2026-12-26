@@ -43,6 +43,20 @@ function _buildPromptCurrentDateForI2(gameTime) {
  */
 class DialogueContextBuilder {
   /**
+   * 2026-12-25 L-06 补功课（读口执行漏洞修复）：只在 prompt 消费侧过滤六维场景上下文里的声明审计 tainted 珠
+   * （含 `immediate` L1 直查与 `recentDays` 的 L1 降级支）。只改传入对象的各数组内容，不删对象键；观测台 API 不调它仍看原文。
+   */
+  static _filterClaimTaintedForPrompt(sceneContext) {
+    if (!sceneContext || typeof sceneContext !== 'object') return sceneContext;
+    for (const face of ['immediate', 'recentDays', 'monthLog', 'yearLog', 'essence', 'experiences']) {
+      if (Array.isArray(sceneContext[face])) {
+        sceneContext[face] = sceneContext[face].filter((b) => !(b && b.metadata && b.metadata.claimsAudit && b.metadata.claimsAudit.tainted === true));
+      }
+    }
+    return sceneContext;
+  }
+
+  /**
    * ★PR-05（P3 反核修正 2026-10-22）：本场存在 open 对话珠 ⇒ 来路包已过“刚抵达第一轮”。
    *   不按 roundCount 判：对话珠在 AI 之后才写，第二轮 prompt 时 roundCount 仍是 0。
    * @param {Object|null} openDialogue
@@ -730,8 +744,12 @@ class DialogueContextBuilder {
             month: gameTime.month,
             day: gameTime.day,
             hour: gameTime.hour
-          }
+          },
+          // 2026-12-25 L-06 补功课：源头排除 tainted（含 recentDays 降级拼接前排除），下方 _filterClaimTaintedForPrompt 作双保险
+          excludeTainted: true
         });
+        // 2026-12-25 L-06 补功课（读口执行漏洞修复）：prompt 消费侧统一剔除声明审计 tainted 珠
+        DialogueContextBuilder._filterClaimTaintedForPrompt(sceneContext);
         // TD-PRESENCE-20260822（雷定音：先得知道当前场景谁在，才能确定注入谁的数据）：
         // 在场过滤总闸——scene 模式下剔除不在场角色的角色珠（ownerType=character 且 ownerId∉presentIds），
         // 场景/玩家/世界珠保留（场景记得她，但她不出声）。single 模式不触发。

@@ -239,6 +239,10 @@ router.post('/', validateBody(dialogueSchemas.sendMessage), async (req, res) => 
     // MULTI-DIALOGUE-P0: 透传 mode（single/scene），后端默认 single 保持兼容
     // TD-P2: 透传 useScriptwriterMode（千目凝珠剧本师路径，默认 false）
     const response = await DialogueService.generateResponse(userMessage, characterId, userId, resolvedGameId, aiSettings, saveId, type, contextRounds || 1, mode, clientMessageId, useScriptwriterMode);
+    // ★W-0（TD-20261226-CHAR-AND-INTEL-FIX）：显式角色 ID 不存在 ⇒ 明确 404，拒绝静默用默认角色林婉顶替
+    if (response && response.code === 'CHARACTER_NOT_FOUND') {
+      return ResponseUtil.error(res, response.message || '目标角色不存在', 404);
+    }
     // ★★DIALOGSEAL-P2A · B-3（additive）：新增 `dialogue:{phase,roundCount,maxRounds,sealed}`；
     //   **旧字段逐字不动**（旧前端天然忽略新键，新前端读它判"已封"）。无对话 ⇒ `dialogue:null`。
     if (response && typeof response === 'object') {

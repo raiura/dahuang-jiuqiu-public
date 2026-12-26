@@ -981,6 +981,128 @@
     margin-bottom: 0;
 }
 
+/* P2.5A/P2.7A · 游境卡片与三步编辑：复杂度按需展开，窄面板不横溢出。 */
+#realmDesignEditor { min-width: 0; max-width: 100%; font-size: 12px; outline: none; }
+#realmDesignEditor *, #realmDesignEditor *::before, #realmDesignEditor *::after { box-sizing: border-box; }
+#realmDesignEditor button, #realmDesignEditor input, #realmDesignEditor select, #realmDesignEditor textarea { max-width: 100%; }
+#realmDesignEditor button:focus-visible, #realmDesignEditor input:focus-visible,
+#realmDesignEditor select:focus-visible, #realmDesignEditor textarea:focus-visible,
+#realmDesignEditor summary:focus-visible { outline: 2px solid #d4a574; outline-offset: 2px; }
+#realmDesignEditor button:disabled { opacity: .42; cursor: not-allowed; }
+.realm-design-summary { color: var(--text-secondary, #aaa); margin-bottom: 8px; line-height: 1.5; }
+.realm-design-toolbar, .realm-history, .realm-card-actions, .realm-step-footer { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.realm-history { align-items: center; padding: 6px 0; }
+.realm-history > span { flex: 1 1 120px; color: #888; font-size: 10px; line-height: 1.4; }
+.realm-empty { padding: 12px 8px; border: 1px dashed rgba(212,165,116,.25); border-radius: 7px; color: #aaa; line-height: 1.6; }
+.realm-empty p { margin: 0 0 9px; }
+.realm-empty-inline { padding: 12px 6px; color: #888; text-align: center; }
+.realm-card-list { display: grid; gap: 7px; min-width: 0; }
+.realm-section-heading { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 7px; }
+.realm-section-heading strong { color: #d4a574; }
+.realm-section-heading span { color: #888; font-size: 10px; line-height: 1.45; }
+.realm-blueprint-card { min-width: 0; padding: 9px; border: 1px solid rgba(212,165,116,.18); border-radius: 7px; background: rgba(0,0,0,.16); }
+.realm-blueprint-card.is-selected { border-color: #a7844f; box-shadow: inset 2px 0 #d4a574; }
+.realm-blueprint-card.is-disabled { opacity: .68; }
+.realm-card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; min-width: 0; }
+.realm-card-title strong { min-width: 0; color: #e8e0d4; overflow-wrap: anywhere; }
+.realm-card-title span { flex: none; color: #aaa; font-size: 10px; }
+.realm-card-meta { margin: 4px 0 8px; color: #a99b87; font-size: 11px; }
+.realm-card-actions { margin: 0; }
+.realm-card-actions .btn { justify-content: center; min-height: 28px; }
+
+.realm-delete-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border: 1px solid rgba(220,90,90,.45); border-radius: 6px; background: rgba(120,35,35,.18); }
+.realm-delete-confirm > span { flex: 1 1 180px; color: #e7b7b7; font-size: 12px; line-height: 1.5; }
+.realm-order-button { min-width: 28px; padding-inline: 7px !important; }
+.realm-step-editor { min-width: 0; }
+.realm-editor-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+.realm-editor-heading strong { min-width: 0; color: #d4a574; overflow-wrap: anywhere; }
+.realm-step-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-bottom: 9px; }
+.realm-step-button { min-width: 0; min-height: 32px; padding: 5px 3px; border: 1px solid #444; border-radius: 5px; background: rgba(255,255,255,.04); color: #aaa; cursor: pointer; }
+.realm-step-button.is-active { border-color: #d4a574; background: rgba(212,165,116,.14); color: #f0d5b0; }
+.realm-step-panel { min-width: 0; }
+.realm-step-panel > label, .realm-design-section label { display: block; margin: 7px 0; min-width: 0; line-height: 1.5; }
+.realm-step-footer { justify-content: space-between; margin-top: 9px; }
+.realm-step-footer .btn:last-child { margin-left: auto; }
+.realm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.realm-inline { display: flex !important; align-items: center; gap: 6px; }
+.realm-inline input { width: auto; flex: none; }
+.realm-hint { color: var(--text-secondary, #999); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.realm-discovery-help { padding: 7px 8px; margin: 4px 0 9px; border-left: 2px solid #8a6d3b; background: rgba(212,165,116,.06); color: #bbb; line-height: 1.5; }
+.realm-field-label { margin: 9px 0 5px; color: #ddd; }
+.realm-field-label > span, .realm-label-note { color: #888; font-size: 10px; font-weight: 400; }
+.realm-tag-editor { min-width: 0; }
+.realm-tags { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; margin-bottom: 5px; }
+.realm-tags-empty { color: #777; font-size: 11px; }
+.realm-tag { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; padding: 3px 4px 3px 8px; border-radius: 999px; background: rgba(212,165,116,.12); color: #e0c097; overflow-wrap: anywhere; }
+.realm-tag button { width: 22px; height: 22px; flex: none; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #d9b98d; cursor: pointer; }
+.realm-tag button:hover { background: rgba(255,255,255,.1); }
+.realm-tag-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; align-items: center; }
+.realm-suggestions { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 8px; color: #888; font-size: 10px; line-height: 1.5; }
+.realm-suggestions > span { flex: 1 1 100%; }
+.realm-suggestions em { color: #666; }
+.realm-suggestion { padding: 3px 7px; border: 1px dashed rgba(212,165,116,.35); border-radius: 999px; background: transparent; color: #c9ad86; cursor: pointer; }
+.realm-design-section { margin: 8px 0; border: 1px solid var(--border, #444); border-radius: 6px; padding: 7px 9px; min-width: 0; }
+.realm-design-section > summary { cursor: pointer; color: var(--text, #eee); }
+.realm-design-section > summary span { float: right; color: #999; font-size: 10px; }
+.realm-ai-body { min-width: 0; }
+.realm-dimension-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.realm-chip { min-height: 29px; padding: 4px 7px; border: 1px solid #444; border-radius: 999px; background: rgba(255,255,255,.03); color: #999; cursor: pointer; }
+.realm-chip.is-active { border-color: #d4a574; background: rgba(212,165,116,.15); color: #efd4ae; }
+.realm-design-status { margin-top: 8px; color: #9cb; overflow-wrap: anywhere; line-height: 1.5; }
+.realm-design-status[data-error="true"] { color: #e98; }
+.realm-design-status code, .realm-validation-issues code { display: inline-block; color: #aab4c5; font-size: 10px; overflow-wrap: anywhere; }
+.realm-validation-issues ul { margin: 5px 0 0; padding-left: 18px; color: #e9aa9d; }
+.realm-validation-issues li { margin: 4px 0; overflow-wrap: anywhere; }
+.realm-candidate { min-width: 0; max-width: 100%; margin: 8px 0; padding: 8px; border: 1px solid rgba(212,165,116,.25); border-radius: 6px; background: rgba(0,0,0,.2); overflow-wrap: anywhere; }
+.realm-candidate dl { margin: 6px 0; }
+.realm-candidate dl > div { display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 5px; }
+.realm-candidate dt { color: #888; }
+.realm-candidate dd { margin: 0; color: #ccc; }
+.realm-candidate-kind, .realm-candidate-item { min-width: 0; }
+.realm-candidate-item { margin: 6px 0; padding: 7px; border: 1px solid rgba(255,255,255,.1); border-radius: 6px; }
+.realm-candidate-item.has-issue { border-color: rgba(233,136,136,.7); background: rgba(120,35,35,.13); }
+.realm-candidate-item-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.realm-candidate-item-heading strong { min-width: 0; overflow-wrap: anywhere; }
+.realm-evidence-excerpts { margin: 5px 0 0; padding-left: 17px; color: #aaa; font-size: 10px; line-height: 1.5; }
+.realm-evidence-excerpts li { margin: 3px 0; }
+.realm-evidence-excerpts code { display: block; color: #9faec4; overflow-wrap: anywhere; }
+.realm-evidence-excerpts span { display: block; overflow-wrap: anywhere; }
+.realm-evidence-missing, .realm-candidate-issue { color: #e9aa9d; font-size: 11px; line-height: 1.5; }
+.realm-candidate-issue { margin: 5px 0; }
+.realm-candidate-issue code { margin-left: 4px; color: #c7b3ba; font-size: 10px; overflow-wrap: anywhere; }
+.realm-candidate-replace { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px; margin-top: 5px; }
+.realm-candidate .form-textarea { width: 100%; max-width: 100%; min-width: 0; resize: vertical; }
+.realm-json { width: 100%; max-width: 100%; min-width: 0; font-family: monospace; font-size: 11px; resize: vertical; }
+.realm-evidence-picker { min-width: 0; margin: 8px 0; padding: 7px; border: 1px solid rgba(255,255,255,.1); border-radius: 6px; }
+.realm-evidence-picker legend { color: #bbb; padding: 0 4px; }
+.realm-evidence-picker label { display: inline-flex; align-items: center; gap: 4px; margin: 4px 8px 4px 0; }
+.realm-player-preview { display: grid; grid-template-columns: minmax(72px,.38fr) minmax(0,.62fr); gap: 7px; min-width: 0; padding: 7px; border: 1px solid rgba(212,165,116,.2); border-radius: 7px; background: #141424; }
+.realm-preview-rail, .realm-preview-detail { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.realm-preview-rail { padding-right: 6px; border-right: 1px solid rgba(255,255,255,.08); }
+.realm-preview-caption { color: #8f8293; font-size: 10px; }
+.realm-preview-sign, .realm-preview-entry { min-width: 0; min-height: 30px; padding: 5px; border: 1px solid #4a4057; border-radius: 5px; background: #222036; color: #d7c6df; cursor: pointer; overflow-wrap: anywhere; }
+.realm-preview-sign.is-active { border-color: #d4a574; }
+.realm-preview-entry { display: flex; flex-direction: column; text-align: left; color: #e6c993; }
+.realm-preview-entry small { color: #968aa0; }
+.realm-preview-disabled { color: #8e7885; font-size: 10px; }
+.realm-preview-detail p { margin: 0; color: #bfb5c8; font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
+.realm-preview-hint { margin-top: 4px; padding: 6px; border-radius: 5px; background: rgba(212,165,116,.07); }
+.realm-preview-hint > span { color: #a98e67; font-size: 10px; }
+@media (max-width: 500px) {
+    .realm-grid { grid-template-columns: minmax(0, 1fr); }
+    .realm-player-preview { grid-template-columns: minmax(68px,.38fr) minmax(0,.62fr); padding: 5px; gap: 5px; }
+    .realm-card-actions .btn { padding-inline: 7px; }
+}
+
+/* P2.7A 窄视口：顶部既有工具条允许换行，不能把 375px 页面撑出横向滚动。 */
+@media (max-width: 600px) {
+    .editor-header { height: auto; min-height: 50px; padding: 4px 6px; flex-wrap: wrap; gap: 4px; }
+    .editor-header h1, .editor-header .breadcrumb { display: none; }
+    .editor-header-left { flex: 0 0 auto; gap: 4px; }
+    .editor-header-right { flex: 1 1 280px; justify-content: flex-end; flex-wrap: wrap; gap: 4px; min-width: 0; }
+    .editor-header .btn { padding: 5px 6px; font-size: 11px; gap: 2px; white-space: nowrap; }
+}
+
 /* ==================== 裂变指示器（第六段施工新增）==================== */
 
 .node-fission-indicator {

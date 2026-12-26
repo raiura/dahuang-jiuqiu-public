@@ -33,6 +33,55 @@ const sceneBirthTimeSchema = Joi.alternatives().try(
   }).unknown(false)
 );
 
+const realmStringList = (max, itemMax = 40) => Joi.array()
+  .items(Joi.string().trim().min(1).max(itemMax))
+  .max(max)
+  .unique()
+  .default([]);
+
+const realmAuthorBlueprintSchema = Joi.object({
+  passageKey: Joi.string().pattern(/^[a-z][a-z0-9-]{1,47}$/).required(),
+  displayName: Joi.string().trim().max(24).allow('').default(''),
+  discoveryMode: Joi.string().valid('open', 'observe', 'explore').default('open'),
+  entryPrompt: Joi.string().trim().max(80).allow('').default(''),
+  interactionMode: Joi.string().valid('terminal', 'explore').default('terminal'),
+  clues: Joi.array().items(Joi.string().trim().min(1).max(12)).max(8).unique().default([]),
+  enabled: Joi.boolean().required().default(true),
+  dimension: Joi.string().valid('地底', '地表', '人境', '天际', '灵脉', '虚空').required(),
+  theme: Joi.string().trim().min(1).max(40).required(),
+  titleSuffix: Joi.string().valid('回音', '旧痕', '余光', '沉响').required(),
+  motifs: Joi.array().items(Joi.string().trim().min(1).max(12)).min(1).max(6).unique().required(),
+  atmosphere: Joi.string().valid('寒', '幽', '静', '明', '空').required(),
+  evidenceRefs: Joi.array().items(Joi.string().trim().min(1).max(80)).min(1).max(8).unique().required(),
+  scope: Joi.string().valid('save').required().default('save'),
+  terminal: Joi.boolean().valid(true).required().default(true)
+}).unknown(false);
+
+const realmDesignSchema = Joi.alternatives().try(
+  Joi.valid(null),
+  Joi.object({
+    authorBlueprints: Joi.array().items(realmAuthorBlueprintSchema).max(16).required().default([]),
+    aiPolicy: Joi.object({
+      mode: Joi.string().valid('off', 'assist', 'save_auto').required(),
+      allowedDimensions: Joi.array().items(
+        Joi.string().valid('地底', '地表', '人境', '天际', '灵脉', '虚空')
+      ).max(6).unique().default([]),
+      allowedThemes: realmStringList(16),
+      allowedMotifs: realmStringList(32, 12),
+      maxPassagesPerSave: Joi.number().integer().min(1).max(16).required(),
+      interactionMode: Joi.string().valid('terminal', 'explore').default('terminal'),
+      terminal: Joi.boolean().valid(true).required().default(true)
+    }).unknown(false).required()
+  }).unknown(false)
+).custom((value, helpers) => {
+  if (!value || !Array.isArray(value.authorBlueprints)) return value;
+  const keys = value.authorBlueprints.map(item => item.passageKey);
+  if (new Set(keys).size !== keys.length) return helpers.error('any.invalidPassageKeyUnique');
+  return value;
+}).messages({
+  'any.invalidPassageKeyUnique': 'authorBlueprints.passageKey 必须唯一'
+});
+
 // ============================================
 // 游戏相关验证
 // ============================================
@@ -589,6 +638,7 @@ const sceneSchemas = {
     isCutoff: Joi.boolean().allow(null),
     // ★TD-20261026-S0A：六爻入叙事开关（null 视同 off·向后兼容旧文档）
     sixViewPrompt: Joi.string().valid('off', 'on').allow(null),
+    realmDesign: realmDesignSchema,
     depth: Joi.number().integer().min(1).max(9).allow(null),
     openHours: Joi.array().items(Joi.number()),
     defaultCharacters: Joi.array().items(Joi.string()),
@@ -670,6 +720,7 @@ const sceneSchemas = {
     isCutoff: Joi.boolean().allow(null),
     // ★TD-20261026-S0A：PUT 支（★两处都必须声明 —— 只补一处等于没补；middleware stripUnknown:true）
     sixViewPrompt: Joi.string().valid('off', 'on').allow(null),
+    realmDesign: realmDesignSchema,
     depth: Joi.number().integer().min(1).max(9).allow(null),
     openHours: Joi.array().items(Joi.number()),
     defaultCharacters: Joi.array().items(Joi.string()),
@@ -1200,6 +1251,7 @@ module.exports = {
   userSchemas,
   userSaveSchemas,
   sceneSchemas,
+  realmDesignSchema,
   scheduleAutoApplySchemas,
   worldbookSchemas,
   globalSettingSchemas,
@@ -1210,4 +1262,3 @@ module.exports = {
   objectBearerHistoryEntrySchema,
   qianlongSchemas
 };
-

@@ -55,6 +55,20 @@
     let scheduleSaveIsolation = false;
     let editingScheduleData = null;
     let currentScheduleCharacterId = null;
+    // A1-3（2026-12-26）：日程未保存修改标记
+    let scheduleDirty = false;
+
+    function setScheduleDirty(dirty) {
+        scheduleDirty = !!dirty;
+        const indicator = document.getElementById('scheduleDirtyIndicator');
+        if (indicator) indicator.style.display = scheduleDirty ? 'inline-block' : 'none';
+        const container = document.getElementById('scheduleEditorContainer');
+        if (container) container.dataset.dirty = scheduleDirty ? 'true' : 'false';
+    }
+
+    function isScheduleDirty() {
+        return scheduleDirty;
+    }
 
     // ==================== 角色日程编辑器 v2 ====================
     function initScheduleEditor() {
@@ -69,6 +83,7 @@
 
         // 绑定编辑器内部事件委托（确保 DOM 已存在）
         bindScheduleEditorEvents();
+        setScheduleDirty(scheduleDirty);
     }
 
     function injectScheduleEditorHTML() {
@@ -216,6 +231,7 @@
         if (!characterId) {
             if (container) container.style.display = 'none';
             if (emptyState) emptyState.style.display = 'block';
+            setScheduleDirty(false);
             return;
         }
 
@@ -276,6 +292,8 @@
         if (deleteBtn) {
             deleteBtn.style.display = schedule ? 'inline-block' : 'none';
         }
+        // A1-3（2026-12-26）：新角色日程已加载，清除未保存标记
+        setScheduleDirty(false);
     }
 
 // ★F-8（2026-10-03·雷点名「地图有距离后，日程地点选择不能再是一个平铺下拉列表——极其难编辑也易出错」）：
@@ -942,6 +960,7 @@ function buildSceneOptionsGrouped() {
             if (result.success) {
                 showTsToast(result.message || '角色日程已保存', 'success');
                 editingScheduleData = result.data;
+                setScheduleDirty(false);
             } else {
                 showTsToast(result.message || '保存失败', 'error');
             }
@@ -974,6 +993,7 @@ function buildSceneOptionsGrouped() {
                 renderSpecialSchedules();
                 renderCreatorLocks();
                 renderRelationshipModifiers();
+                setScheduleDirty(false);
             } else {
                 showTsToast(result.message || '删除失败', 'error');
             }
@@ -1105,7 +1125,19 @@ function buildSceneOptionsGrouped() {
         const scheduleCharacterSelect = document.getElementById('scheduleCharacterSelect');
         if (scheduleCharacterSelect) {
             scheduleCharacterSelect.addEventListener('change', (e) => {
-                onScheduleCharacterChange(e.target.value);
+                const nextCharacterId = e.target.value;
+                // 无变化（或重复绑定）时不重复加载
+                if (nextCharacterId === currentScheduleCharacterId) return;
+                // A1-3（2026-12-26）：切换角色前如存在未保存修改先确认
+                if (scheduleDirty) {
+                    const ok = confirm('当前角色日程有未保存的修改，切换角色将丢失这些修改。确定继续吗？');
+                    if (!ok) {
+                        e.target.value = currentScheduleCharacterId || '';
+                        return;
+                    }
+                    setScheduleDirty(false);
+                }
+                onScheduleCharacterChange(nextCharacterId);
             });
         }
 
@@ -1120,6 +1152,17 @@ function buildSceneOptionsGrouped() {
         // 日程编辑器内部事件委托
         const scheduleEditorInner = document.getElementById('scheduleEditorInner');
         if (scheduleEditorInner) {
+            // A1-3（2026-12-26）：编辑器内表单输入/变更即标记未保存（一次性绑定）
+            if (!scheduleEditorInner.dataset.tsDirtyBound) {
+                scheduleEditorInner.dataset.tsDirtyBound = '1';
+                const markDirtyOnEdit = (e) => {
+                    const t = e.target;
+                    if (!t || !t.tagName) return;
+                    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName)) setScheduleDirty(true);
+                };
+                scheduleEditorInner.addEventListener('input', markDirtyOnEdit);
+                scheduleEditorInner.addEventListener('change', markDirtyOnEdit);
+            }
             scheduleEditorInner.addEventListener('click', (e) => {
                 // 子 Tab 切换
                 const tabBtn = e.target.closest('[data-schedule-tab]');
@@ -1131,6 +1174,13 @@ function buildSceneOptionsGrouped() {
                 const actionBtn = e.target.closest('[data-action]');
                 if (!actionBtn) return;
                 const action = actionBtn.dataset.action;
+
+                // A1-3（2026-12-26）：增删改特殊日程/锁定/关系动态即视为有未保存修改
+                if (action === 'addSpecialSchedule' || action === 'addCreatorLock' || action === 'addRelationshipModifier' ||
+                    action === 'deleteSpecialSchedule' || action === 'deleteCreatorLock' || action === 'deleteRelationshipModifier' ||
+                    action === 'editSpecialSchedule' || action === 'editCreatorLock' || action === 'editRelationshipModifier') {
+                    setScheduleDirty(true);
+                }
 
                 if (action === 'saveScheduleConfig' && typeof saveScheduleConfig === 'function') {
                     saveScheduleConfig();
@@ -1201,6 +1251,7 @@ function buildSceneOptionsGrouped() {
     window.saveScheduleConfig = saveScheduleConfig;
     window.deleteCurrentSchedule = deleteCurrentSchedule;
     window.applyScheduleTemplate = applyScheduleTemplate;
+    window.isScheduleDirty = isScheduleDirty;
 
     // 命名空间对象，便于 time-space.js 以面向对象方式调用
     window.ScheduleEditor = {
@@ -1211,7 +1262,8 @@ function buildSceneOptionsGrouped() {
         onScheduleIsolationChange,
         saveScheduleConfig,
         deleteCurrentSchedule,
-        applyScheduleTemplate
+        applyScheduleTemplate,
+        isDirty: isScheduleDirty
     };
 
     console.log('[ScheduleEditor] Module loaded');

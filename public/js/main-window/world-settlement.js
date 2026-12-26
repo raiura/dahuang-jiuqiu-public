@@ -12,7 +12,7 @@
  * 无 SSE/WebSocket（项目现状）；轮询间隔 800ms，总预算 180s。
  */
 
-import { apiRequest } from './api.js?v=78';
+import { apiRequest } from './api.js?v=84';
 
 const POLL_MS = 800;
 const REQUEST_TIMEOUT_MS = 15000;

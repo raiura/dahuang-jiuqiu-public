@@ -20,6 +20,8 @@ function normalizeCharacterData(character) {
     _id: raw._id,
     name: raw.name || raw.characterName || '未命名',
     characterName: raw.characterName || raw.name,
+    // 2026-12-25 代词治理 P0：白名单补 gender（原漏拷导致角色卡无法渲染性别）
+    gender: raw.gender || 'unknown',
     core: raw.core || {},
     congenital: raw.congenital || raw.core?.congenital || {},
     mingPan: raw.mingPan || {},

@@ -3,7 +3,7 @@
  * Phase 4：场景 / 角色 / 经历 / 设置 面板内容填充
  */
 
-import { state, setState, isDialogueOpen } from './state.js?v=78';
+import { state, setState, isDialogueOpen } from './state.js?v=84';
 // ★★DLGLOCK L-5（TD-20261214-DLGLOCK §一 · 丙案）：对话展开中移动入口改为「结束并前往」。
 //   `endDialogueAndGo` = 预检 → 确认 → 手动收束轮封珠 → 原移动 的**唯一**编排口；
 //   `showDialogueMoveTimeLockToast` = L-4 统一提示（唯一文案，见 dialogue-service.js）。
@@ -11,9 +11,9 @@ import { state, setState, isDialogueOpen } from './state.js?v=78';
 import {
     endDialogueAndGo,
     showDialogueMoveTimeLockToast
-} from './dialogue-service.js?v=78';
+} from './dialogue-service.js?v=84';
 // ★2026-10-10（`TD-20261010-VOICE-TOKEN-UI`）：`getGameTime` 提为公共模块（★不重复实现）
-import { getGameTime } from './game-time.js?v=78';
+import { getGameTime } from './game-time.js?v=84';
 import {
     apiRequest,
     characterApi,
@@ -22,25 +22,26 @@ import {
     chronicleApi,
     settingsApi,
     saveApi
-} from './api.js?v=78';
-import { TYPEWRITER_SPEEDS } from './config.js?v=78';
-import { renderCharacters, triggerYaoChangeBlink, refreshOpeningNarration } from './renderer.js?v=78';
-import { loadStageSettingsPanel } from './stage-settings.js?v=78';
+} from './api.js?v=84';
+import { TYPEWRITER_SPEEDS } from './config.js?v=84';
+import { renderCharacters, triggerYaoChangeBlink, refreshOpeningNarration } from './renderer.js?v=84';
+import { loadStageSettingsPanel } from './stage-settings.js?v=84';
 // ★2026-12-23 轻量版：最近一次主回答 token 用量（只读本地展示缓存，不参与业务判据）
-import { readLastAiUsage } from './ai-usage-store.js?v=78';
+import { readLastAiUsage } from './ai-usage-store.js?v=84';
 // ★G3（TD-20261025-AICFG-G3）：弹层预设切换需 toast（复用既有 showToast，不另造提示件）
-import { renderMainMenu, resetMenuView, showToast } from './menu-panel.js?v=78';
-import { playSceneTransition } from './scene-transition.js?v=78';
-import { watchWorldSettling } from './world-settlement.js?v=78';
-import { updateHUD, refreshCelestialData } from './hud.js?v=78';
-import { handleHeartbeatEvents } from './heartbeat-handler.js?v=78';
+import { renderMainMenu, resetMenuView, showToast } from './menu-panel.js?v=84';
+import { playSceneTransition } from './scene-transition.js?v=84';
+import { watchWorldSettling } from './world-settlement.js?v=84';
+import { updateHUD, refreshCelestialData } from './hud.js?v=84';
+import { handleHeartbeatEvents } from './heartbeat-handler.js?v=84';
 // MASTER-20260915-CHARCHRONICLE 批一：角色志（深读层）模块——
 // 长文渲染函数已迁入 character-chronicle/render.js；本面板只留"当下快照"所需的两个摘要函数。
 // 依赖方向单向：panels.js → character-chronicle/*（模块内禁反向 import 本文件）。
-import { renderYaoLines, renderHoutianSummary } from './character-chronicle/render.js?v=78';
-import { openCharacterChronicle } from './character-chronicle/index.js?v=78';
+import { renderYaoLines, renderHoutianSummary } from './character-chronicle/render.js?v=84';
+import { openCharacterChronicle } from './character-chronicle/index.js?v=84';
 // 批1（TD-20261219-FRONTEND-SB1）：共用名录容器 · 势力适配器（依赖方向单向：panels.js → directory/faction-adapter.js）
-import { createFactionDirectory } from './directory/faction-adapter.js?v=78';
+import { createFactionDirectory } from './directory/faction-adapter.js?v=84';
+import { renderPublicSixViews, mountTerminalRealmLive } from './terminal-realm-live.js?v=84';
 
 // ===== 工具函数 =====
 
@@ -312,7 +313,7 @@ export function loadMenuPanel() {
  * @returns {Promise<void>}
  */
 function openMovementInviteDialogFor(targetSceneId, targetSceneName) {
-    return import('./movement-dialog.js?v=78')
+    return import('./movement-dialog.js?v=84')
         .then(m => m.openMovementInviteDialog({
             targetSceneId,
             targetSceneName: targetSceneName || '',
@@ -467,6 +468,13 @@ export async function loadScenePanel() {
                 <div class="scene-name">${escapeHtml(scene.name || scene.sceneName || '未知场景')}</div>
                 <div class="scene-desc">${escapeHtml(sceneDescription)}</div>
             </div>
+            <details class="scene-six-views-block scene-six-views-fold" id="scene-six-views-fold" aria-label="六观完整读面">
+                <summary><span class="section-label">六观</span><span class="scene-six-views-readface">完整读面</span></summary>
+                <div id="scene-six-views" class="scene-six-views" data-six-view-prompt="${scene.sixViewPrompt === 'on' ? 'on' : 'off'}">
+                    ${renderPublicSixViews(scene)}
+                </div>
+            </details>
+            <div id="terminal-realm-live" class="terminal-realm-live" hidden></div>
             <div class="celestial-overview">
                 <div class="celestial-weather">${getWeatherEmoji(weather)}</div>
                 <div class="celestial-info">
@@ -486,6 +494,17 @@ export async function loadScenePanel() {
             <div class="adjacent-scenes">${connectedHtml}</div>
             ${adjacentTruncated ? '<div style="font-size:11px;color:var(--text-secondary);margin-top:4px;">仅显示最近 12 处</div>' : ''}
         `;
+
+        // live 只读后端内存状态；初次渲染没有可点击入口，真实 passage 回包后才显示。
+        // 不传 presentChars / 自由文本 / NPC 文本，NPC 在场不会改变读面或许可。
+        void mountTerminalRealmLive(container.querySelector('#terminal-realm-live'), {
+            saveId,
+            parentSceneId: sceneId
+        });
+        // 左轨与场景面板共用当前公开 Scene；available 只在上下文变化或 view 事件时重取。
+        void import('./realm-rail.js?v=84')
+            .then(m => m.refreshRealmRail({ force: false }))
+            .catch(error => console.warn('[Panels] 游境轨刷新失败:', error?.message || error));
 
         // TD-20260915-MOVEMENT-UI S1（B1 前端接线）：相邻场景 = 同行分岔点
         // 点击**不再直接移动**，而是弹出对话框（邀请同行 / 独自前往 / 自定义输入）；
@@ -514,6 +533,10 @@ export async function loadScenePanel() {
                 const targetSceneId = btn.dataset.sceneId;
                 const adjacent = adjacentScenes.find(s => (s.sceneId || s.id) === targetSceneId);
                 const targetSceneName = adjacent?.sceneName || adjacent?.name || '';
+                if (state.layerMode === 'realm' || state._realmLoading) {
+                    import('./realm-layer.js?v=84').then(m => m.showRealmParentToast()).catch(() => {});
+                    return;
+                }
                 // ★V-22d：对话中 ⇒ **只提示**（spy 口径：`endDialogueAndGo`/弹窗/预检/封珠 全零调用）。
                 if (isDialogueOpen()) {
                     showDialogueMoveTimeLockToast();   // 唯一文案出处 = dialogue-service.js `DIALOGUE_MOVE_TIME_LOCK_TIP`
@@ -612,6 +635,11 @@ export async function refreshStageCharacters() {
  */
 export async function moveToScene(targetSceneId) {
     if (!state.saveId || !targetSceneId) return;
+    // P2.5B D1：统一业务入口先于对话丙案与 playSceneTransition；realm 中直调同样零写。
+    if (state.layerMode === 'realm' || state._realmLoading) {
+        import('./realm-layer.js?v=84').then(m => m.showRealmParentToast()).catch(() => {});
+        return;
+    }
     if (isDialogueOpen()) {
         return endDialogueAndGo({
             precheck: () => precheckDialogueMove(targetSceneId),

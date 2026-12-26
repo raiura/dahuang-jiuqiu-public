@@ -1001,7 +1001,7 @@ class ChronicleQueryEngineV2 {
    * @param {Number} params.limit - 默认 5
    * @returns {Object} { data: [], degraded: Boolean, degradedFrom: Number }
    */
-  static async queryRecentDaysForScene({ gameId, saveId, sceneId, currentTime, recentDays = 3, limit = 5 }) {
+  static async queryRecentDaysForScene({ gameId, saveId, sceneId, currentTime, recentDays = 3, limit = 5, excludeTainted = false }) {
     try {
       const baseQuery = {
         gameId,
@@ -1022,6 +1022,9 @@ class ChronicleQueryEngineV2 {
         //   同样**不进**普通「此地旧事」；共享/角色/玩家一致排除（专用段见 `movementRoad`）。
         beadType: { $ne: 'movement' }
       };
+      // 2026-12-25 L-06 补功课（读口源头漏闸修复）：excludeTainted 时 L2 主查询即排除声明审计 tainted 珠，
+      //   且下方 L1 降级拼接同样排除——防 tainted 摘要被拼进无 metadata 的 degraded_scene_day_* 文本对象漏回 prompt。
+      if (excludeTainted) baseQuery['metadata.claimsAudit.tainted'] = { $ne: true };
 
       let entries = await models.ChronicleV2.find(baseQuery)
         .sort([
@@ -1052,6 +1055,8 @@ class ChronicleQueryEngineV2 {
       const SUBJECTIVE_SUMMARY_RE = /^(?:实时感知：|.{1,16}(?:此刻|观法)：)/;
       const fallbackEntries = (fallbackRaw || []).filter(e => {
         if (!e) return false;
+        // 2026-12-25 L-06 补功课：降级拼接前排除 tainted L1（它们在合成对象里没有 metadata，事后过滤不到）
+        if (excludeTainted && e.metadata && e.metadata.claimsAudit && e.metadata.claimsAudit.tainted === true) return false;
         if (e.ownerType !== 'scene') return false;
         if (e.beadType === 'movement') return false;
         if (e.eventType === 'subjective_sensing' || e.eventType === 'thought') return false;
@@ -1121,7 +1126,7 @@ class ChronicleQueryEngineV2 {
    * @param {Number} params.limit - 默认 1
    * @returns {Object} { data: [], degraded: Boolean, degradedFrom: Number }
    */
-  static async queryMonthLogForScene({ gameId, saveId, sceneId, currentTime, limit = 1 }) {
+  static async queryMonthLogForScene({ gameId, saveId, sceneId, currentTime, limit = 1, excludeTainted = false }) {
     try {
       const baseQuery = {
         gameId,
@@ -1137,6 +1142,7 @@ class ChronicleQueryEngineV2 {
         'spacetime.year': currentTime.year,
         'spacetime.month': currentTime.month
       };
+      if (excludeTainted) baseQuery['metadata.claimsAudit.tainted'] = { $ne: true };
 
       let entries = await models.ChronicleV2.find(baseQuery)
         .sort([['spacetime.day', -1]])
@@ -1161,6 +1167,7 @@ class ChronicleQueryEngineV2 {
         'spacetime.year': currentTime.year,
         'spacetime.month': currentTime.month
       };
+      if (excludeTainted) fallbackQuery['metadata.claimsAudit.tainted'] = { $ne: true };
 
       let fallbackEntries = await models.ChronicleV2.find(fallbackQuery)
         .sort([['spacetime.day', -1]])
@@ -1204,7 +1211,7 @@ class ChronicleQueryEngineV2 {
    * @param {Number} params.limit - 默认 1
    * @returns {Object} { data: [], degraded: Boolean, degradedFrom: Number }
    */
-  static async queryYearLogForScene({ gameId, saveId, sceneId, currentTime, limit = 1 }) {
+  static async queryYearLogForScene({ gameId, saveId, sceneId, currentTime, limit = 1, excludeTainted = false }) {
     try {
       const baseQuery = {
         gameId,
@@ -1217,6 +1224,7 @@ class ChronicleQueryEngineV2 {
         'spacetime.year': currentTime.year,
         'metadata.escalationType': { $exists: false },   // ★WAVE2/P-4（甲）：esc 上达副本不入叙事面
       };
+      if (excludeTainted) baseQuery['metadata.claimsAudit.tainted'] = { $ne: true };
 
       let entries = await models.ChronicleV2.find(baseQuery)
         .sort([['spacetime.year', -1]])
@@ -1238,6 +1246,7 @@ class ChronicleQueryEngineV2 {
         'spacetime.year': currentTime.year,
         'metadata.escalationType': { $exists: false },   // ★WAVE2/P-4（甲）：esc 上达副本不入叙事面
       };
+      if (excludeTainted) fallbackQuery['metadata.claimsAudit.tainted'] = { $ne: true };
 
       let fallbackEntries = await models.ChronicleV2.find(fallbackQuery)
         .sort([['spacetime.month', -1]])
@@ -1280,7 +1289,7 @@ class ChronicleQueryEngineV2 {
    * @param {Number} params.limit - 默认 3
    * @returns {Array}
    */
-  static async querySceneEssence({ gameId, saveId, sceneId, limit = 3 }) {
+  static async querySceneEssence({ gameId, saveId, sceneId, limit = 3, excludeTainted = false }) {
     try {
       const query = {
         gameId,
@@ -1289,6 +1298,7 @@ class ChronicleQueryEngineV2 {
         ownerId: sceneId,
         layer: { $gte: 4 }
       };
+      if (excludeTainted) query['metadata.claimsAudit.tainted'] = { $ne: true };
 
       const entries = await models.ChronicleV2.find(query)
         .sort([['experienceMeta.impactScore', -1]])
@@ -1314,7 +1324,7 @@ class ChronicleQueryEngineV2 {
    * @param {Number} params.limit - 默认 5
    * @returns {Array}
    */
-  static async querySceneExperiences({ gameId, saveId, sceneId, minImpact = 0.5, limit = 5, currentTime = null }) {
+  static async querySceneExperiences({ gameId, saveId, sceneId, minImpact = 0.5, limit = 5, currentTime = null, excludeTainted = false }) {
     try {
       const query = {
         gameId,
@@ -1323,6 +1333,7 @@ class ChronicleQueryEngineV2 {
         ownerId: sceneId,
         'experienceMeta.impactScore': { $gte: minImpact }
       };
+      if (excludeTainted) query['metadata.claimsAudit.tainted'] = { $ne: true };
 
       // 游戏内时间窗口过滤（QMZ-20260813-010）：只召回「距当前游戏时间 ≤ 7 天」的场景经历，
       // 避免跨多天的旧场景感受语境错位。currentTime 缺失时跳过（宁召不漏）。
@@ -1361,7 +1372,7 @@ class ChronicleQueryEngineV2 {
    * @param {Object} params.currentTime
    * @returns {Object} 六维上下文结构
    */
-  static async querySceneContext({ gameId, saveId, sceneId, currentTime }) {
+  static async querySceneContext({ gameId, saveId, sceneId, currentTime, excludeTainted = false }) {
     const startTime = Date.now();
     const degradedLayers = [];
 
@@ -1375,11 +1386,11 @@ class ChronicleQueryEngineV2 {
         experiencesResult
       ] = await Promise.all([
         this.queryImmediateWithChildren({ gameId, saveId, sceneId, currentTime }),
-        this.queryRecentDaysForScene({ gameId, saveId, sceneId, currentTime }),
-        this.queryMonthLogForScene({ gameId, saveId, sceneId, currentTime }),
-        this.queryYearLogForScene({ gameId, saveId, sceneId, currentTime }),
-        this.querySceneEssence({ gameId, saveId, sceneId }),
-        this.querySceneExperiences({ gameId, saveId, sceneId, currentTime })
+        this.queryRecentDaysForScene({ gameId, saveId, sceneId, currentTime, excludeTainted }),
+        this.queryMonthLogForScene({ gameId, saveId, sceneId, currentTime, excludeTainted }),
+        this.queryYearLogForScene({ gameId, saveId, sceneId, currentTime, excludeTainted }),
+        this.querySceneEssence({ gameId, saveId, sceneId, excludeTainted }),
+        this.querySceneExperiences({ gameId, saveId, sceneId, currentTime, excludeTainted })
       ]);
 
       if (recentDaysResult.degraded) degradedLayers.push('recentDays');
@@ -1387,7 +1398,11 @@ class ChronicleQueryEngineV2 {
       if (yearLogResult.degraded) degradedLayers.push('yearLog');
 
       const result = {
-        immediate: immediateResult,
+        // queryImmediateWithChildren 返回完整 lean 珠（含 metadata），excludeTainted 时在源头结果上过滤；
+        //   观测台 /v2/context/scene 与 /v2/timeline/scene 不传 excludeTainted（默认 false），仍看未过滤原文。
+        immediate: excludeTainted
+          ? (immediateResult || []).filter((b) => !(b && b.metadata && b.metadata.claimsAudit && b.metadata.claimsAudit.tainted === true))
+          : immediateResult,
         recentDays: recentDaysResult.data,
         monthLog: monthLogResult.data,
         yearLog: yearLogResult.data,
@@ -3633,7 +3648,11 @@ class ChronicleQueryEngineV2 {
       [`subjectiveVersions.${characterId}`]: { $exists: true }
     };
     if (layer) query.layer = layer;
-    if (excludeTainted) query['metadata.tainted'] = { $ne: true };
+    if (excludeTainted) {
+      query['metadata.tainted'] = { $ne: true };
+      // 2026-12-25 L-06 补功课：原只排旧键 metadata.tainted，漏排声明审计 metadata.claimsAudit.tainted（两键并存兼容）
+      query['metadata.claimsAudit.tainted'] = { $ne: true };
+    }
 
     const bead = await models.ChronicleV2.findOne(query)
       .sort({ layer: -1, createdAt: -1 })

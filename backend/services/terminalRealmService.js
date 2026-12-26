@@ -33,7 +33,7 @@ function assertNonEmptyString(value, field, label) {
 }
 
 function validatePassage(passage) {
-  assertExactKeys(passage, PASSAGE_KEYS, 'passage');
+  assertExactKeys(passage, passage.interactionMode === undefined ? PASSAGE_KEYS : [...PASSAGE_KEYS, 'interactionMode'], 'passage');
   for (const field of ['passageId', 'parentSceneId', 'dimension', 'title']) {
     assertNonEmptyString(passage[field], field, 'passage');
   }
@@ -45,6 +45,9 @@ function validatePassage(passage) {
   }
   if (passage.scope !== 'save' || passage.terminal !== true) {
     throw new TerminalRealmError('只接受 scope=save 且 terminal=true 的 passage', 'INVALID_PASSAGE', 400);
+  }
+  if (passage.interactionMode !== undefined && !['terminal', 'explore'].includes(passage.interactionMode)) {
+    throw new TerminalRealmError('passage.interactionMode 只能为 terminal 或 explore', 'INVALID_PASSAGE', 400);
   }
   if (!passage.enabled) {
     throw new TerminalRealmError('passage 未启用', 'PASSAGE_DISABLED', 403);
@@ -160,7 +163,7 @@ class TerminalRealmMemoryStore {
 }
 
 class TerminalRealmService {
-  constructor({ store, generator, resolveOwnedSave, resolvePassage, isPublicScene }) {
+  constructor({ store, generator, resolveOwnedSave, resolvePassage, isPublicScene, saveAwarePassageResolver = false }) {
     if (!store || typeof store.getSealed !== 'function'
         || typeof store.putSealed !== 'function' || typeof store.runInflight !== 'function') {
       throw new TypeError('必须显式注入支持 sealed/inflight 的测试存储适配器');
@@ -173,6 +176,8 @@ class TerminalRealmService {
     this.resolveOwnedSave = resolveOwnedSave;
     this.resolvePassage = resolvePassage;
     this.isPublicScene = isPublicScene;
+    // P0 固定夹具保留原 resolver 实参形状；live 显式启用档内 save-aware registry。
+    this.saveAwarePassageResolver = saveAwarePassageResolver === true;
   }
 
   async _resolveContext(input) {
@@ -189,7 +194,9 @@ class TerminalRealmService {
 
     // gameId 唯一权威：owned-save 解析结果；请求和证据包均不能覆盖。
     const gameId = ownedSave.gameId;
-    const rawPassage = await this.resolvePassage({ gameId, parentSceneId, passageId });
+    const passageQuery = { gameId, parentSceneId, passageId };
+    if (this.saveAwarePassageResolver) passageQuery.saveId = saveId;
+    const rawPassage = await this.resolvePassage(passageQuery);
     if (!rawPassage) throw new TerminalRealmError('passage 不存在', 'PASSAGE_NOT_FOUND', 404);
     const passage = validatePassage(rawPassage);
     if (passage.parentSceneId !== parentSceneId || passage.passageId !== passageId) {

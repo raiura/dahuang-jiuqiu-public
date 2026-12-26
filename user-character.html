@@ -2553,6 +2553,12 @@
                             try { syncResult = await syncRes.json(); } catch (_) { syncResult = null; }
                             if (syncResult && syncResult.success) {
                                 console.log('[UserCharacter] 已同步到当前存档:', tailId(currentSaveId));
+                            } else if (syncRes && syncRes.status === 409 && syncResult && syncResult.errors && syncResult.errors.code === 'SAVE_CHARACTER_MISMATCH') {
+                                // ★2026-12-25 第1批防串档（1b）：目标档已选定其他扮演角色——后端硬闸拒绝跨角色写档。
+                                //   这里**绝不清 galgame_current_save_id**（那个存档本身有效、属于另一个角色），
+                                //   也不弹错误打断全局预设保存；同角色同步与 stale 存档自愈（下方 A6）行为不变。
+                                console.warn('[UserCharacter] 未同步到当前存档：该档选定的扮演角色不是本次保存角色（已保护存档角色不被串改）');
+                                showToast('角色预设已保存（全局）；当前游戏档选定的角色不是此角色，已跳过同步以保护该档角色', 'info');
                             } else if (isStaleSaveResponse(syncRes, syncResult)) {
                                 // ★A4/A6 同判据：**仅** 404 / '存档不存在' 才清键（★401 绝不清——那是 token 问题·与 stale 无关）
                                 console.warn('[UserCharacter] 当前存档已失效（' + saveReason(syncRes, syncResult)

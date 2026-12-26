@@ -415,6 +415,11 @@ class AIConfigEditor {
                      CoT effort），收进「⚙️ 高级设置」折叠区，默认收起（details 无 open 属性）。
                      ★纯 DOM 层级——所有输入格 id 不变、仍在 DOM 内，collectData/保存链/回填链零变化。
                      折叠复用全仓既有 details/summary 先例（settings.html:813、user-character.html:2976）。 -->
+                <!-- ★TD-20261224-FRONTEND-AICFG-PRESET-ENTRY：新建预设入口外露在折叠区之前（不改结构、不美化） -->
+                <div class="preset-quick-entry" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+                    <button class="btn-text" data-ai-action="newPreset">+ 新建预设</button>
+                    <span class="form-hint" style="margin: 0;">展开下方「进阶设置」可改名、更新、删除已有预设。</span>
+                </div>
                 <details class="config-section l3-advanced-fold" id="ai_l3AdvancedFold" style="margin-bottom: 20px;">
                     <summary class="config-section-header" style="cursor: pointer;">
                         <span class="section-icon">⚙️</span>
@@ -722,6 +727,13 @@ class AIConfigEditor {
 
                 switch (action) {
                     case 'saveCurrentAsPreset': this.saveCurrentAsPreset(); break;
+                    case 'newPreset': this.openNewPresetModal(); break;
+                    case 'renamePreset':
+                        if (presetId) {
+                            e.stopPropagation();
+                            this.renamePreset(presetId);
+                        }
+                        break;
                     case 'importPreset': this.importPreset(); break;
                     case 'exportAllPresets': this.exportAllPresets(); break;
                     case 'testConnection': this.saveAndTestConnection(); break;

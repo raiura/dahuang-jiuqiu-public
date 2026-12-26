@@ -511,6 +511,8 @@ class CondenserQueue {
           'metadata.escalationType': { $exists: false },
           // ★★G2.5-B1（P1 §一 B1-7）：变爻态珠永不被凝练 ⇒ 永不写 condensedTo ⇒ 若不过滤会天天重取。
           'metadata.consolidationBlocked': { $ne: true },
+          // ★2026-12-25 L-06 补功课：声明审计 tainted 珠不进源池（同时不参与 condensedTo 归位）
+          'metadata.claimsAudit.tainted': { $ne: true },
           ...timeQuery
         }).sort({ 'spacetime.year': -1, 'spacetime.month': -1, 'spacetime.day': -1, 'spacetime.hour': -1 });
         sourceBeads.push(...childBeads);
@@ -554,6 +556,8 @@ class CondenserQueue {
       'metadata.escalationType': { $exists: false },
       // ★★G2.5-B1（P1 B1-7）：场景池同样排除变爻态珠（A0 共享珠是 scene 面）
       'metadata.consolidationBlocked': { $ne: true },
+      // ★2026-12-25 L-06 补功课：声明审计 tainted 珠不进场景源池
+      'metadata.claimsAudit.tainted': { $ne: true },
       // ★★G-7 甲案（TD-20261115-REG4-GOV 挂账 G-7 · 雷 2026-11-16 裁「G-7 走甲方案」·
       //   裁前材料 INV-20261116-PLACECHAIN §三）：
       //   **签到簿不进正文池**——带 `metadata.triggerCharacter` 的场域应象珠
@@ -1131,6 +1135,8 @@ class CondenserQueue {
       // ★★G2.5-B1（P1 B1-7）：变爻态珠不进日池（它永不被凝练、永不写 condensedTo，
       //   不过滤就会被每个日任务反复取到 ⇒ "永久保留"变成"永久重算"）。
       'metadata.consolidationBlocked': { $ne: true },
+      // ★2026-12-25 L-06 补功课：声明审计 tainted 珠不进日源池（日/月/年/自愈不再把 tainted L1 重新凝成高层珠）
+      'metadata.claimsAudit.tainted': { $ne: true },
       // ★★TD-INTELSPREAD-T4（判13 红线·雷 2026-11-23）：`source='told'` 不进凝练链——
       //   转告珠（她听说的事）不是「她活过的」（框架=她活过什么·只进记忆长廊）；
       //   ★反事实：摘掉本行 ⇒ 日珠/日复盘观把「听说」编成「亲历」（坑 C 失真）⇒ 锚必红。

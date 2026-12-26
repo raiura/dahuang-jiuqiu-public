@@ -21,6 +21,28 @@ const GameService = require('../services/gameService');
 // 本路由只调用不复制合成逻辑，连接词逐字唯一出处=timeEngine.js 合成层（前端零复刻红线）
 const TimeEngine = require('../services/timeEngine');
 const { probe } = require('../utils/probeLogger'); // S46-场景氛围出值针（HJVP2.3 Z5·照 S45 先形）
+const authMiddleware = require('../middleware/auth');
+const {
+  resolveDesign,
+  normalizeRealmDesign,
+  designDigest
+} = require('../services/terminalRealmDesign');
+const AuthorAssist = require('../services/terminalRealmAuthorAssistService');
+
+function authorPreviewDesign(req, scene) {
+  return req.body?.realmDesign ?? scene.realmDesign ?? {
+    authorBlueprints: [],
+    aiPolicy: {
+      mode: 'off', allowedDimensions: [], allowedThemes: [], allowedMotifs: [],
+      maxPassagesPerSave: 1, terminal: true
+    }
+  };
+}
+
+function authorTargetPassageKey(req) {
+  const target = req.body?.authorTarget;
+  return target && Object.prototype.hasOwnProperty.call(target, 'passageKey') ? target.passageKey : null;
+}
 
 /**
  * 同步场景背景图到 GalleryV2（保持双数据源一致）
@@ -68,6 +90,131 @@ async function resolveGameId(rawGameId) {
 }
 
 /**
+ * P2.5A：作者认证读口与预览校验。玩家列表/详情绝不返回 realmDesign。
+ */
+router.get('/author/:gameId/scenes', authMiddleware.verifyToken, async (req, res) => {
+  try {
+    const gameId = await resolveGameId(req.params.gameId);
+    if (!gameId) return ResponseUtil.error(res, '游戏不存在', 404);
+    const scenes = await Scene.find({ gameId }).sort({ sceneId: 1 });
+    return ResponseUtil.success(res, scenes);
+  } catch (error) {
+    Logger.error('获取作者场景列表失败:', error);
+    return ResponseUtil.error(res, '获取失败', 500);
+  }
+});
+
+router.get('/author/detail/:sceneId', authMiddleware.verifyToken, async (req, res) => {
+  try {
+    const query = { sceneId: req.params.sceneId };
+    if (req.query.gameId) query.gameId = req.query.gameId;
+    const scene = await Scene.findOne(query);
+    if (!scene) return ResponseUtil.error(res, '场景不存在', 404);
+    return ResponseUtil.success(res, scene);
+  } catch (error) {
+    Logger.error('获取作者场景详情失败:', error);
+    return ResponseUtil.error(res, '获取失败', 500);
+  }
+});
+
+router.post('/author/realm-design/validate', authMiddleware.verifyToken, async (req, res) => {
+  try {
+    const realmDesign = normalizeRealmDesign(req.body?.realmDesign ?? null);
+    return ResponseUtil.success(res, { realmDesign, designDigest: designDigest(realmDesign), persisted: false });
+  } catch (error) {
+    return ResponseUtil.error(res, error.message, error.status || 400, { code: error.code || 'REALM_DESIGN_INVALID' });
+  }
+});
+
+router.post('/author/:id/realm-design/assist', authMiddleware.verifyToken, async (req, res) => {
+  try {
+    const scene = await Scene.findOne(buildIdQuery(req.params.id)).lean();
+    if (!scene) return ResponseUtil.error(res, '场景不存在', 404);
+    const context = resolveDesign({
+      ...scene,
+      realmDesign: authorPreviewDesign(req, scene)
+    }, { gameId: scene.gameId, parentSceneId: scene.sceneId });
+    const evidence = await AuthorAssist.projectAuthorEvidence({ Scene }, scene);
+    const policy = AuthorAssist.buildAuthorDraftPolicy(context, evidence, authorTargetPassageKey(req));
+    const previewDigest = designDigest({
+      parentSceneId: context.parentSceneId,
+      selectedPassageKey: policy.selectedPassageKey,
+      allowedDimensions: policy.allowedDimensions,
+      evidenceRefs: AuthorAssist.availableEvidenceRefs(evidence)
+    });
+    const report = await AuthorAssist.previewAuthorAssist({
+      userId: req.userId,
+      policy,
+      evidence,
+      previewId: `author-assist-preview-${previewDigest.slice(0, 16)}`,
+      variant: Number.isInteger(req.body?.variant) ? req.body.variant : 0
+    });
+    const previewBlueprint = { enabled: true, ...report.candidate };
+    delete previewBlueprint.parentSceneId;
+    const authorBlueprints = [...context.design.authorBlueprints];
+    const existing = authorBlueprints.findIndex(item => item.passageKey === previewBlueprint.passageKey);
+    if (existing >= 0) authorBlueprints[existing] = previewBlueprint;
+    else authorBlueprints.push(previewBlueprint);
+    const realmDesign = normalizeRealmDesign({ ...context.design, authorBlueprints });
+    return ResponseUtil.success(res, {
+      candidate: previewBlueprint,
+      motifEvidence: report.motifEvidence,
+      clueEvidence: report.clueEvidence,
+      issues: report.issues,
+      adoptable: report.adoptable,
+      authorTarget: {
+        passageKey: policy.selectedPassageKey,
+        allowedDimensions: policy.allowedDimensions
+      },
+      realmDesign,
+      designDigest: designDigest(realmDesign),
+      persisted: false,
+      formalRealmCreated: false,
+      discoveryCreated: false,
+      quotaConsumed: false
+    });
+  } catch (error) {
+    const status = error.status || 500;
+    const code = error.code || 'ASSIST_PREVIEW_FAILED';
+    const message = error.code ? error.message : '作者辅助预览失败，请稍后重试。';
+    return ResponseUtil.error(res, message, status, {
+      code,
+      issues: error.issues,
+      technicalReason: error.technicalReason
+    });
+  }
+});
+
+// 作者采用前的机器复核：不调 AI、不写 Scene，也不创建 blueprint/realm/discovery/quota/珠。
+router.post('/author/:id/realm-design/assist/validate', authMiddleware.verifyToken, async (req, res) => {
+  try {
+    const scene = await Scene.findOne(buildIdQuery(req.params.id)).lean();
+    if (!scene) return ResponseUtil.error(res, '场景不存在', 404);
+    const context = resolveDesign({
+      ...scene,
+      realmDesign: authorPreviewDesign(req, scene)
+    }, { gameId: scene.gameId, parentSceneId: scene.sceneId });
+    const evidence = await AuthorAssist.projectAuthorEvidence({ Scene }, scene);
+    const policy = AuthorAssist.buildAuthorDraftPolicy(context, evidence, authorTargetPassageKey(req));
+    const report = AuthorAssist.validateAuthorDraft(req.body?.candidate, policy, evidence);
+    return ResponseUtil.success(res, {
+      ...report,
+      authorTarget: {
+        passageKey: policy.selectedPassageKey,
+        allowedDimensions: policy.allowedDimensions
+      },
+      persisted: false,
+      formalRealmCreated: false,
+      discoveryCreated: false,
+      quotaConsumed: false
+    });
+  } catch (error) {
+    return ResponseUtil.error(res, error.code ? error.message : '作者草稿复核失败，请检查草稿形状。',
+      error.status || 400, { code: error.code || 'AUTHOR_DRAFT_VALIDATION_FAILED', issues: error.issues });
+  }
+});
+
+/**
  * @GET /api/games/:gameId/scenes
  * 获取场景列表（支持标签过滤）
  */
@@ -93,7 +240,7 @@ router.get('/:gameId/scenes', async (req, res) => {
       }
     }
     
-    let scenes = await Scene.find(query).sort({ sceneId: 1 });
+    let scenes = await Scene.find(query).select('-realmDesign').sort({ sceneId: 1 });
 
     // ★TD-20261027-D4-P0.1：显示面统一——按需给 adjacentScenes[] 附 `domainTimeCost`
     //   （只读注解·不改库/不改 timeCost 原值；编辑器不传该参数 ⇒ 仍读边权）。
@@ -207,6 +354,17 @@ router.post('/:gameId/scenes', validateBody(sceneSchemas.createScene), async (re
       .checkBirthYear(data.birthTime, { label: 'birthTime' });
     if (birthTimeErr) return ResponseUtil.error(res, birthTimeErr, 400);
 
+    if (data.realmDesign) {
+      try {
+        const evidence = await AuthorAssist.projectAuthorEvidence({ Scene }, { ...data, gameId });
+        AuthorAssist.assertSavedRealmDesign(data.realmDesign, evidence, data.sceneId);
+      } catch (error) {
+        return ResponseUtil.error(res, error.message, error.status || 400, {
+          code: error.code || 'REALM_DESIGN_INVALID', issues: error.issues
+        });
+      }
+    }
+
     const scene = await Scene.create({ ...data, gameId });
     await syncBackgroundToGallery(scene.toObject());
     SceneNameResolver.clearCache(gameId); // GW-013 工序4：展示名缓存失效
@@ -311,7 +469,7 @@ router.get('/detail/:sceneId', async (req, res) => {
     const query = { sceneId };
     if (gameId) query.gameId = gameId;
     
-    const scene = await Scene.findOne(query);
+    const scene = await Scene.findOne(query).select('-realmDesign');
     if (!scene) {
       return ResponseUtil.error(res, '场景不存在', 404);
     }
@@ -408,6 +566,18 @@ router.put('/detail/:id', validateBody(sceneSchemas.updateScene), async (req, re
       const birthTimeErr = require('../services/birthTimeGuard')
         .checkBirthYear(data.birthTime, { label: 'birthTime' });
       if (birthTimeErr) return ResponseUtil.error(res, birthTimeErr, 400);
+    }
+
+    if (data.realmDesign) {
+      try {
+        const prospectiveScene = { ...scene.toObject(), ...data, gameId: scene.gameId, sceneId: scene.sceneId };
+        const evidence = await AuthorAssist.projectAuthorEvidence({ Scene }, prospectiveScene);
+        AuthorAssist.assertSavedRealmDesign(data.realmDesign, evidence, scene.sceneId);
+      } catch (error) {
+        return ResponseUtil.error(res, error.message, error.status || 400, {
+          code: error.code || 'REALM_DESIGN_INVALID', issues: error.issues
+        });
+      }
     }
 
     scene.set({ ...data, updatedAt: new Date() });

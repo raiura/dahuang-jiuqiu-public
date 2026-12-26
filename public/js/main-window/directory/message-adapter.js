@@ -8,10 +8,10 @@
  *   - 依赖方向：menu-panel.js → message-window.js → message-adapter.js → directory/{shell,core,store}.js + ../api.js
  *   - import 白名单严格为 ../api.js 与 ./directory-*.js（守会典 126 §七.4，不为传音开额外例外）
  */
-import { apiRequest, sceneApi } from '../api.js?v=78';
-import { createViewMemory } from './directory-core.js?v=78';
-import { directoryStore, keyFor } from './directory-store.js?v=78';
-import { createDirectoryShell } from './directory-shell.js?v=78';
+import { apiRequest, sceneApi } from '../api.js?v=84';
+import { createViewMemory } from './directory-core.js?v=84';
+import { directoryStore, keyFor } from './directory-store.js?v=84';
+import { createDirectoryShell } from './directory-shell.js?v=84';
 
 export const MESSAGE_GROUP_DEFS = {
     unread: { key: 'unread', label: '有新信', order: 1 },

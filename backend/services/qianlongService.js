@@ -707,7 +707,14 @@ async function recall({ gameId, saveId, ownerId, ownerType, gameTime, limit, que
   //   当前档无物化珠就不补，不用模板兜底改变既有 recall 边界。
   const ownerDocument = await ownerResolver.resolveOwner({ ownerType: owner, ownerId, lean: true });
   const linkedIds = relationshipPairViewService.ownerLinkedBeadIds(ownerDocument);
-  const linkedAll = await relationshipPairViewService.loadOwnerLinkedBeads({ owner: ownerDocument, gameId, saveId });
+  const linkedRaw = await relationshipPairViewService.loadOwnerLinkedBeads({ owner: ownerDocument, gameId, saveId });
+  // ★2026-12-25 第1批（2d）：跨 owner 直链合流只放行「共享 yaobian 事件珠」或「本 owner 自己的珠」——
+  //   防标签 yaobianBeadId 错链/跨主引用到他人框架自传珠（如小十七 epoch consolidated 珠）时，
+  //   把他人第三人称自传混入框架桶并排在来路首位。loadOwnerLinkedBeads 查询本身不动（守 relidpair 契约）。
+  const linkedAll = (Array.isArray(linkedRaw) ? linkedRaw : []).filter(b =>
+    b && (b.eventType === 'yaobian' || (b.ownerType === owner && String(b.ownerId) === String(ownerId)))
+  );
+  const blockedLinkedCount = (Array.isArray(linkedRaw) ? linkedRaw.length : 0) - linkedAll.length;
   // ★★TD-INTELSPREAD-T2（雷 2026-11-23·Q-3 甲案·坑 B 三处修法①）：**转告珠独立小池**（照 eventsAll 成法）——
   //   坑 B（实读）：`pickRecallLayers` 只按 layerType∈{origin,epoch,cycle,era,year} 分桶，told 珠 layerType='hour'
   //   ⇒ **整颗不进 merged**（非"入池不上屏"）；且 recentPool sort({layer:-1})+limit(200) 下 layer 1 排最后。
@@ -725,7 +732,7 @@ async function recall({ gameId, saveId, ownerId, ownerType, gameTime, limit, que
   if (linkedIds.length) {
     try {
       const { probe } = require('../utils/probeLogger');
-      probe('关系对-跨源召回', `角色=${ownerDocument?.name || ownerId} 档=${saveId} 标签=${linkedIds.length} 入池=${linkedAll.length} 新增=${linkedAdded}`);
+      probe('关系对-跨源召回', `角色=${ownerDocument?.name || ownerId} 档=${saveId} 标签=${linkedIds.length} 入池=${linkedAll.length} 新增=${linkedAdded}` + (blockedLinkedCount > 0 ? ` 拦非主框架=${blockedLinkedCount}` : ''));
     } catch (_) { /* 埋点静默 */ }
   }
   const all = [..._byEntry.values()];
@@ -784,7 +791,9 @@ async function recall({ gameId, saveId, ownerId, ownerType, gameTime, limit, que
         toldBy: b.metadata.toldBy || '',
         toldByKind: b.metadata.toldByKind || 'character',
         toldFrom: b.metadata.toldFrom || '',
-        toldHop: (typeof b.metadata.toldHop === 'number') ? b.metadata.toldHop : 1
+        toldHop: (typeof b.metadata.toldHop === 'number') ? b.metadata.toldHop : 1,
+        // ★W-2（TD-20261226-CHAR-AND-INTEL-FIX）：听者态度非空才透传（旧珠无此键 ⇒ shape 输出逐字不变）
+        ...(b.metadata.toldStance ? { toldStance: b.metadata.toldStance } : {})
       }
     } : {}),
     // F2（2026-09-02 雷定音）：潜龙珠真血肉=顶层 flesh(string 叙事·雷手写)——不是
@@ -874,7 +883,69 @@ async function recall({ gameId, saveId, ownerId, ownerType, gameTime, limit, que
   //   + 世③骨架省略 + 年4 + 事件珠独立池≤200）⇒「元含会运世、一级级往下」的层级语义回来了；
   //   高珠量主体不再被"尾 48 一刀切"砍掉早期元/会（#33 根因），也不会因框架珠挤掉事件珠（#37）。
   //   `RECALL_HARD_LIMIT` 常量保留导出（旧测试/兼容引用），不再在此处参与裁剪。
+  // ★W-3（TD-20261226-CHAR-AND-INTEL-FIX）：给 told 行补来源人名（批量一次查、禁 N+1；失败自吞不阻断召回）
+  try {
+    await attachToldSpeakerNames(out);
+  } catch (_) { /* 来源名解析失败不阻断召回 */ }
   return out;
+}
+
+/**
+ * 批量给 told 条目的 toldMeta 补 `toldByName`（只读批量查询；解析不到不加键，留给渲染兜底）。
+ * 设计要点：只补缺失值不覆盖已有名；无 told 待解析项零 DB 调用；注入 modelsOverride 时跳过缓存便于测试隔离。
+ */
+const _toldSpeakerNameCache = new Map();
+const _TOLD_NAME_CACHE_TTL = 60 * 1000;
+async function attachToldSpeakerNames(items, modelsOverride = null) {
+  const list = Array.isArray(items) ? items : [];
+  const todo = list.filter((it) => it && it.toldMeta && !it.toldMeta.toldByName
+    && String(it.toldMeta.toldBy || '').trim() && String(it.toldMeta.toldBy).trim() !== 'player');
+  if (!todo.length) return items;
+
+  const useCache = !modelsOverride;
+  const now = Date.now();
+  const resolveGroup = async (ids, model, kind) => {
+    const uniqueIds = [...new Set(ids.map((x) => String(x).trim()).filter(Boolean))];
+    if (!uniqueIds.length || !model || typeof model.find !== 'function') return {};
+    const map = {};
+    const missing = [];
+    for (const id of uniqueIds) {
+      if (useCache) {
+        const hit = _toldSpeakerNameCache.get(`${kind}:${id}`);
+        if (hit && hit.exp > now) { if (hit.name) map[id] = hit.name; continue; }
+      }
+      missing.push(id);
+    }
+    if (missing.length) {
+      let docs = [];
+      try {
+        docs = await model.find({ $or: [{ _id: { $in: missing } }, { characterId: { $in: missing } }] }).select('name').lean();
+      } catch (_) { docs = []; }
+      for (const d of Array.isArray(docs) ? docs : []) {
+        if (!d || !d.name) continue;
+        if (d._id != null) map[String(d._id)] = String(d.name);
+        if (d.characterId != null && d.characterId !== '') map[String(d.characterId)] = String(d.name);
+      }
+      if (useCache) {
+        for (const id of missing) _toldSpeakerNameCache.set(`${kind}:${id}`, { name: map[id] || '', exp: now + _TOLD_NAME_CACHE_TTL });
+      }
+    }
+    return map;
+  };
+
+  const models = modelsOverride || require('../models');
+  const charIds = todo.filter((it) => it.toldMeta.toldByKind !== 'player').map((it) => String(it.toldMeta.toldBy));
+  const playerIds = todo.filter((it) => it.toldMeta.toldByKind === 'player').map((it) => String(it.toldMeta.toldBy));
+  const [charMap, playerMap] = await Promise.all([
+    resolveGroup(charIds, models.Character, 'character'),
+    resolveGroup(playerIds, models.UserCharacter, 'player')
+  ]);
+  for (const it of todo) {
+    const id = String(it.toldMeta.toldBy);
+    const nm = it.toldMeta.toldByKind === 'player' ? playerMap[id] : charMap[id];
+    if (nm) it.toldMeta.toldByName = nm;
+  }
+  return items;
 }
 
 /**
@@ -2278,6 +2349,7 @@ module.exports = {
   WORLD_OWNER_ID,
   buildDrillDownPath,
   recall,
+  attachToldSpeakerNames,
   // ★TD-20261110-DEEPGOVERN-40A（事件珠共振臂·接线段）：事件块稳定重排**纯函数**（导出供测试/P3 直钉）
   rescoreEventBlock,
   generateEmbeddingForBead,

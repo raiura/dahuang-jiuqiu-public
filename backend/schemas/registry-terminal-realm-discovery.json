@@ -1,0 +1,30 @@
+{
+  "entity": "terminalRealmDiscovery",
+  "_schemaVersion": 1,
+  "source": "docs/世录/施工令/TD-20261225-REALM-P26_游境发现与进入体验施工令（草案）.md §二（dingyined 2026-12-25）",
+  "_meta": {
+    "entity": "TerminalRealmDiscovery",
+    "description": "玩家已发现游境的幂等元数据",
+    "model": "backend/models/terminalRealmDiscovery.js",
+    "collection": "terminal_realm_discoveries",
+    "created": "2026-12-25",
+    "created_by": "realm-p26-p2",
+    "purpose": "运行时档内发现元数据、无世界模板权威，不进 COLLECTION_TO_ENTITY。不是 passage/realm 第二权威，不保存 active view、sealedText、quota、claim 或许可。",
+    "authority_judgement": "所有字段由 owned-save 校验后的 observe/explore/interaction 写口产生，authority 全部 runtime。"
+  },
+  "fields": {
+    "_id": { "type": "String", "authority": "runtime", "required": false, "degradation": "SILENT", "description": "与 discoveryKey 同值；即使二级索引尚在构建也保证跨进程唯一" },
+    "discoveryKey": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR", "description": "hash(userId|saveId|parentSceneId|passageKey|origin)" },
+    "userId": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR" },
+    "saveId": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR" },
+    "gameId": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR" },
+    "parentSceneId": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR" },
+    "passageKey": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR" },
+    "origin": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR", "enum": ["author", "ai_save"] },
+    "discoveredVia": { "type": "String", "authority": "runtime", "required": true, "degradation": "ERROR", "enum": ["view", "explore", "interaction"] },
+    "discoveredAt": { "type": "Date", "authority": "runtime", "required": true, "degradation": "ERROR", "description": "首次写入优先，重试与 designDigest 继承不改写" },
+    "lastDesignDigest": { "type": "String", "authority": "runtime", "required": false, "degradation": "SILENT" },
+    "createdAt": { "type": "Date", "authority": "runtime", "required": false, "degradation": "SILENT" },
+    "updatedAt": { "type": "Date", "authority": "runtime", "required": false, "degradation": "SILENT" }
+  }
+}

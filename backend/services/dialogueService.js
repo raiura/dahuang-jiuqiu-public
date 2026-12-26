@@ -1496,17 +1496,19 @@ class DialogueService {
       Logger.warn('[buildPrompt] SharedContextBuilder 构建失败，回退独立构建:', sharedErr.message);
     }
 
+    // ★雷 2026-12-26 15:37 定音：全模式默认走导演链（single 单人私聊与 scene 多人群像一视同仁），standard 只留兜底。
+    //   mode_not_scene 仅留给未知非法 mode 兜底；single 目标角色在列时按单角色 characterLayers 进单人导演编排。
     if (requestedScriptwriterMode) {
       if (!sharedCtx) directorFallbackReason = 'shared_context_unavailable';
-      else if (options.mode !== 'scene') directorFallbackReason = 'mode_not_scene';
+      else if (options.mode !== 'scene' && options.mode !== 'single') directorFallbackReason = 'mode_not_scene';
       else if (!Array.isArray(options.presentCharacters) || options.presentCharacters.length === 0) directorFallbackReason = 'no_present_characters';
     }
 
-    // === 千目凝珠 Phase 0（TD-P2）：场景模式 + 剧本师路径 ===
+    // === 千目凝珠 Phase 0（TD-P2）：导演链路径（单人/多人均适用） ===
     // 演员独立感知（CharacterAgent）→ 剧本师写剧本（ScriptwriterAgent，零 AI）
     // → 剧本作为 Prompt 返回，由外层统一 callAIAPI——大模型才是真正的导演。
-    // 失败静默回退现有 scene 路径。
-    if (!directorFallbackReason && sharedCtx && options.mode === 'scene' && options.useScriptwriterMode
+    // 失败静默回退现有兜底路径（standard 仅作兜底，非默认链）。
+    if (!directorFallbackReason && sharedCtx && (options.mode === 'scene' || options.mode === 'single') && options.useScriptwriterMode
         && Array.isArray(options.presentCharacters) && options.presentCharacters.length > 0) {
       try {
         const ScriptwriterAgent = require('./ScriptwriterAgent');
@@ -3430,6 +3432,12 @@ class DialogueService {
         if (character) characterId = character._id.toString();
       } else {
         character = await this.getCharacter(characterId);
+        // ★W-0（TD-20261226-CHAR-AND-INTEL-FIX · 治 7 月断裂点 F 复现）：显式 single 目标 id 被底层静默降级成默认林婉时拒绝继续
+        //   （在 prompt 组装 / AI 调用 / 落珠 / 写史 / 推时之前抛出；WeakSet 标记使 mock 普通对象不误伤；typeof 守卫兼容部分模块 mock）。
+        const _charSvcGuard = require('./characterService');
+        if (_charSvcGuard && typeof _charSvcGuard.assertRequestedCharacterFound === 'function') {
+          _charSvcGuard.assertRequestedCharacterFound(character, characterId);
+        }
         presentCharacters = character ? [character] : [];
       }
 
@@ -4444,8 +4452,14 @@ class DialogueService {
         //   ★单一接缝 `_memoryAnchorIdsOf`：**撤掉本行 = 撤透传**（P3 的 CF-glue 必须红——见 Q-7 e2e 锚的源码钉）。
         //   缺省空数组 ⇒ saveMemory/open/append 全链**不写键**（旧形状逐字不变）。
         const memoryAnchorIds = this._memoryAnchorIdsOf(buildPromptResult);
+        // ★TD-20261226-GA1-OBSERVE：落珠来源细分标单源计算（scriptwriter / standard_single / standard_scene）
+        const dialogueChainForWrite = DialogueService.resolveDialogueChain({
+          effectivePath: buildPromptResult.effectivePath || (buildPromptResult.scriptwriterMode === true ? 'scriptwriter' : 'standard'),
+          scriptwriterMode: buildPromptResult.scriptwriterMode === true,
+          effectiveMode: buildPromptResult.effectiveMode || effectiveMode
+        });
         const saveMemoryPromise = gameId
-          ? this.saveMemory(gameId, message, parsedResponse, userId, characterId, aiText, character, saveId, settings, npcYaoProfile, cachedCelestial, vrcData?.observationField, vrc, presentCharacterIds, speakerIds, speakerCharacters, presentCharacters, thoughtsByCharId, pendingDestination, monologues, buildPromptResult.scriptwriterMode === true ? 'scriptwriter' : 'standard', inviteIntent, stayIntent, stayCharacterId, stayBlockStatus, memoryAnchorIds)
+          ? this.saveMemory(gameId, message, parsedResponse, userId, characterId, aiText, character, saveId, settings, npcYaoProfile, cachedCelestial, vrcData?.observationField, vrc, presentCharacterIds, speakerIds, speakerCharacters, presentCharacters, thoughtsByCharId, pendingDestination, monologues, buildPromptResult.scriptwriterMode === true ? 'scriptwriter' : 'standard', inviteIntent, stayIntent, stayCharacterId, stayBlockStatus, memoryAnchorIds, dialogueChainForWrite)
           : Promise.resolve();
         if (sealsThisRound) {
           const endSealOnce = () => {
@@ -4456,6 +4470,10 @@ class DialogueService {
           // 等价 finally：正常落地与异常**都要清锁**（令：异常也要清）
           saveMemoryPromise.then(endSealOnce, endSealOnce);
         }
+        // L-10（2026-12-25 雷批 live 独白纳入 taint）：同步捕获本段独白的「生成触发时刻」——
+        //   在回应已产出后、saveMemory（可能内部触发自动封顶 closeDialogue）完成前取值，
+        //   保证本场 lastSenseTriggeredAt ≤ 封珠时刻 < 下一场首息触发时刻，不受异步落库延迟影响。
+        const senseTriggeredAtMs = Date.now();
         const subjectiveSensingPromise = (gameId && saveId && presentCharacters?.length)
           ? saveMemoryPromise.then(() => Promise.all(
               presentCharacters.map(char => {
@@ -4482,7 +4500,8 @@ class DialogueService {
                   contextRounds,
                   // CURRENTTRIP：同一 perception 的投影与来源时序引用下传；独白不得另查第二套。
                   currentTrip: currentPerception?.currentTrip || null,
-                  sourceTimeRefByEntryId: this._sourceTimeRefMapOf(currentPerception)
+                  sourceTimeRefByEntryId: this._sourceTimeRefMapOf(currentPerception),
+                  senseTriggeredAt: senseTriggeredAtMs
                 }).catch(err => {
                   Logger.warn(`[SubjectiveSensing] ${char.name || char._id} 独白生成失败:`, err.message);
                   // 2026-07-30 WATCH-014：失败原因落盘（12 次独白调用仅 4 珠，原因曾因 stdout 丢失无从查起）
@@ -4629,6 +4648,12 @@ class DialogueService {
           effectiveMode: buildPromptResult.effectiveMode || effectiveMode,
           effectivePath: buildPromptResult.effectivePath || 'standard',
           fallbackReason: buildPromptResult.fallbackReason ?? null,
+          // ★TD-20261226-CHAIN1-HEMOSTASIS W-1（additive）：消除 fallbackReason=null 在「未请求」与「导演正常」间的二义性
+          actualPathReason: DialogueService.resolveActualPathReason({
+            effectivePath: buildPromptResult.effectivePath || 'standard',
+            requestedScriptwriterMode: buildPromptResult.requestedScriptwriterMode === true,
+            fallbackReason: buildPromptResult.fallbackReason ?? null
+          }),
           contextUsage: contextUsage || {
             rawDialogueRounds: 0,
             rawDialogueTokens: 0,
@@ -4673,6 +4698,18 @@ class DialogueService {
         modeSource: buildPromptResult.modeSource || 'legacy_default',
         effectiveMode: buildPromptResult.effectiveMode || effectiveMode,
         fallbackReason: buildPromptResult.fallbackReason ?? null,
+        // ★TD-20261226-CHAIN1-HEMOSTASIS W-1（additive）：与 debug.actualPathReason 同源的顶层直读口
+        actualPathReason: DialogueService.resolveActualPathReason({
+          effectivePath: buildPromptResult.effectivePath || 'standard',
+          requestedScriptwriterMode: buildPromptResult.requestedScriptwriterMode === true,
+          fallbackReason: buildPromptResult.fallbackReason ?? null
+        }),
+        // ★TD-20261226-GA1-OBSERVE（additive）：珠来源细分标（与落库 metadata.dialogueChain 同源）
+        dialogueChain: DialogueService.resolveDialogueChain({
+          effectivePath: buildPromptResult.effectivePath || 'standard',
+          scriptwriterMode: buildPromptResult.scriptwriterMode === true,
+          effectiveMode: buildPromptResult.effectiveMode || effectiveMode
+        }),
         crossResonance: scriptwriterData?.crossResonance || [],
         characterPerceptions: scriptwriterData?.characterPerceptions || [],
         // ★★MANUALCLOSE（W-3/W-8/W-9 · additive）：**仅手动收束轮**才出本键（缺省不出现 ⇒ 旧形状逐字）。
@@ -4704,6 +4741,18 @@ class DialogueService {
 
     } catch (error) {
       Logger.error('生成AI响应失败:', error);
+
+      // ★W-0（TD-20261226-CHAR-AND-INTEL-FIX）：目标角色不存在受控出口（零 AI、零落珠、零写史、零推时；由路由转 404）
+      if (error && error.code === 'CHARACTER_NOT_FOUND') {
+        Logger.warn(`[generateResponse] 目标角色不存在拒绝静默换人（${error.message}）`);
+        return {
+          success: false,
+          code: 'CHARACTER_NOT_FOUND',
+          message: '目标角色不存在，本轮未生成对话（未使用默认角色替代）',
+          httpStatus: 404,
+          data: []
+        };
+      }
 
       // ★★F-42 批7 · C-lite 甲案（2026-11-27）：enforce 拒收的受控出口。
       //   Gate 已在 VRC/save/展示/封珠之前抛出 ⇒ 这里只返回**不带原正文**的通用提示（非 standard 旁路、
@@ -4895,6 +4944,29 @@ class DialogueService {
    *   ...(deferHistory ? {historyPayload} : {})}`；
    *   最终失败 ⇒ `{ok:false, status:'failed', reason, attempts, elapsedMs}`
    */
+  /**
+   * TD-20261226-CHAIN1-HEMOSTASIS W-1：本轮实际链路原因单源纯函数。
+   * 只读入参、不改任何链路/隔离判据；保证任何残缺输入都返回非空字符串。
+   */
+  static resolveActualPathReason(source = {}) {
+    const s = source || {};
+    if (s.effectivePath === 'scriptwriter') return 'ok_scriptwriter';
+    if (s.requestedScriptwriterMode === false) return 'requested_false';
+    if (typeof s.fallbackReason === 'string' && s.fallbackReason.trim().length > 0) return s.fallbackReason;
+    return 'standard_unknown';
+  }
+
+  /**
+   * TD-20261226-GA1-OBSERVE（G-A1）：珠来源细分标单源纯函数（与 directorMode 同源按实际路径判）。
+   * scriptwriter → 'scriptwriter'；standard 且 effectiveMode==='single' → 'standard_single'；其余 standard → 'standard_scene'。
+   */
+  static resolveDialogueChain(source = {}) {
+    const s = source || {};
+    if (s.effectivePath === 'scriptwriter') return 'scriptwriter';
+    if (s.effectivePath !== 'standard' && s.scriptwriterMode === true) return 'scriptwriter';
+    return s.effectiveMode === 'single' ? 'standard_single' : 'standard_scene';
+  }
+
   /**
    * HISTORY-UX H1b：把本次 generateResponse 顶层五格归一成手动收束回执。
    * 五格必须同轮齐全才允许给出 effectivePath；缺格只报 null，绝不猜 standard。
@@ -5323,7 +5395,7 @@ class DialogueService {
    *   （`MemorySegmentService.collectEntryIdsFromBuildResult`）。缺省 null ⇒ **不写键、旧行为逐字**
    *   （open/append 内部各自只在非空时落 `metadata.memoryAnchors`）。
    */
-  static async saveMemory(gameId, userMessage, aiResponse, userId = null, characterId = null, aiText = '', character = null, saveId = null, aiSettings = null, yaoProfile = null, celestial = null, observationField = null, vrc = null, presentCharacterIds = [], speakerIds = [], speakerCharacters = [], presentCharacters = [], thoughtsByCharId = {}, pendingDestination = null, monologues = [], directorMode = null, inviteIntent = null, stayIntent = null, stayCharacterId = null, stayBlockStatus = null, memoryAnchors = null) {
+  static async saveMemory(gameId, userMessage, aiResponse, userId = null, characterId = null, aiText = '', character = null, saveId = null, aiSettings = null, yaoProfile = null, celestial = null, observationField = null, vrc = null, presentCharacterIds = [], speakerIds = [], speakerCharacters = [], presentCharacters = [], thoughtsByCharId = {}, pendingDestination = null, monologues = [], directorMode = null, inviteIntent = null, stayIntent = null, stayCharacterId = null, stayBlockStatus = null, memoryAnchors = null, dialogueChain = null) {
     // #region debug-point A:saveMemory-start
     __dbgReport('A', 'dialogueService.js:saveMemory', 'saveMemory 入口', { gameId, saveId, userId, characterId, userMessage: userMessage.substring(0, 50) });
     // #endregion
@@ -5438,7 +5510,9 @@ class DialogueService {
             memoryAnchors,
             // ★★V-19 P2c · X-3（additive 形参·**openDialogue 参数表末尾**）：续珠（跨珠续场）前因；
             //   缺省 null ⇒ 旧珠形状逐字不变（本链只在 M-1 命中时非 null）。
-            continuation
+            continuation,
+            // ★TD-20261226-GA1-OBSERVE：来源细分标（缺省 null ⇒ 旧形状不写键）
+            dialogueChain
           });
           dialogueBead = openResult?.sharedBead || null;
           Logger.debug(`[ChronicleV2-P1] 对话辰珠开珠: ${dialogueBead?.entryId}`);
@@ -5472,7 +5546,9 @@ class DialogueService {
             stayCharacterId,
             stayBlockStatus,
             // ★★MEMORY-SEG P2（Q-7）：本轮她记得的事入选 entryId（缺省 null ⇒ 不写键；跨轮并集在 appendRound 内算）
-            memoryAnchors
+            memoryAnchors,
+            // ★TD-20261226-GA1-OBSERVE：来源细分标（续珠同落；缺省 null ⇒ 旧形状不写键）
+            dialogueChain
           });
           // ★★DIALOGSEAL-P2A · B-2（判例㉑ 单口径）：**不要只取 sharedEntryId**。
           //   9 息封顶自动封珠时 appendRound 返回 `{ ...closeRes, autoSealed:true }`（closeRes 已按

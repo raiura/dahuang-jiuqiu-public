@@ -3,16 +3,16 @@
  * 点击、键盘、右浮动按钮、底部导航等
  */
 
-import { state, setState, isSealingLocked, isDialogueOpen, hasHerInvitePending } from './state.js?v=78';
-import { advanceDialogue, skipTypewriter, displayDialogueItem, fetchBackendHistory, closeCurrentDialogue, fetchAndMergeDialogueHistory, showDialogueMoveTimeLockToast } from './dialogue-service.js?v=78';
-import { cycleZoom } from './camera.js?v=78';
-import { loadScenePanel, loadCharacterPanel, loadFactionPanel, loadExperiencePanel, loadSettingsPanel, loadMenuPanel } from './panels.js?v=78';
-import { TYPEWRITER_SPEEDS } from './config.js?v=78';
-import { applyUISettings, setUISettings, getStoredUISettings } from './ui-settings.js?v=78';
+import { state, setState, isSealingLocked, isDialogueOpen, hasHerInvitePending } from './state.js?v=84';
+import { advanceDialogue, skipTypewriter, displayDialogueItem, fetchBackendHistory, closeCurrentDialogue, fetchAndMergeDialogueHistory, showDialogueMoveTimeLockToast } from './dialogue-service.js?v=84';
+import { cycleZoom } from './camera.js?v=84';
+import { loadScenePanel, loadCharacterPanel, loadFactionPanel, loadExperiencePanel, loadSettingsPanel, loadMenuPanel } from './panels.js?v=84';
+import { TYPEWRITER_SPEEDS } from './config.js?v=84';
+import { applyUISettings, setUISettings, getStoredUISettings } from './ui-settings.js?v=84';
 // ★★V-24 P2（TD-20261214-V24-P2 W-1/W-2/W-4）：快捷动作条 + 类别提示。
 //   本模块**不自己发送**（避免第二条发送链）：发送口由下面 `initQuickActions({ onSend })` 注入，
 //   空输入触发第一条走 `firstQuickActionText()`，两者最终都回到 `pushInputHistory + advanceDialogue`。
-import { initQuickActions, firstQuickActionText } from './quick-actions.js?v=78';
+import { initQuickActions, firstQuickActionText } from './quick-actions.js?v=84';
 
 const panelLoaders = {
     menu: loadMenuPanel,
@@ -52,7 +52,7 @@ let sealedToastShown = false;
 // ★TD-20261212-DIALOGSEAL-P2B：sealing 等待态的四类点击闸提示（封珠中，请稍候）。
 //   一次性提示由 dialogue-service 的 15s 提示 + 408 分支各自负责，这里**不吞**玩家动作（点了就说等）。
 function showSealingWaitToast() {
-    import('./menu-panel.js?v=78').then(m => m.showToast('封珠中…，请稍候', 'info')).catch(() => {});
+    import('./menu-panel.js?v=84').then(m => m.showToast('封珠中…，请稍候', 'info')).catch(() => {});
 }
 
 // TD-QMZ-006（2026-08-11）：时辰索引(0-11) → 地支名，口径与 hud.js getShichen 一致
@@ -70,7 +70,7 @@ function getHistoryDateKey(timestamp) {
 // ★D-4（2026-12-17·最小修复）：入口加载/打开失败时给玩家可见反馈；
 //   不改 V-25 显隐矩阵、不改结束/邀约两入口；取消不走这里。
 function showInvitePanelOpenFailure() {
-    import('./menu-panel.js?v=78')
+    import('./menu-panel.js?v=84')
         .then((m) => m.showToast('邀约面板没打开，这次没有发出邀请；对话还在。', 'error'))
         .catch(() => {});
 }
@@ -96,7 +96,7 @@ function promptPlayerInviteBeforeSeal() {
     return new Promise((resolve) => {
         (async () => {
             try {
-                const m = await import('./movement-dialog.js?v=78');
+                const m = await import('./movement-dialog.js?v=84');
                 const chars = (typeof m.presentCharacters === 'function') ? m.presentCharacters() : [];
                 if (!chars.length) { resolve(null); return; }
                 if (hasHerInvitePending(state.pendingDestination)) {
@@ -171,7 +171,7 @@ function reportSealResult(result, { inviteAsked = false } = {}) {
     }
     if (result && result.playerInviteRejected === true) {
         // 玩家邀约被入口闸拒（400 `PLAYER_INVITE_REJECTED`）：封珠未发生，只报原句。
-        import('./menu-panel.js?v=78').then(m => m.showToast(result.message || '这次邀约没成立', 'error')).catch(() => {});
+        import('./menu-panel.js?v=84').then(m => m.showToast(result.message || '这次邀约没成立', 'error')).catch(() => {});
         return;
     }
     const data = result?.data || result || null;
@@ -183,12 +183,12 @@ function reportSealResult(result, { inviteAsked = false } = {}) {
     if (alreadyClosed) {
         // 形状②「已封」→「此段已封珠」；形状③「真无会话」→「当前无对话」；均静默退场。
         const closedTip = (data && data.reason === 'no_open_bead') ? '当前无对话' : '此段已封珠';
-        import('./menu-panel.js?v=78').then(m => m.showToast(closedTip, 'info')).catch(() => {});
+        import('./menu-panel.js?v=84').then(m => m.showToast(closedTip, 'info')).catch(() => {});
         return;
     }
     if (result === null) {
         // 真失败（网络/5xx）：会话态与末轮意向未清，入口仍在 ⇒「请重试」是真的可重试。
-        import('./menu-panel.js?v=78').then(m => m.showToast('对话封珠失败，请重试', 'error')).catch(() => {});
+        import('./menu-panel.js?v=84').then(m => m.showToast('对话封珠失败，请重试', 'error')).catch(() => {});
         return;
     }
     // ★V-25 W-4：缺块 ⇒ 前台一句「她没接这个话头」（不编造她的态度、不冒充封珠失败）。
@@ -198,19 +198,19 @@ function reportSealResult(result, { inviteAsked = false } = {}) {
         const reason = data.manualSealRound.reason || '未知';
         const attempts = Number(data.manualSealRound.attempts) || 0;
         const tip = `她没能接上话，已按原样封珠（原因码：${reason}${attempts ? `，尝试 ${attempts} 次` : ''}）`;
-        import('./menu-panel.js?v=78').then(m => m.showToast(tip, 'info')).catch(() => {});
+        import('./menu-panel.js?v=84').then(m => m.showToast(tip, 'info')).catch(() => {});
     } else if (inviteMissing) {
-        import('./menu-panel.js?v=78').then(m => m.showToast('她没接这个话头', 'info')).catch(() => {});
+        import('./menu-panel.js?v=84').then(m => m.showToast('她没接这个话头', 'info')).catch(() => {});
     } else if (inviteResultTip) {
         // ★明确答复（decline/counter）优先于通用收尾提示：让「她没答应」说出来。
-        import('./menu-panel.js?v=78').then(m => m.showToast(inviteResultTip, 'info')).catch(() => {});
+        import('./menu-panel.js?v=84').then(m => m.showToast(inviteResultTip, 'info')).catch(() => {});
     } else if (advanceResult && advanceResult.gameTime) {
         const hour = advanceResult.gameTime.hour;
         const shichen = getShichenName(hour);
         const msg = shichen ? `对话已结束，时间推进至 ${shichen} 时` : '对话已结束，时间已推进';
-        import('./menu-panel.js?v=78').then(m => m.showToast(msg, 'success')).catch(() => {});
+        import('./menu-panel.js?v=84').then(m => m.showToast(msg, 'success')).catch(() => {});
     } else {
-        import('./menu-panel.js?v=78').then(m => m.showToast('对话已结束', 'info')).catch(() => {});
+        import('./menu-panel.js?v=84').then(m => m.showToast('对话已结束', 'info')).catch(() => {});
     }
 }
 
@@ -371,7 +371,7 @@ export function toggleAutoMode() {
             //   ⇒ 若不拦，走路时每 2.5s 就会把移动正文的逐字显影**一键跳完**（体验割裂）。
             //   为什么只 `return` 不 `clearInterval`：离开移动模式后自动播放应恢复原样，
             //   停掉再重建会让"玩家按过 A 键"这个事实在跨模式时丢掉。
-            if (state.layerMode === 'movement') return;
+            if (state.layerMode === 'movement' || state.layerMode === 'realm') return;
             if (state.typewriterActive) {
                 skipTypewriter();
             } else if (state.dialogueQueue && state.dialogueQueue.length > 0) {
@@ -402,6 +402,10 @@ function bindPanelTriggers() {
     const navMap = document.getElementById('nav-map');
     if (navMap) {
         navMap.addEventListener('click', () => {
+            if (state.layerMode === 'realm' || state._realmLoading) {
+                import('./realm-layer.js?v=84').then(m => m.showRealmParentToast()).catch(() => {});
+                return;
+            }
             // ★P2B 四类操作禁用之④ 场景移动入口：sealing 等待态不开地图窗（不开新入口去走移动链）
             if (isSealingLocked()) { showSealingWaitToast(); return; }
             // ★★DLGLOCK L-4（TD-20261214-DLGLOCK §一 · 乙案锁）：对话展开中**地图移动入口禁用**
@@ -422,7 +426,7 @@ function bindPanelTriggers() {
     if (navMessages) {
         navMessages.addEventListener('click', async () => {
             togglePanel('menu');                    // ★先开菜单面板
-            const { renderMessageSubmenu } = await import('./menu-panel.js?v=78');
+            const { renderMessageSubmenu } = await import('./menu-panel.js?v=84');
             renderMessageSubmenu();                 // ★直接进传音子菜单
         });
     }
@@ -475,6 +479,7 @@ function bindFloaters() {
 let skipInterval = null;
 function bindLongPressSkip(btn) {
     const startSkip = () => {
+        if (state.layerMode === 'realm') return;
         // ★C1.5 模式闸：移动模式没有"对话队列"可跳 —— 这只手要跳的是这一程的正文；
         //   ★★P4（2026-10-20）更正：移动的**翻页**归点正文 / 空格 / →（都不花息）；
         //     本快捷键在移动模式**只跳显影**（连点快进可能一路把队列读完，与"读一句点一下"的手感冲突）。
@@ -524,6 +529,7 @@ function bindLongPressSkip(btn) {
     });
     // 普通单击：仅跳过当前逐字/推进队列（不请求新 AI）
     btn.addEventListener('click', () => {
+        if (state.layerMode === 'realm') return;
         // ★C1.5：移动模式下这只手只保留"跳过显影"（正文的**翻页**归点正文/空格/→，★★P4）
         if (state.layerMode === 'movement') {
             if (state.typewriterActive) skipTypewriter();
@@ -771,6 +777,7 @@ export function loadHistoryPanel() {
                     console.log('[History] 引用玩家消息到输入框:', item.text);
                 }
             } else if (action === 'reread' && item.role === 'assistant') {
+                if (state.layerMode === 'realm') return;
                 // ★★C1.6（清单⑧·**堵一个现存洞**）：移动模式下「重读」会把历史里那句对话
                 //   直接铺进 `#dialogue-text`（`displayDialogueItem` 是全页 querySelector，
                 //   不认模式）⇒ 玩家走在路上点一下重读，"这一程"的正文就被上一段对白盖掉了。
@@ -783,7 +790,7 @@ export function loadHistoryPanel() {
                 if (state.layerMode === 'movement') return;
                 if (state.autoMode === true) {
                     toggleAutoMode();
-                    import('./menu-panel.js?v=78')
+                    import('./menu-panel.js?v=84')
                         .then(m => m.showToast('重读时已暂停自动播放；按 A 可重新开启', 'info'))
                         .catch(() => {});
                 }
@@ -974,7 +981,18 @@ export function bindEvents() {
     const sendBtn = document.getElementById('dialogue-send');
     if (input && sendBtn) {
         sendBtn.addEventListener('click', () => {
+            if (state._realmLoading) {
+                void import('./menu-panel.js?v=84').then(m => m.showToast('正在恢复游境，请稍候', 'info')).catch(() => {});
+                return;
+            }
             if (state.layerMode === 'movement') return;
+            if (state.layerMode === 'realm') {
+                const text = input.value.trim();
+                void import('./realm-layer.js?v=84')
+                    .then(m => m.continueRealmFromInput(text))
+                    .catch(error => console.warn('[Interactions] realm continue 失败:', error?.message || error));
+                return;
+            }
             // ★P2B 四类操作禁用之② 发送：sealing 等待态不请求 /api/dialogue（hud 也置了 disabled，这里兜闸）
             if (isSealingLocked()) { showSealingWaitToast(); return; }
             const text = input.value.trim();
@@ -995,8 +1013,20 @@ export function bindEvents() {
             input.value = '';
         });
         input.addEventListener('keydown', (e) => {
+            if (state._realmLoading) {
+                e.preventDefault();
+                void import('./menu-panel.js?v=84').then(m => m.showToast('正在恢复游境，请稍候', 'info')).catch(() => {});
+                return;
+            }
             // ★C1.5：移动模式下 Enter = 「继续」（由 movement-layer 绑定），本处理器整段让位
             if (state.layerMode === 'movement') return;
+            if (state.layerMode === 'realm' && e.key === 'Enter') {
+                e.preventDefault();
+                void import('./realm-layer.js?v=84')
+                    .then(m => m.continueRealmFromInput(input.value.trim()))
+                    .catch(error => console.warn('[Interactions] realm Enter 失败:', error?.message || error));
+                return;
+            }
             // ★P2B 四类操作禁用之① 输入框：sealing 等待态回车不发送
             if (isSealingLocked()) { showSealingWaitToast(); return; }
             if (e.key === 'Enter') {
@@ -1038,6 +1068,16 @@ export function bindEvents() {
         });
     }
 
+    const realmSealBtn = document.getElementById('realm-seal');
+    if (realmSealBtn) {
+        realmSealBtn.addEventListener('click', () => {
+            if (state.layerMode !== 'realm') return;
+            void import('./realm-layer.js?v=84')
+                .then(m => m.sealRealm())
+                .catch(error => console.warn('[Interactions] realm seal 失败:', error?.message || error));
+        });
+    }
+
     // ★★V-24 P2 W-2（TD-20261214-V24-P2）：快捷动作条接线 —— **本模块只注入发送口**。
     //   · 发送链仍只有一条：`pushInputHistory → advanceDialogue(text)`（与输入框/「发送」逐字同链）；
     //   · click 不直接调 `advanceDialogue`（quick-actions 的 handler 只调本回调）⇒ 不会出现第二份发送判据；
@@ -1046,6 +1086,7 @@ export function bindEvents() {
     initQuickActions({
         onSend: (actionText) => {
             if (state.layerMode === 'movement') return;
+            if (state.layerMode === 'realm') return;
             if (isSealingLocked()) { showSealingWaitToast(); return; }
             const text = String(actionText || '').trim();
             if (!text) return;
@@ -1066,6 +1107,12 @@ export function bindEvents() {
     if (closeBtn) {
         closeBtn.addEventListener('click', async () => {
             if (state.layerMode === 'movement') return; // 移动模式：见 movement-layer.js 的同名绑定
+            if (state.layerMode === 'realm') {
+                void import('./realm-layer.js?v=84')
+                    .then(m => m.leaveRealm())
+                    .catch(error => console.warn('[Interactions] realm leave 失败:', error?.message || error));
+                return;
+            }
             // ★P2B 四类操作禁用之③ 封珠按钮：sealing 等待态 ⇒ 不请求 /close、不弹失败，只提示等待
             if (isSealingLocked()) { showSealingWaitToast(); return; }
             // ★★MANUALCLOSE（C-5）：请求在途（她正在回应）⇒ **不许点结束**——
@@ -1080,7 +1127,7 @@ export function bindEvents() {
             if (state.dialogueMeta && state.dialogueMeta.phase === 'sealed') {
                 if (!sealedToastShown) {
                     sealedToastShown = true;
-                    import('./menu-panel.js?v=78').then(m => m.showToast('此段已封珠', 'info')).catch(() => {});
+                    import('./menu-panel.js?v=84').then(m => m.showToast('此段已封珠', 'info')).catch(() => {});
                 }
                 return;
             }
@@ -1108,6 +1155,7 @@ export function bindEvents() {
     if (inviteBtn) {
         inviteBtn.addEventListener('click', async () => {
             if (state.layerMode === 'movement') return;      // 移动模式不显示/不动作
+            if (state.layerMode === 'realm') return;
             if (isSealingLocked()) { showSealingWaitToast(); return; }
             if (state._dialogueLoading) {
                 console.info('[Interactions] 上一句仍在回应中（_dialogueLoading）⇒ 本次邀约不发起');
@@ -1116,7 +1164,7 @@ export function bindEvents() {
             if (state.dialogueMeta && state.dialogueMeta.phase === 'sealed') {
                 if (!sealedToastShown) {
                     sealedToastShown = true;
-                    import('./menu-panel.js?v=78').then(m => m.showToast('此段已封珠', 'info')).catch(() => {});
+                    import('./menu-panel.js?v=84').then(m => m.showToast('此段已封珠', 'info')).catch(() => {});
                 }
                 return;
             }

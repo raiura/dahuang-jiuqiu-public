@@ -3,17 +3,17 @@
  * 根据存档与世界状态更新顶部 HUD
  */
 
-import { state, setState, isSealingLocked, sealingWaitedMs, isDialogueOpen, hasHerInvitePending } from './state.js?v=78';
+import { state, setState, isSealingLocked, sealingWaitedMs, isDialogueOpen, hasHerInvitePending } from './state.js?v=84';
 // ★★V-25 W-2（TD-20261214-V25-INVITEFIX）：在场可邀判据**唯一实现** = `presentCharacters()`（movement-dialog 导出）；
 //   本文件「邀她同行」显隐直接复用，不自拼第二份"谁在场"（与 quick-actions 同纪律）。
-import { presentCharacters } from './movement-dialog.js?v=78';
+import { presentCharacters } from './movement-dialog.js?v=84';
 // ★2026-10-10（`TD-20261010-VOICE-TOKEN-UI`）：`getWorldState` / `getGameTime` **提为公共模块** ——
 //   ★本文件原有一份，而 `panels.js` / `time-axis.js` **各写了一遍逐字相同的实现**
 //     （`worldState.gameTime || worldState.time || {}`）⇒ ★按本仓「不重复实现」纪律收敛到一处。
-import { getWorldState, getGameTime } from './game-time.js?v=78';
-import { worldApi } from './api.js?v=78';
-import { updateTimeAxis } from './time-axis.js?v=78';
-import { refreshParticles, readQiConcentration } from './particle-background.js?v=78';
+import { getWorldState, getGameTime } from './game-time.js?v=84';
+import { worldApi } from './api.js?v=84';
+import { updateTimeAxis } from './time-axis.js?v=84';
+import { refreshParticles, readQiConcentration } from './particle-background.js?v=84';
 
 const ELEMENT_MAP = {
     wood: '木',
@@ -153,7 +153,7 @@ export function shouldShowInviteButton({ inDialogue = false, herInvitePending = 
 function applySealingLock(locked) {
     const on = !!locked;
     // 与"请求在途"组合：sealing 解除时不得把 loading 中的输入/发送一起放行（否则可重复提交）
-    const loading = !!state._dialogueLoading;
+    const loading = state.layerMode === 'realm' ? !!state._realmLoading : !!state._dialogueLoading;
 
     const input = document.getElementById('dialogue-input');      // ① 输入框
     const sendBtn = document.getElementById('dialogue-send');      // ② 发送按钮
@@ -227,7 +227,7 @@ function maybeRestoreDialogueOnBoot() {
         return;
     }
     dialogueBootChecked = true;
-    import('./dialogue-service.js?v=78')
+    import('./dialogue-service.js?v=84')
         .then((m) => m.restoreActiveDialogueFromServer(state.saveId))
         .catch((e) => console.warn('[HUD] 恢复 open 对话失败（静默·逃生读口不阻断）:', e && e.message));
 }
@@ -245,7 +245,7 @@ function maybeRestoreSealingOnBoot() {
     if (sealingBootChecked) return;
     if (!state.save) return; // 存档尚未拉取 ⇒ 下次 updateHUD 再试（仍不新增请求）
     sealingBootChecked = true;
-    import('./dialogue-service.js?v=78')
+    import('./dialogue-service.js?v=84')
         .then(m => m.restoreSealingFromSave(state.save))
         .catch(e => console.warn('[HUD] 封珠锁刷新恢复失败（静默）:', e.message));
 }
@@ -299,17 +299,20 @@ export function updateHUD() {
     // ★★TD-20261212-DIALOGSEAL-P2B：`phase==='sealing'` = **封珠等待中**（请求在途 / 服务端 sealing
     //   标记在场）⇒ 四类操作禁用（见下方 `applySealingLock` 唯一清单）、封珠按钮同时归入"非对话中"
     //   （隐藏），HUD 时间位显示「封珠中…」+ 已等毫秒。判据只读 `state.dialogueMeta`（不新造开关）。
-    const sealing = isSealingLocked(dialogueMeta);
+    const sealing = state.layerMode !== 'realm' && isSealingLocked(dialogueMeta);
     const sealed = !!(dialogueMeta && dialogueMeta.phase === 'sealed');
     // ★★DLGLOCK L-3/L-7：对话展开中判据走 state.js `isDialogueOpen()`（唯一出处）；
     //   `!sealed` 保留（墓碑不显按钮的既有语义 + P2A 锚6 反向钉）。
+    // 普通对话保留原判据与原调用；realm 只在同一 HUD 出口显式分叉。
     const dialogueOpen = isDialogueOpen(dialogueMeta);
-    const inDialogue = !!(dialogueOpen && !sealed);
+    const inDialogue = state.layerMode !== 'realm' && !!(dialogueOpen && !sealed);
     const inMovement = state.layerMode === 'movement';
+    const inRealm = state.layerMode === 'realm';
     applySealingLock(sealing);
     // ★★DLGLOCK L-4：对话展开中禁时间轴三按钮 + 地图入口（sealing 四禁逐字不动，见 applyDialogueOpenLock）
-    applyDialogueOpenLock(dialogueOpen);
-    if (closeBtn) closeBtn.classList.toggle('hidden', !(inDialogue || inMovement));
+    if (inRealm) applyDialogueOpenLock(true);
+    else applyDialogueOpenLock(dialogueOpen);
+    if (closeBtn) closeBtn.classList.toggle('hidden', !(inDialogue || inMovement || inRealm));
     // ★★V-25 W-1/W-2（TD-20261214-V25-INVITEFIX）：独立「邀她同行」按钮显隐——
     //   只在对话展开中显示；**她已在邀你（pendingDestination.characterId）⇒ 隐藏**（她的邀请优先）；
     //   本场无人可邀 ⇒ 不显示（判据复用 `presentCharacters()`）。移动模式/已封/sealing 一律不显示。
@@ -321,7 +324,9 @@ export function updateHUD() {
             presentCount: presentCharacters().length
         }));
     }
-    if (sealing) {
+    if (inRealm) {
+        setText('hud-time', `${shichen}·游境静读`);
+    } else if (sealing) {
         setText('hud-time', `${shichen}·${formatSealingWaitText(dialogueMeta)}`);
     } else if (sealed) {
         setText('hud-time', `${shichen}·此段已封珠`);

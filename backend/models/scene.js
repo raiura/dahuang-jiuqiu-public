@@ -5,6 +5,91 @@ const mongoose = require('mongoose');
 //   本批**不改**该 schema（Object 共用），0..11 由**写口 Joi + birthTimeGuard** 守。
 const { SpacetimeSchema } = require('./shared/xiang-core');
 
+const realmAuthorBlueprintSchema = new mongoose.Schema({
+  passageKey: { type: String, required: true, match: /^[a-z][a-z0-9-]{1,47}$/ },
+  displayName: { type: String, trim: true, maxlength: 24, default: '' },
+  discoveryMode: { type: String, required: true, enum: ['open', 'observe', 'explore'], default: 'open' },
+  entryPrompt: { type: String, trim: true, maxlength: 80, default: '' },
+  interactionMode: { type: String, required: true, enum: ['terminal', 'explore'], default: 'terminal' },
+  clues: {
+    type: [{ type: String, trim: true, minlength: 1, maxlength: 12 }],
+    default: [],
+    validate: {
+      validator: value => Array.isArray(value) && value.length <= 8
+        && new Set(value).size === value.length,
+      message: 'clues 最多 8 项且逐项唯一'
+    }
+  },
+  enabled: { type: Boolean, required: true, default: true },
+  dimension: { type: String, required: true, enum: ['地底', '地表', '人境', '天际', '灵脉', '虚空'] },
+  theme: { type: String, required: true, trim: true, maxlength: 40 },
+  titleSuffix: { type: String, required: true, enum: ['回音', '旧痕', '余光', '沉响'] },
+  motifs: {
+    type: [{ type: String, trim: true, minlength: 1, maxlength: 12 }],
+    required: true,
+    validate: {
+      validator: value => Array.isArray(value) && value.length >= 1 && value.length <= 6
+        && new Set(value).size === value.length,
+      message: 'motifs 须为 1–6 项且逐项唯一'
+    }
+  },
+  atmosphere: { type: String, required: true, enum: ['寒', '幽', '静', '明', '空'] },
+  evidenceRefs: {
+    type: [{ type: String, trim: true, minlength: 1, maxlength: 80 }],
+    required: true,
+    validate: {
+      validator: value => Array.isArray(value) && value.length >= 1 && value.length <= 8
+        && new Set(value).size === value.length,
+      message: 'evidenceRefs 须为 1–8 条且逐项唯一'
+    }
+  },
+  scope: { type: String, required: true, enum: ['save'], default: 'save' },
+  terminal: { type: Boolean, required: true, enum: [true], default: true }
+}, { _id: false });
+
+const realmDesignSchema = new mongoose.Schema({
+  authorBlueprints: {
+    type: [realmAuthorBlueprintSchema],
+    required: true,
+    default: [],
+    validate: {
+      validator: value => Array.isArray(value) && value.length <= 16
+        && new Set(value.map(item => item.passageKey)).size === value.length,
+      message: 'authorBlueprints 最多 16 份且 passageKey 必须唯一'
+    }
+  },
+  aiPolicy: {
+    mode: { type: String, required: true, enum: ['off', 'assist', 'save_auto'] },
+    allowedDimensions: {
+      type: [{ type: String, enum: ['地底', '地表', '人境', '天际', '灵脉', '虚空'] }],
+      default: [],
+      validate: {
+        validator: value => Array.isArray(value) && value.length <= 6 && new Set(value).size === value.length,
+        message: 'allowedDimensions 最多 6 项且逐项唯一'
+      }
+    },
+    allowedThemes: {
+      type: [{ type: String, trim: true, minlength: 1, maxlength: 40 }],
+      default: [],
+      validate: {
+        validator: value => Array.isArray(value) && value.length <= 16 && new Set(value).size === value.length,
+        message: 'allowedThemes 最多 16 项且逐项唯一'
+      }
+    },
+    allowedMotifs: {
+      type: [{ type: String, trim: true, minlength: 1, maxlength: 12 }],
+      default: [],
+      validate: {
+        validator: value => Array.isArray(value) && value.length <= 32 && new Set(value).size === value.length,
+        message: 'allowedMotifs 最多 32 项且逐项唯一'
+      }
+    },
+    interactionMode: { type: String, required: false, enum: ['terminal', 'explore'], default: undefined },
+    maxPassagesPerSave: { type: Number, required: true, min: 1, max: 16 },
+    terminal: { type: Boolean, required: true, enum: [true], default: true }
+  }
+}, { _id: false });
+
 /**
  * 场景配置模型
  * 存储游戏内的场景定义：地点、时辰氛围、相邻场景、可交互物件
@@ -218,6 +303,9 @@ const sceneSchema = new mongoose.Schema({
   //   · ★只影响 Prompt 注入口：**不改 `sixViews` 数据**、**不改凝练/变爻链路**（S0A 令 §一）。
   //   · 渲染侧：`WorldLayerRenderer._renderSixViewMaterial`（单段头+逐维行·空则零段）。
   sixViewPrompt: { type: String, enum: ['off', 'on'], default: 'off' },
+
+  // P2.5A：作者图纸与 AI 档内生成规则的唯一生产设计权威；null/缺字段=未配置。
+  realmDesign: { type: realmDesignSchema, default: null },
 
   // ========== 世界入口标记 ==========
   // isStartScene 标记建议的默认出生点，实际出生点由玩家在存档创建时自选

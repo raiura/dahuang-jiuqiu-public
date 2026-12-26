@@ -158,7 +158,8 @@ const SceneOps = {
             //   为什么：Undo 的 PROPERTY_CHANGE 支是 `updateScene(scene._id, oldValues)`（undo-manager.js:103-108）
             //   ⇒ 快照里没有这个键，撤销时旧值不会回写 ⇒ 出生时间在 Undo/重做之间**静默丢失**。
             //   `?? null`：库里未设时是 null（模型 default:null）；而 `JSON.stringify(undefined)` 会抛，故先归 null。
-            birthTime: JSON.parse(JSON.stringify(scene.birthTime ?? null))
+            birthTime: JSON.parse(JSON.stringify(scene.birthTime ?? null)),
+            realmDesign: JSON.parse(JSON.stringify(scene.realmDesign ?? null))
         };
         const updates = {
             sceneName: document.getElementById('propSceneName')?.value?.trim(),
@@ -191,6 +192,14 @@ const SceneOps = {
             freeMovement: document.getElementById('propFreeMovement')?.checked || false,
             ...HexagramEditor.collectData()
         };
+        const _realmCollected = SceneRealmEditor.collectData();
+        if (_realmCollected.error) {
+            Toast.show(_realmCollected.error, 'error');
+            return;
+        }
+        if (_realmCollected.present && _realmCollected.submit) {
+            updates.realmDesign = JSON.parse(JSON.stringify(_realmCollected.value));
+        }
         // ★★TD-20261013-SCENEDESC-UI（P-1 补口·**保守提交纪律**）：场景**主描述**
         //   ★病：本 `updates` 原不含 `description`（后端 validator 其实允许，缺的只是"面板没有框"）。
         //   ★安全写法：**框存在才提交该字段**；框不存在则**整键不出现** ⇒ 后端 `data` 里没这个键 =
@@ -233,6 +242,9 @@ const SceneOps = {
             if (scene._id) {
                 const result = await EditorAPI.updateScene(scene._id, updates);
                 if (result.success) {
+                    if (_realmCollected.present && _realmCollected.submit) {
+                        SceneRealmEditor.didSave(scene.sceneId, _realmCollected.value);
+                    }
                     UndoManager.record(UndoManager.OP_TYPES.PROPERTY_CHANGE, {
                         undo: { sceneId: scene.sceneId, oldValues },
                         redo: { sceneId: scene.sceneId, newValues: updates }
@@ -242,6 +254,9 @@ const SceneOps = {
                     Toast.show(result.message || '保存失败', 'error');
                 }
             } else {
+                if (_realmCollected.present && _realmCollected.submit) {
+                    SceneRealmEditor.didSave(scene.sceneId, _realmCollected.value);
+                }
                 Toast.show('本地修改已保存', 'info');
             }
             editor.refreshAll();
@@ -395,4 +410,3 @@ const SceneOps = {
         }
     }
 };
-

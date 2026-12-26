@@ -853,7 +853,10 @@ class ChronicleService {
           gameId, saveId, layer: 1,
           'spacetime.year': year, 'spacetime.month': month, 'spacetime.day': day,
           condensedTo: { $exists: false },
-          'metadata.consolidationBlocked': { $ne: true }
+          'metadata.consolidationBlocked': { $ne: true },
+          // ★2026-12-25 L-06 补功课（凝练源池 taint 漏闸修复）：tainted 珠永不进正常日凝练候选（与雷批 tainted 不凝练一致）；
+          //   注意下方 allL1Owners 故意不排 tainted（它负责判存在性并阻挡 trail-only 旁支），仅在此处排候选。
+          'metadata.claimsAudit.tainted': { $ne: true }
         }},
         { $group: {
           _id: { ownerType: '$ownerType', ownerId: '$ownerId' },
@@ -1253,7 +1256,8 @@ class ChronicleService {
         { $match: {
           gameId, saveId, layer: { $in: [1, 2] },
           'spacetime.year': year, 'spacetime.month': month,
-          condensedTo: { $exists: false }
+          condensedTo: { $exists: false },
+          'metadata.claimsAudit.tainted': { $ne: true }
         }},
         { $group: { _id: { ownerType: '$ownerType', ownerId: '$ownerId' }, entryId: { $first: '$entryId' } } }
       ]);
@@ -1442,7 +1446,8 @@ class ChronicleService {
           gameId, saveId,
           layer: { $in: [1, 2, 3] },
           'spacetime.year': year,
-          condensedTo: { $exists: false }
+          condensedTo: { $exists: false },
+          'metadata.claimsAudit.tainted': { $ne: true }
         }},
         { $group: { _id: { ownerType: '$ownerType', ownerId: '$ownerId' }, entryId: { $first: '$entryId' } } }
       ]);

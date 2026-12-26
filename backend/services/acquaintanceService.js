@@ -657,14 +657,16 @@ function _identityDisciplineLine(hasPlayerRenownSupport) {
 
 /**
  * ★N-4 乙闸【玩家之名】注记文案单源（P1 §二.1·两链同文禁手抄·判例㉑）。
- * renown+arrived ⇒ 名动一方；否则（未闻名/闻名未至）⇒ 来历未知；null/非法 ⇒ ''（缺省诚实零行）。
+ * renown+arrived ⇒ 名动一方；否则（未闻名/闻名未至）⇒ 江湖传闻未至；null/非法 ⇒ ''（缺省诚实零行）。
  * 全角括号·禁【】（N-19 段界识别纪律）。
+ * ★C 轻量（雷 2026-12-26 A+C 定音）：旧文案「（此人来历未知·NPC 不知其名号）」把「名望传闻未至」误写成「不知名字」，
+ *   与【玩家角色设定】的姓名行冲突致称谓摇摆（荒逆/您/殿下）；现改为准确的名望事实表述（只改事实标签，不加规则句）。
  */
 function playerRenownNote(pr) {
   if (!pr || typeof pr !== 'object') return '';
   return (pr.renown && pr.arrived)
     ? '（此人名动一方：可提及其事迹·语气可带久仰）'
-    : '（此人来历未知·NPC 不知其名号）';
+    : '（江湖传闻未至：NPC 尚未听闻此人行迹名声）';
 }
 
 module.exports = {

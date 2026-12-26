@@ -148,7 +148,9 @@ const chronicleV2Schema = new mongoose.Schema({
            //   ★与 source:'told' **同批**落下（坑 A 血证：enum 与锚同批，不许分两次提交）；
            //   ★写口唯一 = `ChronicleService.record`（T-2 结构链镜像珠 / T-3 语义结算接线·T-1 不接写口）；
            //   ★**不进框架层**（框架=她活过什么·防失真 T-4·判13 红线）。
-           'told'],
+           'told',
+           // P2.5C（TD-20261225-REALM-P25C）：首次 sealed 后派生的玩家游境经历珠。
+           'realm'],
     required: true
   },
 
@@ -156,7 +158,7 @@ const chronicleV2Schema = new mongoose.Schema({
   // 用于区分普通场景珠子、移动辰珠、凝练产物等
   beadType: {
     type: String,
-    enum: ['scene', 'movement', 'reflection', 'celestial', 'consolidated', 'object', 'world', 'item', 'message', ''],
+    enum: ['scene', 'movement', 'reflection', 'celestial', 'consolidated', 'object', 'world', 'item', 'message', 'realm', ''],
     default: 'scene'
   },
 
@@ -955,6 +957,8 @@ const chronicleV2Schema = new mongoose.Schema({
   //   metadata.toldFrom: String      ★知识源珠 entryId（hop 复算与追溯的锚——不指交互珠）
   //   metadata.toldVia: String       镜像珠/交互珠/对话共享珠 entryId（本次告知的载体）
   //   metadata.toldHop: Number       手数（★机器算：源珠是 told 则 源hop+1·否则 1；超 3 手不落珠·Q-2 乙案）
+  //   metadata.toldStance?: '信'|'半信'|'疑'  ★条件可选扩展键（TD-20261226-CHAR-AND-INTEL-FIX · W-2）：听者态度非空合法才落；
+  //                      旧珠/未给 stance 时无此键（保持旧五键形状）⇒ 渲染省略态度段，Mixed 零 schema 改动。
   //   ── 镜像珠（观外共位·B 侧·eventType 沿用交互珠原值·T-2 结构链写）三键 ──
   //   metadata.mirrorOf: String      原交互珠 entryId（★去重判据同键：同 mirrorOf 不重复落）
   //   metadata.tellCandidate: {from:String, candidates:[{entryId:String, summary:String(≤80字)}],
@@ -1006,6 +1010,8 @@ const chronicleV2Schema = new mongoose.Schema({
   //       只 `initiator` 不同（D3）；`ownerCharacterId`/`toScene` 语义不变（`toScene:null` = 同场，W-4）。
   //     · 写口唯一 = `dialogueBeadService.closeDialogue`（段 2.7 之后、同一 `$set`）；她发起 ⇒ **不写该键**。
   //     · **不写** `metadata.invite`（那是她的意向；玩家意向不进她的标记）。
+  // P2.5C：metadata.realm={localRealmId,parentSceneId,passageKey,blueprintId,origin,
+  //   designDigest,evidenceDigest,terminal:true}；只做派生溯源，不反控运行态。
   metadata: {
     type: mongoose.Schema.Types.Mixed,
     default: {}

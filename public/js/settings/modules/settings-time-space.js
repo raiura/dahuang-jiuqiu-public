@@ -65,6 +65,8 @@
     let charactersList = [];
     let editingSceneId = null;
     let currentTab = 'spacetime';
+    // A1-3（2026-12-26）：历法配置未保存修改标记
+    let calendarDirty = false;
 
     /**
      * 统一解析当前游戏 ID（同步）
@@ -101,18 +103,67 @@
         return raw;
     }
 
-    // ==================== Tab 切换 ====================
-    function switchTimeSpaceTab(tabName) {
-        currentTab = tabName;
+    // ==================== A1-1（2026-12-26）：URL tab 解析与页签视觉切换 ====================
+    const TIME_SPACE_TABS = ['spacetime', 'scenes', 'schedules', 'worldChronicle'];
+
+    function resolveInitialTimeSpaceTab() {
+        const raw = new URLSearchParams(window.location.search).get('tab');
+        return TIME_SPACE_TABS.includes(raw) ? raw : 'spacetime';
+    }
+
+    function applyTimeSpaceTabVisual(tabName) {
         document.querySelectorAll('#timeSpaceTabs .tab').forEach(t => {
             t.classList.toggle('active', t.dataset.timespaceTab === tabName);
         });
         const tabContent = document.getElementById('timeSpaceTabContent');
-        if (tabContent) tabContent.style.display = 'block';
+        if (tabContent) {
+            tabContent.classList.add('active');
+            tabContent.style.display = 'block';
+        }
         document.querySelectorAll('.ts-tab-panel').forEach(p => {
             p.style.display = p.id === 'ts-panel-' + tabName ? 'block' : 'none';
             p.classList.toggle('active', p.id === 'ts-panel-' + tabName);
         });
+    }
+
+    // ==================== A1-3（2026-12-26）：未保存修改（dirty）保护 ====================
+    function setCalendarDirty(dirty) {
+        calendarDirty = !!dirty;
+        const indicator = document.getElementById('calendarDirtyIndicator');
+        if (indicator) indicator.style.display = calendarDirty ? 'inline-block' : 'none';
+        const saveBtn = document.getElementById('saveCalendarBtn');
+        if (saveBtn) saveBtn.dataset.dirty = calendarDirty ? 'true' : 'false';
+    }
+
+    function isCalendarDirty() {
+        return calendarDirty;
+    }
+
+    function markCalendarDirty() {
+        if (!calendarDirty) setCalendarDirty(true);
+    }
+
+    function isScheduleEditorDirty() {
+        return !!(window.ScheduleEditor && typeof window.ScheduleEditor.isDirty === 'function' && window.ScheduleEditor.isDirty());
+    }
+
+    function confirmDiscardCalendarChanges(reason) {
+        if (!calendarDirty) return true;
+        return confirm(`历法配置有未保存的修改，${reason}将丢失这些修改。确定继续吗？`);
+    }
+
+    // ==================== Tab 切换 ====================
+    function switchTimeSpaceTab(tabName) {
+        // A1-1/A1-3：未保存保护——离开时空体系页签会重新加载服务端数据，先确认
+        if (currentTab === 'spacetime' && calendarDirty) {
+            if (!confirmDiscardCalendarChanges('切换页签')) return false;
+            setCalendarDirty(false);
+        } else if (currentTab === 'schedules' && tabName !== 'schedules' && isScheduleEditorDirty()) {
+            if (!confirm('角色日程有未保存的修改，切换页签后可能丢失这些修改。确定继续吗？')) return false;
+        }
+        currentTab = tabName;
+        applyTimeSpaceTabVisual(tabName);
+        updateTimeSpaceSaveContext();
 
         if (tabName === 'spacetime') {
             initSpacetimePanel();
@@ -133,6 +184,38 @@
     function getCurrentSaveId() {
         const selector = document.getElementById('saveSelector');
         return selector ? selector.value : null;
+    }
+
+    // ==================== A1-5（2026-12-26）：存档上下文只读提示条 ====================
+    function resolveSaveContextInfo() {
+        const selector = document.getElementById('saveSelector');
+        let saveId = selector && selector.value ? selector.value : '';
+        let label = '';
+        if (saveId && selector.options) {
+            const opt = Array.from(selector.options).find(o => o.value === saveId);
+            if (opt) label = String(opt.textContent || '').replace(/\s+/g, ' ').trim();
+        }
+        if (!saveId && window.currentSaveId) saveId = String(window.currentSaveId);
+        if (!saveId) {
+            try {
+                saveId = window.localStorage.getItem('galgame_current_save_id') || '';
+            } catch (err) {
+                saveId = '';
+            }
+        }
+        return { saveId, label };
+    }
+
+    function updateTimeSpaceSaveContext() {
+        const bar = document.getElementById('timeSpaceSaveContext');
+        if (!bar) return;
+        const { saveId, label } = resolveSaveContextInfo();
+        bar.dataset.saveId = saveId || '';
+        if (saveId) {
+            bar.textContent = `当前操作存档：${label ? label + '（' + saveId + '）' : saveId}`;
+        } else {
+            bar.textContent = '当前操作存档：未选择存档（时空配置的日程/天下大势将按默认档读写）';
+        }
     }
 
     // ==================== 通用工具 ====================
@@ -268,6 +351,8 @@
                     <div class="page-actions">
                         <button class="btn btn-primary" id="saveCalendarBtn" data-action="saveCalendarConfig">💾 保存时空配置</button>
                         <button class="btn btn-secondary" data-action="refreshSpacetimeData">🔄 刷新数据</button>
+                        <!-- A1-3（2026-12-26）：未保存修改标记 -->
+                        <span id="calendarDirtyIndicator" class="ts-dirty-indicator" style="display: none;">● 有未保存的修改</span>
                     </div>
                 </div>
             `;
@@ -279,6 +364,7 @@
         renderMonthsTable();
         renderHoursTable();
         updateCalendarPreview();
+        setCalendarDirty(calendarDirty);
         // SETTINGS-P3-2026-0723: loadHuangjiRuntimeData() 调用已随 Chronicle 统计块移除
     }
 
@@ -426,12 +512,29 @@
     }
 
     function onMonthsPerYearChange() {
-        const newCount = parseInt(document.getElementById('calMonthsPerYear')?.value) || 12;
-        const currentMonths = calendarData?.timeUnits?.month?.months || [];
+        const input = document.getElementById('calMonthsPerYear');
+        const newCount = parseInt(input?.value) || 12;
+        // A1-6（2026-12-26）：从当前表格行读取月份（保留未保存的编辑），减少月数会销毁多余月份故先确认
+        const rows = Array.from(document.querySelectorAll('#monthsTable tbody tr'));
+        const currentMonths = rows.length > 0
+            ? rows.map((row, i) => ({
+                index: i + 1,
+                name: row.querySelector('.month-name')?.value || '',
+                season: row.querySelector('.month-season')?.value || '',
+                atmosphere: row.querySelector('.month-atmosphere')?.value || ''
+            }))
+            : (calendarData?.timeUnits?.month?.months || []);
+        if (newCount < currentMonths.length) {
+            const removed = currentMonths.length - newCount;
+            if (!confirm(`每年月数将从 ${currentMonths.length} 减为 ${newCount}，超出的 ${removed} 个月份（名称/季节/氛围）会被移除。确定继续吗？`)) {
+                if (input) input.value = currentMonths.length;
+                return false;
+            }
+        }
         const seasons = ['春', '夏', '秋', '冬'];
         const months = [];
         for (let i = 1; i <= newCount; i++) {
-            const existing = currentMonths.find(m => m.index === i);
+            const existing = currentMonths.find(m => m.index === i) || currentMonths[i - 1];
             months.push({
                 index: i,
                 name: existing?.name || `第${i}月`,
@@ -445,6 +548,8 @@
         calendarData.timeUnits.month.months = months;
         renderMonthsTable();
         updateCalendarPreview();
+        markCalendarDirty();
+        return true;
     }
 
     function renderMonthsTable() {
@@ -485,6 +590,7 @@
             <td><button class="btn btn-sm btn-danger" data-action="removeMonthRow">🗑️</button></td>
         `;
         tbody.appendChild(tr);
+        markCalendarDirty();
         updateCalendarPreview();
     }
 
@@ -499,6 +605,7 @@
                 if (idxInput) idxInput.value = i + 1;
             });
         }
+        markCalendarDirty();
         updateCalendarPreview();
     }
 
@@ -547,12 +654,14 @@
             <td><button class="btn btn-sm btn-danger" data-action="removeHourRow">🗑️</button></td>
         `;
         tbody.appendChild(tr);
+        markCalendarDirty();
         updateCalendarPreview();
     }
 
     function removeHourRow(btn) {
         const tr = btn.closest('tr');
         if (tr) tr.remove();
+        markCalendarDirty();
         updateCalendarPreview();
     }
 
@@ -699,6 +808,7 @@
                 calendarData = result.data;
                 showTsToast(result.message || '历法配置已保存', 'success');
                 updateCalendarPreview();
+                setCalendarDirty(false);
             } else {
                 showTsToast(result.message || '保存失败', 'error');
             }
@@ -725,6 +835,7 @@
                 const deleteBtn = document.getElementById('deleteCalendarBtn');
                 if (deleteBtn) deleteBtn.style.display = 'none';
                 initCalendarEditor();
+                setCalendarDirty(false);
             } else {
                 showTsToast(result.message || '删除失败', 'error');
             }
@@ -761,6 +872,8 @@
             if (deleteBtn) {
                 deleteBtn.style.display = calendarData ? 'inline-block' : 'none';
             }
+            // A1-3（2026-12-26）：重载服务端数据后清除未保存标记
+            setCalendarDirty(false);
         }
     }
 
@@ -1009,19 +1122,38 @@
                 if (action === 'addMonthRow') { addMonthRow(); return; }
                 if (action === 'addHourRow') { addHourRow(); return; }
                 if (action === 'saveCalendarConfig') { saveCalendarConfig(); return; }
-                if (action === 'refreshSpacetimeData') { refreshSpacetimeData(); return; }
+                if (action === 'refreshSpacetimeData') {
+                    // A1-3（2026-12-26）：刷新会用服务端数据重渲染，先确认未保存修改
+                    if (!confirmDiscardCalendarChanges('刷新数据')) return;
+                    setCalendarDirty(false);
+                    refreshSpacetimeData();
+                    return;
+                }
                 // ★TD-FACTIONREL-TL4：天下大势编辑器入口（Q-1 A 案·跳 qianlong-editor 复用 TL-3）
                 if (action === 'openWorldChronicleEditor') { openWorldChronicleEditor(); return; }
                 if (action === 'openWorldChronicleTemplate') { openWorldChronicleTemplate(); return; }
             });
 
+            // A1-3（2026-12-26）：历法表单输入/变更即标记未保存（仅时空体系面板内）
+            timeSpaceTabContent.addEventListener('input', (e) => {
+                const target = e.target;
+                if (!target || !target.closest || !target.closest('#ts-panel-spacetime')) return;
+                if (target.id === 'calMonthsPerYear') return; // 由 change 分支按确认结果标记
+                markCalendarDirty();
+            });
+
             // 每年月数输入
             // SETTINGS-P3-2026-0723: huangjiLayerSelect 已随时间线预览块删除，原 onHuangjiLayerChange 分支移除
             timeSpaceTabContent.addEventListener('change', (e) => {
-                if (e.target.id === 'calMonthsPerYear' && typeof onMonthsPerYearChange === 'function') {
-                    onMonthsPerYearChange();
+                const target = e.target;
+                if (!target || !target.closest || !target.closest('#ts-panel-spacetime')) return;
+                if (target.id === 'calMonthsPerYear' && typeof onMonthsPerYearChange === 'function') {
+                    const wasDirty = calendarDirty;
+                    const applied = onMonthsPerYearChange();
+                    if (!applied) setCalendarDirty(wasDirty);
                     return;
                 }
+                markCalendarDirty();
             });
 
             // 月份/时辰表格删除按钮委托
@@ -1045,6 +1177,17 @@
                 });
             }
         }
+
+        // A1-5（2026-12-26）：存档上下文提示条随 #saveSelector 变化/重建同步（只读）
+        const saveSelector = document.getElementById('saveSelector');
+        if (saveSelector) {
+            saveSelector.addEventListener('change', updateTimeSpaceSaveContext);
+            if (typeof MutationObserver === 'function') {
+                const observer = new MutationObserver(() => updateTimeSpaceSaveContext());
+                observer.observe(saveSelector, { childList: true, subtree: true, characterData: true });
+            }
+        }
+        updateTimeSpaceSaveContext();
     }
     // ==================== 主初始化 & 数据加载 ====================
     function initTimeSpaceModule() {
@@ -1053,6 +1196,12 @@
 
         // 绑定静态内联事件迁移后的 DOM 事件
         bindTimeSpaceStaticEvents();
+
+        // A1-1（2026-12-26）：首开不再空白——按 URL tab 参数（缺省 spacetime）先落视觉态，再按原分支加载数据
+        const initialTab = resolveInitialTimeSpaceTab();
+        currentTab = initialTab;
+        applyTimeSpaceTabVisual(initialTab);
+        updateTimeSpaceSaveContext();
 
         // 场景表格事件委托（替代 inline onclick，解决 XSS/语法风险）
         const scenesTable = document.getElementById('scenesTable');
@@ -1096,13 +1245,18 @@
             if (window.ScheduleEditor && typeof window.ScheduleEditor.initScheduleEditor === 'function') {
                 window.ScheduleEditor.initScheduleEditor();
             }
-            switchTimeSpaceTab('spacetime');
+            switchTimeSpaceTab(initialTab);
         }
     }
 
     async function loadTimeSpaceData() {
         tsGameId = await resolveGameIdAsync();
         console.log('[TimeSpace] loadTimeSpaceData called, window.gameId:', window.gameId, 'tsGameId:', tsGameId);
+        // A1-3（2026-12-26）：重新加载服务端数据会覆盖未保存的历法修改，先确认（首次加载 dirty=false 不弹）
+        if (currentTab === 'spacetime' && calendarDirty) {
+            if (!confirmDiscardCalendarChanges('重新加载数据')) return;
+            setCalendarDirty(false);
+        }
         if (!tsGameId) {
             // 没有游戏ID时，显示默认表单但提示需要保存
             showTsToast('提示：时空配置需要先保存游戏才能持久化到后端', 'warning');
@@ -1167,6 +1321,8 @@
     window.initTimeSpaceModule = initTimeSpaceModule;
     window.loadTimeSpaceData = loadTimeSpaceData;
     window.getCurrentSaveId = getCurrentSaveId;
+    window.isCalendarDirty = isCalendarDirty;
+    window.updateTimeSpaceSaveContext = updateTimeSpaceSaveContext;
 
     // 暴露 TimeSpaceState 供 ScheduleEditor 同步状态
     window.TimeSpaceState = {
@@ -1186,6 +1342,16 @@
             loadTimeSpaceData();
         });
     }
+
+    // A1-3（2026-12-26）：存在未保存的历法/日程修改时，离开或刷新页面先提示
+    window.addEventListener('beforeunload', (e) => {
+        if (calendarDirty || isScheduleEditorDirty()) {
+            e.preventDefault();
+            e.returnValue = '';
+            return '';
+        }
+        return undefined;
+    });
 
     console.log('[TimeSpace] Module v2 loaded');
 })();

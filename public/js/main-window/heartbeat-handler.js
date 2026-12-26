@@ -4,8 +4,8 @@
  * 当角色按日程移动时刷新当前场景角色列表并给出聚合提示。
  */
 
-import { state } from './state.js?v=78';
-import { showToast } from './menu-panel.js?v=78';
+import { state } from './state.js?v=84';
+import { showToast } from './menu-panel.js?v=84';
 // ★★TD-20260916-COMPANION-FIX S3（判例「唯一入口·不另造」）：心跳后的舞台刷新**不再内联第二份**
 //   `sceneApi.characters → setState → renderCharacters`，改为复用 `panels.js` 的**唯一入口**
 //   `refreshStageCharacters()`——位置权威（同行位移）上线后，"她已不在本场景"的变化
@@ -13,7 +13,7 @@ import { showToast } from './menu-panel.js?v=78';
 //   ★模块环：`panels.js` 亦 import 本模块 ⇒ ESM 环；两侧都只在**函数内**互调（无顶层副作用）
 //     ⇒ 环安全（`refreshStageCharacters` 是 function 声明·导入活绑定在调用时已求值）。
 //   （本模块原 `sceneApi`/`renderCharacters` 直接依赖随之移除——它们的使用点已全部进唯一入口。）
-import { refreshStageCharacters } from './panels.js?v=78';
+import { refreshStageCharacters } from './panels.js?v=84';
 
 // ===== Toast 聚合器 =====
 const FLUSH_MS = 500;

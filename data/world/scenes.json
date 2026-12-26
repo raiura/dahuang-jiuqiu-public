@@ -1,15 +1,15 @@
 {
-  "timestamp": "2026-10-18T15:56:43.129Z",
+  "timestamp": "2026-12-26T07:06:05.778Z",
   "collection": "scenes",
-  "count": 88,
+  "count": 130,
   "docs": [
     {
       "_id": "scn_1778041699498_5922",
       "accessMode": "open",
       "adjacentScenes": [],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/04/01_b7d39615689035ee.png",
-        "levelView": "https://origin.picgo.net/2026/07/04/01_b7d39615689035ee.png",
+        "thumbnail": "https://origin.picgo.net/2026/07/04/00__L0_seed88888358e6356f72e6728.png",
+        "levelView": "https://origin.picgo.net/2026/07/04/00__L0_seed88888358e6356f72e6728.png",
         "variants": []
       },
       "bearing": "西南",
@@ -72,8 +72,8 @@
         }
       ],
       "updatedAt": "2026-01-01T00:00:00.000Z",
-      "x": 400,
-      "y": 288,
+      "x": 399,
+      "y": 283,
       "_schemaVersion": 1,
       "depth": 1,
       "historicalAura": {
@@ -87,7 +87,13 @@
       "parentRef": "",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.052189,
+        "y": 0.07702,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1778041699509_5983",
@@ -95,7 +101,7 @@
       "adjacentScenes": [],
       "backgroundCG": {
         "thumbnail": "https://origin.picgo.net/2026/07/04/02_dca5507d6d28c100.png",
-        "levelView": "https://origin.picgo.net/2026/07/04/02_dca5507d6d28c100.png",
+        "levelView": "https://origin.picgo.net/2026/07/04/00__L0_seed88888358e6356f72e6728.png",
         "variants": []
       },
       "bearing": "西南",
@@ -110,8 +116,8 @@
         "symbol": "☱☷",
         "primordialNumber": 12,
         "upperNote": "[存量重算] 由会（L7）推导：2 → 兑☱（金）；后天八卦方位「西南」→ 坤☷（土·顺）",
-        "original": "萃，亨。王假有庙，利见大人，亨，利贞。用大牲吉，利有攸往。",
-        "shaoYongPosition": "西方·秋"
+        "original": "",
+        "shaoYongPosition": ""
       },
       "hourlyAtmosphere": {
         "default": "九丘大世界"
@@ -132,37 +138,37 @@
         {
           "dimension": "地底",
           "description": "九丘之下盘踞着古老的龙骨化石层，巨大的肋骨撑开幽暗的空腔，石壁上的晶簇发出幽蓝冷光，照亮地底暗河黏稠的黑水，水声如远古巨兽的低鼾，偶尔有气泡从淤泥中破裂，带出硫磺味的雾气。",
-          "_id": "6a032c149413e070ba1267dc"
+          "_id": "6b23d0153f5f972987c2438a"
         },
         {
           "dimension": "地表",
           "description": "地表是连绵的九座巨丘，丘体覆盖着铁锈色的苔原，风化的岩石露出层层叠叠的沉积纹理，丘顶终年笼罩在铅灰色雾霭中，粗糙的砂砾地表上散落着锈蚀的青铜残片，踩上去发出细碎的金属颤音。",
-          "_id": "6a032c149413e070ba1267dd"
+          "_id": "6b23d0153f5f972987c2438b"
         },
         {
           "dimension": "人境",
           "description": "丘陵间的凹地有石砌的环形祭坛，半倾圮的立柱上爬满暗红色的藤蔓，中央的火塘余烬未冷，旁边散落着碎裂的龟甲和骨笛，风穿过柱廊时发出断续的呜咽，空气中浮动着焚烧过的香木气味。",
-          "_id": "6a032c149413e070ba1267de"
+          "_id": "6b23d0153f5f972987c2438c"
         },
         {
           "dimension": "天际",
           "description": "天空低垂如积灰的穹顶，厚重的云层凝滞不动，只在边缘透出一线苍黄的余晖，偶尔有巨大的羽翼阴影从云隙掠过，投下转瞬即逝的暗痕，远处传来沉闷的雷鸣，却不见闪电。",
-          "_id": "6a032c149413e070ba1267df"
+          "_id": "6b23d0153f5f972987c2438d"
         },
         {
           "dimension": "灵脉",
           "description": "灵气在九丘之间呈逆旋的暗流，肉眼不可见，却让草木的叶尖都指向地心，祭坛中央的裂纹里偶尔渗出雾状的光晕，沿着地脉的古老刻痕缓缓游走，发出极低频的蜂鸣，震动着靠近者体内的骨骼。",
-          "_id": "6a032c149413e070ba1267e0"
+          "_id": "6b23d0153f5f972987c2438e"
         },
         {
           "dimension": "虚空",
           "description": "九丘之上是无尽的虚空，那里没有星辰，只有绝对的沉寂，空气稀薄到近乎冻结，目光所及是纯粹的黑暗，但黑暗中隐现着若隐若现的金色卦爻，像封锁这片天地的锁链，缓慢旋转，发出细微的金属摩擦声。",
-          "_id": "6a032c149413e070ba1267e1"
+          "_id": "6b23d0153f5f972987c2438f"
         }
       ],
       "updatedAt": "2026-01-01T00:00:00.000Z",
-      "x": 426,
-      "y": 229,
+      "x": 492,
+      "y": 262,
       "_schemaVersion": 1,
       "depth": 2,
       "historicalAura": {
@@ -174,7 +180,14 @@
       "parentRef": "dahuang",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.045455,
+        "y": 0.030303,
+        "mapAspect": 1.5
+      },
+      "editorAspect": 1.576525
     },
     {
       "_id": "scn_1778041699513_9487",
@@ -296,7 +309,7 @@
       },
       "bearing": "北",
       "createdAt": "2026-01-01T00:00:00.000Z",
-      "customIconUrl": "https://origin.picgo.net/2026/05/05/02ccd9c033d6207a7d.png",
+      "customIconUrl": "",
       "defaultCharacters": [],
       "depth": 3,
       "description": "终年大雪覆盖的苦寒之地，曾是九丘第一剑宗的圣地",
@@ -308,8 +321,8 @@
         "symbol": "☲☵",
         "primordialNumber": 6,
         "upperNote": "[存量重算] 由运（L6）推导：3 → 离☲（火）；后天八卦方位「北」→ 坎☵（水·陷）",
-        "original": "未济，亨。小狐汔济，濡其尾，无攸利。",
-        "shaoYongPosition": "南方·夏"
+        "original": "",
+        "shaoYongPosition": ""
       },
       "historicalAura": {
         "description": "北寒落星丘曾是正道魁首之地。丘上残存数十处被剑气削平的山头，都是当年试剑留下的，如今连剑痕都长满了霜。",
@@ -333,43 +346,44 @@
       "sixViews": [
         {
           "dimension": "地底",
-          "description": "地下三尺处，纠缠的桃树根须穿透腐朽的棺木，根尖刺入半开的颅骨，骨腔内一汪积水映出点点磷光，潮湿的土壁渗出细密水珠，滴落声在空洞中回响，偶尔有气泡从淤泥深处升起",
-          "_id": "6a94f768ad25e9092a44fc6d"
+          "description": "剑渊沿冻岩向下沉入暗蓝阴影，冰层里封着旧剑碎片，偶尔有星煞沿裂隙透出冷光"
         },
         {
           "dimension": "地表",
-          "description": "青石板道被层层叠叠的桃瓣覆成粉红色，脚踏上去柔软无声，两侧的石灯笼裂痕间长出细如丝线的紫蕈，狐火在灯笼旁悬浮，幽蓝光晕映出苔痕斑驳的台阶，夜雾从矮石墙外漫入，裹着腐甜的花香",
-          "_id": "6a94f768ad25e9092a44fc6e"
+          "description": "剑峰如削，千年积雪压住石阶与山门，风把雪粒削成斜线，稍远处便只见一片白"
         },
         {
           "dimension": "人境",
-          "description": "倾斜的朱红鸟居下，木地板神社已半塌，残存的神台上立着三只狐仙石像，石眼被磨得光滑，石台下散落着发黄的纸签和几枚铜镜碎片，风穿过庙檐的破洞，发出细如诉状的呜咽，纸签在气流中轻轻翻转",
-          "_id": "6a94f768ad25e9092a44fc6f"
+          "description": "旧日试剑削平的山头散在丘上，守剑者与行旅从霜雪中辨认旧路，剑痕被新雪一层层盖住"
         },
         {
           "dimension": "天际",
-          "description": "月轮被急流的云层切割成数片，冷光泻下时照亮远处山脊的锯齿状轮廓，一只鹤的影子穿透月光，无声滑向深黛色的天际线，上方有数点星粒被风拂得忽明忽暗，如同被撕碎的帛书",
-          "_id": "6a94f768ad25e9092a44fc70"
+          "description": "低云贴着峰顶，偶有剑光划开云隙，天光落在雪脊上，冷得像未化开的铁"
         },
         {
           "dimension": "灵脉",
-          "description": "桃瓣脱离枝头时，每条脉络都迸出粉色的微光，千万片花瓣升腾成旋转的光涡，狐火从四面八方汇聚，沿着古道形成一道幽蓝的流动河床，河床中心有透明的气流逆冲而上，打着旋涡，发出风铃似的颤音",
-          "_id": "6a94f768ad25e9092a44fc71"
+          "description": "残存星煞沿剑渊缓慢外溢，灵脉被冻土压成细流，越靠近旧剑痕越觉寒意侵骨"
         },
         {
           "dimension": "虚空",
-          "description": "天际裂缝缓缓开启，裂缝内是无数排列如诉讼状的星群，星粒间有桃瓣状的暗影与狐火的残烬交缠，它们被吸入银河的白色激流，最终化为若有若无的金色文字，飘向裂纹深处那片无声震荡的纯黑",
-          "_id": "6a94f768ad25e9092a44fc72"
+          "description": "峰外雪幕无边，旧日论剑与陨星之说只留在残碑上，后来者只见其形，不闻其声"
         }
       ],
       "updatedAt": "2026-01-01T00:00:00.000Z",
-      "x": 449,
+      "x": 447,
       "y": 157,
       "_schemaVersion": 1,
       "parentRef": "dahuang/jiuqiu",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "editorAspect": 1.576525,
+      "worldAnchor": {
+        "x": 0.462963,
+        "y": 0.166667,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1778041699517_2051",
@@ -540,8 +554,8 @@
         }
       ],
       "updatedAt": "2026-01-01T00:00:00.000Z",
-      "x": 373,
-      "y": 150,
+      "x": 372,
+      "y": 149,
       "_schemaVersion": 1,
       "depth": 4,
       "historicalAura": {
@@ -556,9 +570,15 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.467172,
+        "y": 0.102273,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1778041699524_7204",
@@ -678,7 +698,9 @@
         "name": "天水讼",
         "symbol": "☰☵",
         "primordialNumber": 1,
-        "upperNote": "由年（L4·衍生）推导：1 → 乾☰（金）；后天八卦方位「北」→ 坎☵（水·陷）"
+        "upperNote": "由年（L4·衍生）推导：1 → 乾☰（金）；后天八卦方位「北」→ 坎☵（水·陷）",
+        "original": "",
+        "shaoYongPosition": ""
       },
       "historicalAura": {
         "description": "宗门大殿是在旧祠的基上扩的，地下的旧柱础比新殿的柱子还粗。殿前石阶有一级颜色异样，是后来补配的。",
@@ -742,9 +764,10 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1778041699528_6398",
@@ -893,38 +916,32 @@
       "sixViews": [
         {
           "dimension": "地底",
-          "description": "地下八米的混凝土隧道里，地铁每隔三分钟便碾过钢轨，震得电缆桥架上积尘簌簌飘落，排水管接缝处渗出的水珠在昏黄壁灯下闪着铜钱般的光斑，远处通风井传来地面集市的混响，仿佛地脉自身在低吟。",
-          "_id": "6accdcdc0dbed3829ef7040c"
+          "description": "青石街基下压着旧商道的碎石与车辙，暗沟沿坊市两侧缓慢排水，偶有灵石碎屑卡在苔痕深处"
         },
         {
           "dimension": "地表",
-          "description": "青条石铺成的广场上，千万双脚底将石面磨出镜面般的包浆，正午日头把每道裂缝里的水渍蒸成扭曲的热浪；糖炒栗子的焦香混着烤羊肉的孜然味，裹在铜钱击打功德箱的脆响里，从朱红廊柱间涌向四方。",
-          "_id": "6accdcdc0dbed3829ef7040d"
+          "description": "青石街道两侧挤着丹药铺、法器摊与流浪修士，劫灰落在摊棚布檐上，叫卖声沿山势往上传"
         },
         {
           "dimension": "人境",
-          "description": "三层戏台拔地而起，檐角风铃被观众喝彩声震得叮当乱响，台前八仙桌旁茶盏冒着白汽，跑堂的肩上搭着毛巾在条凳间穿梭，二楼雅间的竹帘后透出琵琶轮指的碎音，与台下叫卖麦芽糖的竹板声搅成一片。",
-          "_id": "6accdcdc0dbed3829ef7040e"
+          "description": "旅人围着丹药铺与法器摊问价，摊主把碎灵石推回秤盘中央，熟客与外地修士在铺前交换路信"
         },
         {
           "dimension": "天际",
-          "description": "戏台歇山顶正脊的琉璃鸱吻在斜阳里吞下最后一道金光，檐边挑出的飞檐上立着一排灰鸽，广场边缘的银杏树稍上，几只断线的风筝拖着彩尾挂在高压线上，随远处钟楼的整点报时轻轻颤动。",
-          "_id": "6accdcdc0dbed3829ef7040f"
+          "description": "镇外剑峰被云气压住，远山雪线沿屋脊起伏，偶有剑鸣从高处掠过，市声便短暂一静"
         },
         {
           "dimension": "灵脉",
-          "description": "香炉中升起的檀烟在庙门匾额前凝而不散，绕成太极纹路；石狮眼中的水晶球突然同时折射出七道彩虹，光斑在人群头顶跳跃，每触碰一人，那人手中的铜板便发出一声悠长的嗡鸣，与钟楼铜钟的余韵共振。",
-          "_id": "6accdcdc0dbed3829ef70410"
+          "description": "沿旧商道残留的稀薄灵气贴着石缝游走，丹炉与法器摊的火候彼此应和，强弱不一"
         },
         {
           "dimension": "虚空",
-          "description": "云层之上两千米，平流层的风撕扯着从广场飘来的一只空竹的残鸣，把那缕嗡嗡声拉成细丝，缠在北斗七星的斗柄上，而脚下的整座城池在夜色中缩成一片跳动的光斑，恰似卦盘上乾上兑下的爻画。",
-          "_id": "6accdcdc0dbed3829ef70411"
+          "description": "更远处是被雾吞没的旧路，坊市的灯只照到镇口，再往外的名字便只剩传闻"
         }
       ],
       "updatedAt": "2026-01-01T00:00:00.000Z",
-      "x": 352,
-      "y": 347,
+      "x": 408,
+      "y": 357,
       "_schemaVersion": 1,
       "depth": 4,
       "historicalAura": {
@@ -939,9 +956,15 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.469697,
+        "y": 0.135101,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1778041699546_6711",
@@ -1094,7 +1117,13 @@
       "parentRef": "dahuang/jiuqiu",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.746,
+        "y": 0.4825,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1781535042568_8291",
@@ -1238,7 +1267,9 @@
         "name": "天雷无妄",
         "symbol": "☰☳",
         "primordialNumber": 1,
-        "upperNote": "由年（L4·衍生）推导：1 → 乾☰（金）；后天八卦方位「东」→ 震☳（木·动）"
+        "upperNote": "由年（L4·衍生）推导：1 → 乾☰（金）；后天八卦方位「东」→ 震☳（木·动）",
+        "original": "",
+        "shaoYongPosition": ""
       },
       "historicalAura": {
         "description": "野味轩的招牌是猎户出身的第一代掌柜立的。店内风干肉的挂法至今未改，房梁上被肉脂浸出一层深色的包浆。",
@@ -1268,33 +1299,27 @@
       "sixViews": [
         {
           "dimension": "地底",
-          "description": "岩层深处蛰伏着未爆的雷霆，紫铜色矿脉如筋络般搏动，地热蒸汽从晶簇裂隙中喷出嘶嘶白烟，脚下的黑曜石板随着遥远的地鸣微微发烫",
-          "_id": "6a622eb35fcafc09f816e7f4"
+          "description": "后厨旧灶下积着年年烟火色，墙角柴垛与盐罐分放，铁架上的油沿旧槽滴入沟里"
         },
         {
           "dimension": "地表",
-          "description": "青灰色板岩被劈出锯齿状裂缝，焦痕边缘凝结着玻璃质的闪电熔岩，低矮的灌木丛伏倒在地，叶尖还闪烁着静电的蓝芒，雨后泥泞中蒸腾起带着金属腥气的薄雾",
-          "_id": "6a622eb35fcafc09f816e7f5"
+          "description": "小门脸挂着猎奇菜名，门帘油亮，风干的妖兽肉与灵植根茎沿檐下垂落"
         },
         {
           "dimension": "人境",
-          "description": "夯土围墙的村落寂静无声，木檐下悬挂的铜铃被磁化般偏斜不动，晒谷场中央的百年枣树半身焦黑却另侧新枝迸发白芽，土灶冷灰里埋着三枚未烤熟的番薯，残留体温余烬的甜香",
-          "_id": "6a622eb35fcafc09f816e7f6"
+          "description": "猎户与低阶修士围桌吃酒，掌柜在后厨翻动锅铲，血腥与酒气把熟客的谈笑声烘得热闹"
         },
         {
           "dimension": "天际",
-          "description": "深穹无云却有不连续的弧光从地平线反复掠过，天顶凝定着琥珀色的暮光，远处山脊线上七座废弃烽燧的剪影像被灼穿的符印，偶有迟归的雨燕斜剪过这澄明得近乎固态的空气",
-          "_id": "6a622eb35fcafc09f816e7f7"
+          "description": "店外天光落在招牌与雪粒上，远处山道有人进出，屋内灯影把门脸映成一簇暖色"
         },
         {
           "dimension": "灵脉",
-          "description": "雷击木的年轮中心游走着金丝般的真气，井水表面无风自荡着六角形的涟漪，古碑基座下的地气节点像透明的藤蔓沿梯田石埂蔓延，每当戌时便有磷火在特定垄沟排列成震卦的阵列",
-          "_id": "6a622eb35fcafc09f816e7f8"
+          "description": "锅中妖兽骨汤只留微弱灵性，柜台上的灵植根茎有清浅药香，伙计只当食材，不当灵丹"
         },
         {
           "dimension": "虚空",
-          "description": "大气层外的静谧中悬停着未经折射的纯粹意志，陨石碎屑带像散落的卦爻凝固于绝对零度，那里的黑暗具有绸缎的质感，偶尔被来自深层空间的微波背景辐射镀上层层褪色的青痕",
-          "_id": "6a622eb35fcafc09f816e7f9"
+          "description": "山野深处还有未写进菜名的凶兽，店里只传它们如何被做成菜肴，没人把传闻当菜单"
         }
       ],
       "updatedAt": "2026-01-01T00:00:00.000Z",
@@ -1308,9 +1333,10 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596692_1754",
@@ -1456,14 +1482,20 @@
       "sceneTags": [],
       "sixViews": [],
       "updatedAt": "2026-01-01T00:00:00.000Z",
-      "x": 662,
+      "x": 661,
       "y": 202,
       "_schemaVersion": 1,
       "description": "后山冰原深处埋藏着一座古代洞府，入口被千年玄冰封存。洞府内灵气比外界浓郁数倍，却也残留着上古禁制与不知名的危险，吸引着胆大妄为的探宝者。",
       "parentRef": "dahuang/jiuqiu/qingqiu",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.557239,
+        "y": 0.133838,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596698_2125",
@@ -1619,9 +1651,15 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.503367,
+        "y": 0.218434,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596701_2711",
@@ -1849,9 +1887,15 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.478114,
+        "y": 0.512626,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596703_6113",
@@ -2079,9 +2123,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596705_3579",
@@ -2257,8 +2302,8 @@
         }
       ],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1aa6837d9dabf5b2c.png",
-        "levelView": "https://origin.picgo.net/2026/07/08/_L3_v1aa6837d9dabf5b2c.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L3_donggong35ccd7b7f60a885b.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L3_donggong35ccd7b7f60a885b.png",
         "variants": []
       },
       "bearing": "东",
@@ -2309,9 +2354,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596707_5223",
@@ -2487,8 +2533,8 @@
         }
       ],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v193b86275d1c339d1.png",
-        "levelView": "https://origin.picgo.net/2026/07/08/_L3_v193b86275d1c339d1.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L3_suqingwangfuda1381b08fcfa22c.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L3_suqingwangfuda1381b08fcfa22c.png",
         "variants": []
       },
       "bearing": "西南",
@@ -2539,9 +2585,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596709_1502",
@@ -2717,8 +2764,8 @@
         }
       ],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v18c52e28febc9cacc.png",
-        "levelView": "https://origin.picgo.net/2026/07/08/_L3_v18c52e28febc9cacc.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L3_liejinwangfub6fd839200cc252b.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L3_liejinwangfub6fd839200cc252b.png",
         "variants": []
       },
       "bearing": "西",
@@ -2769,9 +2816,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596710_2613",
@@ -2947,8 +2995,8 @@
         }
       ],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1d720fb3da563dc3a.png",
-        "levelView": "https://origin.picgo.net/2026/07/08/_L3_v1d720fb3da563dc3a.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L3_sanhuangzi4711987db80fa0fd.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L3_sanhuangzi4711987db80fa0fd.png",
         "variants": []
       },
       "bearing": "东北",
@@ -2999,9 +3047,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596712_8127",
@@ -3177,8 +3226,8 @@
         }
       ],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v18cf1188ba307d305.png",
-        "levelView": "https://origin.picgo.net/2026/07/08/_L3_v18cf1188ba307d305.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L3_nishangyuanf01e135aa42ddb3b.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L3_nishangyuanf01e135aa42ddb3b.png",
         "variants": []
       },
       "bearing": "南",
@@ -3229,9 +3278,10 @@
         "factionId": "6a85ad32e56301e5aae193af",
         "factionName": "合欢宗",
         "factionColor": "#df2626",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596714_5241",
@@ -3407,8 +3457,8 @@
         }
       ],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v117b77c2036959c3e.png",
-        "levelView": "https://origin.picgo.net/2026/07/08/_L3_v117b77c2036959c3e.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L3_taiyidian28d5b6d3432769b3.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L3_taiyidian28d5b6d3432769b3.png",
         "variants": []
       },
       "bearing": "东北",
@@ -3459,9 +3509,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596716_7468",
@@ -3637,8 +3688,8 @@
         }
       ],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1e86f9e735616cfda.png",
-        "levelView": "https://origin.picgo.net/2026/07/08/_L3_v1e86f9e735616cfda.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L3_zongzhengfuc21b83b8788c403d.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L3_zongzhengfuc21b83b8788c403d.png",
         "variants": []
       },
       "bearing": "南",
@@ -3689,9 +3740,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596717_8521",
@@ -3867,8 +3919,8 @@
         }
       ],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1e513e32c3d51536b.png",
-        "levelView": "https://origin.picgo.net/2026/07/08/_L3_v1e513e32c3d51536b.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L3_libuc3a672f9106d674f.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L3_libuc3a672f9106d674f.png",
         "variants": []
       },
       "bearing": "东",
@@ -3919,9 +3971,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596718_6783",
@@ -4097,8 +4150,8 @@
         }
       ],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1ec9666e8ea9660ce.png",
-        "levelView": "https://origin.picgo.net/2026/07/08/_L3_v1ec9666e8ea9660ce.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L3_qintianjiana41526d1594b2990.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L3_qintianjiana41526d1594b2990.png",
         "variants": []
       },
       "bearing": "东南",
@@ -4149,9 +4202,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596720_6872",
@@ -4327,8 +4381,8 @@
         }
       ],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1013aae4b992d14a4.png",
-        "levelView": "https://origin.picgo.net/2026/07/08/_L3_v1013aae4b992d14a4.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L3_neiwusid4c5f584a7a2c58a.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L3_neiwusid4c5f584a7a2c58a.png",
         "variants": []
       },
       "bearing": "南",
@@ -4379,9 +4433,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596721_477",
@@ -4557,8 +4612,8 @@
         }
       ],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v14d1a5bfc594ed8ce.png",
-        "levelView": "https://origin.picgo.net/2026/07/08/_L3_v14d1a5bfc594ed8ce.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L3_bingbu962da5f959f87f87.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L3_bingbu962da5f959f87f87.png",
         "variants": []
       },
       "bearing": "北",
@@ -4609,9 +4664,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596722_9946",
@@ -4787,8 +4843,8 @@
         }
       ],
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/07/08/_L3_v1884f2593ad11d52d.png",
-        "levelView": "https://origin.picgo.net/2026/07/08/_L3_v1884f2593ad11d52d.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L3_dongchengzhaimiae658520afad7748.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L3_dongchengzhaimiae658520afad7748.png",
         "variants": []
       },
       "bearing": "东南",
@@ -4839,9 +4895,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596723_6551",
@@ -4909,8 +4966,19 @@
       "description": "万魔窟位于西极极乐丘地底深处，洞窟纵横，魔气翻涌。这里是魔道修士的圣地之一，也是无数被镇压妖魔的囚笼，深处传来低沉的嘶吼与锁链拖曳声。",
       "parentRef": "dahuang/jiuqiu/xiji",
       "deprecated": false,
-      "factionOwnershipCache": null,
-      "freeMovement": false
+      "factionOwnershipCache": {
+        "factionId": "6b1c237aaa400bdb6433bca8",
+        "factionName": "万魔窟",
+        "factionColor": "#8b0000",
+        "syncedAt": "2026-12-19T09:42:36.430Z"
+      },
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.133838,
+        "y": 0.494949,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596724_4944",
@@ -4979,7 +5047,13 @@
       "parentRef": "dahuang/jiuqiu/xiji",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.268519,
+        "y": 0.459596,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596725_626",
@@ -5035,7 +5109,13 @@
       "parentRef": "dahuang/jiuqiu/nanhuang",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.489057,
+        "y": 0.789141,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596726_3931",
@@ -5097,14 +5177,20 @@
       "sceneTags": [],
       "sixViews": [],
       "updatedAt": "2026-01-01T00:00:00.000Z",
-      "x": 761,
-      "y": 462,
+      "x": 821,
+      "y": 414,
       "_schemaVersion": 1,
       "description": "碧游宫是东海散仙丘上最古老的道统遗迹之一，宫阙半沉于云海之中。宫内残存的上古禁制与破碎道场吸引着散修前来参悟，也埋藏着不为人知的凶险。",
       "parentRef": "dahuang/jiuqiu/donghai",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.822391,
+        "y": 0.508838,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596727_6243",
@@ -5166,14 +5252,20 @@
       "sceneTags": [],
       "sixViews": [],
       "updatedAt": "2026-01-01T00:00:00.000Z",
-      "x": 495,
-      "y": 46,
+      "x": 468,
+      "y": 48,
       "_schemaVersion": 1,
       "description": "怜月谷是东海散仙丘深处的一处幽静山谷，谷中生长着能吸收月华的灵竹与奇花。夜晚月光洒落时，谷底弱水泛起银波，常有伤心人或避世修士在此独坐。",
       "parentRef": "dahuang/jiuqiu/donghai",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.810606,
+        "y": 0.444444,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596729_4997",
@@ -5242,7 +5334,13 @@
       "parentRef": "dahuang/jiuqiu/xinan",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.186027,
+        "y": 0.828283,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596730_5563",
@@ -5311,7 +5409,13 @@
       "parentRef": "dahuang/jiuqiu/xinan",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.19697,
+        "y": 0.785354,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596731_2843",
@@ -5467,9 +5571,10 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596732_4425",
@@ -5625,9 +5730,10 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596734_1422",
@@ -5783,9 +5889,10 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596735_1575",
@@ -5931,8 +6038,8 @@
       "sceneTags": [],
       "sixViews": [],
       "updatedAt": "2026-01-01T00:00:00.000Z",
-      "x": 468,
-      "y": 41,
+      "x": 429,
+      "y": 39,
       "_schemaVersion": 1,
       "description": "膳堂宽敞而简陋，长条木桌摆在中央，弟子们按辈分落座。食物中多有北寒特产的灵薯与雪菇，虽寡淡却能补充在低灵气环境中消耗的气血。",
       "parentRef": "dahuang/jiuqiu/qingqiu/luoxing",
@@ -5941,9 +6048,10 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596736_6537",
@@ -6091,37 +6199,37 @@
         {
           "dimension": "地底",
           "description": "冻土之下三尺，盘曲的树根如僵蛇般缠绕着深青色的岩层，岩缝中渗出冰凉的暗流，水声被厚实的冰层封住，只余一丝若有若无的闷响在泥土深处回荡",
-          "_id": "6a8323da1194a463974c6001"
+          "_id": "6adfe87d46f11322cb78c01c"
         },
         {
           "dimension": "地表",
           "description": "雪谷的谷底覆盖着齐膝深的松雪，表面被夜风打磨出细密的波纹，几块黑褐色的裸岩从雪面探出，边缘挂着晶莹的冰凌，炉火的光从木屋窗棂漏出，在雪地上映出一小片暖橘色的光晕",
-          "_id": "6a8323da1194a463974c6002"
+          "_id": "6adfe87d46f11322cb78c01d"
         },
         {
           "dimension": "人境",
           "description": "屋内壁炉前，几截松木在铁架上半焦半燃，火星偶尔爆裂溅出，落在粗糙的石砖地面上旋即熄灭，一只陶壶在炉边微微倾斜，壶嘴凝着一滴水珠欲坠，窗外雪谷的寂静与屋内偶尔的柴火爆响彼此交替",
-          "_id": "6a8323da1194a463974c6003"
+          "_id": "6adfe87d46f11322cb78c01e"
         },
         {
           "dimension": "天际",
           "description": "谷口上方，铅灰色的云层低低压着山脊，极远处有一道月光从云隙中斜落，照亮半面雪坡，山影如巨兽的脊背延伸向更北的黑暗，风在垭口呜咽，卷起细碎的雪粒，飘向看不见的远方",
-          "_id": "6a8323da1194a463974c6004"
+          "_id": "6adfe87d46f11322cb78c01f"
         },
         {
           "dimension": "灵脉",
           "description": "雪谷之下隐隐有一股暖流沿着地脉蜿蜒，与地表冻结的严寒形成微妙的平衡，木屋恰好处在两条灵脉交汇的节点，炉火的每一次跳动都引得空气中无形的气旋轻轻震颤，仿佛某种古老的呼吸在雪原深处起伏",
-          "_id": "6a8323da1194a463974c6005"
+          "_id": "6adfe87d46f11322cb78c020"
         },
         {
           "dimension": "虚空",
           "description": "在雪谷之上无数丈的高处，星空被薄云遮蔽得只剩几粒模糊的亮点，天穹像一面深邃的镜子倒映着谷底的幽蓝，而谷底每一片雪花的棱角里，都藏着一个与星空对称的微小宇宙，炉火的热与落雪的寒在此处交融成虚无的边界",
-          "_id": "6a8323da1194a463974c6006"
+          "_id": "6adfe87d46f11322cb78c021"
         }
       ],
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "x": 45,
-      "y": 314,
+      "y": 312,
       "_schemaVersion": 1,
       "description": "听雪庐依山而建，窗外便是万丈雪谷。这里是内门弟子静修之地，炉火微温，茶香袅袅，唯有落雪压断枯枝的轻响打破寂静。",
       "parentRef": "dahuang/jiuqiu/qingqiu/luoxing",
@@ -6130,9 +6238,10 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "on"
     },
     {
       "_id": "scn_1783480596737_1842",
@@ -6282,7 +6391,32 @@
       "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/xijianchi",
       "sceneName": "洗剑池",
       "sceneTags": [],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "潭底沉着断剑与残刃，青碧石床被剑气削出浅痕，偶有冷光沿水下旧锋一闪"
+        },
+        {
+          "dimension": "地表",
+          "description": "寒潭四周结着薄冰，石沿被水汽浸得发暗，弟子捧剑俯身时，涟漪一圈圈推开"
+        },
+        {
+          "dimension": "人境",
+          "description": "弟子以潭水洗剑，也在水边静坐整理剑心，剑入宗门先过此水，残刃沉在潭底不再问世"
+        },
+        {
+          "dimension": "天际",
+          "description": "云影压在潭面，天光落进水里便碎成细鳞，远处剑峰静立，像在看每一场洗涤"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "旧剑余气顺着水纹散开，剑气自潭底涌起时，只把薄冰震出细纹，水面仍映着灰白天穹"
+        },
+        {
+          "dimension": "虚空",
+          "description": "潭水深处照不出答案，来者只能看见自己握剑的手与水面微微晃动的倒影"
+        }
+      ],
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "x": 292,
       "y": 143,
@@ -6294,9 +6428,10 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "on"
     },
     {
       "_id": "scn_1783480596738_829",
@@ -6452,9 +6587,10 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596739_5892",
@@ -6622,7 +6758,32 @@
       "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhushijie",
       "sceneName": "坊市主街",
       "sceneTags": [],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "主街石板的缝里嵌着旧符纸和灵石粉，墙角排水沟接着各店后院，日常杂物沿街根收拢"
+        },
+        {
+          "dimension": "地表",
+          "description": "商铺鳞次栉比，摊棚沿街伸出，灵丹、法器与旧符纸挤在同一条青石路上，叫卖声混着飞剑破空"
+        },
+        {
+          "dimension": "人境",
+          "description": "修士与凡人擦肩问价，店小二在门口揽客，熟人倚着铺门交换消息，摊主按旧例收摊"
+        },
+        {
+          "dimension": "天际",
+          "description": "屋檐上的劫灰被风卷过，远处剑鸣越过街市，行人只在那一瞬间抬头"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "各店炉火与法器微光沿街错落，强弱混杂，摊主只把真货与噱头一并摆给行人分辨"
+        },
+        {
+          "dimension": "虚空",
+          "description": "主街之外的巷子仍归旧街，行人只知道常去的几处，再远便须向人问路"
+        }
+      ],
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "x": 416,
       "y": 74,
@@ -6634,9 +6795,10 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596740_8713",
@@ -6717,7 +6879,8 @@
       "parentRef": "dahuang/jiuqiu/xiji/zuixianguan",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596741_549",
@@ -6798,7 +6961,8 @@
       "parentRef": "dahuang/jiuqiu/xiji/zuixianguan",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596742_5556",
@@ -6879,7 +7043,8 @@
       "parentRef": "dahuang/jiuqiu/xiji/zuixianguan",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1783480596743_8651",
@@ -7032,7 +7197,13 @@
       "parentRef": "dahuang/jiuqiu/qingqiu",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.421717,
+        "y": 0.239899,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596744_1683",
@@ -7185,7 +7356,13 @@
       "parentRef": "dahuang/jiuqiu/qingqiu",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.542929,
+        "y": 0.176768,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596746_5425",
@@ -7331,8 +7508,8 @@
       "sceneTags": [],
       "sixViews": [],
       "updatedAt": "2026-01-01T00:00:00.000Z",
-      "x": 81,
-      "y": 242,
+      "x": 66,
+      "y": 280,
       "_schemaVersion": 1,
       "description": "冰龙脉冻河是北寒落星丘的灵脉残余，河水终年不化，冰层下却有淡蓝色的灵光流动。传说远古时有冰龙陨落于此，龙血渗入地脉，造就了这条奇异的冻河。",
       "parentRef": "dahuang/jiuqiu/qingqiu",
@@ -7341,9 +7518,15 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.363636,
+        "y": 0.191919,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596747_4841",
@@ -7489,14 +7672,20 @@
       "sceneTags": [],
       "sixViews": [],
       "updatedAt": "2026-01-01T00:00:00.000Z",
-      "x": 106,
-      "y": 646,
+      "x": 43,
+      "y": 625,
       "_schemaVersion": 1,
       "description": "砺剑林是落星剑宗弟子试剑之地，林中竖立着无数被剑气削过的石柱。新入门的弟子常在此磨砺基础剑诀，地上散落着断裂的木剑与斑驳的血迹。",
       "parentRef": "dahuang/jiuqiu/qingqiu",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.374579,
+        "y": 0.145202,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596749_7464",
@@ -7721,7 +7910,13 @@
       "parentRef": "dahuang/jiuqiu/zhongtian",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.448653,
+        "y": 0.433081,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596750_3836",
@@ -7877,9 +8072,15 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.531987,
+        "y": 0.262626,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1783480596751_3075",
@@ -8032,7 +8233,13 @@
       "parentRef": "dahuang/jiuqiu/qingqiu",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.391414,
+        "y": 0.094697,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1784817246703_7907",
@@ -8169,7 +8376,7 @@
       "connections": [],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "depth": 5,
-      "description": "星落镇中的茶肆，修仙者歇脚喝茶之处。",
+      "description": "茶肆是星落镇开得最久的一间铺子，炭火上的粗陶壶终日冒着苦涩茶香。周老大穿堂上茶，来往修士和赶集人在此歇脚，角落里总有人压低声音交谈。",
       "gameId": "dahuang-jiuqiu-v3",
       "isHidden": false,
       "isHub": false,
@@ -8188,10 +8395,11 @@
       "tags": [],
       "timeOfDay": "",
       "type": "settlement",
-      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-12-26T03:25:03.816Z",
       "weather": "",
       "x": 716,
       "y": 296,
+      "__v": 3,
       "_schemaVersion": 1,
       "accessMode": "open",
       "bearing": "西",
@@ -8228,12 +8436,44 @@
         "info",
         "social"
       ],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "茶肆地基下压着几层旧灶砖，炭灰与碎茶梗填了缝隙；墙脚水沟泛着微苦的茶渍，潮气里混着陈年的烟熏味。",
+          "_id": "6b2f338fed6316c93b22aa18"
+        },
+        {
+          "dimension": "地表",
+          "description": "临街的矮木门一推就响，几张旧桌并作一排，粗陶壶在炭炉上咕嘟，靠墙的柜台上摆着新旧茶罐。",
+          "_id": "6b2f338fed6316c93b22aa19"
+        },
+        {
+          "dimension": "人境",
+          "description": "周老大提壶穿堂，修士与赶集人围桌歇脚，说书人拍了醒木，半真半假的小曲混在低语声里。",
+          "_id": "6b2f338fed6316c93b22aa1a"
+        },
+        {
+          "dimension": "天际",
+          "description": "檐下旧灯把茶烟照得发黄，窗外雪光落在门槛，檐角风铃轻响；天色晚了，街声也渐渐稀下去。",
+          "_id": "6b2f338fed6316c93b22aa1b"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "茶汤里只漂着一丝薄灵，旧灶的余火倒养得铜壶微暖；来客喝下的是苦茶，也是歇脚时的一点安宁。",
+          "_id": "6b2f338fed6316c93b22aa1c"
+        },
+        {
+          "dimension": "虚空",
+          "description": "墙上旧掌柜的刻痕被人摸了又摸，传闻里的旧人旧事在茶烟间流转；说书人未讲完的那一段，随风散到门外。",
+          "_id": "6b2f338fed6316c93b22aa1d"
+        }
+      ],
       "parentYao": 2,
       "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1784817246703_5677",
@@ -8370,7 +8610,7 @@
       "connections": [],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "depth": 5,
-      "description": "星落镇中的怜香阁，香粉之地。",
+      "description": "怜香阁是星落镇里的歌舞香粉之所，楼下设席迎客，楼上纱幔低垂，入夜后丝竹声能传出半条街。来听曲吃酒的多是过往商客与修士，后院旧马厩还留着从前客舍的影子。",
       "gameId": "dahuang-jiuqiu-v3",
       "isHidden": false,
       "isHub": false,
@@ -8389,10 +8629,11 @@
       "tags": [],
       "timeOfDay": "",
       "type": "settlement",
-      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-12-26T03:02:32.029Z",
       "weather": "",
       "x": 719,
       "y": 542,
+      "__v": 3,
       "_schemaVersion": 1,
       "accessMode": "open",
       "bearing": "东",
@@ -8409,11 +8650,12 @@
         "shaoYongPosition": ""
       },
       "historicalAura": {
-        "description": "怜香阁原是一处客舍，后来才改作歌舞之所。后院的旧马厩未拆，至今仍有一小段拴马的石桩露在花丛外。",
-        "linkedEntries": []
+        "description": "怜香阁原是一处客舍，后来才改作歌舞之所。后院旧马厩一直没拆，至今还有半截拴马石桩露在花丛外，被藤萝缠着。",
+        "linkedEntries": [],
+        "lastUpdated": null
       },
       "hourlyAtmosphere": {
-        "default": "丝竹声与脂粉香从楼上传来，烛火摇曳，人影在纱幔后若隐若现。"
+        "default": "丝竹声混着脂粉香从楼上飘下，烛影摇动，纱幔后的人影忽隐忽现。"
       },
       "iconId": "",
       "iconScale": 1,
@@ -8429,7 +8671,38 @@
         "info",
         "social"
       ],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "阁基下是旧客舍留下的石沟，拴马桩的根深埋土里；砖缝渗着湿气，油灯和香屑的残末落了一地。",
+          "_id": "6b2f2e48ed6316c93b22a654"
+        },
+        {
+          "dimension": "地表",
+          "description": "楼下设席迎客，帘钩上垂着半透的纱，楼上窗格透出暖黄灯影；庭院花丛里露出半截旧石桩。",
+          "_id": "6b2f2e48ed6316c93b22a655"
+        },
+        {
+          "dimension": "人境",
+          "description": "阿鸢在堂前引客，商客修士落座听曲，侍女人影在帘后转过；赏钱的脆响与低声细语混在一处。",
+          "_id": "6b2f2e48ed6316c93b22a656"
+        },
+        {
+          "dimension": "天际",
+          "description": "檐角灯笼和丝竹声一起晃进夜里，薄雪落在瓦当，楼上的窗纸映着摇动的烛光，连远处街声都软了。",
+          "_id": "6b2f2e48ed6316c93b22a657"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "脂粉香里浸着一线缠绵的薄灵，顺着纱幔浮到楼上；熏炉中香烟打着旋，把心神悄悄引向深处。",
+          "_id": "6b2f2e48ed6316c93b22a658"
+        },
+        {
+          "dimension": "虚空",
+          "description": "旧客舍的马蹄声仿佛还在墙外回响，如今只剩笙歌与帘影；那半截拴马石桩缠着藤萝，无人再提起从前。",
+          "_id": "6b2f2e48ed6316c93b22a659"
+        }
+      ],
       "parentYao": 4,
       "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
       "deprecated": false,
@@ -8437,9 +8710,10 @@
         "factionId": "6a85ad32e56301e5aae193af",
         "factionName": "合欢宗",
         "factionColor": "#df2626",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-24T09:18:48.921Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1784817246703_8302",
@@ -8576,7 +8850,7 @@
       "connections": [],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "depth": 5,
-      "description": "星落镇年末集市，修仙者交易物品的热闹场所。",
+      "description": "年末大集每年腊月十一开到正月十五，镇民和过往商客在木棚下支摊。年货、丹药、烤肉和叫卖声混在一处，蔡婆守着自己的年货摊，集口老槐的岁次刻痕又被看了一圈。",
       "gameId": "dahuang-jiuqiu-v3",
       "isHidden": false,
       "isHub": false,
@@ -8595,10 +8869,11 @@
       "tags": [],
       "timeOfDay": "",
       "type": "settlement",
-      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-12-26T03:25:03.828Z",
       "weather": "",
       "x": 716,
       "y": 400,
+      "__v": 3,
       "_schemaVersion": 1,
       "accessMode": "open",
       "bearing": "南",
@@ -8635,12 +8910,44 @@
         "info",
         "social"
       ],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "冻土被无数摊脚踩实，草绳与红纸屑埋在雪泥里；老槐根须缠着几枚旧铜钱，泥土里还有陈年的酒糟气。",
+          "_id": "6b2f338fed6316c93b22aa2a"
+        },
+        {
+          "dimension": "地表",
+          "description": "木棚沿街一溜排开，红纸、年货、丹药与烤肉摊挤在一处，棚角挂的灯笼把雪地照得通红。",
+          "_id": "6b2f338fed6316c93b22aa2b"
+        },
+        {
+          "dimension": "人境",
+          "description": "蔡婆守着年货摊招呼赶集人，商客讨价还价，挑担的挤过人群，孩童在摊脚间钻来钻去。",
+          "_id": "6b2f338fed6316c93b22aa2c"
+        },
+        {
+          "dimension": "天际",
+          "description": "老槐的枯枝挑着几只红灯笼，雪片落进棚檐的灯火里；天越暗，集上的灯火越旺，远远就看见一片暖光。",
+          "_id": "6b2f338fed6316c93b22aa2d"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "摊上丹药与符纸闪着零碎灵光，热气从烤肉架与汤锅上升起，灵力混着香气在人群头顶浮散。",
+          "_id": "6b2f338fed6316c93b22aa2e"
+        },
+        {
+          "dimension": "虚空",
+          "description": "集口老槐刻着历年的岁次，赶集人只谈今年的收成与年货，偶尔有人提起旧年集上的热闹，笑一声就散了。",
+          "_id": "6b2f338fed6316c93b22aa2f"
+        }
+      ],
       "parentYao": 2,
       "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1784817246703_5495",
@@ -8777,7 +9084,7 @@
       "connections": [],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "depth": 5,
-      "description": "星落镇中的闻香识味楼，以美食闻名。",
+      "description": "闻香识味楼是星落镇有名的饭馆，楼下堂食常挤满客，后厨的炖肉与药膳香能漫到街口。开楼的掌柜是外乡人，菜式兼收本地山货与外来方子，寻常修士也舍得来打一顿牙祭。",
       "gameId": "dahuang-jiuqiu-v3",
       "isHidden": false,
       "isHub": false,
@@ -8796,10 +9103,11 @@
       "tags": [],
       "timeOfDay": "",
       "type": "settlement",
-      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-12-26T03:02:32.020Z",
       "weather": "",
       "x": 664,
       "y": 161,
+      "__v": 3,
       "_schemaVersion": 1,
       "accessMode": "open",
       "bearing": "南",
@@ -8816,11 +9124,12 @@
         "shaoYongPosition": ""
       },
       "historicalAura": {
-        "description": "闻香识味楼是外乡人开起来的，最早只卖一味汤。后厨那口老灶被油烟熏了多年，灶王爷的画像换过，灶砖没换。",
-        "linkedEntries": []
+        "description": "开楼的掌柜是外乡人，起初只卖一味汤。后厨那口老灶被油烟熏了多年，灶王爷的画像换过几回，灶砖却一直没换。",
+        "linkedEntries": [],
+        "lastUpdated": null
       },
       "hourlyAtmosphere": {
-        "default": "炖肉的香气与药草味从后厨飘出，粗瓷碗碰撞声不绝于耳。"
+        "default": "炖肉与药草香从后厨飘出，瓷碗相碰，堂里催菜的喊声压过汤锅咕嘟。"
       },
       "iconId": "",
       "iconScale": 1,
@@ -8836,7 +9145,38 @@
         "info",
         "social"
       ],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "灶台下埋着旧烟道，砖缝里还存着炭火余温；后巷的排水沟带走油水，沟底结着陈年的油泥。",
+          "_id": "6b2f2e48ed6316c93b22a642"
+        },
+        {
+          "dimension": "地表",
+          "description": "临街门脸摆着粗木桌，后厨门帘一掀，白汽混着肉香药香漫到堂前，连街面都暖起来了。",
+          "_id": "6b2f2e48ed6316c93b22a643"
+        },
+        {
+          "dimension": "人境",
+          "description": "食客围桌催菜，伙计端碗穿堂，舞女在席间起舞时满堂喝彩；寻常修士也来此打牙祭。",
+          "_id": "6b2f2e48ed6316c93b22a644"
+        },
+        {
+          "dimension": "天际",
+          "description": "檐下灯笼映着一街雪影，屋脊上的炊烟整日不断，灶火的光从窗纸缝里漏出来，远远就看得见。",
+          "_id": "6b2f2e48ed6316c93b22a645"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "药草与汤锅的余息绕着梁柱打转，锅中只留微薄灵性，街市喧气一过，便被冲得七零八落。",
+          "_id": "6b2f2e48ed6316c93b22a646"
+        },
+        {
+          "dimension": "虚空",
+          "description": "外乡人的汤方在食客间口耳相传，究竟添了哪一味却没人说清；夜里收摊后，只剩空桌与檐角的滴水声。",
+          "_id": "6b2f2e48ed6316c93b22a647"
+        }
+      ],
       "parentYao": 1,
       "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
       "deprecated": false,
@@ -8844,9 +9184,10 @@
         "factionId": "6a85ad32e56301e5aae193af",
         "factionName": "合欢宗",
         "factionColor": "#df2626",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-24T09:18:48.921Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1784817246703_403",
@@ -8983,7 +9324,7 @@
       "connections": [],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "depth": 5,
-      "description": "星落镇中的销魂蚀骨楼，暗藏玄机之地。",
+      "description": "销魂蚀骨楼是星落镇夜里最招人的去处，楼下酒席挨着帘幕，楼上是留给熟客的雅间。来往修士在这里买酒听曲、私递消息，明面做的是饮酒生意，暗里替人牵线搭桥。",
       "gameId": "dahuang-jiuqiu-v3",
       "isHidden": false,
       "isHub": false,
@@ -9002,10 +9343,11 @@
       "tags": [],
       "timeOfDay": "",
       "type": "settlement",
-      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-12-26T03:02:31.871Z",
       "weather": "",
       "x": 413,
       "y": 397,
+      "__v": 3,
       "_schemaVersion": 1,
       "accessMode": "open",
       "bearing": "北",
@@ -9022,11 +9364,12 @@
         "shaoYongPosition": ""
       },
       "historicalAura": {
-        "description": "此地旧称忘忧馆，专做往来修士的生意。楼上雅间的门框上留着不少被刀剑磕出的缺口，多是酒后争执所留。",
-        "linkedEntries": []
+        "description": "此地旧称忘忧馆，专做往来修士的生意。楼上的旧漆刷过几回，雅间门框上的刀剑缺口却没补，多是酒后争执留下的。",
+        "linkedEntries": [],
+        "lastUpdated": null
       },
       "hourlyAtmosphere": {
-        "default": "幽暗灯火下，酒香浓郁得发腻，角落里传来压抑的笑声与喘息。"
+        "default": "纱帘后低笑隐约，幽暗灯火压着发腻的酒香，楼上偶有杯盏轻响。"
       },
       "iconId": "",
       "iconScale": 1,
@@ -9042,7 +9385,38 @@
         "info",
         "social"
       ],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "楼板下的旧砖基浸着酒渍，暗沟里淌着洗碗的浊水，封泥酒坛的碎片沉在沟底，潮气里透着发甜的糟香。",
+          "_id": "6b2f2e47ed6316c93b22a630"
+        },
+        {
+          "dimension": "地表",
+          "description": "楼下酒席挨着纱帘，矮桌与温酒炉排到门边，灯火照得门楣发暗，帘缝里只见觥筹与人影晃动。",
+          "_id": "6b2f2e47ed6316c93b22a631"
+        },
+        {
+          "dimension": "人境",
+          "description": "修士们饮酒听曲，低声递话；牵线人倚在廊下候客，客人低声问价，酒气掩着不该说出口的话。",
+          "_id": "6b2f2e47ed6316c93b22a632"
+        },
+        {
+          "dimension": "天际",
+          "description": "檐角的灯笼被夜风吹得轻摆，屋顶瓦沟积着薄霜，漏下的灯影斜照在帘幕上，连远山都沉在暗里。",
+          "_id": "6b2f2e47ed6316c93b22a633"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "酒香与脂粉气里缠着一线靡靡灵息，酒面浮起极淡的暖光；喝下去只见热意，察觉不到那点暗手。",
+          "_id": "6b2f2e47ed6316c93b22a634"
+        },
+        {
+          "dimension": "虚空",
+          "description": "楼中夜夜笙歌，散席后却只听见帘后低笑与杯盏余响；那些没说完的私话，顺着帘缝散进风里。",
+          "_id": "6b2f2e47ed6316c93b22a635"
+        }
+      ],
       "parentYao": 2,
       "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
       "deprecated": false,
@@ -9050,9 +9424,10 @@
         "factionId": "6a85ad32e56301e5aae193af",
         "factionName": "合欢宗",
         "factionColor": "#df2626",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-24T09:18:48.921Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1784817246703_3813",
@@ -9189,7 +9564,7 @@
       "connections": [],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "depth": 5,
-      "description": "星落镇驿站，传递消息与歇脚之所。",
+      "description": "星落镇驿站是传递文书、接送来客的歇脚之所，前朝留下的飞舟架如今只剩两座可用。驿丞老莫在此查验驿马、登记路条、清点草料，飞舟与驿马都从这里过手。",
       "gameId": "dahuang-jiuqiu-v3",
       "isHidden": false,
       "isHub": false,
@@ -9208,10 +9583,11 @@
       "tags": [],
       "timeOfDay": "",
       "type": "settlement",
-      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-12-26T03:25:03.837Z",
       "weather": "",
       "x": 166,
       "y": 561,
+      "__v": 3,
       "_schemaVersion": 1,
       "accessMode": "open",
       "bearing": "东南",
@@ -9248,7 +9624,38 @@
         "info",
         "social"
       ],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "驿站石基下是早年驿道的碎砖，飞舟架的木桩扎在夯土里；旧缆磨出的缆沟积着雨水，槽底沉了细碎铁屑。",
+          "_id": "6b2f338fed6316c93b22aa3c"
+        },
+        {
+          "dimension": "地表",
+          "description": "前院停着两座还能用的飞舟架，木龙骨风里吱呀；旁侧的马棚拴着驿马，槽里添了新草，院角堆着旧缆。",
+          "_id": "6b2f338fed6316c93b22aa3d"
+        },
+        {
+          "dimension": "人境",
+          "description": "驿丞老莫核对路条、登记来客，船夫蹲在架下抽旱烟，换马的脚夫牵着驿马进进出出，庭院里人声与铃响混作一处。",
+          "_id": "6b2f338fed6316c93b22aa3e"
+        },
+        {
+          "dimension": "天际",
+          "description": "飞舟的翼影掠过屋檐，远处云层压着风口，旧缆在风里磨牙般响；暮色一沉，架下灯笼便亮起来。",
+          "_id": "6b2f338fed6316c93b22aa3f"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "飞舟龙骨里残存微弱灵纹，航道上的风灵顺着木架落脚；驿马颈下的铃只有一丝旧灵，倒比飞舟的灵纹更暖。",
+          "_id": "6b2f338fed6316c93b22aa40"
+        },
+        {
+          "dimension": "虚空",
+          "description": "前朝六座飞舟架如今只余两座能用，废架缠着旧缆，风中像有人磨牙；来往客商只说驿路快，却少有人提起断掉的旧线。",
+          "_id": "6b2f338fed6316c93b22aa41"
+        }
+      ],
       "parentYao": 2,
       "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
       "deprecated": false,
@@ -9256,9 +9663,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-24T09:18:48.921Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1784817246703_1142",
@@ -9395,7 +9803,7 @@
       "connections": [],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "depth": 5,
-      "description": "轩辕皇族长公主巡视时的临时驻跸之所。",
+      "description": "长公主临时行辕占着镇上的旧学舍，朱门外甲士林立，门里却传来琴瑟与低语。院中老柏比行辕更老，树下的旧井早被填平，议事厅与寝殿便设在这重院落里。",
       "gameId": "dahuang-jiuqiu-v3",
       "isHidden": false,
       "isHub": false,
@@ -9414,10 +9822,11 @@
       "tags": [],
       "timeOfDay": "",
       "type": "settlement",
-      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-12-26T03:25:03.847Z",
       "weather": "",
       "x": 345,
       "y": 673,
+      "__v": 3,
       "_schemaVersion": 1,
       "accessMode": "open",
       "bearing": "西",
@@ -9454,7 +9863,38 @@
         "info",
         "social"
       ],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "院基原是旧学舍的书斋地基，砖缝里还嵌着几片断瓦；填掉的古井就在老柏根下，井口的石板被年月磨得发亮。",
+          "_id": "6b2f338fed6316c93b22aa4e"
+        },
+        {
+          "dimension": "地表",
+          "description": "朱红大门外甲士按戟而立，门内回廊半掩，议事厅的窗格透出灯光；院中老柏枝影压在青石阶上。",
+          "_id": "6b2f338fed6316c93b22aa4f"
+        },
+        {
+          "dimension": "人境",
+          "description": "长公主的随行侍女穿廊而过，门内琴瑟与低语隐约，护卫换了班；来访的人只在阶前候着，不敢高声。",
+          "_id": "6b2f338fed6316c93b22aa50"
+        },
+        {
+          "dimension": "天际",
+          "description": "行辕檐角的灯笼映着老柏，薄雪落在瓦脊，窗纸上人影轻移；门外甲士的戟尖映着冷光，夜风卷过院墙。",
+          "_id": "6b2f338fed6316c93b22aa51"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "旧学舍的书卷气还未散尽，柏根下的地气微温，似从那口填井里透出；琴音经过纱帘，缠着一缕淡淡的灵息。",
+          "_id": "6b2f338fed6316c93b22aa52"
+        },
+        {
+          "dimension": "虚空",
+          "description": "战事起后旧学舍被征作行辕，填井的故事没人肯多说；老柏下偶尔有风穿过，像是旧日书声，又像有人低声叮嘱。",
+          "_id": "6b2f338fed6316c93b22aa53"
+        }
+      ],
       "parentYao": 4,
       "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
       "deprecated": false,
@@ -9462,9 +9902,10 @@
         "factionId": "6a85ad32e56301e5aae193af",
         "factionName": "合欢宗",
         "factionColor": "#df2626",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-24T09:18:48.921Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1784817246703_4081",
@@ -9601,7 +10042,7 @@
       "connections": [],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "depth": 5,
-      "description": "星落镇镇守府，维护地方秩序的官署。",
+      "description": "镇守府是星落镇维护秩序、受理纠纷的官署。门前有差役值守，公堂上案牍、令签与刑具齐备，巡夜、缉盗与积案都从这里过一道手。",
       "gameId": "dahuang-jiuqiu-v3",
       "isHidden": false,
       "isHub": false,
@@ -9620,10 +10061,11 @@
       "tags": [],
       "timeOfDay": "",
       "type": "settlement",
-      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-12-26T01:57:15.745Z",
       "weather": "",
       "x": 637,
       "y": 665,
+      "__v": 3,
       "_schemaVersion": 1,
       "accessMode": "open",
       "bearing": "北",
@@ -9640,11 +10082,12 @@
         "shaoYongPosition": ""
       },
       "historicalAura": {
-        "description": "镇守府建在旧驿站的原址上，地基里有前朝的石券。公堂后墙有一处补过的裂口，据说封过一场未成的兵变。",
-        "linkedEntries": []
+        "description": "镇守府建在旧驿站原址上，地基里嵌着前朝石券。公堂后墙有一处补过的裂口，据说封过一场未成的兵变。",
+        "linkedEntries": [],
+        "lastUpdated": null
       },
       "hourlyAtmosphere": {
-        "default": "公堂上烛火摇曳，墨香与铁锈味混在一处，门外是熙攘的市井。"
+        "default": "公堂上烛火摇曳，墨香与铁锈味混在一处，门外的市井声忽远忽近。"
       },
       "iconId": "",
       "iconScale": 1,
@@ -9660,7 +10103,38 @@
         "info",
         "social"
       ],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "公堂地基下压着旧驿站的石基，前朝石券嵌在夯土里，券缝间渗着微凉潮气，旧驿道的车辙早被填平。",
+          "_id": "6b2f1efbe694f3d035e6bdd4"
+        },
+        {
+          "dimension": "地表",
+          "description": "青石阶前当值差役分立，府门内便是公堂；高案上的令签与靠墙刑具隔着半开的门隐约可见，檐下浮着墨香。",
+          "_id": "6b2f1efbe694f3d035e6bdd5"
+        },
+        {
+          "dimension": "人境",
+          "description": "告状的百姓与候审的修士在阶前等候，书吏抱卷穿廊，差役按册传唤；巡夜、缉盗与旧案，都在这一来一往的人声里过手。",
+          "_id": "6b2f1efbe694f3d035e6bdd6"
+        },
+        {
+          "dimension": "天际",
+          "description": "屋脊压着低云，落雪积在瓦当上，天光从檐隙漏进前庭；一阵剑光掠过高处，公堂后墙的裂口恰落在这道明暗之间。",
+          "_id": "6b2f1efbe694f3d035e6bdd7"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "地基里的前朝石券只余一缕薄灵，贴砖缝游走；堂上惊堂木、官印皆不显灵光，唯烛火与墨气镇出官署的沉静。",
+          "_id": "6b2f1efbe694f3d035e6bdd8"
+        },
+        {
+          "dimension": "虚空",
+          "description": "门口市声忽远忽近，旧案余波与镇上传闻游在檐下；那道补过的裂口像把一场未成的兵变按回原处，从此无人再提。",
+          "_id": "6b2f1efbe694f3d035e6bdd9"
+        }
+      ],
       "parentYao": 3,
       "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
       "deprecated": false,
@@ -9668,9 +10142,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-24T09:18:48.921Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1784817246703_7615",
@@ -9807,7 +10282,7 @@
       "connections": [],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "depth": 5,
-      "description": "星落镇镇守使处理公务的府衙。",
+      "description": "镇守使府衙是星落镇处理公务的官署，旧制一进院落，后来的回廊把值房与文案房连在一起。白先生在此抄录、核卷、盖印，披甲护卫从廊下走过。",
       "gameId": "dahuang-jiuqiu-v3",
       "isHidden": false,
       "isHub": false,
@@ -9826,10 +10301,11 @@
       "tags": [],
       "timeOfDay": "",
       "type": "settlement",
-      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-12-26T03:25:03.854Z",
       "weather": "",
       "x": 111,
       "y": 341,
+      "__v": 3,
       "_schemaVersion": 1,
       "accessMode": "open",
       "bearing": "东",
@@ -9866,7 +10342,38 @@
         "info",
         "social"
       ],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "旧一进院落的地砖埋在后来回廊下，砖下沟槽仍淌着雨水；墙脚铁钉入土半尺，锈迹浸进砖缝。",
+          "_id": "6b2f338fed6316c93b22aa60"
+        },
+        {
+          "dimension": "地表",
+          "description": "府衙正门朝着坊市，进门一进的旧院被后加的回廊围住；值房灯火昏黄，文案房的窗格映着案上卷宗。",
+          "_id": "6b2f338fed6316c93b22aa61"
+        },
+        {
+          "dimension": "人境",
+          "description": "白先生伏在书案前抄录、核对、盖印，披甲护卫从回廊下走过；来递文书的人放轻脚步，在廊下候着。",
+          "_id": "6b2f338fed6316c93b22aa62"
+        },
+        {
+          "dimension": "天际",
+          "description": "回廊檐角的灯在夜风里轻晃，院中天光只落下一小块；窗纸外的暗云渐厚，唯文案房的灯迟迟不灭。",
+          "_id": "6b2f338fed6316c93b22aa63"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "案上墨气与官印的旧灵都淡得很，书页翻动时带起一线微凉；唯有檐灯下的那点人气，把府衙的寂冷压住。",
+          "_id": "6b2f338fed6316c93b22aa64"
+        },
+        {
+          "dimension": "虚空",
+          "description": "旧制只一进院落，后来的回廊把值房与文案房连在一处；廊下铁钉仍按旧位悬灯，走过的人都说现任官比旧时忙。",
+          "_id": "6b2f338fed6316c93b22aa65"
+        }
+      ],
       "parentYao": 3,
       "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
       "deprecated": false,
@@ -9874,9 +10381,10 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-24T09:18:48.921Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1784817246703_3798",
@@ -10049,9 +10557,15 @@
         "factionId": "6a915af2e8a74a48808532b2",
         "factionName": "大荒神朝",
         "factionColor": "#df7926",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.453,
+        "y": 0.47125,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1784817246703_8313",
@@ -10215,8 +10729,8 @@
       "openHours": [],
       "sceneTags": [],
       "sixViews": [],
-      "x": 189,
-      "y": 371,
+      "x": 188,
+      "y": 370,
       "parentYao": 2,
       "parentRef": "dahuang/jiuqiu",
       "deprecated": false,
@@ -10224,9 +10738,15 @@
         "factionId": "6ab518b3ba95229461d52540",
         "factionName": "白帝剑宗",
         "factionColor": "",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.188,
+        "y": 0.4625,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1784817246703_4438",
@@ -10396,7 +10916,13 @@
       "parentRef": "dahuang/jiuqiu",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.449,
+        "y": 0.74375,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1784817246703_2411",
@@ -10566,7 +11092,13 @@
       "parentRef": "dahuang/jiuqiu",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.19,
+        "y": 0.2075,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1784817246703_4450",
@@ -10736,7 +11268,13 @@
       "parentRef": "dahuang/jiuqiu",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.193,
+        "y": 0.74375,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1784817246703_3412",
@@ -10906,7 +11444,13 @@
       "parentRef": "dahuang/jiuqiu",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.682,
+        "y": 0.74375,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1784817246703_4170",
@@ -11070,13 +11614,19 @@
       "openHours": [],
       "sceneTags": [],
       "sixViews": [],
-      "x": 684,
-      "y": 170,
+      "x": 682,
+      "y": 168,
       "parentYao": 5,
       "parentRef": "dahuang/jiuqiu",
       "deprecated": false,
       "factionOwnershipCache": null,
-      "freeMovement": false
+      "freeMovement": false,
+      "sixViewPrompt": "off",
+      "worldAnchor": {
+        "x": 0.682,
+        "y": 0.21,
+        "mapAspect": 1.5
+      }
     },
     {
       "_id": "scn_1788352256899_5167",
@@ -11092,7 +11642,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "陆苍雪的寝宫，宗门禁地，有李长风布下的禁制，气息冰冷。"
@@ -11149,7 +11699,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "一间气息冰冷的寝殿，布有禁制，等闲不得靠近；供歇宿之用。"
+      "description": "一间气息冰冷的寝殿，布有禁制，等闲不得靠近；供歇宿之用。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352256914_1680",
@@ -11165,7 +11716,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "接待重要客人的正殿，四周有着暖炉驱散寒气和阵法防护"
@@ -11234,7 +11785,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "殿内暖炉环绕，驱散四面寒气，另有阵法护持；用来接待重要来客。"
+      "description": "殿内暖炉环绕，驱散四面寒气，另有阵法护持；用来接待重要来客。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352256921_2917",
@@ -11250,7 +11802,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "寒清宫内部的书房和休息场所，接待私密客人的地方"
@@ -11307,7 +11859,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "一间偏殿，寒气自四壁渗出，呼吸间白雾升腾，古籍纸张翻动时发出脆响；供作书房与私下待客之用。"
+      "description": "一间偏殿，寒气自四壁渗出，呼吸间白雾升腾，古籍纸张翻动时发出脆响；供作书房与私下待客之用。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352256926_8879",
@@ -11323,7 +11876,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "灶上蒸汽腾起又散，锅铲声、柴火噼啪声与饭菜香塞满整间屋子。"
@@ -11380,7 +11933,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "一间厨房，蒸笼热气与室外的寒气在门边交汇，碗筷碰撞声与低语此起彼伏；供操办餐食之用。"
+      "description": "一间厨房，蒸笼热气与室外的寒气在门边交汇，碗筷碰撞声与低语此起彼伏；供操办餐食之用。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352256934_9185",
@@ -11396,7 +11950,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "晾着的菜叶在风里轻轻晃动，日光偏斜时，屋檐的影子正好铺过半个院子。"
@@ -11453,7 +12007,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "膳堂之后的一处院落；供堆放、晾晒等杂务之用。"
+      "description": "膳堂之后的一处院落；供堆放、晾晒等杂务之用。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352256942_4726",
@@ -11469,7 +12024,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "简单的装饰和床铺，铺着兽皮和草席，角落处有着一炉灵石炭取暖。"
@@ -11526,7 +12081,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": true,
-      "description": "里屋陈设简单，有床铺，铺着兽皮与草席，角落处烧着一炉灵石炭；供歇宿取暖。"
+      "description": "里屋陈设简单，有床铺，铺着兽皮与草席，角落处烧着一炉灵石炭；供歇宿取暖。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352256954_3706",
@@ -11542,7 +12098,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "简单的桌椅和暖炉厨房，驱散寒意，并接待客人"
@@ -11611,7 +12167,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": true,
-      "description": "外屋摆着简单的桌椅，另设暖炉与灶间，可驱散寒意；用来待客与起居。"
+      "description": "外屋摆着简单的桌椅，另设暖炉与灶间，可驱散寒意；用来待客与起居。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352256962_6610",
@@ -11627,7 +12184,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "冰冷刺骨的潭水，但水潭下却有着游鱼正在欢快的游动"
@@ -11684,7 +12241,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "后山的一泓寒潭，潭水冰冷刺骨，潭下却有游鱼往来。"
+      "description": "后山的一泓寒潭，潭水冰冷刺骨，潭下却有游鱼往来。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352256971_4801",
@@ -11700,7 +12258,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "霜气未散，几道剑气破空的轻啸一声接一声，靴底碾过冻土的声响密而整齐。"
@@ -11744,7 +12302,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "一片开阔的练剑坪；霜花未散时，弟子在此演武，剑气在冷空气中划出细微的嘶鸣。"
+      "description": "一片开阔的练剑坪；霜花未散时，弟子在此演武，剑气在冷空气中划出细微的嘶鸣。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352256978_7619",
@@ -11760,7 +12319,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "香烟缭绕不散，殿内极静，只有烛花偶尔爆开的轻响与衣料摩擦声。"
@@ -11829,7 +12388,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "殿内供奉着残缺的古剑与先祖牌位，梁柱上凝结着霜花，肃穆沉重；用于议事与祭祀。"
+      "description": "殿内供奉着残缺的古剑与先祖牌位，梁柱上凝结着霜花，肃穆沉重；用于议事与祭祀。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352256987_2755",
@@ -11845,7 +12405,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "窗外檐铁偶响一声，案上炭火将熄，屋里的静压得人放轻手脚。"
@@ -11869,8 +12429,8 @@
         "symbol": "☰☳",
         "primordialNumber": 1,
         "upperNote": "由年（L4·衍生）推导：1 → 乾☰（金）；后天八卦方位「东」→ 震☳（木·动）",
-        "original": "无妄，元亨利贞。其匪正有眚，不利有攸往。",
-        "shaoYongPosition": "南方·夏"
+        "original": "",
+        "shaoYongPosition": ""
       },
       "parentYao": null,
       "bearing": "东",
@@ -11910,11 +12470,37 @@
         }
       ],
       "interactableObjects": [],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "书架下层压着旧年玉简与断简，石砖缝里有淡淡潮气，封存剑谱的木匣标着旧年号"
+        },
+        {
+          "dimension": "地表",
+          "description": "窗纸滤进冷光，四壁剑谱按卷列开，案上残茶半盏，宿墨将干未干"
+        },
+        {
+          "dimension": "人境",
+          "description": "宗主在此批阅文书，玉简在指间轻碰，炉中炭火将熄未熄，静得能听见檐外风"
+        },
+        {
+          "dimension": "天际",
+          "description": "檐外剑峰没入低云，冷光沿窗格落在案头，远处偶有剑鸣被风送进来"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "剑谱旧页间留着前人的微弱剑意，读时只作参照，不替今人出剑"
+        },
+        {
+          "dimension": "虚空",
+          "description": "案上未批完的一页停在原处，屋外的宗门大事仍须另行召议，不由书房自作主张"
+        }
+      ],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "宗主批阅文书的书房，四壁立着旧年玉简与剑谱。窗纸滤进冷光，案头一盏残茶、半砚宿墨，铜炉的炭火将熄未熄，静得能听见檐外的风。"
+      "description": "宗主批阅文书的书房，四壁立着旧年玉简与剑谱。窗纸滤进冷光，案头一盏残茶、半砚宿墨，铜炉的炭火将熄未熄，静得能听见檐外的风。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352256993_5758",
@@ -11930,7 +12516,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "四壁冷硬，呼吸落下去便没了回音，连衣角碰地都显得响。"
@@ -11987,7 +12573,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "后殿尽头的一间静室；供闭关静坐之用。"
+      "description": "后殿尽头的一间静室；供闭关静坐之用。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352257002_8723",
@@ -12003,7 +12590,7 @@
         "factionId": "6a85ad32e56301e5aae193cc",
         "factionName": "落星剑宗",
         "factionColor": "#26a7df",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "茶香淡而温，门外脚步声一近，殿内便先静了半息。"
@@ -12060,7 +12647,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "一间用来接待外客的殿室。"
+      "description": "一间用来接待外客的殿室。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352257011_9589",
@@ -12084,8 +12672,8 @@
       "customIconUrl": "",
       "iconScale": 1,
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v1196d06f484715c79.png",
-        "levelView": "https://origin.picgo.net/2026/08/19/_L4_v1196d06f484715c79.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L4_donggong_mishicc040e6ea0da6292.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L4_donggong_mishicc040e6ea0da6292.png",
         "variants": []
       },
       "hexagram": {
@@ -12115,7 +12703,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "太子寝殿偏殿之下的地下密室，入口隐蔽；供密谈与藏物之用。"
+      "description": "太子寝殿偏殿之下的地下密室，入口隐蔽；供密谈与藏物之用。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352257019_4005",
@@ -12139,8 +12728,8 @@
       "customIconUrl": "",
       "iconScale": 1,
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v1e503e3192c62ad7c.png",
-        "levelView": "https://origin.picgo.net/2026/08/19/_L4_v1e503e3192c62ad7c.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L4_liejinwangfu_mishi5dba4d5513212c0c.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L4_liejinwangfu_mishi5dba4d5513212c0c.png",
         "variants": []
       },
       "hexagram": {
@@ -12183,7 +12772,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "府内一处密室；供密议与藏物之用。"
+      "description": "府内一处密室；供密议与藏物之用。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352257025_4130",
@@ -12207,8 +12797,8 @@
       "customIconUrl": "",
       "iconScale": 1,
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v1860d0caf37e73f05.png",
-        "levelView": "https://origin.picgo.net/2026/08/19/_L4_v1860d0caf37e73f05.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L4_liejinwangfu_dilao4acac962ba03b7c3.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L4_liejinwangfu_dilao4acac962ba03b7c3.png",
         "variants": []
       },
       "hexagram": {
@@ -12251,7 +12841,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "府内的一处地牢；用来囚人讯问。"
+      "description": "府内的一处地牢；用来囚人讯问。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352257030_5241",
@@ -12267,7 +12858,7 @@
         "factionId": "6a85ad32e56301e5aae193af",
         "factionName": "合欢宗",
         "factionColor": "#df2626",
-        "syncedAt": "2026-10-12T13:49:03.188Z"
+        "syncedAt": "2026-12-19T09:42:36.430Z"
       },
       "hourlyAtmosphere": {
         "default": "一缕脂粉香从门缝渗进来，远处丝竹声高高低低，压不住这屋里的静。"
@@ -12280,8 +12871,8 @@
       "customIconUrl": "",
       "iconScale": 1,
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v101f76ac2872162e3.png",
-        "levelView": "https://origin.picgo.net/2026/08/19/_L4_v101f76ac2872162e3.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L4_nishangyuan_mishi3fc507601a2c1059.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L4_nishangyuan_mishi3fc507601a2c1059.png",
         "variants": []
       },
       "hexagram": {
@@ -12311,7 +12902,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "一处密室，丝竹声隐约可闻，脂粉香仍透得进来；供私下叙谈。"
+      "description": "一处密室，丝竹声隐约可闻，脂粉香仍透得进来；供私下叙谈。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352257037_5185",
@@ -12335,8 +12927,8 @@
       "customIconUrl": "",
       "iconScale": 1,
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v1dcac4ebe1cb6268a.png",
-        "levelView": "https://origin.picgo.net/2026/08/19/_L4_v1dcac4ebe1cb6268a.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L4_suqinwangfu_yishiting863376f5dc277300.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L4_suqinwangfu_yishiting863376f5dc277300.png",
         "variants": []
       },
       "hexagram": {
@@ -12366,7 +12958,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "府内一处议事厅，灯火彻夜不熄；用于密议谋划。"
+      "description": "府内一处议事厅，灯火彻夜不熄；用于密议谋划。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352257043_2921",
@@ -12390,8 +12983,8 @@
       "customIconUrl": "",
       "iconScale": 1,
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v1279c3a6acfc174fd.png",
-        "levelView": "https://origin.picgo.net/2026/08/19/_L4_v1279c3a6acfc174fd.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L4_sanhuangzi_dixiaanshi04a157c6bad79409.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L4_sanhuangzi_dixiaanshi04a157c6bad79409.png",
         "variants": []
       },
       "hexagram": {
@@ -12421,7 +13014,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "假山之下的地下暗室，传闻另有通往城外的密道；供隐秘往来之用。"
+      "description": "假山之下的地下暗室，传闻另有通往城外的密道；供隐秘往来之用。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352257053_6708",
@@ -12445,8 +13039,8 @@
       "customIconUrl": "",
       "iconScale": 1,
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/08/19/_L4_v1b85a975c5adeb48c.png",
-        "levelView": "https://origin.picgo.net/2026/08/19/_L4_v1b85a975c5adeb48c.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L4_dongchengzhaimi_yinmizhaidic2b56b6a9a58a607.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L4_dongchengzhaimi_yinmizhaidic2b56b6a9a58a607.png",
         "variants": []
       },
       "hexagram": {
@@ -12476,7 +13070,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "外表与寻常富户无异的宅院，内里布着多重隔绝阵法；供秘密会晤与藏匿之用。"
+      "description": "外表与寻常富户无异的宅院，内里布着多重隔绝阵法；供秘密会晤与藏匿之用。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352257060_8042",
@@ -12500,8 +13095,8 @@
       "customIconUrl": "",
       "iconScale": 1,
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/08/31/_L4_v17f2f96aa69532e9e.png",
-        "levelView": "https://origin.picgo.net/2026/08/31/_L4_v17f2f96aa69532e9e.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L4_xuanyuandadianc666dfbf87c16333.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L4_xuanyuandadianc666dfbf87c16333.png",
         "variants": []
       },
       "hexagram": {
@@ -12556,7 +13151,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "殿宇金瓦朱墙，檀香与龙涎香交织，禁制隐而不发；用于议政与颁令。"
+      "description": "殿宇金瓦朱墙，檀香与龙涎香交织，禁制隐而不发；用于议政与颁令。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352257068_2460",
@@ -12580,8 +13176,8 @@
       "customIconUrl": "",
       "iconScale": 1,
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/08/31/_L4_v1ab82f78fa42fffe1.png",
-        "levelView": "https://origin.picgo.net/2026/08/31/_L4_v1ab82f78fa42fffe1.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L4_yuhuayuan368b1c08d8a7b51b.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L4_yuhuayuan368b1c08d8a7b51b.png",
         "variants": []
       },
       "hexagram": {
@@ -12624,7 +13220,8 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "一处宫苑之内的花园；供游赏散心。"
+      "description": "一处宫苑之内的花园；供游赏散心。",
+      "sixViewPrompt": "off"
     },
     {
       "_id": "scn_1788352257075_5982",
@@ -12648,8 +13245,8 @@
       "customIconUrl": "",
       "iconScale": 1,
       "backgroundCG": {
-        "thumbnail": "https://origin.picgo.net/2026/08/31/_L4_v1bd6e438a97a222db.png",
-        "levelView": "https://origin.picgo.net/2026/08/31/_L4_v1bd6e438a97a222db.png",
+        "thumbnail": "https://origin.picgo.net/2026/12/19/L4_qinzhengpianmishi394941d75b2097da.png",
+        "levelView": "https://origin.picgo.net/2026/12/19/L4_qinzhengpianmishi394941d75b2097da.png",
         "variants": []
       },
       "hexagram": {
@@ -12688,11 +13285,3025 @@
         }
       ],
       "interactableObjects": [],
-      "sixViews": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "卷柜早已移出，柜脚压出的印痕仍留在地板上，旧存卷位置如今只剩余空"
+        },
+        {
+          "dimension": "地表",
+          "description": "灯盏罩着灯罩，纸页在案上铺开，门帘把外间脚步隔远，屋里只留烛火细爆"
+        },
+        {
+          "dimension": "人境",
+          "description": "旧日密议只留下纸页与灯盏，门外无人走动，此刻的静并不说明此处生来只为空寂，只是尚无人来相商"
+        },
+        {
+          "dimension": "天际",
+          "description": "殿外夜色压在檐瓦上，远廊没有脚步声，窗纸只透进一线冷光"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "此室不谈灵脉强弱，灯芯与纸页各自有声，密议未启时，也不从旧物上另生灵验"
+        },
+        {
+          "dimension": "虚空",
+          "description": "此处只闻纸页与灯芯，二楼、竞拍与远方喧闹都没有来路，话语停在原处"
+        }
+      ],
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z",
       "freeMovement": false,
-      "description": "勤政殿偏殿之后的一间密室；供密议要事之用。"
+      "description": "勤政殿偏殿之后的一间密室；供密议要事之用。",
+      "sixViewPrompt": "off"
+    },
+    {
+      "_id": "scn_1793165286561_8244",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/zangjianmijing",
+      "sceneName": "葬剑秘境",
+      "x": 59,
+      "y": 538,
+      "editorAspect": 1.529197,
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing",
+      "deprecated": false,
+      "factionOwnershipCache": null,
+      "freeMovement": false,
+      "description": "这里是落星剑宗的试炼秘境",
+      "hourlyAtmosphere": {
+        "default": ""
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "",
+        "levelView": "https://origin.picgo.net/2026/07/06/luoxing__v1e0a86f272d34f988.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "",
+        "shaoYongPosition": ""
+      },
+      "parentYao": null,
+      "bearing": "",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": null,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477415_4054",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "sceneName": "霜月谷",
+      "x": 223,
+      "y": 198,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu",
+      "parentRef": "dahuang/jiuqiu/qingqiu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": "6b264265d702f81d891e3c17",
+        "factionName": "北丘银豹族",
+        "factionColor": "#8fa3b8",
+        "syncedAt": "2026-12-19T09:42:36.430Z"
+      },
+      "freeMovement": false,
+      "description": "霜月谷孤悬北寒落星丘深处，积雪终年不化，寒月照壁如霜。谷内洞窟与木石屋舍依山而建，是北丘银豹族世代居住的家园；银豹一族极重血脉与旧仇，对擅入的人族修士戒备森严。",
+      "hourlyAtmosphere": {
+        "default": "寒风卷雪掠过谷口，洞窟间灯火点点，偶有豹啸自崖壁间回荡。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_01_shuangyuegu_seed5555517d078edfce068c6.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_01_shuangyuegu_seed5555517d078edfce068c6.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "震",
+        "lowerTrigram": "坎",
+        "name": "雷水解",
+        "symbol": "☳☵",
+        "primordialNumber": 4,
+        "upperNote": "由世（L5）推导：12 → 震☳（木）；方位卦：坎☵（水·陷）",
+        "original": "解，利西南。无所往，其来复吉。有攸往，夙吉。",
+        "shaoYongPosition": "东方·春"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 4,
+      "isCutoff": false,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "八百年前，北丘银豹与霜狼、冰鳄争此一谷；五百年前银凛率族逐敌而立，霜月谷才成了银豹世代的家园。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477465_9694",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/yinbaozhuzhai",
+      "sceneName": "银豹主寨",
+      "x": 208,
+      "y": 446,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": "6b264265d702f81d891e3c17",
+        "factionName": "北丘银豹族",
+        "factionColor": "#8fa3b8",
+        "syncedAt": "2026-12-19T09:42:36.430Z"
+      },
+      "freeMovement": false,
+      "description": "银豹主寨依霜月谷山势而建，原木与青石搭成的主殿悬着兽骨与褪色旗幡。这里是族长居所与全族议事之所，银凛统御银豹族的号令多自此发出。",
+      "hourlyAtmosphere": {
+        "default": "兽骨旗幡在风中吱响，主寨内火塘通红，议事声与磨爪声混在一处。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_02_yinbaozhuzhai_seed1230245c1ee38a8784ddc.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_02_yinbaozhuzhai_seed1230245c1ee38a8784ddc.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "主寨是银凛据谷立族之后所筑。寨门悬着逐走霜狼、冰鳄后留下的兽骨，梁柱上刻着历代族长的爪痕。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477477_4766",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/zulingya",
+      "sceneName": "祖灵崖",
+      "x": 475,
+      "y": 497,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": "6b264265d702f81d891e3c17",
+        "factionName": "北丘银豹族",
+        "factionColor": "#8fa3b8",
+        "syncedAt": "2026-12-19T09:42:36.430Z"
+      },
+      "freeMovement": false,
+      "description": "祖灵崖是霜月谷深处一面背风石崖，崖壁刻着历代战死者的名字与划痕般的血账。族中祭祀祖灵、立誓与成年试炼皆在此举行。",
+      "hourlyAtmosphere": {
+        "default": "崖前香火将熄未熄，风穿石隙如低语，雪地上留着新近的爪印。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_03_zulingya_seed123037eb7c9cc928d32cc.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_03_zulingya_seed123037eb7c9cc928d32cc.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "崖壁上最早的名字，属于第一代与霜狼、冰鳄争谷而死的族人。后来每一场血战之后，活着的人便来此添上一道新痕。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477489_7464",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/gukoushaoka",
+      "sceneName": "谷口哨卡",
+      "x": 635,
+      "y": 260,
+      "editorAspect": 1.288278,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": "6b264265d702f81d891e3c17",
+        "factionName": "北丘银豹族",
+        "factionColor": "#8fa3b8",
+        "syncedAt": "2026-12-19T09:42:36.430Z"
+      },
+      "freeMovement": false,
+      "description": "谷口哨卡扼住进入霜月谷的唯一要道，鹿角木障与兽骨哨架立在雪雾之间。族中猎手轮番值守，外来者需在此等候盘查。",
+      "hourlyAtmosphere": {
+        "default": "木障上挂着兽骨警铃，风雪中两名轮值猎手不时呵出白气。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_04_gukoushaoka_seed12354dec6621b1ba77cb8.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_04_gukoushaoka_seed12354dec6621b1ba77cb8.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "",
+        "shaoYongPosition": ""
+      },
+      "parentYao": null,
+      "bearing": "",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "这处哨卡原只插着一根木桩。银豹据谷立名后外客渐多，木桩换成了鹿角障，守哨的猎手也添了人手。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "哨卡下夯着鹿角木桩与旧石脚，冻土里有历年加固木障留下的桩坑，根部分叉处结着冰霜"
+        },
+        {
+          "dimension": "地表",
+          "description": "鹿角木障与兽骨哨架立在雪雾中，入谷雪垄沿岗下压实，火把只在近处照出一团昏黄"
+        },
+        {
+          "dimension": "人境",
+          "description": "轮值猎手呵着白气交接，木障边挂着旧皮袄与半碗凉茶，外来者需在铃声前停步"
+        },
+        {
+          "dimension": "天际",
+          "description": "谷口风从崖口倒灌，雪幕遮住来路，远处只有松岗黑影与铃声时断时续"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "哨卡灵脉不显，猎手守哨靠的是兽骨警铃与目力，风雪一大便只借铃声确认彼此仍在"
+        },
+        {
+          "dimension": "虚空",
+          "description": "岗外是未可尽知的雪林，哨卡只记谁从门前经过，不为远处的路与人作保"
+        }
+      ],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477503_3410",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/yinbaodongku",
+      "sceneName": "银豹洞窟",
+      "x": 262,
+      "y": 280,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": "6b264265d702f81d891e3c17",
+        "factionName": "北丘银豹族",
+        "factionColor": "#8fa3b8",
+        "syncedAt": "2026-12-19T09:42:36.430Z"
+      },
+      "freeMovement": false,
+      "description": "银豹洞窟是谷壁间一片相接的天然洞穴，洞口垂着厚实兽皮门帘。族中老弱与幼兽多居于此，洞内终年燃着油脂灯与取暖的火塘。",
+      "hourlyAtmosphere": {
+        "default": "洞中火塘噼啪作响，兽皮帘后传来幼兽的哼声与老人低语。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_05_yinbaodongku_seed123051b613d0267f11b90.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_05_yinbaodongku_seed123051b613d0267f11b90.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "最早的族人把幼兽与老弱藏在洞窟深处，自己守在谷口。如今洞壁仍留着旧时烟熏的黑，一代代人的火塘都烧在同一处石坑里。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477518_2644",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/lizhuashiping",
+      "sceneName": "砺爪石坪",
+      "x": 598,
+      "y": 397,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": "6b264265d702f81d891e3c17",
+        "factionName": "北丘银豹族",
+        "factionColor": "#8fa3b8",
+        "syncedAt": "2026-12-19T09:42:36.430Z"
+      },
+      "freeMovement": false,
+      "description": "砺爪石坪是一片被磨得发亮的巨岩平台，石面满布爪痕与冻结的暗色血印。幼兽在此练习扑咬，成年猎手在此磨爪搏杀。",
+      "hourlyAtmosphere": {
+        "default": "石坪上爪痕交错，偶有扑击的闷响与青年猎手的低吼。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_06_lizhuashiping_seed1230635f869b83af00085.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_06_lizhuashiping_seed1230635f869b83af00085.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "石坪上最初几道爪痕，是第一代在争谷之余留下的。此后族人仍在此磨爪，石面被磨得发亮，血渍冻进缝里，新的又覆上一层。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477532_5002",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/yuequan",
+      "sceneName": "月泉",
+      "x": 429,
+      "y": 208,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": "6b264265d702f81d891e3c17",
+        "factionName": "北丘银豹族",
+        "factionColor": "#8fa3b8",
+        "syncedAt": "2026-12-19T09:42:36.430Z"
+      },
+      "freeMovement": false,
+      "description": "月泉藏在霜月谷底一处避风的岩凹里，泉水寒冬不冻，水面映着谷顶的冷月。银豹族在此汲水，也在月圆之夜以兽骨器盛水祭月。",
+      "hourlyAtmosphere": {
+        "default": "泉面薄雾浮动，月影碎在水中，泉水泛着冷冽的银光。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_07_yuequan_seed12357276a8ab63ee0dbdb.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_07_yuequan_seed12357276a8ab63ee0dbdb.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "老辈人说，银豹定居此谷的第一年便有了月泉。月圆之夜以兽骨器盛水祭月的规矩一直没改，泉沿的石头因此被磨得圆滑。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477543_7981",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/shouguzhong",
+      "sceneName": "兽骨冢",
+      "x": 852,
+      "y": 455,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": "6b264265d702f81d891e3c17",
+        "factionName": "北丘银豹族",
+        "factionColor": "#8fa3b8",
+        "syncedAt": "2026-12-19T09:42:36.430Z"
+      },
+      "freeMovement": false,
+      "description": "兽骨冢是霜月谷内一隅的静地，累累兽骨与残破兵刃半埋雪中。族中战死者与旧战中死去的族人皆葬于此，也刻着他们记下的仇名。",
+      "hourlyAtmosphere": {
+        "default": "雪落在半埋的骨堆上，风过乱骨间带出细碎的呜咽。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_08_shouguzhong_seed12358dea44d9e18f3a022.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_08_shouguzhong_seed12358dea44d9e18f3a022.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "冢中最旧的骨头，属于与霜狼、冰鳄争谷时的第一代。与人族修士交恶之后，这里添的骨更多，石碑背面的仇名也越积越长。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477555_7320",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuelinhai",
+      "sceneName": "霜月林海",
+      "x": 93,
+      "y": 100,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu",
+      "parentRef": "dahuang/jiuqiu/qingqiu",
+      "deprecated": false,
+      "factionOwnershipCache": null,
+      "freeMovement": false,
+      "description": "霜月林海毗邻霜月谷，古木参天、霜雾经年不散，是北丘银豹族的主要猎场。林中亦栖居着各类妖族，边缘地带有人族猎户狩猎生活，时有摩擦。",
+      "hourlyAtmosphere": {
+        "default": "霜雾在林间游走，远处兽吼此起彼伏，雪地上爪印层层叠叠。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_09_shuangyuelinhai_seed5555591f178aacd3103da.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_09_shuangyuelinhai_seed5555591f178aacd3103da.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "震",
+        "lowerTrigram": "坎",
+        "name": "雷水解",
+        "symbol": "☳☵",
+        "primordialNumber": 4,
+        "upperNote": "由世（L5）推导：12 → 震☳（木）；方位卦：坎☵（水·陷）",
+        "original": "解，利西南。无所往，其来复吉。有攸往，夙吉。",
+        "shaoYongPosition": "东方·春"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 4,
+      "isCutoff": false,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "林海向来是此间百兽往来的猎场。银豹立族之后以此为活路，诸妖与人族猎户也各据林缘；相安时少，摩擦时多。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477567_6098",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuelinhai/linhailiechang",
+      "sceneName": "林海猎场",
+      "x": 344,
+      "y": 246,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/shuangyuelinhai",
+      "parentRef": "dahuang/jiuqiu/qingqiu/shuangyuelinhai",
+      "deprecated": false,
+      "factionOwnershipCache": null,
+      "freeMovement": false,
+      "description": "林海猎场位于霜月林海腹地，古木遮天，霜雾与兽鸣在枝干间回荡。这里是北丘银豹族的主要狩猎区，妖兽的足迹与爪印遍布林下。",
+      "hourlyAtmosphere": {
+        "default": "雾中传来枝叶折断的轻响，雪地上一行新鲜兽迹弯入深林。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_10_linhailiechang_seed12360da7e69ff3a1b920a.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_10_linhailiechang_seed12360da7e69ff3a1b920a.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "银豹的猎手在这里留下过无数兽骨与旧伤。林深处的树干刻着几代猎手的记号，最老的已被树皮包住，只露模糊的爪痕。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477577_8986",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuelinhai/bianyuanliehuying",
+      "sceneName": "边缘猎户营",
+      "x": 648,
+      "y": 537,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/shuangyuelinhai",
+      "parentRef": "dahuang/jiuqiu/qingqiu/shuangyuelinhai",
+      "deprecated": false,
+      "factionOwnershipCache": null,
+      "freeMovement": false,
+      "description": "边缘猎户营搭在霜月林海外缘，几间兽皮帐棚与篝火围成一处勉强安稳的营地。人族猎户在此聚居、狩猎与交易，偶与妖族擦枪走火。",
+      "hourlyAtmosphere": {
+        "default": "篝火燃着枯枝，兽皮帐在风里鼓动，有人正低声打磨猎刀。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_11_bianyuanliehuying_seed1231196af4a8296daf3f2.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_11_bianyuanliehuying_seed1231196af4a8296daf3f2.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "最早在此搭棚的人族猎户只求避寒。后来几姓猎户在此生根，帐棚渐连成片；猎得多了，与林妖的摩擦也就多了。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "营地下的冻土被历年帐桩压出深坑，桩坑被新雪反复填平又踩实"
+        },
+        {
+          "dimension": "地表",
+          "description": "几间兽皮帐棚围着篝火，栓在桩上的驮兽披霜伏雪，帐沿挂满冰凌"
+        },
+        {
+          "dimension": "人境",
+          "description": "猎户围着火堆修箭、分肉、交换兽径，新人来时先添柴再说话，旧规矩比帐绳还紧"
+        },
+        {
+          "dimension": "天际",
+          "description": "林外的天只在树梢间露一线，雪雾把营地掩在古木背后，远看只见一点火光"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "此地灵脉不显，猎户更信风向与兽迹，偶闻林中异响便先停刀细听，不把它当神迹"
+        },
+        {
+          "dimension": "虚空",
+          "description": "更深的林海不保证有第二处营地，猎户只说哪条兽径可回，不替迷路者许诺屋檐"
+        }
+      ],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477585_5536",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuelinhai/sanyaojuluo",
+      "sceneName": "散妖聚落",
+      "x": 578,
+      "y": 293,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/shuangyuelinhai",
+      "parentRef": "dahuang/jiuqiu/qingqiu/shuangyuelinhai",
+      "deprecated": false,
+      "factionOwnershipCache": null,
+      "freeMovement": false,
+      "description": "散妖聚落隐在林海边缘的乱木之间，棚屋依树而建，杂居着各支弱小妖族。他们对银豹族多怀避让之心，也熟稔林海中的兽径与暗处。",
+      "hourlyAtmosphere": {
+        "default": "乱木之间棚屋低伏，几缕青烟升起，妖影在雾中影影绰绰。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_12_sanyaojuluo_seed123122d8a42c41c661200.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_12_sanyaojuluo_seed123122d8a42c41c661200.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "聚落里的散妖多是失所或避乱的小族后裔，在林海边缘落脚。他们避开银豹的猎手与林海深处的兽群，借乱木与迷雾藏身。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797669477594_9524",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuelinhai/shuangwushoujing",
+      "sceneName": "霜雾兽径",
+      "x": 343,
+      "y": 414,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/shuangyuelinhai",
+      "parentRef": "dahuang/jiuqiu/qingqiu/shuangyuelinhai",
+      "deprecated": false,
+      "factionOwnershipCache": null,
+      "freeMovement": false,
+      "description": "霜雾兽径是贯穿霜月林海的主路，兽蹄踏出的窄道在雪雾中蜿蜒，连接林缘猎户营、散妖聚落与腹地猎场。",
+      "hourlyAtmosphere": {
+        "default": "雪雾漫过兽径，蹄印一路蜿蜒进林海深处，风里夹着淡淡血腥。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/20/yinbao_13_shuangwushoujing_seed12363634480e2dc4c273a.png",
+        "levelView": "https://origin.picgo.net/2026/12/20/yinbao_13_shuangwushoujing_seed12363634480e2dc4c273a.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "这条兽径原是野兽踩出的旧道。银豹的猎手循着它入林，猎户与散妖也借它往来；日复一日，雪下踩实的路基比别处更硬。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "_id": "scn_1797832958183_1242",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan/yeweixuandehouyuan",
+      "sceneName": "野味轩·后院",
+      "x": 895,
+      "y": 540,
+      "editorAspect": 1.576525,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": "6a85ad32e56301e5aae193cc",
+        "factionName": "落星剑宗",
+        "factionColor": "#26a7df",
+        "syncedAt": "2026-12-24T09:18:48.921Z"
+      },
+      "freeMovement": true,
+      "description": "野味轩后院是一方夯土小院，西墙根埋着大水缸，东墙码着柴垛，马厩前堆着草料。后院通向后厨与掌柜起居的偏房，院地常年潮着，水缸、柴禾和草料的次序却从没乱过。",
+      "hourlyAtmosphere": {
+        "default": "院里看似杂乱，柴垛、水缸与草料却各有其位；马厩一声响鼻，后厨的油烟又漫了出来。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "https://origin.picgo.net/2026/07/06/luoxing__v10a4763b805c0faa1.png",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "",
+        "levelView": "https://origin.picgo.net/2026/07/06/luoxing__v10a4763b805c0faa1.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "",
+        "shaoYongPosition": ""
+      },
+      "parentYao": 3,
+      "bearing": "南",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "院里的水缸和青石缸沿都是开店时的旧物，缸壁被常年汲水磨得发亮。马厩旧木槽换过几回，柱脚的拴马印还在。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "院基之下三尺是一道旧年挖的暗沟，沟壁青砖被水浸成墨黑色，砖缝里渗出细而冷的地下水，顺着沟底缓缓往东爬。马厩正下方有个半人深的渗水坑，坑口压着一块破瓦，夜里能听见水珠滴进坑里的闷响，一声一声，像有人在很深的地方敲木鱼。墙角根部的土层被水掏空了一小截，露出白生生的树根须子，湿泥的气味从地缝里往上顶，凉得贴骨。",
+          "_id": "6b28c233ec0b5ebe6086529b"
+        },
+        {
+          "dimension": "地表",
+          "description": "院地是夯实的黄泥地，被踩出深浅不一的凹窝，雨后积着几汪浅水，倒映着灰白的天。靠东墙码着一垛柴火，劈好的木柴截口整齐，按粗细从下往上叠成四方阵，顶上压着两块青石；西墙根的水缸半埋进土里，缸沿长着暗绿的青苔，水面浮着一层薄尘，缸外壁渗出的水痕把土洇成深色的一圈；马厩门口的草料堆得比人高，草捆横竖交错，草茬断口泛着新黄。整个院子的物件看似东一堆西一堆，细看却各自守着一条看不见的线。",
+          "_id": "6b28c233ec0b5ebe6086529c"
+        },
+        {
+          "dimension": "人境",
+          "description": "马厩前檐下横着一条磨得发亮的木槽，槽里草料拌着铡碎的干草，断面齐整。木桩上挂着麻绳套、锈铡刀和一只豁口的水瓢，绳结被手汗浸成深褐色。清晨有人从水缸里舀水，木瓢碰缸沿发出清脆的一响，水面晃开一圈圈细纹；马蹄在泥地上踏出月牙形的印子，印子里积着浑水。墙边靠着竹帚，帚梢半干半湿，地上散落几根草茎，被脚步碾进泥里。空气里有干草、马汗和湿土混在一起的暖腥气。",
+          "_id": "6b28c233ec0b5ebe6086529d"
+        },
+        {
+          "dimension": "天际",
+          "description": "院墙是齐胸高的土坯墙，墙头压着一溜碎瓦，风从瓦缝间穿过，发出细碎的哨音。屋檐低低地探出来，瓦片上积着去年的落叶和薄薄一层青苔，檐角挂着一串风干的红辣椒。抬头看，天空像被压低的灰棉絮，云层厚而沉，只在正午时分从云缝里漏下一道窄光，斜斜地打在柴垛顶上，把木柴的纹理照得发白。远处墙外露出两棵老槐树的梢头，枝叶朝院子里倾，风大的时候影子会在院地上慢慢摇。",
+          "_id": "6b28c233ec0b5ebe6086529e"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "整座院子下头压着一股滞水，水缸、渗坑、暗沟三处在一条看不见的斜线上，缸底与地缝之间有一缕极淡的湿气往上浮，午前最盛，摸上去比周围空气凉半分。柴垛与马厩之间的空地上，穿堂风贴着地皮走，绕开草料堆打个旋，又钻回墙根，把草屑和尘土卷成一道细弱的螺旋。夜里水缸表面会起一层薄雾，雾贴着缸沿往外溢，遇青苔便停住，像水自己记住了院子的边界。",
+          "_id": "6b28c233ec0b5ebe6086529f"
+        },
+        {
+          "dimension": "虚空",
+          "description": "院子正上方是一方被土墙和屋檐框住的天井，云层压得极低，仿佛一伸手就能摸到那层湿冷的灰。云缝漏下的那道光柱里浮着细小的草屑和尘埃，慢慢旋转，落在半空就散了。偶尔有野鸟从墙外掠过，只留一声短促的啼叫和一片一晃而过的影子；再往外，是被雾气吞掉的地平线，什么都看不清。整个院子像一只盛水不多的旧泽，水在深处走，口子朝着天，天却迟迟不落雨。",
+          "_id": "6b28c233ec0b5ebe608652a0"
+        }
+      ],
+      "createdAt": "2026-12-21T06:02:38.183Z",
+      "updatedAt": "2026-12-26T01:36:03.737Z",
+      "__v": 3
+    },
+    {
+      "_id": "scn_1798246155947_1549",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan/yiloudatang",
+      "sceneName": "野味轩·一楼大堂",
+      "x": 406,
+      "y": 503,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "野味轩一楼大堂，粗木桌凳围着几根旧柱，梁下挂着风干的妖兽肉与灵植根茎。猎户、低阶修士和赶集人挤在堂中吃喝，酒气、肉香与大声谈笑混成一片。",
+      "hourlyAtmosphere": {
+        "default": "兽骨汤在灶上翻着白气，铁架滴油；猜拳声混着酒气，门一开冷风直灌进来。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_interior_01_yeweixuan_datang_seed124511a86e823d507409e.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_interior_01_yeweixuan_datang_seed124511a86e823d507409e.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "大堂的梁柱是旧猎棚留下的木料，被肉脂与柴烟浸出深色包浆。墙上的旧挂钉没挪过位，猎户在此分肉歇脚的规矩也沿了下来。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T00:49:15.947Z",
+      "updatedAt": "2026-12-26T07:05:22.785Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798246155960_1617",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan/erlouyage",
+      "sceneName": "野味轩·二楼雅阁",
+      "x": 501,
+      "y": 302,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "顺着木梯上到野味轩二楼雅阁，木梁低垂，北窗正对镇外山道。屏风隔出几席雅座，桌案比楼下干净，窗外风声与楼下喧闹都远了一层。",
+      "hourlyAtmosphere": {
+        "default": "楼下猜拳声从楼板缝里透上来，雅阁灯影低垂，酒香散去；北窗风吹得窗纸轻响。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_interior_02_yeweixuan_yage_seed12452d3e6cfc1797da162.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_interior_02_yeweixuan_yage_seed12452d3e6cfc1797da162.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "雅阁的屏风与木窗都是旧物，漆色被多年酒气与烟火薰得发暗。靠墙那个位子从没挪过，熟客晓得，那总是留给谈长事的人的。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T00:49:15.960Z",
+      "updatedAt": "2026-12-26T07:05:22.940Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798246155974_3787",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan/yeweixuandehouyuan/houchu",
+      "sceneName": "野味轩·后厨",
+      "x": 187,
+      "y": 331,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan/yeweixuandehouyuan",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan/yeweixuandehouyuan",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "野味轩后厨紧挨着后院，熏黑的旧灶、铁架和盐罐沿墙排开。弯刀与砧板旁堆着劈柴和粗盐，油槽里的余油滴进沟里，灶火终日照着这间窄屋。",
+      "hourlyAtmosphere": {
+        "default": "灶膛里柴火噼啪，大锅的兽骨汤翻着白泡，油烟绕梁；盐罐陶瓮上凝着潮气。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_interior_03_yeweixuan_houchu_seed12403cfc1b2e2c1ac9a2b.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_interior_03_yeweixuan_houchu_seed12403cfc1b2e2c1ac9a2b.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 7,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "后厨老灶自开铺时就在，灶砖被烟火熏得发亮，砖缝里积着陈年油垢。灶门方向从未改过，掌勺的人换了几茬，火总续着。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T00:49:15.974Z",
+      "updatedAt": "2026-12-26T07:05:23.047Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798246155986_4771",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan/yeweixuandehouyuan/houyuanpianfang",
+      "sceneName": "野味轩·后院偏房",
+      "x": 853,
+      "y": 363,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan/yeweixuandehouyuan",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan/yeweixuandehouyuan",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "后院偏房是掌柜起居的屋子，一张木榻、一只旧箱笼和算账的小桌占了半间。窗纸被灶烟熏黄，门后挂着油衣，院里的水声和脚步声都能透进来。",
+      "hourlyAtmosphere": {
+        "default": "油灯下旧账本摊着，茶碗热气渐散；窗外有时传来水缸轻响和柴草气。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_interior_04_yeweixuan_pianfang_seed12404040eeda52ad27df7.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_interior_04_yeweixuan_pianfang_seed12404040eeda52ad27df7.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 7,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "偏房的门框窗棂沿用旧料，墙根的炭熏痕叠了一层又一层。屋里只放掌柜的旧箱与小桌，门外就是水缸和柴垛。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T00:49:15.986Z",
+      "updatedAt": "2026-12-26T07:05:23.148Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798248033538_4080",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou/houchu",
+      "sceneName": "闻香识味楼·后厨",
+      "x": 210,
+      "y": 522,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "闻香识味楼的灶间紧接大堂后头，旧灶、蒸笼和几口汤锅占了大半间，墙边码着药草与待下锅的食材。油烟把梁墙熏得深褐，掌勺的姜勺常守在这方灶前。",
+      "hourlyAtmosphere": {
+        "default": "灶火舔着锅底，蒸笼白汽漫上房梁，药草和肉香里夹着刀声与汤锅咕嘟。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_interior_05_wenxiangshilou_houchu_seed124552c4e863bcdefab74.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_interior_05_wenxiangshilou_houchu_seed124552c4e863bcdefab74.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "灶台旧砖被经年油烟熏得发亮，墙上的灶王像换过几回，砖却没换。灶边铲痕、铁架上的旧油垢与梁下烟色，一层叠着一层。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T01:20:33.538Z",
+      "updatedAt": "2026-12-26T07:05:23.293Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798248033549_5786",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou/loushangyajian",
+      "sceneName": "销魂蚀骨楼·楼上雅间",
+      "x": 416,
+      "y": 300,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "销魂蚀骨楼二楼雅间，一重帘幕隔开楼下喧闹，灯影昏黄，矮桌软榻沿墙排开。门框上留着刀剑磕出的旧缺口，空气里酒香与脂粉气混得发腻。",
+      "hourlyAtmosphere": {
+        "default": "帘外丝竹隐约，灯芯偶尔轻响，闷热的酒气里浮着杯盏与低笑。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_interior_06_xiaohunshigulou_yajian_seed124567f3bffb9276ca27f.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_interior_06_xiaohunshigulou_yajian_seed124567f3bffb9276ca27f.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "此地旧称忘忧馆，雅间的门框沿用旧物，缺口一道叠着一道，多是酒后争执留下。漆刷过几回，刀痕始终没填平。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T01:20:33.549Z",
+      "updatedAt": "2026-12-26T07:05:23.442Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798248033560_9030",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu/gongtang",
+      "sceneName": "镇守府·公堂",
+      "x": 382,
+      "y": 462,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "镇守府公堂是府中审事断案的正厅，高案居中，惊堂木与令签摆在案上，两侧刑具靠墙。烛火照着柱上的旧漆，堂外偶有市井声穿过门缝。",
+      "hourlyAtmosphere": {
+        "default": "烛火在堂上轻晃，案上墨香混着铁锈气，门外的市井声时远时近。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_interior_07_zhenshoufu_gongtang_seed1245745393e179497f4bb.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_interior_07_zhenshoufu_gongtang_seed1245745393e179497f4bb.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "正厅后墙的补痕比旧漆新，底下的砖缝仍看得分明。地上被跪磨出的膝痕、门槛上的旧缺口，多少年都没人修过。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T01:20:33.560Z",
+      "updatedAt": "2026-12-26T07:05:23.650Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798251199104_1723",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu/menfang",
+      "sceneName": "镇守府·门房",
+      "x": 526,
+      "y": 429,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "镇守府门房就在府门内侧，窄屋里摆着一条长凳、一盏值夜灯和换岗用的牌簿。门前门子铁牛在此歇脚、听门、换岗，门外便是镇守府的青石阶。",
+      "hourlyAtmosphere": {
+        "default": "值夜灯在门房里轻轻晃动，门外青石阶上传来换岗的脚步声，府门铜环被风吹得微响。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_interior_08_zhenshoufu_menfang_seed12408fb101ee7b0211cc7.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_interior_08_zhenshoufu_menfang_seed12408fb101ee7b0211cc7.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "门房是随府门立的旧屋子，墙上的值夜牌换过几回，门闩磨得发亮。旧驿站的门槛残石垫在阶下，守门人换过一茬又一茬。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T02:13:19.104Z",
+      "updatedAt": "2026-12-26T07:05:23.720Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798251199126_2214",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu/shufang",
+      "sceneName": "镇守府·书房",
+      "x": 785,
+      "y": 458,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "镇守府书房紧邻公堂，案上摊着未结的旧案卷宗，墙上挂着镇域舆图，架中列满卷匣。书吏抱卷穿廊，府主在这里批阅公文、闭门议事。",
+      "hourlyAtmosphere": {
+        "default": "窗纸外透进前庭的微光，书页翻动声压着檐下风声，案头一盏冷茶早已没了热气。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_interior_09_zhenshoufu_shufang_seed12409bc12553d297f7331.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_interior_09_zhenshoufu_shufang_seed12409bc12553d297f7331.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "书房里那张旧书案是前朝旧物，抽屉底刻着几道无名批注。卷宗上的墨迹换过多少任主官，案脚却一直落在同一块砖上。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T02:13:19.126Z",
+      "updatedAt": "2026-12-26T07:05:23.775Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798251199144_3544",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu/qinju",
+      "sceneName": "镇守府·寝居",
+      "x": 394,
+      "y": 357,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "镇守府寝居在公堂后头，一榻一桌一盏灯，窗纸外是后院的檐影。府主在此歇息，案边还压着没看完的公文，夜里能听见院中的风声。",
+      "hourlyAtmosphere": {
+        "default": "灯花在案角轻轻一响，帐幔随窗缝夜风微动，檐外巡夜的脚步声渐近又渐远。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_interior_10_zhenshoufu_qinju_seed124107b79eefb32de2ba9.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_interior_10_zhenshoufu_qinju_seed124107b79eefb32de2ba9.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "寝居是旧驿站偏室改的，门框窗棂还是旧料，墙角的炭熏痕叠了不知多少年。床脚磨平了，夜里巡夜的灯影还从窗纸上走过。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T02:13:19.144Z",
+      "updatedAt": "2026-12-26T07:05:23.923Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798254170167_9699",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou/yiloudatang",
+      "sceneName": "闻香识味楼·一楼大堂",
+      "x": 449,
+      "y": 559,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "闻香识味楼一楼大堂，粗木桌从临街门脸一直摆到后厨帘前，堂里终日白汽腾腾。食客围桌催菜、伙计端碗穿堂，舞女在席间起舞时满堂喝彩，寻常修士也来打牙祭。",
+      "hourlyAtmosphere": {
+        "default": "炖肉与药草香从后厨漫出来，瓷碗碰撞，催菜声和喝彩声压过汤锅的咕嘟。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_09_wenxiangshilou_yiloudatang_seed1255984b3d22a4666050f.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_09_wenxiangshilou_yiloudatang_seed1255984b3d22a4666050f.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "大堂原只摆得下几张旧桌，后来才扩到临街一整面。桌子换过多少轮，门帘后那座老灶的火气却一直在。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:02:50.167Z",
+      "updatedAt": "2026-12-26T07:05:25.550Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798254170236_5205",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou/yiloudatang",
+      "sceneName": "销魂蚀骨楼·一楼大堂",
+      "x": 383,
+      "y": 501,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "销魂蚀骨楼一楼大堂，矮桌与温酒炉沿帘幕排开，灯火压着门楣，酒席上尽是低语与笑语。半面常倚廊下候客，来往修士在这里买酒听曲、私递消息。",
+      "hourlyAtmosphere": {
+        "default": "帘后笑语隐约，酒香发腻，灯火在杯盏门楣间晃；廊下候客的人影压着声音。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_10_xiaohunshigulou_yiloudatang_seed12560482dac0c512dd1ac.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_10_xiaohunshigulou_yiloudatang_seed12560482dac0c512dd1ac.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "大堂的旧柱和帘钩还是忘忧馆时的旧物，酒渍被年年擦洗磨淡。门边那一排温酒炉的位置没挪过，廊下候客的规矩也沿了下来。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:02:50.236Z",
+      "updatedAt": "2026-12-26T07:05:25.722Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798254170277_9161",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange/yiloudatang",
+      "sceneName": "怜香阁·一楼大堂",
+      "x": 479,
+      "y": 526,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "怜香阁一楼大堂，绣帘半垂，丝竹从楼上落下，席面与妆灯沿墙排开。阿鸢在堂前迎客引路，商客修士落座听曲，闲话与酒香混在一处。",
+      "hourlyAtmosphere": {
+        "default": "丝竹声自楼上飘下，脂粉香混着烛影，堂前迎客的裙裾轻响，纱幔后传来几声低笑。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_06_lianxiange_yiloudatang_seed12556b1169dbe5296dae8.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_06_lianxiange_yiloudatang_seed12556b1169dbe5296dae8.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "大堂原是旧客舍的饭厅，梁柱未改，只添了绣帘和妆灯。送走的客人换了一茬又一茬，门前迎客的旧礼数却一直没变。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:02:50.277Z",
+      "updatedAt": "2026-12-26T07:05:25.157Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798254170295_5965",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange/loushangyashi",
+      "sceneName": "怜香阁·楼上雅室",
+      "x": 504,
+      "y": 271,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "怜香阁楼上雅室在纱幔后头，窗格透出暖黄灯影，矮榻与香炉靠墙摆着。这里是贵客听曲吃酒、低声密谈的地方，楼下丝竹声隐约传上来。",
+      "hourlyAtmosphere": {
+        "default": "烛影在纱幔上摇，熏炉的香烟慢悠悠升，楼下的丝竹与低笑隔着一层帘。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_07_lianxiange_loushangyashi_seed1250743f3ce0b4831c860.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_07_lianxiange_loushangyashi_seed1250743f3ce0b4831c860.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "雅室的窗棂是旧客舍留下的，漆色被烟火熏得发暗。帘子换过许多回，窗边那一排座次却按老规矩留着。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:02:50.295Z",
+      "updatedAt": "2026-12-26T07:05:25.216Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798254170312_4119",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange/houyuan",
+      "sceneName": "怜香阁·后院",
+      "x": 0,
+      "y": 0,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "怜香阁后院是一方旧客舍留下的院落，花丛边露着半截拴马石桩，旧马厩的檐角低垂。阁里的侍女从后院小门进出，衣香与草叶气在风里混作一处。",
+      "hourlyAtmosphere": {
+        "default": "风吹花丛，藤萝缠着旧石桩轻晃；后院小门开合，送衣的脚步声从檐下过去。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_08_lianxiange_houyuan_seed125589065f7029a9161b2.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_08_lianxiange_houyuan_seed125589065f7029a9161b2.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "后院旧马厩一直没拆，拴马石桩被藤萝缠了多年。这里原先是客舍拴牲口的地方，如今只听得到阁中丝竹与风吹花叶。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:02:50.312Z",
+      "updatedAt": "2026-12-26T07:05:25.312Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798255539933_8688",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/chasi/qiantang",
+      "sceneName": "茶肆·前堂",
+      "x": 476,
+      "y": 471,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/chasi",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/chasi",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "茶肆前堂临街而开，几张旧木桌排作一列，粗陶壶在炭炉上咕嘟作响。周老大提壶穿堂，修士与赶集人在此歇脚，说书人的醒木一响，满堂低语便静了一瞬。",
+      "hourlyAtmosphere": {
+        "default": "茶烟在梁下缓缓绕，炭炉偶尔爆出一声轻响，说书人的唱词和低声议论混在一处。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_04_chasi_qiantang_seed1255459a5d063ba5fd98d.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_04_chasi_qiantang_seed1255459a5d063ba5fd98d.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "前堂的桌凳换过几轮，临街木门槛却还是旧料，被来往茶客踩得发亮。墙上旧掌柜的刻痕移到柜台后，茶客总爱伸手摸一摸。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:25:39.933Z",
+      "updatedAt": "2026-12-26T07:05:24.674Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798255539957_6314",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/chasi/houtang",
+      "sceneName": "茶肆·后堂",
+      "x": 782,
+      "y": 223,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/chasi",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/chasi",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "茶肆后堂是烧水备茶与歇脚的屋子，泥炉上坐着一把旧铜壶，墙边堆着茶梗和柴薪。周老大忙完前堂就在这儿歇脚，灶台的余温把后堂烘得暖暖的。",
+      "hourlyAtmosphere": {
+        "default": "炭火在泥炉里低低地响，铜壶嘴吐着细白的水汽，后堂里浮着陈茶梗的苦香。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_05_chasi_houtang_seed12555a394590f751a626e.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_05_chasi_houtang_seed12555a394590f751a626e.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "后堂的灶台换过四代，墙上旧掌柜记账的刻痕还在；最上一行被手摸得发亮，早没人认得是哪一年的茶钱。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:25:39.957Z",
+      "updatedAt": "2026-12-26T07:05:24.920Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798255539979_7978",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan/zhifang",
+      "sceneName": "驿站·值房",
+      "x": 907,
+      "y": 432,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "驿站值房在正院一侧，窄屋里摆着值夜的灯、一摞路条簿子和给来客登记的木牌。驿丞老莫歇息、收文、理路引都在这里，门一开就能看见院里的飞舟架。",
+      "hourlyAtmosphere": {
+        "default": "值夜灯在案角投下一圈昏黄，路条簿摊开着，院里传来飞舟木架的吱呀声。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_11_yizhan_zhifang_seed12561eb64ddf686b39473.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_11_yizhan_zhifang_seed12561eb64ddf686b39473.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "值房的墙里嵌着一排旧木格，收着前朝留下的路引底样；被手翻得起了毛边，字迹却还照旧规一行行排着。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:25:39.979Z",
+      "updatedAt": "2026-12-26T07:05:25.961Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798255539999_921",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan/feizhoujia",
+      "sceneName": "驿站·飞舟架",
+      "x": 185,
+      "y": 385,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "驿站前院立着飞舟架，前朝本有六座，如今只剩两座还能停靠飞舟。旧缆缠在废架上，风一过便磨牙似的响，船夫蹲在能用的架下抽着旱烟等客。",
+      "hourlyAtmosphere": {
+        "default": "飞舟的木质龙骨在风中吱呀作响，旧缆拍着空架，船夫吐出的旱烟被风扯成一线。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_12_yizhan_feizhoujia_seed125725e4dc4150542d28f.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_12_yizhan_feizhoujia_seed125725e4dc4150542d28f.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "前朝修的飞舟架原有六座，如今只余两座尚可用。废架的旧缆上还留着不知哪年刮上的江湖绳结，谁也没舍得解。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:25:39.999Z",
+      "updatedAt": "2026-12-26T07:05:26.187Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798255540054_6572",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan/yimapeng",
+      "sceneName": "驿站·驿马棚",
+      "x": 59,
+      "y": 486,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "驿站驿马棚挨着前院，槽里添了新草，几匹驿马系在木桩上甩着尾巴。来往客商在这里换马歇脚，驿丞老莫常来查验马匹、清点草料。",
+      "hourlyAtmosphere": {
+        "default": "马铃在檐下轻轻摇，草料与泥土的气味混着，驿马踏着蹄子打了个响鼻。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_13_yizhan_yimapeng_seed125631323c4ba6baabb20.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_13_yizhan_yimapeng_seed125631323c4ba6baabb20.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "驿马棚的木桩换过几次，槽沿却仍是早年留下的旧石槽，被马鬃蹭得乌亮。棚梁上挂着半截旧皮缰，不知是哪年哪任驿卒落下。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:25:40.054Z",
+      "updatedAt": "2026-12-26T07:05:26.460Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798255540072_4498",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan/yishiting",
+      "sceneName": "长公主临时行辕·议事厅",
+      "x": 397,
+      "y": 490,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "行辕议事厅设在前院的旧讲堂里，长案居中，扶手椅分列两侧，窗格掩着半幅帘。长公主的随行侍女穿廊而过，来人递话议事，都要在此候着。",
+      "hourlyAtmosphere": {
+        "default": "帘外琴瑟隐约，案上茶烟轻浮，烛影在窗格上慢慢移；门外甲士的戟影映上石阶。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_14_zhanggongzhuxingyuan_yishiting_seed12564f973fe6faf15d19b.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_14_zhanggongzhuxingyuan_yishiting_seed12564f973fe6faf15d19b.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "议事厅原是旧学舍的讲堂，墙上的书榜刮去后还留着一层淡淡墨痕。窗边那株老柏的影子落进来，正压在长案的旧漆上。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:25:40.072Z",
+      "updatedAt": "2026-12-26T07:05:26.588Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798255540102_2309",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan/qindian",
+      "sceneName": "长公主临时行辕·寝殿",
+      "x": 691,
+      "y": 486,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "行辕寝殿在院落后头，纱帘低垂，屏风后摆着矮榻与妆台，窗外正对那株老柏。长公主在此歇息，入夜后琴瑟渐歇，只余更漏与风声。",
+      "hourlyAtmosphere": {
+        "default": "灯影透进纱帘，帐角轻轻晃动，窗外老柏的影子在窗纸上摇。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_15_zhanggongzhuxingyuan_qindian_seed12565b266e50c0f08382f.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_15_zhanggongzhuxingyuan_qindian_seed12565b266e50c0f08382f.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "寝殿原是旧学舍的书斋，梁柱还是旧料，窗纸角留着砚台磨出的淡痕。院中填掉的老井就在柏根下，夜里偶有风从地底返上来。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:25:40.102Z",
+      "updatedAt": "2026-12-26T07:05:26.860Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798255540120_1928",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoushifuya/zhifang",
+      "sceneName": "镇守使府衙·值房",
+      "x": 366,
+      "y": 429,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoushifuya",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoushifuya",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "镇守使府衙值房在回廊深处，一张窄榻、一盏值夜灯、几叠待阅的旧档放着。白先生在此歇息，夜里也拿着卷宗核字据，廊下偶有披甲护卫走过。",
+      "hourlyAtmosphere": {
+        "default": "值夜灯把窗纸映成淡黄，案上未完的卷宗被风翻起一角，廊下的脚步声渐渐远去。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_16_zhenshoushifuya_zhifang_seed12566ea9206e113792780.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_16_zhenshoushifuya_zhifang_seed12566ea9206e113792780.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "值房原是旧一进院落的偏屋，后加回廊把它围了进去。屋角砖缝里留着当年悬灯的铁钉，位置从没挪过，旧例也还压在这里。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:25:40.120Z",
+      "updatedAt": "2026-12-26T07:05:27.049Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798255540138_1663",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoushifuya/wenanfang",
+      "sceneName": "镇守使府衙·文案房",
+      "x": 905,
+      "y": 417,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoushifuya",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoushifuya",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "镇守使府衙文案房在回廊中段，几张长案上摊着未归卷的文书，靠墙的卷柜一直排到梁下。白先生在此抄录、核对、盖印，来递文书的人放下东西便轻步退出去。",
+      "hourlyAtmosphere": {
+        "default": "墨香混着旧纸的潮气，笔锋在纸上沙沙走过，窗外的廊灯在案角投下昏黄。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_17_zhenshoushifuya_wenanfang_seed1256726010d7f90d23aad.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_17_zhenshoushifuya_wenanfang_seed1256726010d7f90d23aad.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "文案房由旧一进院落的厢房改来，木柜添过数回，最底下的几匣旧档却未挪过。封存时落的印记一层压一层，纸角早已泛黄。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:25:40.138Z",
+      "updatedAt": "2026-12-26T07:05:27.120Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798255540155_2702",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/danyaopu",
+      "sceneName": "丹药铺",
+      "x": 414,
+      "y": 196,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "丹药铺在坊市主街旁，门前挂着晒药竹匾，柜里摆着疗伤丹、清心丹与寻常丸散。学徒阿桐在柜台后抓药包药，街坊与低阶修士常来买上一两味，淡淡药香漫到街面。",
+      "hourlyAtmosphere": {
+        "default": "药柜的抽屉拉开又合上，药戥轻碰出声，门帘外街市的叫卖声隐约透进来。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_01_danyaopu_seed12551355c3b8809c90923.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_01_danyaopu_seed12551355c3b8809c90923.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 5,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "这间丹药铺开在坊市多年，药柜的木盒换过几次，抽屉底还留着旧掌柜写的药名。后间筛药的竹筛用了几代人，筛沿磨得发亮。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [
+        {
+          "dimension": "地底",
+          "description": "药铺地砖下压着旧药碾的碎铁与陈年药渣，墙根暗沟里渗着洗药的苦水，潮气中带一丝甘苦味。",
+          "_id": "6b2f3a0bed6316c93b22e0fc"
+        },
+        {
+          "dimension": "地表",
+          "description": "临街门脸前晒着几匾草药，柜台后的药柜一格叠一格，纸包和瓷瓶按药性摆得齐整。",
+          "_id": "6b2f3a0bed6316c93b22e0fd"
+        },
+        {
+          "dimension": "人境",
+          "description": "阿桐在柜后抓药包药，街坊与低阶修士围着柜台问价，檐下晒药的人不时翻动竹匾。",
+          "_id": "6b2f3a0bed6316c93b22e0fe"
+        },
+        {
+          "dimension": "天际",
+          "description": "檐下竹匾里晒着药草，日光从街巷斜照到檐前，门帘外的尘光里浮着淡白药雾；天色一暗，铺里就早早掌了灯。",
+          "_id": "6b2f3a0bed6316c93b22e0ff"
+        },
+        {
+          "dimension": "灵脉",
+          "description": "药柜里药香缠成温润的灵息，疗伤丹上泛着极淡的微光；丹药品阶不高，气息却干净温和。",
+          "_id": "6b2f3a0bed6316c93b22e100"
+        },
+        {
+          "dimension": "虚空",
+          "description": "街坊只认这间老铺的药香，旧掌柜的方子从哪来没人说得清；有人问起买不到的偏方，阿桐只是低头包药。",
+          "_id": "6b2f3a0bed6316c93b22e101"
+        }
+      ],
+      "createdAt": "2026-12-26T03:25:40.155Z",
+      "updatedAt": "2026-12-26T07:05:24.107Z",
+      "__v": 1
+    },
+    {
+      "_id": "scn_1798257170216_738",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/danyaopu/qiantang",
+      "sceneName": "丹药铺·前堂",
+      "x": 308,
+      "y": 317,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/danyaopu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/danyaopu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "丹药铺前堂沿街开门，门前晒药竹匾，柜台后几排药柜直抵梁下。阿桐在此抓药包药，街坊与低阶修士围着柜台问方问价，淡苦药香一直漫到街面。",
+      "hourlyAtmosphere": {
+        "default": "药柜抽屉拉开又合上，药戥轻碰作响，门帘外叫卖声时时透进来。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_02_danyaopu_qiantang_seed12502e792846c7d8fd718.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_02_danyaopu_qiantang_seed12502e792846c7d8fd718.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "前堂的药柜换过几回，抽屉底还留着旧掌柜写的药名。柜台的木沿被无数只手按得发亮，靠墙那排药格却一直照旧例排着。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:52:50.216Z",
+      "updatedAt": "2026-12-26T07:05:24.319Z",
+      "__v": 0
+    },
+    {
+      "_id": "scn_1798257170236_844",
+      "gameId": "dahuang-jiuqiu-v3",
+      "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/danyaopu/houjian",
+      "sceneName": "丹药铺·后间",
+      "x": 556,
+      "y": 213,
+      "editorAspect": null,
+      "worldAnchor": {
+        "x": null,
+        "y": null,
+        "mapAspect": null
+      },
+      "parentPath": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/danyaopu",
+      "parentRef": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/danyaopu",
+      "deprecated": false,
+      "factionOwnershipCache": {
+        "factionId": null,
+        "factionName": "",
+        "factionColor": "",
+        "syncedAt": null
+      },
+      "freeMovement": false,
+      "description": "丹药铺后间是筛药与歇脚的屋子，墙边靠着一面旧竹筛，案上摊着待分的药材。阿桐歇息或整理药屉时便掀帘进来，后间的药气比前堂更苦更沉。",
+      "hourlyAtmosphere": {
+        "default": "后间的药气沉苦，竹筛在案上轻轻一响，门帘外偶尔传来铺面的说价声。"
+      },
+      "accessMode": "open",
+      "openHours": [],
+      "sceneTags": [],
+      "defaultCharacters": [],
+      "iconId": "",
+      "customIconUrl": "",
+      "iconScale": 1,
+      "backgroundCG": {
+        "thumbnail": "https://origin.picgo.net/2026/12/26/xingluo_new17_03_danyaopu_houjian_seed1255324207e0c2d1a03ca.png",
+        "levelView": "https://origin.picgo.net/2026/12/26/xingluo_new17_03_danyaopu_houjian_seed1255324207e0c2d1a03ca.png",
+        "variants": []
+      },
+      "hexagram": {
+        "upperTrigram": "兑",
+        "lowerTrigram": "坎",
+        "name": "泽水困",
+        "symbol": "☱☵",
+        "primordialNumber": 2,
+        "upperNote": "由年（L4·衍生）推导：2 → 兑☱（金）；方位卦：坎☵（水·陷）",
+        "original": "困，亨，贞，大人吉，无咎。有言不信。",
+        "shaoYongPosition": "西方·秋"
+      },
+      "parentYao": null,
+      "bearing": "坎",
+      "depth": 6,
+      "isCutoff": true,
+      "sixViewPrompt": "off",
+      "realmDesign": null,
+      "isStartScene": false,
+      "birthTime": null,
+      "historicalAura": {
+        "description": "后间筛药的竹筛用了几代人，筛沿磨得发亮；药柜换过几次，最后几味陈年药材仍压在旧抽屉里。",
+        "linkedEntries": [],
+        "lastUpdated": null
+      },
+      "_schemaVersion": 1,
+      "adjacentScenes": [],
+      "interactableObjects": [],
+      "sixViews": [],
+      "createdAt": "2026-12-26T03:52:50.236Z",
+      "updatedAt": "2026-12-26T07:05:24.504Z",
+      "__v": 0
     }
   ]
 }

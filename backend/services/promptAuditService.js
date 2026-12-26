@@ -61,7 +61,7 @@ const SENTINEL_RULES = {
     { id: 'S-08', name: '八字', anchor: '【先天八字】', level: 'O' },
     { id: 'S-09', name: '核心记忆', anchor: '【核心记忆】', level: 'O' },
     { id: 'S-10', name: '角色感知', anchor: '【角色感知】', level: 'M' },
-    { id: 'S-11', name: '独白', anchor: '她方才的内心：', level: 'C', cond: 'hasAnyMoodHint' },
+    { id: 'S-11', name: '独白', anchor: '  内心：', level: 'C', cond: 'hasAnyMoodHint' },
     { id: 'S-12', name: '跨角色共鸣', anchor: '【跨角色共鸣】', level: 'C', cond: 'hasCrossResonance' },
     { id: 'S-13', name: '冷层场景记忆', anchor: '【冷层场景记忆】', level: 'C', cond: 'hasColdMemory' },
     { id: 'S-14', name: '玩家输入', anchor: '【玩家输入】', level: 'M' },
@@ -88,7 +88,7 @@ const SENTINEL_RULES = {
     // 她的记忆（导演）：分层渲染（辰珠→日/月/年珠），slice(0,5) 裁剪。
     // 只做存在性检查（C 级）——导演格式「她的记忆：」为空标题行、条目在后续 `  - [卦]...` 行，
     // contentInline 会误报空壳；存在性检查即可暴露「有记忆数据却未渲染」（QMZ-20260812-001 数据门对照）
-    { id: 'S-22', name: '她的记忆', anchor: '她的记忆：', level: 'C', cond: 'hasSelfBeads' },
+    { id: 'S-22', name: '她的记忆', anchor: '  记忆：', level: 'C', cond: 'hasSelfBeads' },
     // ★TD-20261115-VOICE-WM（令 §三之补③ R-5）：近日传音（导演）——当日工作记忆段（条件段·空则不出）。
     //   cond 与渲染门同构（WM 命中数>0 ⇒ writeScript 预取有产物 ⇒ 主对话人块内必渲染）
     { id: 'WM-近日传音', name: '近日传音', anchor: '【近日传音】', level: 'C', cond: 'hasVoiceWorkingMemory' },
@@ -140,7 +140,7 @@ const SENTINEL_RULES = {
     // （★SURGE-20260920-B1 段名随「对话流」语义改·原【本场景息序】·雷定音 2026-09-20）
     { id: 'S-36', name: '当前对话息序（导演）', anchor: '【当前对话息序】', level: 'C', cond: 'hasSceneDialogue' },
     // TD-QIANLONG-A（2026-08-31）：她的来路哨点——潜龙珠过去态渲染（导演面·cond 与 dialogueService 数据门同构）
-    { id: 'S-48', name: '她的来路（导演）', anchor: '她的来路：', level: 'C', cond: 'hasQianlongRoad' },
+    { id: 'S-48', name: '她的来路（导演）', anchor: '  来路：', level: 'C', cond: 'hasQianlongRoad' },
     // ★★P2-A（QIXI-20261021 · P1 锁位清单第 16 项 / CQ-05·CQ-11）：S-50【同行来路】——
     //   到达来路段的"自动眼睛"：有 `journeyHandoff`（来路包）就必须渲染【同行来路】段；
     //   缺失 = 渲染门失灵（C 级硬门，与 S-34 上一息结局 / S-36 当前对话息序同模式）。
@@ -156,7 +156,7 @@ const SENTINEL_RULES = {
     //   cond = `hasRememberedAnchors`（值 = **渲染后**可渲染条数 > 0，与渲染门同构）。
     //   ★三件套同批：本表 + 两处 `auditFacts` + 白名单（`prologue-recap.test.js` 三-e/四-d 的免费守门人）。
     //   ★contentMin: 1 = 防"空段头"（C 级：有锚却只出标题不出条目 ⇒ 报 warn）。
-    { id: 'S-58', name: '她记得的事', anchor: '她记得的事：', level: 'C', cond: 'hasRememberedAnchors', contentMin: 1 }
+    { id: 'S-58', name: '她记得的事', anchor: '  记得的事：', level: 'C', cond: 'hasRememberedAnchors', contentMin: 1 }
   ],
   standard: [
     { id: 'N-01', name: '系统定位', type: 'firstSegment', level: 'M' },
@@ -196,12 +196,12 @@ const SENTINEL_RULES = {
     // 2026-08-12：SPRINT-39-CONDBEAD 她的记忆（标准）——TD-P39P2 双链路记忆对齐验收。
     // 2026-08-13（QMZ-20260813-003）：standard 对齐导演链改为「她的记忆：」空标题行 + `  - [卦]（相对时间）摘要`
     // 列表（与 S-22 同格式）→ 去掉 contentInline（行内锚点会误报空壳），改用段落锚点 + contentMin 实内容校验。
-    { id: 'N-24', name: '她的记忆', anchor: '她的记忆：', level: 'C', cond: 'hasSelfBeads', contentMin: 1 },
+    { id: 'N-24', name: '她的记忆', anchor: '  记忆：', level: 'C', cond: 'hasSelfBeads', contentMin: 1 },
     // ★TD-20261115-VOICE-WM（令 §三之补③ R-5）：近日传音（标准）——当日工作记忆段（条件段·空则不出）。
     //   cond 与渲染门同构（WM 命中数>0 ⇒ buildPrompt 预取挂 sc.voiceWm ⇒ 必渲染）
     { id: 'WM-近日传音', name: '近日传音', anchor: '【近日传音】', level: 'C', cond: 'hasVoiceWorkingMemory' },
     // TD-QIANLONG-A（2026-08-31）：她的来路（标准）——与 N-24 同形（潜龙珠过去态渲染·standard 面）
-    { id: 'N-48', name: '她的来路', anchor: '她的来路：', level: 'C', cond: 'hasQianlongRoad', contentMin: 1 },
+    { id: 'N-48', name: '她的来路', anchor: '  来路：', level: 'C', cond: 'hasQianlongRoad', contentMin: 1 },
     // TD-P40P3（2026-08-13）：standard 月/年视角哨点（与导演 S-27/S-28 同构，N-24 哨点锚点同步）
     { id: 'N-27', name: '月/年视角渲染', anchors: ['·月）', '·年）', '·世）', '·运）', '·会）', '·元）'], level: 'C', condAny: ['hasSelfBeadsMonth', 'hasSelfBeadsYear'] },
     { id: 'N-28', name: '月/年视角实内容', anchors: ['·月）', '·年）', '·世）', '·运）', '·会）', '·元）'], level: 'O', condAny: ['hasSelfBeadsMonth', 'hasSelfBeadsYear'], contentMin: 10, contentInline: true },
@@ -224,7 +224,7 @@ const SENTINEL_RULES = {
     { id: 'N-33', name: '场景六爻内部', anchor: '【场景六爻·内部深度】', level: 'O' },
     // ★★MEMORY-SEG P2（D-14 · 2026-12-13）：N-50「她记得的事」（标准）——与 S-58 同锚同 cond 同口径。
     //   嵌套行内块（非顶层段）⇒ 段界与段序不受影响；条件事实与渲染门同构（三件套同批落地）。
-    { id: 'N-50', name: '她记得的事', anchor: '她记得的事：', level: 'C', cond: 'hasRememberedAnchors', contentMin: 1 }
+    { id: 'N-50', name: '她记得的事', anchor: '  记得的事：', level: 'C', cond: 'hasRememberedAnchors', contentMin: 1 }
   ],
   subjective: [
     { id: 'U-01', name: '内心定位', anchor: '的内心。以第一人称写一段内心活动', level: 'M' },

@@ -197,6 +197,7 @@
             <button class="filter-btn active" data-value="all" onclick="setEventType('all')">全部</button>
             <button class="filter-btn" data-value="dialogue" onclick="setEventType('dialogue')">对话</button>
             <button class="filter-btn" data-value="experience" onclick="setEventType('experience')">经历</button>
+            <button class="filter-btn" data-value="realm" onclick="setEventType('realm')">游境</button>
             <button class="filter-btn" data-value="move" onclick="setEventType('move')">移动</button>
             <button class="filter-btn" data-value="consolidated" onclick="setEventType('consolidated')">凝缩</button>
             <button class="filter-btn" data-value="star_resonance" onclick="setEventType('star_resonance')">命星</button>
@@ -217,6 +218,7 @@
             <button class="filter-btn" data-value="object" onclick="setBeadType('object')">应物</button>
             <button class="filter-btn" data-value="world" onclick="setBeadType('world')">世界</button>
             <button class="filter-btn" data-value="item" onclick="setBeadType('item')">物品</button>
+            <button class="filter-btn" data-value="realm" onclick="setBeadType('realm')">游境</button>
         </div>
     </div>
 
@@ -254,8 +256,8 @@
     <div style="display:none;">
         <select id="perspective" onchange="onPerspectiveChange()"><option value="all">全部</option><option value="player">玩家</option><option value="character">角色</option><option value="object">应物</option><option value="scene">场景</option><option value="faction">势力</option><option value="world">世界</option></select>
         <select id="sceneFilter" onchange="refreshBeads()"><option value="all">全部场景</option><option value="current">当前场景</option></select>
-        <select id="eventTypeFilter" onchange="refreshBeads()"><option value="all">全部</option><option value="dialogue">对话</option><option value="relationship">关系</option><option value="experience">经历</option><option value="move">移动</option><option value="consolidated">凝缩</option><option value="star_resonance">命星</option><option value="celestial_change">天象</option><option value="qi_tide">灵气</option><option value="faction_change">势力</option><option value="faction_month">势力月报</option><option value="catastrophe">灾变</option><option value="world_event">大势</option><option value="subjective_sensing">独白</option></select>
-        <select id="beadTypeFilter" onchange="refreshBeads()"><option value="all">全部</option><option value="scene">场景</option><option value="movement">辰珠</option><option value="celestial">天象</option><option value="reflection">内省</option><option value="consolidated">凝缩</option><option value="object">应物</option><option value="world">世界</option><option value="item">物品</option></select>
+        <select id="eventTypeFilter" onchange="refreshBeads()"><option value="all">全部</option><option value="dialogue">对话</option><option value="relationship">关系</option><option value="experience">经历</option><option value="realm">游境</option><option value="move">移动</option><option value="consolidated">凝缩</option><option value="star_resonance">命星</option><option value="celestial_change">天象</option><option value="qi_tide">灵气</option><option value="faction_change">势力</option><option value="faction_month">势力月报</option><option value="catastrophe">灾变</option><option value="world_event">大势</option><option value="subjective_sensing">独白</option></select>
+        <select id="beadTypeFilter" onchange="refreshBeads()"><option value="all">全部</option><option value="scene">场景</option><option value="movement">辰珠</option><option value="celestial">天象</option><option value="reflection">内省</option><option value="consolidated">凝缩</option><option value="object">应物</option><option value="world">世界</option><option value="item">物品</option><option value="realm">游境</option></select>
         <select id="perspectiveCharacterId" onchange="refreshBeads()"></select>
         <select id="perspectiveObjectId" onchange="refreshBeads()"></select>
         <select id="perspectiveSceneId" onchange="refreshBeads()"></select>
@@ -308,6 +310,7 @@
                     <option value="all">类型: 全部</option>
                     <option value="dialogue">类型: 对话</option>
                     <option value="experience">类型: 经历</option>
+                    <option value="realm">类型: 游境</option>
                     <option value="move">类型: 移动</option>
                     <option value="consolidated">类型: 凝缩</option>
                     <option value="star_resonance">类型: 命星</option>

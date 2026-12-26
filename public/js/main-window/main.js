@@ -3,29 +3,31 @@
  * Phase 2：接入真实后端 API（登录/存档/角色）
  */
 
-import { renderCharacters, renderDialogue, renderOpeningNarration, refreshOpeningNarration, clearStage } from './renderer.js?v=78';
-import { initCamera } from './camera.js?v=78';
-import { bindEvents } from './interactions.js?v=78';
-import { setState, state } from './state.js?v=78';
-import { parseUrlParams } from './state-bridge.js?v=78';
-import { authApi, saveApi, characterApi, sceneApi, gameApi, aiConfigApi, settingsApi, dialogueApi } from './api.js?v=78';
-import { setToken, getToken, setUserId, getUserId } from './auth-helpers.js?v=78';
-import { updateHUD, refreshCelestialData, startHUDAutoRefresh } from './hud.js?v=78';
-import { bindTimeAxisEvents } from './time-axis.js?v=78';
-import { bindTimeControls } from './time-control.js?v=78';
-import { refreshParticles } from './particle-background.js?v=78';
-import { getStoredUISettings, applyUISettings } from './ui-settings.js?v=78';
-import { init as initVoiceService } from './voice-service.js?v=78';
+import { renderCharacters, renderDialogue, renderOpeningNarration, refreshOpeningNarration, clearStage } from './renderer.js?v=84';
+import { initCamera } from './camera.js?v=84';
+import { bindEvents } from './interactions.js?v=84';
+import { setState, state } from './state.js?v=84';
+import { parseUrlParams } from './state-bridge.js?v=84';
+import { authApi, saveApi, characterApi, sceneApi, gameApi, aiConfigApi, settingsApi, dialogueApi } from './api.js?v=84';
+import { setToken, getToken, setUserId, getUserId } from './auth-helpers.js?v=84';
+import { updateHUD, refreshCelestialData, startHUDAutoRefresh } from './hud.js?v=84';
+import { bindTimeAxisEvents } from './time-axis.js?v=84';
+import { bindTimeControls } from './time-control.js?v=84';
+import { refreshParticles } from './particle-background.js?v=84';
+import { getStoredUISettings, applyUISettings } from './ui-settings.js?v=84';
+import { init as initVoiceService } from './voice-service.js?v=84';
 // ★T-10 / G3：对话表头「📜 同行路程」回看入口（只读弹层；不写对话历史）
-import { initJourneyIndex } from './journey-index.js?v=78';
+import { initJourneyIndex } from './journey-index.js?v=84';
 
-import { ingestVRC } from './vrc-adapter.js?v=78';
-import { loadDialogueHistory, fetchAndMergeDialogueHistory } from './dialogue-service.js?v=78';
-import { moveToScene, refreshStageCharacters } from './panels.js?v=78';
+import { ingestVRC } from './vrc-adapter.js?v=84';
+import { loadDialogueHistory, fetchAndMergeDialogueHistory } from './dialogue-service.js?v=84';
+import { moveToScene, refreshStageCharacters } from './panels.js?v=84';
 // ★S3：dev 调试面需直接驱动心跳处理器（见 init() 末 `window.__dhjqDebug`）；生产路径不使用本导入。
-import { handleHeartbeatEvents } from './heartbeat-handler.js?v=78';
-import { watchWorldSettling } from './world-settlement.js?v=78';
-import { getStoredStageSettings, DEFAULT_SETTINGS as DEFAULT_STAGE_SETTINGS } from './stage-settings.js?v=78';
+import { handleHeartbeatEvents } from './heartbeat-handler.js?v=84';
+import { watchWorldSettling } from './world-settlement.js?v=84';
+import { getStoredStageSettings, DEFAULT_SETTINGS as DEFAULT_STAGE_SETTINGS } from './stage-settings.js?v=84';
+import { initRealmRail } from './realm-rail.js?v=84';
+import { restoreActiveRealmFromServer } from './realm-layer.js?v=84';
 
 function initDevMode() {
     const params = parseUrlParams();
@@ -140,6 +142,11 @@ async function loadInitialSave() {
 
             // 订阅地图窗口的场景导航请求
             window.MapChannel.subscribe('navigate-request', (payload) => {
+                // realm/_realmLoading 下跨窗移动也 fail-closed；HUD 禁用不是跨窗写口的替代品。
+                if (state.layerMode === 'realm' || state._realmLoading) {
+                    import('./realm-layer.js?v=84').then(m => m.showRealmParentToast()).catch(() => {});
+                    return;
+                }
                 if (payload && payload.targetSceneId) {
                     console.log('[MainWindow] 收到地图窗口导航请求:', payload.targetSceneId);
                     moveToScene(payload.targetSceneId);
@@ -149,10 +156,14 @@ async function loadInitialSave() {
             // ★D-7C：地图窗平铺世界图 d4→d5「邀约」→ 主窗复用同一个邀请弹层。
             //   地图窗只广播，不直接建珠/写库；主窗打开 movement-dialog 后仍走原 /invite 链路。
             window.MapChannel.subscribe('invite-request', async (payload) => {
+                if (state.layerMode === 'realm' || state._realmLoading) {
+                    import('./realm-layer.js?v=84').then(m => m.showRealmParentToast()).catch(() => {});
+                    return;
+                }
                 if (!payload || !payload.targetSceneId) return;
                 try {
                     window.focus();
-                    const mod = await import('./movement-dialog.js?v=78');
+                    const mod = await import('./movement-dialog.js?v=84');
                     mod.openMovementInviteDialog({
                         targetSceneId: payload.targetSceneId,
                         targetSceneName: payload.targetSceneName || ''
@@ -292,7 +303,7 @@ async function loadInitialSave() {
         //   （★今天只有 1 条 ⇒ 行为与旧 `shouldPlayPrologue` **逐字同**）；
         //   companionRef 缺省 ⇒ 无立绘·不抛错；任意失败降级直接进入（开场永不该挡住进世界）。
         try {
-            const { resolveOpeningSequence, resolveLedgerInstance, playOpening } = await import('./prologue.js?v=78');
+            const { resolveOpeningSequence, resolveLedgerInstance, playOpening } = await import('./prologue.js?v=84');
             const openingInstance = resolveLedgerInstance(resolveOpeningSequence(state.game), state.save);
             if (openingInstance) {
                 await playOpening(openingInstance, { save: state.save, gameId: state.gameId, saveId: state.saveId });
@@ -301,11 +312,22 @@ async function loadInitialSave() {
             console.warn('[MainWindow] 序章播放失败（降级直接进入）:', e.message);
         }
 
-        // SCENE-OPENING-2026-0723 / V1-DEPRECATION-2026-0724:
-        // 世界层 openingMessage 已废弃，入场旁白完全由 currentScene + 日程动态生成。
-        // FIX-2026-0802: 统一走 refreshOpeningNarration（初次 load 与场景切换共用，
-        // 在场角色按当前场景过滤）。
-        await refreshOpeningNarration();
+        // P2.5B：先恢复 active realm，再决定是否生成普通开场旁白。
+        // 旧顺序先 refreshOpeningNarration 后 restoreActiveRealmFromServer，会让继续按钮在刷新空窗误走普通 dialogue。
+        setState({ _realmLoading: true });
+        let restoredRealm = null;
+        try {
+            await initRealmRail();
+            restoredRealm = await restoreActiveRealmFromServer(saveId);
+        } catch (realmError) {
+            console.warn('[MainWindow] 游境轨/active view 恢复失败（不影响普通对话）:', realmError?.message || realmError);
+        } finally {
+            setState({ _realmLoading: false });
+        }
+        if (!['sealed', 'exploring'].includes(restoredRealm?.persistentState)) {
+            // 没有 active realm 才生成普通开场旁白；有游境时不得覆盖 sealedText/exploration。
+            await refreshOpeningNarration();
+        }
 
         // P1-5: 初始化天象粒子背景
         refreshParticles();
@@ -559,7 +581,7 @@ async function init() {
 
     // ★2026-10-26（TD-20261026-VOICE-NAV · 雷定音「来信提示」）：传音角标轮询
     //   ★面板关了也跑（来信提示不该依赖"你开了传音窗"）——★同一 `POLL_MS`，不新增请求频率。
-    const { startBadgePolling } = await import('./message-window.js?v=78');
+    const { startBadgePolling } = await import('./message-window.js?v=84');
     startBadgePolling();
 
     // Phase 2：自动加载存档与角色

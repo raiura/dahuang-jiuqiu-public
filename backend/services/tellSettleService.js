@@ -36,6 +36,7 @@ const MAX_TOLD_HOP = 3;
  * @param {String} p.toldFrom（知识源珠 entryId·hop 复算与追溯的锚）
  * @param {String} [p.toldVia='']（镜像珠/交互珠/对话共享珠 entryId）
  * @param {String} p.what（AI 写的"她记住的一句"·≤80 字·本函数再截一次防逾约）
+ * @param {String} [p.stance=null] - 听者态度（封闭集 '信'|'半信'|'疑'；W-2 条件非空才落 metadata.toldStance，旧五键不污染）
  * @param {String} [p.mirrorEntryId=null]（提供时结算后回写 tellResult）
  * @param {Array<String>} [p.offeredFrom=null]（候选封闭集·提供时强制校验）
  * @returns {Promise<{settled:Boolean, beadId?:String, hop?:Number, reason?:String}>}
@@ -44,8 +45,11 @@ async function settleTold(p = {}) {
   const {
     gameId, saveId, ownerId, spacetime, sceneId = '', userId = null,
     toldBy, toldByKind = 'character', toldFrom, toldVia = '',
-    what, mirrorEntryId = null, offeredFrom = null
+    what, mirrorEntryId = null, offeredFrom = null, stance = null
   } = p;
+  // ★W-2（TD-20261226-CHAR-AND-INTEL-FIX）：stance 封闭集机器归一；非法/空 ⇒ 不写键（保持旧五键契约零漂移）
+  const _sRaw = String(stance || '').trim();
+  const stanceVal = _sRaw === '半信半疑' ? '半信' : ((_sRaw === '信' || _sRaw === '半信' || _sRaw === '疑') ? _sRaw : '');
   const fail = (reason, extra = '') => {
     try { probe('告知-结算', `拒 B=${ownerId} 因=${reason}${extra ? ' ' + extra : ''}`); } catch (_) { /* 探针静默 */ }
     return { settled: false, reason };
@@ -108,7 +112,8 @@ async function settleTold(p = {}) {
         toldByKind: String(toldByKind),
         toldFrom: String(toldFrom),
         toldVia: String(toldVia || ''),
-        toldHop: hop
+        toldHop: hop,
+        ...(stanceVal ? { toldStance: stanceVal } : {})
       },
       userId
     });

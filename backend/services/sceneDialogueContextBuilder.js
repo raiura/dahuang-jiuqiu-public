@@ -158,13 +158,16 @@ async function aggregateSceneDialogueSegments({ gameId, saveId, sceneId, charact
     const cid = characterId ? String(characterId) : null;
     const DIALOGUE_SORT_SPEC = [['spacetime.year', 1], ['spacetime.month', 1], ['spacetime.day', 1], ['spacetime.hour', 1], ['createdAt', 1]];
     const DIALOGUE_SELECT_FIELDS = 'vrc.dialogue_meta.phase vrc.dialogue_meta.roundCount vrc.dialogue_meta.maxRounds vrc.dialogue_meta.segments spacetime createdAt participants';
-    // 场景珠查询（导演/场景面原查询·逐字保留；演员面回退路径复用同口径）
+    // 场景珠查询（导演/场景面原查询；演员面回退路径复用同口径）
+    // 2026-12-25 L-06 补功课（读口执行漏洞修复）：补排 tainted——原只滤了角色副本（:199），
+    // 导致副本全被 taint 排掉后 charUsable=false 触发 fallback 读未过滤的 tainted 共享珠，taint 隔离被回喂架空。
     const findSceneDocs = () => ChronicleV2.find({
       gameId,
       saveId,
       ownerType: 'scene',
       ownerId: sceneId,
-      eventType: 'dialogue'
+      eventType: 'dialogue',
+      'metadata.claimsAudit.tainted': { $ne: true }
     })
       .sort(DIALOGUE_SORT_SPEC)
       .select(DIALOGUE_SELECT_FIELDS)

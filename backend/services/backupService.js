@@ -90,8 +90,13 @@ function checkRestoreTargetName(collectionName, liveCollectionNames) {
   };
 }
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
-const VERSIONS_DIR = path.join(DATA_DIR, 'versions');
+// 测试/独立恢复可显式重定向镜像目录；缺省生产路径逐字不变。
+const DATA_DIR = process.env.BACKUP_DATA_DIR
+  ? path.resolve(process.env.BACKUP_DATA_DIR)
+  : path.join(__dirname, '..', 'data');
+const VERSIONS_DIR = process.env.BACKUP_VERSIONS_DIR
+  ? path.resolve(process.env.BACKUP_VERSIONS_DIR)
+  : path.join(DATA_DIR, 'versions');
 // ★2026-09-20 审计 R-01 治本（雷定音）：旧单维 VERSIONS_KEEP=20 对 chronicle-v2（单份≈420MB）
 //   = 8.4GB 无界贴近盘满，MongoDB 已两度因 C 盘空间不足索引构建失败（index-build-fail 日志在案）。
 //   改分层保留——与 5 分钟全量 JSON 备份分工：备份管恢复底座，版本快照只留回滚窗口。
@@ -871,6 +876,7 @@ class BackupService {
     const collection = mongoose.connection.db.collection(collectionName);
     await collection.deleteMany({});
     if (docs.length > 0) await collection.insertMany(docs, { ordered: false });
+    const indexesRebuilt = await this._rebuildIndexesAfterRestore(collectionName);
     // ★TD-20260930-SILENT2 件二：成功行必须让「恢复到的目标」**可核**（前缀逐字保留，便于既有 grep）
     Logger.warn(
       `[BackupService] 已回滚 ${collectionName} 到版本 ${chosen}（${docs.length} 条记录）` +
@@ -888,6 +894,7 @@ class BackupService {
       versionDir,
       liveCollection: nameCheck.known,
       suspectedSameName: nameCheck.suspected,
+      indexesRebuilt,
     };
   }
 
@@ -960,11 +967,23 @@ class BackupService {
       });
 
       await Model.insertMany(docs, { ordered: false });
+      await this._rebuildIndexesAfterRestore(collectionName);
       return docs.length;
     } catch (err) {
       Logger.error(`[BackupService] 从 JSON 恢复 ${collectionName} 失败:`, err.message);
       return 0;
     }
+  }
+
+  /** 恢复数据后按当前 Mongoose 声明重建索引；无 createIndexes 的轻量测试桩安全跳过。 */
+  async _rebuildIndexesAfterRestore(collectionName) {
+    const Model = Object.values(mongoose.models || {})
+      .find(model => model?.collection?.collectionName === collectionName);
+    if (!Model || !Model.schema || typeof Model.collection?.createIndexes !== 'function') return false;
+    const specs = Model.schema.indexes().map(([key, options]) => ({ key, ...(options || {}) }));
+    if (specs.length > 0) await Model.collection.createIndexes(specs);
+    Logger.info(`[BackupService] 恢复后索引已按当前模型声明重建 ${collectionName}: ${specs.length} 条`);
+    return true;
   }
 
   async _ensureDataDir() {

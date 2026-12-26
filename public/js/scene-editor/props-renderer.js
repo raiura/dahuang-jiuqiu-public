@@ -170,6 +170,10 @@ const PropsRenderer = {
                     ${HexagramEditor.renderHTML(scene)}
                 `)}
 
+                ${this._renderGroup('realm', '🗝️ 游境设计', groupStates.realm, `
+                    ${SceneRealmEditor.renderHTML(scene)}
+                `)}
+
                 <!-- ★TD-20261018-SCENEBORN：出生时间**独立成一个 group**（不塞进 basic / hexagram，只挂这一处）——
                      ① 它与卦象是两件事（一个是"名被赋予的时刻"，一个是空间卦象），塞进 hexagram 会让卦象区名实不符；
                      ② 卦象组默认收起，出生时间需要能独立展开；
@@ -1029,4 +1033,3 @@ window.PropsRenderer = PropsRenderer;
 // 离昭定挂载点：与定义同文件导出（:545 定义处），props-renderer.js 在 scene-editor.html:154
 // 先于 editor.js:159 载入，全局在 DOM 就绪前即可用，不依赖 editor.init() 成败。
 window.ChronicleDebug = PropsRenderer.ChronicleDebug;
-

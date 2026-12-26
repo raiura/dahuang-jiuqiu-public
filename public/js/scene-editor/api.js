@@ -62,8 +62,43 @@ async function resolveAndCacheGameId() {
 // 模块 1: API 封装
 // =====================================================================
 const EditorAPI = {
+    _authHeaders() {
+        const token = localStorage.getItem('galgame_token') || '';
+        return token ? { Authorization: `Bearer ${token}` } : {};
+    },
     async getScenes(gameId) {
         const res = await fetch(`/api/games/${gameId}/scenes`);
+        return await res.json();
+    },
+    async getAuthorScenes(gameId) {
+        if (!this._authHeaders().Authorization) return { success: false, skipped: true, data: [] };
+        const res = await fetch(`/api/scenes/author/${encodeURIComponent(gameId)}/scenes`, {
+            headers: this._authHeaders()
+        });
+        return await res.json();
+    },
+    async validateRealmDesign(realmDesign) {
+        const res = await fetch('/api/scenes/author/realm-design/validate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...this._authHeaders() },
+            body: JSON.stringify({ realmDesign })
+        });
+        return await res.json();
+    },
+    async previewRealmAssist(id, realmDesign, variant = 0, authorTarget = { passageKey: null }) {
+        const res = await fetch(`/api/scenes/author/${encodeURIComponent(id)}/realm-design/assist`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...this._authHeaders() },
+            body: JSON.stringify({ realmDesign, variant, authorTarget: { passageKey: authorTarget?.passageKey || null } })
+        });
+        return await res.json();
+    },
+    async validateRealmAssistCandidate(id, realmDesign, candidate, authorTarget = { passageKey: null }) {
+        const res = await fetch(`/api/scenes/author/${encodeURIComponent(id)}/realm-design/assist/validate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...this._authHeaders() },
+            body: JSON.stringify({ realmDesign, candidate, authorTarget: { passageKey: authorTarget?.passageKey || null } })
+        });
         return await res.json();
     },
     async createScene(gameId, data) {
@@ -190,4 +225,3 @@ async function notifyTopologyCacheClear() {
         console.warn('[Editor] 清除拓扑缓存失败:', err);
     }
 }
-

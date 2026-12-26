@@ -1,6 +1,7 @@
 const Logger = require('../utils/logger');
 const PromptAssembler = require('./promptAssembler');
 const normalizeCharacterData = require('../utils/normalizeCharacterData');
+const { genderShort, buildPronounMappingLine } = require('../utils/genderPromptSupport');
 const { withDerivedObservationProtocol } = require('../utils/observationProtocolFallback'); // D5：prompt 侧观法兜底
 const nayiaEngine = require('./nayiaEngine');
 // E3-PROMPT Step4b（2026-08-25）：变爻位新卦爻辞——当前卦六爻爻辞权威源（YAO_TEXTS：'卦名|初' 键，390/390 全填）
@@ -117,6 +118,9 @@ function buildCharacterPromptCard(character, detailLevelOverride) {
   // 回归监控：如发现 prompt 中缺少角色基础描述，检查 congenital.hexagramText 和 observationProtocol 是否完整
   const core = data.core || {};
   const parts = [`【角色】${data.name}`];
+  // 2026-12-25 代词治理 P0：NPC 卡显式中文性别（identityCard 同源 ⇒ 标准/导演/感知/独白四面同享）
+  const _charGender = genderShort(data.gender);
+  if (_charGender) parts.push(`\n【性别】${_charGender}`);
   if (core.worldConnection?.faction || core.worldConnection?.location) {
     const faction = core.worldConnection?.faction || '无';
     const location = core.worldConnection?.location || '未知';
@@ -201,7 +205,10 @@ function buildCharacterPromptCard(character, detailLevelOverride) {
   // ★1C（2026-11-12）：体质不再单独成行——并入象物段·近取诸身（见 buildHexagramPromptCard）。
 
   const joined = parts.join('');
-  if (joined.length > `【角色】${data.name}`.length + 5) {
+  // 2026-12-25 P0：长度基线把 `【角色】名` 与可选 `【性别】` 行一并扣除——
+  // 防止「其余字段全空、仅有性别」把卡片顶过阈值而跳过下方 data.prompt/description 兜底。
+  const _headerBaselineLen = `【角色】${data.name}`.length + (_charGender ? `\n【性别】${_charGender}`.length : 0);
+  if (joined.length > _headerBaselineLen + 5) {
     return joined;
   }
 
@@ -752,7 +759,10 @@ class DialoguePromptBuilder {
       if (character) {
         parts.push('【当前角色】');
         // E3-PROMPT Step4（P0-③）+Step4b：当前角色卡同样合并存档级 houtian + yaoLastChange（卦象卡合成视图+最近变卦）
-        parts.push(buildCharacterPromptCard({ ...character, houtian: saveContext?.charHoutian, yaoLastChange: saveContext?.charYaoLastChange }));
+        // ★2026-12-25 P0 修：character 若是 Mongoose 文档，直接 `{...character}` 只剩 `$__`/`_doc` 会丢整张卡
+        // （变「（无详细设定）」）——先转 plain object 再展开。
+        const _plainChar = typeof character.toObject === 'function' ? character.toObject({ virtuals: false }) : character;
+        parts.push(buildCharacterPromptCard({ ..._plainChar, houtian: saveContext?.charHoutian, yaoLastChange: saveContext?.charYaoLastChange }));
         parts.push('');
         // ★TD-20260926-COGGATE（N-1 认知闸·single 链）：【当前角色】卡后注记（当前角色一人的认知态）+
         //   身份纪律硬约束行（令 §八.3-⑥·同文案单源）；认知表缺（无档/无玩家）⇒ 零注记（缺省诚实）。
@@ -782,18 +792,22 @@ class DialoguePromptBuilder {
     // 18. 输出要求
     parts.push('【输出要求】');
     if (isScene) {
-      this._appendSceneOutputRequirement(parts, presentCharacters, allCharacterNames, userCharacter?.name, stayPrompt, invitePrompt);
+      this._appendSceneOutputRequirement(parts, presentCharacters, allCharacterNames, userCharacter?.name, stayPrompt, invitePrompt, userCharacter?.gender);
     } else {
       parts.push('请生成一段故事内容，包括环境描写、旁白和角色对话。');
       parts.push('对话内容请明确标注角色名称，可用格式：**角色名**：内容 或 角色名：内容');
       // UX-001 / QMZ-20260813-009：补「人称/心理/边界」三约束——旁白人称混淆 + 心理直述 + 发言旁白混排
       parts.push('注意：');
-      parts.push('- 旁白、动作、环境描写一律用第三人称（她/他），角色发言用第一人称（我）；旁白严禁用「我」。');
+      parts.push('- 旁白、动作、环境描写用第三人称，角色发言用第一人称（我）；旁白严禁用「我」。');
+      // 2026-12-25 P1：代词窄映射表（姓名↔代词），替代泛化「她/他」口号
+      const _singlePronMap = buildPronounMappingLine({
+        characters: character ? [{ name: character.name || character.characterName, gender: character.gender }] : [],
+        player: userCharacter ? { name: userCharacter.name, gender: userCharacter.gender } : null
+      });
+      if (_singlePronMap) parts.push(`- ${_singlePronMap}。`);
       parts.push('- 角色的心理活动不要直述进旁白；内心的情绪与想法用对话或动作暗示，让读者自行体会。');
       parts.push('- 发言段（**角色名**：）只写对话内容，不要混入旁白或动作；旁白与动作单独成段。');
-      // GW-022 方案A（2026-08-19 雷定音：先用提示词约束，解析器兜底作备选）：
-      // 实测抓获模型用小说体把引语嵌进旁白（「她说：『……』」）→ 解析器无法归属说话人，全落旁白
-      parts.push('- 【硬性】角色的每一句直接引语必须独立成段、以「**角色名**：」开头；严禁把角色的话写进旁白段（禁止「她说：『……』」这类嵌套写法——要说的话，就让角色自己成段说）。');
+      parts.push('- 【硬性】角色的每一句直接引语必须独立成段、以「**角色名**：」开头；严禁把角色的话以「某人说：『……』」形式嵌进旁白段——要说的话，就让角色自己成段说。');
       // QMZ-20260813-011：角色归属边界——AI 不得替玩家发言/做决定/写内心
       parts.push(`- 你只能扮演当前 NPC（${character?.name || '角色'}），绝不能代替玩家「${userCharacter?.name || '玩家'}」发言、替玩家做决定，或描写玩家的内心与动作；不要生成以「${userCharacter?.name || '玩家'}」开头的发言段。`);
       // ★V-14 乙案 件1（令 §二 件1）：邀请机器块**窄接口**契约——单源 = inviteMarker.buildPromptContract()，
@@ -1046,8 +1060,10 @@ class DialoguePromptBuilder {
           });
           if (filtered.removed > 0) {
             // 过滤后重渲两行文本（同源 = innateConstitutionService.renderNearFarText）
+            // ★2026-12-25 P0 修：Mongoose 文档先转 plain 再展开，防 `...c` 丢字段变「（无详细设定）」
+            const _plainC = typeof c.toObject === 'function' ? c.toObject({ virtuals: false }) : c;
             __cardChar = {
-              ...c,
+              ..._plainC,
               nearBodyBindings: filtered.bindings,
               innateConstitutionText: require('./innateConstitutionService').renderNearFarText(filtered.bindings)
             };
@@ -1116,7 +1132,7 @@ class DialoguePromptBuilder {
   /**
    * MULTI-DIALOGUE-P0: 场景模式输出要求。
    */
-  static _appendSceneOutputRequirement(parts, presentCharacters, allCharacterNames, playerName = null, stayPrompt = null, invitePrompt = null) {
+  static _appendSceneOutputRequirement(parts, presentCharacters, allCharacterNames, playerName = null, stayPrompt = null, invitePrompt = null, playerGender = null) {
     const names = presentCharacters.map(c => c.characterName || c.name).filter(Boolean);
     // TD-PRESENCE-20260822：空场景专属输出要求——无人在场时只许旁白，严禁任何角色发言。
     // 往事/场景珠保留（场景记得她），但她的声音不随场走——这是「空白的记录回应玩家」的落点。
@@ -1147,11 +1163,16 @@ class DialoguePromptBuilder {
     parts.push('- 未在场的角色不要发言。');
     parts.push('- 保持大荒九丘去数值化的叙事风格，不输出 [FAVOR:+X] 等数值标记。');
     // UX-001 / QMZ-20260813-009：补「人称/心理/边界」三约束——旁白人称混淆 + 心理直述 + 发言旁白混排
-    parts.push('- 旁白、动作、环境描写一律用第三人称（她/他），角色发言用第一人称（我）；旁白严禁用「我」。');
+    parts.push('- 旁白、动作、环境描写用第三人称，角色发言用第一人称（我）；旁白严禁用「我」。');
+    const _scenePronMap = buildPronounMappingLine({
+      characters: (presentCharacters || []).map(c => ({ name: c?.name || c?.characterName, gender: c?.gender })),
+      player: playerName ? { name: playerName, gender: playerGender } : null
+    });
+    if (_scenePronMap) parts.push(`- ${_scenePronMap}。`);
     parts.push('- 角色的心理活动不要直述进旁白；内心的情绪与想法用对话或动作暗示，让读者自行体会。');
     parts.push('- 发言段（**角色名**：）只写对话内容，不要混入旁白或动作；旁白与动作单独成段。');
     // GW-022 方案A：引语独立成段硬约束（同单角色路径）
-    parts.push('- 【硬性】角色的每一句直接引语必须独立成段、以「**角色名**：」开头；严禁把角色的话写进旁白段（禁止「她说：『……』」这类嵌套写法）。');
+    parts.push('- 【硬性】角色的每一句直接引语必须独立成段、以「**角色名**：」开头；严禁把角色的话以「某人说：『……』」形式嵌进旁白段。');
     // QMZ-20260813-011：角色归属边界——AI 不得替玩家发言/做决定/写内心
     if (playerName) {
       parts.push(`- 你只能扮演在场 NPC（${names.join('、')}），绝不能代替玩家「${playerName}」发言、替玩家做决定，或描写玩家的内心与动作；不要生成以「${playerName}」开头的发言段。`);
@@ -1503,6 +1524,11 @@ class DialoguePromptBuilder {
           || DialoguePromptBuilder._onDemandFactSections(currentCharLayer.perception).length > 0));
       if (hasPerception) {
         parts.push('【角色感知】');
+        // 2026-12-25 P1：标明本感知块归属的姓名（段头 `【角色感知】` 保持原字不动以兼容哨兵/段界逻辑）
+        const _perOwnerName = currentCharLayer.characterName || character?.name || character?.characterName || '';
+        if (_perOwnerName) {
+          parts.push(`角色：${_perOwnerName}（块内「我」指该角色）`);
+        }
         const currentTripText = require('./memoryGalleryFormatter').formatCurrentTripFact(currentCharLayer.perception.currentTrip);
         if (currentTripText) parts.push(currentTripText);
         if (currentCharLayer.perception.spatialCard) {
@@ -1564,7 +1590,7 @@ class DialoguePromptBuilder {
           const items = [...penetrated, ...memoryBeads];
           let memoryLines = [];
           if (items.length) {
-            parts.push('她的记忆：');
+            parts.push('  记忆：');
             try { require('../utils/promptSourceTrace').logPromptSource({ saveId: ctx.saveId || ctx.currentSaveId || '', gameId: ctx.gameId || '', characterId: currentCharLayer.characterId || currentCharId, surface: 'standard', section: 'her_memory', source: 'recall.selfBeads', beads: items }); } catch (_) { /* 追踪静默 */ }
             // ★N66（主会话 2026-09-16）：**渲染层同文去重**（唯一实现 `memoryGalleryFormatter.formatMemoryGalleryLines`）。
             //   standard 面当前**没有** `experience` 白名单（`isMemory || layer>=2`）⇒ 结构性不产生"同文两行"，
@@ -1652,10 +1678,10 @@ class DialoguePromptBuilder {
         // 才出"（触及·X爻·显影：…）"行；框架珠爻色层空→零行。standard 面当前不渲 flesh（区别于感知/独白/
         // 导演三面的"标题+血肉"两段式），故本条只在 summary 后补这行。standard 面·四渲染面之一。
         if (currentCharLayer.perception.qianlongRoad?.length) {
-          parts.push('她的来路：');
+          parts.push('  来路：');
           try { require('../utils/promptSourceTrace').logPromptSource({ saveId: ctx.saveId || ctx.currentSaveId || '', gameId: ctx.gameId || '', characterId: currentCharLayer.characterId || currentCharId, surface: 'standard', section: 'her_road', source: 'recall.qianlongRoad', beads: currentCharLayer.perception.qianlongRoad }); } catch (_) { /* 追踪静默 */ }
           for (const b of currentCharLayer.perception.qianlongRoad) {
-            parts.push(`  · ${require('./qianlongRoadService').roadItemPrefix(b)}${b.ageTag || b.layerType}·${b.summary}${(b.yaoAnchor && typeof b.yaoAnchor.position === 'number')
+            parts.push(`  · ${require('./qianlongRoadService').roadItemPrefix(b)}${require('./qianlongRoadService').formatRoadLayerTag(b)}·${b.summary}${require('./qianlongRoadService').toldSourceNote(b)}${(b.yaoAnchor && typeof b.yaoAnchor.position === 'number')
               ? `\n      （触及·${b.yaoAnchor.name || ('第' + (b.yaoAnchor.position + 1) + '爻')}·显影：${String((b.yaoChange && b.yaoChange.postManifest) || '').replace(/\n/g, '\n      ') || '——'}）`
               : ''}`);
           }

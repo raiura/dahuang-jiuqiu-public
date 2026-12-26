@@ -320,8 +320,12 @@ function populateCharacterFormV2(char) {
     const loreData = window.CharacterEditorLorebook ? window.CharacterEditorLorebook.getData() : {};
     s.currentExampleDialogues = loreData.exampleDialogues || [];
     s.currentLorebookEntries = loreData.lorebookEntries || [];
-    if (char.examples && char.examples.style) document.getElementById('charExampleStyle').value = char.examples.style;
-    if (char.lorebook) document.getElementById('charLinkMode').value = char.lorebook.linkMode || 'MANUAL';
+    // V3 removed the legacy charExampleStyle input while examples.style is still a live Prompt field.
+    // Guard both legacy controls: non-empty styles must not throw when their DOM host is absent.
+    const exampleStyleEl = document.getElementById('charExampleStyle');
+    if (char.examples && char.examples.style && exampleStyleEl) exampleStyleEl.value = char.examples.style;
+    const linkModeEl = document.getElementById('charLinkMode');
+    if (char.lorebook && linkModeEl) linkModeEl.value = char.lorebook.linkMode || 'MANUAL';
 
     if (window.CharacterEditorLorebook) window.CharacterEditorLorebook.render();
     if (window.CharacterEditorHexagram) {
@@ -772,6 +776,8 @@ async function fcEdOnFactionChange(char) {
 
 window.generateCharacterPromptPreview = function() {
     const s = window.CharacterEditorState || {};
+    const currentChar = (typeof getCurrentCharacters === 'function' ? getCurrentCharacters() : [])
+        .find(c => c && (c._id === window.editingCharacterId || c.id === window.editingCharacterId));
     const data = {
         name: _trim('charName') || '未命名',
         core: {
@@ -779,7 +785,7 @@ window.generateCharacterPromptPreview = function() {
             // TD-FACTION-P2：势力改下拉（charFaction 文本框已拆），预览从下拉读名
             worldConnection: { faction: (typeof fcEdReadSelection === 'function' ? fcEdReadSelection(null).factionName : ''), location: _trim('charLocation') }
         },
-        examples: { style: _trim('charExampleStyle') },
+        examples: { style: _trim('charExampleStyle') || currentChar?.examples?.style || '' },
         congenital: {
             hexagram: {
                 name: document.getElementById('v3HexagramNameDisplay')?.textContent || _trim('charHexagramName') || '',

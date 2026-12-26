@@ -838,8 +838,10 @@ ${lines}
    * @param {String} [params.gameDate] - 游戏内日期（YYYY-MM-DD）
    * @returns {Object|null} {system, user} 结构化 Prompt；无有效气血返回 null（调用方兜底）
    */
-  buildChenCondensePrompt({ character, segments = [], perceptions = [], monologueRefs = [], scene = '', gameDate = '', yaoWitnesses = [], beadMetadata = null } = {}) {
-    const name = character?.name || '她';
+  buildChenCondensePrompt({ character, segments = [], perceptions = [], monologueRefs = [], scene = '', gameDate = '', yaoWitnesses = [], beadMetadata = null, playerIdentity = null } = {}) {
+    // 2026-12-25 雷定音 Q5：缺名兜底不再硬编码 '她'（按性别代词或中性 '该角色'）；有 character.name 时完全不变
+    const { genderShort: _gs, pronounFor: _pf } = require('../utils/genderPromptSupport');
+    const name = character?.name || _pf(character?.gender) || '该角色';
     const charId = character?._id?.toString?.() || character?.id || '';
 
     const validSegments = (Array.isArray(segments) ? segments : [])
@@ -877,9 +879,17 @@ ${lines}
       : '';
 
     // 气血全文注入，她的发言以「我」标记（角色视角锚点）
+    // 2026-12-25 雷定音 Q5：传 playerIdentity.name 时玩家段标签用真名+玩家+性别+公开身份（如「荒逆（玩家，男，散修）」）；
+    // playerIdentity 缺省 null ⇒ speaker 与旧版逐字一致（零规则文案、不改原文 text）。
+    const _pIdName = String(playerIdentity?.name || '').trim();
     const fleshLines = validSegments.map(s => {
       const isHer = (charId && String(s.speakerId) === charId) || s.speakerName === name;
-      const speaker = isHer ? `我（${name}）` : (s.speakerName || s.speakerId || '???');
+      let speaker = isHer ? `我（${name}）` : (s.speakerName || s.speakerId || '???');
+      if (playerIdentity && _pIdName && !isHer && (s.speakerId === 'player' || s.speakerName === '玩家')) {
+        const g = _gs(playerIdentity.gender);
+        const t = String(playerIdentity.title || '').trim().slice(0, 20);
+        speaker = `${_pIdName}（玩家${g ? '，' + g : ''}${t ? '，' + t : ''}）`;
+      }
       return `${speaker}: ${(s.text || '').trim()}`;
     }).join('\n');
 
@@ -930,8 +940,7 @@ ${lines}
 - 这场对话里若有某位在场者告诉了你一件**值得记住**的事（消息/身份/秘密/托付/约定……），填 heardHint；
 - from：谁告诉你的（worth=true 时**必填**）——必须**逐字**取自【可被告知的人】之一；不在此列不得填；
 - worth：默认 false——寒暄、闲谈、重复你已知的事不值得记；★不确定是谁说的 ⇒ worth=false，不得猜；
-- what：你记住的那句（≤80字·你的视角·不逐句复述）——只写该说话人**明说或明确指涉**的内容；引用可压缩，
-  但**不得升级情态**（禁止「她自陈 X」「她承认 X」这类把含蓄写成明说的写法）；
+- what：贴着该说话人明说内容的一句转述（≤80字）——只写该说话人**明说或明确指涉**的内容，贴着原意压缩、不得引入该说话人未提及的事实/人名/场景（D-1 贴源精神）；★必须写清来源主语：用「<说话人本名>说/称……」或客观第三人称主语（对话行前缀标作「某某（玩家，男，散修）」或「某某（玩家）」时，该说话人本名就是括号前的「某某」，直接写该本名，不要只写「玩家」二字），禁止把说话人的事写成听者第一人称「我」做主语；不得升级情态（禁止把含糊/暗示升级成「她自陈 X」「她承认 X」这类明确自白，但带说话人姓名的客观转述不在此限）；
 - stance：你信不信（信|半信|疑）。${toldCandidateBlock}
 
 【输出格式】严格 JSON，不要任何解释或 markdown：

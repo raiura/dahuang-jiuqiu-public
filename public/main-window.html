@@ -10,19 +10,19 @@
          ⇒ 改了样式浏览器仍用缓存 ⇒「代码对了界面没变」。现统一补当前全站版本串。
          ★**历史值不动**（V5b 纪律）：dialogue.css 与 p1-enhancements.css 保持各自既有版本串原值。
          ★注：本注释**刻意不写版本串字面量**——V5b 判据按全文件计数，注释里的举例同样会被算作命中。 -->
-    <link rel="stylesheet" href="/public/css/core/core.css?v=78" data-page-node-id="ypJUoYcNSTDz9ZalVFCnJS">
-    <link rel="stylesheet" href="/public/css/main-window/variables.css?v=78" data-page-node-id="r0fxXFc6mKrHk5rqgzUHKy">
-    <link rel="stylesheet" href="/public/css/main-window/base.css?v=78" data-page-node-id="ApGCecHbw7RCvym1QgMy46">
-    <link rel="stylesheet" href="/public/css/main-window/stage.css?v=78" data-page-node-id="aTsJyGbBMSObtembu6zsph">
-    <link rel="stylesheet" href="/public/css/main-window/characters.css?v=78" data-page-node-id="QNDW4R4gn4RPUofftGZXGM">
+    <link rel="stylesheet" href="/public/css/core/core.css?v=80" data-page-node-id="ypJUoYcNSTDz9ZalVFCnJS">
+    <link rel="stylesheet" href="/public/css/main-window/variables.css?v=80" data-page-node-id="r0fxXFc6mKrHk5rqgzUHKy">
+    <link rel="stylesheet" href="/public/css/main-window/base.css?v=80" data-page-node-id="ApGCecHbw7RCvym1QgMy46">
+    <link rel="stylesheet" href="/public/css/main-window/stage.css?v=80" data-page-node-id="aTsJyGbBMSObtembu6zsph">
+    <link rel="stylesheet" href="/public/css/main-window/characters.css?v=80" data-page-node-id="QNDW4R4gn4RPUofftGZXGM">
     <link rel="stylesheet" href="/public/css/main-window/dialogue.css?v=18" data-page-node-id="sMKnVw9A1jVCBmq4oGgrlX">
-    <link rel="stylesheet" href="/public/css/main-window/hud.css?v=78" data-page-node-id="WkzJ3pbsASwrKMsFUxgXBo">
-    <link rel="stylesheet" href="/public/css/main-window/panels.css?v=78" data-page-node-id="X0A13PuXRIYaA9t7Qm9Gqx">
+    <link rel="stylesheet" href="/public/css/main-window/hud.css?v=80" data-page-node-id="WkzJ3pbsASwrKMsFUxgXBo">
+    <link rel="stylesheet" href="/public/css/main-window/panels.css?v=80" data-page-node-id="X0A13PuXRIYaA9t7Qm9Gqx">
     <link rel="stylesheet" href="/public/css/main-window/p1-enhancements.css?v=17" data-page-node-id="h9Krte5MjHUDfnGvP4zUEp">
     <!-- MASTER-20260915-CHARCHRONICLE 批一：角色志弹窗样式（模块自带；条目样式仍走 panels.css） -->
-    <link rel="stylesheet" href="/public/css/main-window/character-chronicle.css?v=78">
+    <link rel="stylesheet" href="/public/css/main-window/character-chronicle.css?v=80">
     <!-- TD-20260915-MOVEMENT-UI 批二：移动辰珠「弹出对话框」样式（模块自带·与 js 同版本串） -->
-    <link rel="stylesheet" href="/public/css/main-window/movement-dialog.css?v=78">
+    <link rel="stylesheet" href="/public/css/main-window/movement-dialog.css?v=80">
     <!-- ★TD-20261019-MOVE-QMZ C1.5（雷 2026-10-19 驳回后合并）：移动辰珠**不再是独立一层**，
          它 = `#dialogue-layer[data-mode="movement"]`。本文件只剩"移动特有差异"的样式
          （进度行 / 来源标 / 各息回看 / 提示行 / 模式切换时该藏/该露的几处），
@@ -30,12 +30,14 @@
          ★为什么仍单独成件而不并进 dialogue.css：后者的版本串被登记为「历史值不动」
            （movement-ui-wiring V5b 硬钉）⇒ 改了也会被浏览器缓存挡住。
          ★此处**刻意不写版本串字面量**（V5b 按全文件计数，注释里的举例同样算命中）。 -->
-    <link rel="stylesheet" href="/public/css/main-window/movement-layer.css?v=78">
+    <link rel="stylesheet" href="/public/css/main-window/movement-layer.css?v=80">
+    <!-- P2.5B：独立六观／游境窄轨与 realm 主聊天差异（不改历史 dialogue.css） -->
+    <link rel="stylesheet" href="/public/css/main-window/realm-layer.css?v=82">
     <!-- ★2026-10-26（TD-20261026-VOICE-NAV · 雷红线「CSS 别写成巨石」）：传音窗样式独立小件
          ★30 处内联样式 → 本件（`messages.css`）· 与 movement-dialog.css / character-chronicle.css 同构 -->
-    <link rel="stylesheet" href="/public/css/main-window/messages.css?v=78">
+    <link rel="stylesheet" href="/public/css/main-window/messages.css?v=80">
     <!-- 批1（TD-20261219-FRONTEND-SB1）：名录容器样式（独立小件·与容器 js 同版本串） -->
-    <link rel="stylesheet" href="/public/css/main-window/directory.css?v=78">
+    <link rel="stylesheet" href="/public/css/main-window/directory.css?v=80">
 
     <!-- GSAP for camera zoom and transitions -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
@@ -99,6 +101,14 @@
             <div id="character-layer" data-page-node-id="vtHsQBoITNZus6KNJFD9If"></div>
         </div>
 
+        <!-- P2.5B：六观与游境是独立窄栏，不塞入原快捷行动区；无入口时不产技术空面板。 -->
+        <aside id="realm-rail" aria-label="六观与终态游境" hidden>
+            <div class="realm-rail-signature">六观</div>
+            <div id="realm-rail-views" aria-label="公开六观"></div>
+            <div id="realm-rail-entries" aria-label="可入游境"></div>
+            <div id="realm-rail-detail" aria-live="polite" hidden></div>
+        </aside>
+
         <!-- 底部导航：六个面板入口（场景 / 角色 / 经历 / 历史 / 设置 / 势力），另有地图与传音，可折叠 -->
         <div id="bottom-nav" data-page-node-id="zg2sEWqErXv4GGryBb01SG">
             <div class="nav-toggle" id="nav-toggle-btn" title="展开/收起导航" data-page-node-id="k8A3EUHMvnVn02qSGwL6pN">☰</div>
@@ -142,8 +152,9 @@
         <!-- 对话层：半透明覆盖在 CG 上 ⇒ ★★C1.5（雷 2026-10-19）起**它也是移动辰珠的展开态层**。
              ★为什么合并：雷驳回「还是在新建一个对话框体…没有用到我们成熟 main-window.html 的
                对话框架构」。★真相是**模式差异，不是层差异** ⇒ 同一个容器切 `data-mode`：
-                 data-mode="dialogue"（默认）= 对话珠；data-mode="movement" = 移动辰珠。
-             ★唯一的写方 = `movement-layer.js` 的 `setLayerMode()`；CSS 只按这个属性分叉，
+                 data-mode="dialogue"（默认）= 对话珠；data-mode="movement" = 移动辰珠；
+                 data-mode="realm" = 终态游境（只复用呈现壳，不进普通珠链）。
+             ★唯一的写方 = `layer-mode.js` 的 `setLayerMode()`；movement-layer 只留兼容包装，
                JS 的模式闸读 `state.layerMode`（同一判据的两种载体，不各认一份）。
              ★移动特有的**附加元素**（进度行/来源标/各息回看/提示行）留在这里但默认隐藏
                （`movement-layer.css` 只在 data-mode="movement" 时放出来），不另立层。 -->
@@ -244,6 +255,8 @@
                     <div class="dialogue-text" id="dialogue-text" data-page-node-id="cfX4VuvYcsGSj3lJzWIcDK">
                         对话文本区域……
                     </div>
+                    <!-- P2.6：自由输入后仅一条非模态游境轻提示；不抢焦点、不清未提交文本、不自动进入。 -->
+                    <div id="realm-interaction-hint" aria-live="polite" hidden></div>
                     <!-- 加载态遮罩：AI 生成期间显示，解决响应 30-60s 无反馈问题
                          ★C1.5：移动辰珠**复用这一块**（不另建遮罩）。两种模式的文案都在 HTML 里静态写着，
                            由 CSS 按 data-mode 二选一 ⇒ 文字不靠 JS 注入（也就不会"每调一次多一层 …"）。
@@ -290,6 +303,7 @@
                                她已在邀你（pendingDestination.characterId）⇒ 隐藏（她的邀请优先）。
                              · 移动模式下不显示（`inDialogue` 为假）；sealing/在途由 `applySealingLock` 禁用。 -->
                         <button id="dialogue-invite" class="hidden" title="邀在场的人同行（封珠后同行）" data-page-node-id="v25InviteEntry">邀她同行</button>
+                        <button id="realm-seal" class="hidden" type="button" title="珍藏此境">珍藏此境</button>
                         <button id="dialogue-close" class="hidden" title="结束当前对话（封珠并推进 1 辰）" data-page-node-id="3TGcgvxHUHSxPjdYJhDhKr">结束对话</button>
                         <!-- ★C1.5：移动模式下**同一枚**发送按钮改文案为「继续」（空输入 = 沉默继续，照后端语义）。
                              ★不改对话语义：两个模式的点击处理各自先判 `state.layerMode`，互不越界（interactions.js）。 -->
@@ -482,6 +496,7 @@
     <script src="/public/js/shared/constitution-editor.js?v=1"></script>
     <!-- ★P-8（A 案·快照法）纯函数核心：必须先于 message-window.js 加载（classic script ⇒ window.MsgReadCore） -->
 <script src="/public/js/main-window/msg-read-core.js?v=1"></script>
-<script type="module" src="/public/js/main-window/main.js?v=78"></script>
+    <script type="module" src="/public/js/main-window/main.js?v=84"></script>
+    <script type="module" src="/public/js/main-window/terminal-realm-prod.js?v=84"></script>
 </body>
 </html>

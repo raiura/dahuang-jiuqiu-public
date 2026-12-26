@@ -2,6 +2,9 @@ const config = require('../config');
 const Logger = require('../utils/logger');
 const normalizeCharacterData = require('../utils/normalizeCharacterData');
 
+// W-0 主链护栏用：默认降级角色对象的非侵入 WeakSet（不污染配置对象属性）
+const _fallbackObjects = new WeakSet();
+
 // 延迟加载模型与推导器，避免循环依赖
 let Character = null;
 let UserCharacter = null;
@@ -43,6 +46,28 @@ class CharacterService {
    * @param {String} characterId
    * @returns {Object}
    */
+  /**
+   * W-0（TD-20261226-CHAR-AND-INTEL-FIX）：非侵入 WeakSet 标记「本次返回的是默认降级角色」。
+   * 不改对象任何属性（toEqual/JSON.stringify 无感），测试 mock 对象不在集合内绝不误判。
+   */
+  static isFallbackCharacter(character) {
+    return !!(character && typeof character === 'object' && _fallbackObjects.has(character));
+  }
+
+  /**
+   * 主对话链护栏：显式请求非空 characterId 却拿到默认降级角色 ⇒ 抛 404 CHARACTER_NOT_FOUND（拒绝静默换人）。
+   */
+  static assertRequestedCharacterFound(character, characterId) {
+    const reqId = characterId == null ? '' : String(characterId).trim();
+    if (reqId && CharacterService.isFallbackCharacter(character)) {
+      const err = new Error(`目标角色不存在（请求 id=${reqId}），已拒绝以默认角色替代对话`);
+      err.code = 'CHARACTER_NOT_FOUND';
+      err.statusCode = 404;
+      throw err;
+    }
+    return true;
+  }
+
   static async getCharacter(characterId) {
     try {
       const Character = getCharacterModel();
@@ -59,8 +84,9 @@ class CharacterService {
       Logger.warn('[CharacterService] 从数据库获取角色失败，使用默认角色:', error.message);
     }
 
-    // 返回默认角色（林婉）
+    // 返回默认角色（林婉）—— 保留旧兼容口供非主链使用；同时以 WeakSet 非侵入登记为降级产物供主链护栏识别
     const fallback = config.defaults.characters[0];
+    if (fallback && typeof fallback === 'object') _fallbackObjects.add(fallback);
     Logger.warn('[CharacterService] 未找到指定角色，已降级到默认角色', {
       requestedCharacterId: characterId,
       fallbackCharacterId: fallback?._id || fallback?.characterId,
@@ -168,12 +194,36 @@ class CharacterService {
           let fullChar = null;
           if (saveUc.characterId) {
             fullChar = await UserCharacter.findById(saveUc.characterId);
+            // 边界保护：不得借用其他账号的全局 UC 模板充当本档玩家角色
+            if (fullChar && fullChar.userId && String(fullChar.userId) !== String(userId)) {
+              Logger.warn(`[CharacterService.getUserCharacter] 快照 characterId 指向非本用户 UC，忽略模板回查: 档=${saveId}`);
+              fullChar = null;
+            }
           }
 
           if (fullChar) {
+            // ★2026-12-25 第1批（1c）：每档选定角色以档内快照 data.userCharacter 为身份权威——
+            //   全局 UC 模板在快照生成后可能被改名/换卦，回查 UC 只提供实例方法与快照未存字段兜底；
+            //   快照已持有的身份字段钉回（纯内存合并，绝不 save 回全局 UC，实例方法 generatePrompt 保留）。
+            const _origTplName = fullChar.name;
+            const _origTplHex = fullChar.congenital?.hexagram?.name || '';
+            const _scalarPin = ['name', 'gender', 'title', 'age', 'race', 'origin', 'color', 'avatar', 'prompt',
+              'location', 'factionId', 'factionRole', 'factionTitle', 'cultivation', 'spiritRoot', 'cultivationMethod'];
+            for (const k of _scalarPin) {
+              if (saveUc[k] !== undefined && saveUc[k] !== null) fullChar[k] = saveUc[k];
+            }
+            for (const k of ['core', 'congenital', 'mingPan', 'observationProtocol']) {
+              const v = saveUc[k];
+              if (v && typeof v === 'object' && Object.keys(v).length > 0) fullChar[k] = v;
+            }
+            if (Array.isArray(saveUc.relationshipTags)) fullChar.relationshipTags = saveUc.relationshipTags;
             // 合并存档级 acquiredObservation 到 Mongoose 文档（保留 generatePrompt 等实例方法）
             if (saveUc.acquiredObservation) {
               fullChar.acquiredObservation = saveUc.acquiredObservation;
+            }
+            if ((saveUc.name && saveUc.name !== _origTplName)
+              || (saveUc.congenital?.hexagram?.name && saveUc.congenital.hexagram.name !== _origTplHex)) {
+              Logger.warn(`[CharacterService.getUserCharacter] 快照与全局UC模板不一致，按档内快照钉回: 档=${saveId} 快照=${saveUc.name}(${saveUc.congenital?.hexagram?.name || '无'}) 模板=${_origTplName}(${_origTplHex})`);
             }
             Logger.info(`[CharacterService.getUserCharacter] 合并完整角色定义: ${fullChar.name}, congenital.hexagram: ${fullChar.congenital?.hexagram?.name || '无'}`);
             return fullChar;

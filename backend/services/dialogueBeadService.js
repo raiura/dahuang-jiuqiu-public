@@ -972,7 +972,9 @@ class DialogueBeadService {
     //     `metadata.dialoguePrevBeadId`）**一律不复用**（121 §六 同名消歧；P1 §〇 三处同名）——
     //     本义只落**新键** `metadata.continuationOf` + `metadata.presenceScope.inheritedFrom`。
     //   ★Q2 定音：新珠 `roundCount` 仍 0、`_buildSegments` **不带上一段**（下面两处均未动）。
-    continuation = null
+    continuation = null,
+    // ★TD-20261226-GA1-OBSERVE：来源细分标（additive 尾参，缺省 null ⇒ 旧形状不写键）
+    dialogueChain = null
   }) {
     if (!gameId || !saveId) {
       Logger.warn('[DialogueBeadService.openDialogue] 缺少 gameId/saveId');
@@ -1093,6 +1095,8 @@ class DialogueBeadService {
         ...(isCharOpen ? { dialogueInitiator: 'character' } : {}),
         // ★F-42 批7 · P1：导演链标记（封珠二次声明只审 scriptwriter；缺省不写）
         ...(directorMode ? { directorMode: String(directorMode) } : {}),
+        // ★TD-20261226-GA1-OBSERVE：来源细分标（scriptwriter / standard_single / standard_scene；缺省不写）
+        ...(dialogueChain ? { dialogueChain: String(dialogueChain) } : {}),
         // ★★MEMORY-SEG P2（Q-7 · §8.5 药①）：本轮「她记得的事」实际入选的 entryId（**只 id，不存正文**）
         //   ——封珠审计 `buildMaterialPack` 按这批 id 回查珠 ⇒ 生成 `【她记得的事·本场已注入】` 素材段，
         //   防「导演说得对却被判无据 ⇒ taint ⇒ E7 自锁」。
@@ -1194,7 +1198,8 @@ class DialogueBeadService {
           // ═══ TD-CB-P1B G1：顶层冗余，便于查询 ═══
           dialogueSharedBeadId: sharedBead?.entryId || null,
           // ★F-42 批7 · P1：导演链标记（角色珠同落；缺省不写）
-          ...(directorMode ? { directorMode: String(directorMode) } : {})
+          ...(directorMode ? { directorMode: String(directorMode) } : {}),
+          ...(dialogueChain ? { dialogueChain: String(dialogueChain) } : {})
         }
       });
 
@@ -1322,7 +1327,9 @@ class DialogueBeadService {
     //   **additive 形参**，缺省 null ⇒ 不写键（旧形状逐字不变；必红④喂饱条件）。
     //   ★跨轮**并集**在此算：`sharedBead` 是 `findOpenDialogueBeads` 已读出的**整珠**（含 metadata、
     //     零新增查库）⇒ 与既有 `metadata.memoryAnchors` 并集、保序、≤12。
-    memoryAnchors = null
+    memoryAnchors = null,
+    // ★TD-20261226-GA1-OBSERVE：来源细分标（additive 尾参，缺省 null ⇒ 旧形状不写键）
+    dialogueChain = null
   }) {
     if (!gameId || !saveId) {
       Logger.warn('[DialogueBeadService.appendRound] 缺少 gameId/saveId');
@@ -1396,6 +1403,7 @@ class DialogueBeadService {
         'metadata.dialogueRoundCount': roundIndex,
         // ★F-42 批7 · P1：导演链标记（续珠同落；缺省不写）
         ...(directorMode ? { 'metadata.directorMode': String(directorMode) } : {}),
+        ...(dialogueChain ? { 'metadata.dialogueChain': String(dialogueChain) } : {}),
         // ★★MEMORY-SEG P2（Q-7）：同一 `$set` 写并集（不新增 updateOne；缺省不写键）
         ...(mergedMemoryAnchors.length ? { 'metadata.memoryAnchors': mergedMemoryAnchors } : {}),
         // TD-QMZ-1677FIX FIX-3：AI 响应截断标记（本轮纯后端标记，供观测台/凝练识别）
@@ -1444,6 +1452,7 @@ class DialogueBeadService {
               'metadata.dialogueRoundCount': roundIndex,
               // ★F-42 批7 · P1：导演链标记（角色珠续珠同落；缺省不写）
               ...(directorMode ? { 'metadata.directorMode': String(directorMode) } : {}),
+              ...(dialogueChain ? { 'metadata.dialogueChain': String(dialogueChain) } : {}),
               // ★provenance 是**轮级**弱引用（判10 备注6）：续珠同轮 ⇒ 刷新为本轮 digest（更贴近"最新一次给了什么"）
               ...(charProvenance ? { provenance: charProvenance } : {})
             },
@@ -2613,8 +2622,10 @@ class DialogueBeadService {
     //     pass/skip（标准珠/旧珠）⇒ 照旧。observe 也隔离（P2 定音）。
     //   · 只写顶层 metadata.claimsAudit（含 tainted），不碰 vrc/segments；DIRECTOR_CLAIMS_SEAL=off ⇒ 整块不进。
     //   · P2b：tainted ⇒ **广播到本轮角色副本**（metadata.dialogueSharedBeadId 匹配）；失败只针/日志。
-    //   · P2b 口径（雷批）：live `subjective_sensing` 无 dialogueSharedBeadId ⇒ **不做隔离**（不猜关联，登记 P2c）。
-    //   · P2b 口径：tainted 跳过的跨日/月/年凝练 = **永久缺口**（不自动回填；后续另开回填批，本处不暗做重试）。
+    //   · L-10（2026-12-25 17:44 雷续批，覆盖 11-27 P2b「live 独白不做隔离」旧口径）：live `subjective_sensing` **纳入隔离**——
+    //     不猜 `dialogueSharedBeadId`、不切字符串，按「生成触发时刻窗口 [openMs, closeMs] + 现场场景锚 + 在场角色」打 taint，
+    //     并配 tainted 独白珠封存不续写（契约：docs/会典/声明审计与taint隔离链路架构.md §六）。
+    //   · 凝练口径（L-06 补功课后）：tainted 珠在凝练源池已被排除（才真正不再凝练；存量回填另案，本处不暗做重试）。
     //   · 惰性 require（避免 dialogueService ↔ dialogueBeadService 顶层循环依赖；调用期两模块均已加载）。
     let claimsGateSkip = false;
     let claimsGateVerdict = 'skip';
@@ -2625,14 +2636,25 @@ class DialogueBeadService {
       if (sealMode !== 'off') {
         // 生产 AI 口：复用既有 dialogue 链（不新增 AI 配置/供应商）；settings 由既有 getAISettings 解析。
         const DialogueService = require('./dialogueService');
+        // 2026-12-25 雷定音配套：给封珠审计传玩家真名/性别（事实标签用，零规则提示词；失败静默回退 '玩家'）
+        let playerIdentityForAudit = null;
+        try {
+          const ucAudit = await require('./characterService').getUserCharacter(userId, saveId);
+          if (ucAudit && (ucAudit.name || ucAudit.characterName)) {
+            playerIdentityForAudit = { name: ucAudit.name || ucAudit.characterName, gender: ucAudit.gender || '', title: ucAudit.title || '' };
+          }
+        } catch (_) { /* 玩家身份读取失败不阻塞封珠审计 */ }
         const claimsAudit = await DirectorClaimsAuditService.auditBead({
           bead: sharedBead,
           saveId,
           gameId,
           mode: sealMode,
-          callAI: async (auditPrompt, settings) => {
+          playerIdentity: playerIdentityForAudit,
+          callAI: async (auditPrompt, settings, auditCallOverrides = null) => {
             const st = settings || await DialogueService.getAISettings(userId);
-            return DialogueService.callAIAPI(auditPrompt, st, 'dialogue', { saveId });
+            // ★2026-12-25 分批审计配套窄覆盖：专用审计 system + temp=0 + 关思考 + singleAttempt 不升额 + axios 超时对齐单批超时
+            //   （修真机实测「导演小说家 system + 高思考链 + 8s 超时 ⇒ 批批 timeout ⇒ 仍隔离」次生断点；不改 verdict/tainted 判定口径）。
+            return DialogueService.callAIAPI(auditPrompt, st, 'dialogue', { saveId }, auditCallOverrides || DirectorClaimsAuditService.buildAuditCallOverrides());
           }
         });
         claimsGateVerdict = claimsAudit.verdict;
@@ -2646,8 +2668,21 @@ class DialogueBeadService {
             saveId
           });
         } catch (claimsWriteErr) {
-          try { DirectorClaimsAuditService.probeAuditWriteFailed(sharedBead.entryId, 'audit_write_failed'); } catch (_) { /* 静默 */ }
-          Logger.warn('[DialogueBeadService.closeDialogue] 声明审计写库失败（仍按 tainted 隔离/不凝练；召回可能漏回）:', claimsWriteErr.message);
+          // 2026-12-25 L-06 补功课（Q-F42a-3 可靠性缓解）：首次写失败立即原样重试 1 次，降低共享珠漏标 taint 被后续读口漏回的概率
+          let auditRetryOk = false;
+          try {
+            await DirectorClaimsAuditService.writeClaimsAudit(sharedBead.entryId, claimsAudit, {
+              directorMode: sharedBead.metadata && sharedBead.metadata.directorMode,
+              gameId,
+              saveId
+            });
+            auditRetryOk = true;
+            Logger.warn('[DialogueBeadService.closeDialogue] 声明审计写库首次失败后重试成功（tainted 已落库）:', claimsWriteErr.message);
+          } catch (_) { /* 重试仍失败走下方原失败处理 */ }
+          if (!auditRetryOk) {
+            try { DirectorClaimsAuditService.probeAuditWriteFailed(sharedBead.entryId, 'audit_write_failed'); } catch (_) { /* 静默 */ }
+            Logger.warn('[DialogueBeadService.closeDialogue] 声明审计写库失败（仍按 tainted 隔离/不凝练；召回可能漏回）:', claimsWriteErr.message);
+          }
         }
         DirectorClaimsAuditService.probeAudit(sharedBead, claimsAudit);
         // ★P2b：taint 广播到本轮角色副本（按 metadata.dialogueSharedBeadId 匹配；失败只记/针，不阻断封珠）。
@@ -2667,6 +2702,53 @@ class DialogueBeadService {
         const decision = DirectorClaimsAuditService.decideIsolation({ audit: claimsAudit });
         claimsGateSkip = decision.skip === true;
         claimsGateReason = decision.reason || '';
+        // ★TD-20261226-DIRECTOR-ALL-MODES（雷定音：审查阈值与强度长期留痕）：在 decision 与 claimsGateSkip 定案之后写 JSONL 流水。
+        //   独立 try/catch + Logger.debug（不静默吞 ReferenceError 类代码错误，也绝不触碰正式隔离）。
+        try {
+          if (typeof DirectorClaimsAuditService.appendClaimsMetricsRecord === 'function') {
+            void DirectorClaimsAuditService.appendClaimsMetricsRecord({
+              ts: new Date().toISOString(),
+              contextTag: 'production_close',
+              chainKind: 'formal_audit',
+              entryId: sharedBead.entryId || null,
+              saveId: saveId || null,
+              gameId: gameId || null,
+              directorMode: (sharedBead.metadata && sharedBead.metadata.directorMode) || null,
+              dialogueChain: (sharedBead.metadata && sharedBead.metadata.dialogueChain) || null,
+              auditConfig: claimsAudit.auditConfig || null,
+              verdict: claimsAudit.verdict || null,
+              reasons: Array.isArray(claimsAudit.reasons) ? claimsAudit.reasons : [],
+              unsupportedCount: claimsAudit.unsupportedCount || 0,
+              confirmedUnsupportedCount: (claimsAudit.stats && claimsAudit.stats.confirmedUnsupportedCount) || 0,
+              tainted: claimsAudit.tainted === true,
+              wouldIsolate: decision.skip === true,
+              auditedSegments: (claimsAudit.stats && claimsAudit.stats.auditedSegments) || 0,
+              durationMs: claimsAudit.durationMs || 0
+            });
+          }
+        } catch (metricErr) {
+          try { Logger.debug('[ClaimsMetrics] 封珠指标流水追加异常（不阻断封珠与隔离）:', metricErr.message); } catch (_) { /* 日志失败静默 */ }
+        }
+        // ★纯观测旁路（雷 A 口径：默认新判据 persona_facts_v1）：后台真审只写 metadata.claimsObserve 并记 JSONL。
+        //   上方 claimsAudit 与 claimsGateSkip 已定案；独立 try/catch 确保旁路异常绝不触碰正式隔离与封珠。
+        try {
+          if (typeof DirectorClaimsAuditService.scheduleStandardSingleObserve === 'function') {
+            DirectorClaimsAuditService.scheduleStandardSingleObserve({
+              bead: sharedBead,
+              saveId,
+              gameId,
+              userId,
+              mode: sealMode,
+              playerIdentity: playerIdentityForAudit,
+              callAI: async (auditPrompt, settings, auditCallOverrides = null) => {
+                const st = settings || await DialogueService.getAISettings(userId);
+                return DialogueService.callAIAPI(auditPrompt, st, 'dialogue', { saveId }, auditCallOverrides || DirectorClaimsAuditService.buildAuditCallOverrides());
+              }
+            });
+          }
+        } catch (obsErr) {
+          try { Logger.debug('[ClaimsObserve] 旁路观测调度异常（不触碰 claimsGateSkip）:', obsErr.message); } catch (_) { /* 日志失败静默 */ }
+        }
       }
     } catch (claimsAuditErr) {
       // 审计异常 ⇒ 同样隔离（fail-closed 到"不喂凝练/关系/told"），封珠继续。
@@ -2712,6 +2794,40 @@ class DialogueBeadService {
         });
       } catch (_) { /* 埋点失败静默 */ }
       Logger.warn('[DialogueBeadService.closeDialogue] 声明审计 tainted ⇒ 跳过跨日凝练/辰凝/关系/told（封珠继续）');
+      // ★L-10（雷 2026-12-25 17:44 批）：同源于 claimsGateSkip 把本场 live `subjective_sensing` 独白一并打 taint。
+      //   判据 = 生成触发时刻 lastSenseTriggeredAt ∈ [openMs, closeMs] + 现场场景锚 + 本场角色；含三通道中的①窗口登记与②写时自查（服务端内部注册）。
+      //   ③20s 幂等补扫在下方排定（非 test 环境），跨进程重启兜底在飞慢独白；全部失败静默不阻断封珠。
+      try {
+        const SubjectiveSensingService = require('./SubjectiveSensingService');
+        const lsNowMs = Date.now();
+        const parsedOpen = sharedBead?.createdAt ? new Date(sharedBead.createdAt).getTime() : NaN;
+        const lsOpenMs = Number.isFinite(parsedOpen) ? parsedOpen : (lsNowMs - 30 * 60 * 1000);
+        const lsCharIds = (characterBeads && typeof characterBeads.keys === 'function' && characterBeads.size > 0)
+          ? Array.from(characterBeads.keys()).map(String)
+          : (Array.isArray(sharedBead?.participants)
+              ? [...new Set(sharedBead.participants.map(String).filter(p => p && !/^(player|玩家)$/i.test(p)))]
+              : []);
+        const lsArgs = {
+          gameId, saveId,
+          sceneId: sharedBead?.spacetime?.sceneId || sharedBead?.sceneId || '',
+          charIds: lsCharIds,
+          openMs: lsOpenMs,
+          closeMs: lsNowMs,
+          auditLike: { verdict: claimsGateVerdict || 'gap', reasons: [claimsGateReason || 'tainted'] },
+          sharedEntryId: String(sharedBead?.entryId || '')
+        };
+        await SubjectiveSensingService.markLiveSensingTaintedForDialogue({ ...lsArgs, registerWindow: true });
+        if (process.env.NODE_ENV !== 'test') {
+          const delayMs = SubjectiveSensingService.LIVE_TAINT_SWEEP_DELAY_MS || 20000;
+          setTimeout(() => {
+            try {
+              SubjectiveSensingService.sweepLiveSensingTaintWindow(lsArgs).catch(() => { /* 补扫失败静默 */ });
+            } catch (_) { /* 静默 */ }
+          }, delayMs).unref();
+        }
+      } catch (liveTaintErr) {
+        Logger.warn('[DialogueBeadService.closeDialogue] L-10 live 独白 taint 打标异常（不阻断封珠）:', liveTaintErr?.message);
+      }
     }
 
     // 6) 若跨天，对旧一天触发日凝练
@@ -3252,6 +3368,7 @@ class DialogueBeadService {
     //   （M17-3 成法·一次/封珠·400ms 超时护栏）——toldBy=玩家角色 id（`toldByKind='player'`·
     //   不加 heard_player 枚举的落法）；解析失败 ⇒ 降级 `'player'` 并在结算针留痕。
     let playerIdForTell = '';
+    let playerIdentityForChen = null;
     let _tellUcTimer = null;
     try {
       if (userId && saveId) {
@@ -3261,7 +3378,12 @@ class DialogueBeadService {
           CharacterService.getUserCharacter(userId, saveId),
           new Promise((resolve) => { _tellUcTimer = setTimeout(() => resolve(TO), 400); })
         ]);
-        if (uc && uc !== TO) playerIdForTell = String(uc.characterId || uc._id || '').trim();
+        if (uc && uc !== TO) {
+          playerIdForTell = String(uc.characterId || uc._id || '').trim();
+          // 2026-12-25 雷定音 Q5：复用本次已查 UC（零新增 DB 查询）给辰凝玩家行渲染真名+性别+公开身份标签
+          const ucName = String(uc.name || uc.characterName || '').trim();
+          if (ucName) playerIdentityForChen = { name: ucName, gender: uc.gender || '', title: uc.title || '' };
+        }
       }
     } catch (_) { playerIdForTell = ''; } finally {
       if (_tellUcTimer) { try { clearTimeout(_tellUcTimer); } catch (_) { /* 静默 */ } }
@@ -3289,6 +3411,8 @@ class DialogueBeadService {
           monologueRefs: charBead?.vrc?.dialogue_meta?.monologueRefs || [],
           scene: sceneId,
           gameDate,
+          // 仅在成功取得玩家真名时传键（null/缺省 ⇒ buildChenCondensePrompt 旧输出逐字不变）
+          ...(playerIdentityForChen ? { playerIdentity: playerIdentityForChen } : {}),
           // ★仅在真有见证时传键（零回归：无见证时 args 不含新键、prompt 与现状逐字相同）
           ...(yaoWitnesses.length ? { yaoWitnesses } : {}),
           ...(hasCloseMetaForChar ? { beadMetadata: closeMetaForChar } : {})
@@ -3409,7 +3533,8 @@ class DialogueBeadService {
           try {
             const { resolveHeardHintSpeaker } = require('./toldSpeakerResolver');
             const teller = resolveHeardHintSpeaker({
-              heardHint, segments, selfId: charId, selfName: charName, playerIdForTell
+              heardHint, segments, selfId: charId, selfName: charName, playerIdForTell,
+              playerName: (playerIdentityForChen && playerIdentityForChen.name) || ''
             });
             if (teller.ok) {
               const tellSettle = require('./tellSettleService');
@@ -3427,7 +3552,9 @@ class DialogueBeadService {
                 userId,
                 ...tellWho,
                 toldFrom: sharedBeadId, toldVia: sharedBeadId,
-                what: heardHint.what
+                what: heardHint.what,
+                // ★W-2（TD-20261226-CHAR-AND-INTEL-FIX）：AI 判的听者态度（信|半信|疑）透传给 tellSettle 落 metadata.toldStance
+                stance: heardHint.stance
               });
               try {
                 const { probe } = require('../utils/probeLogger');

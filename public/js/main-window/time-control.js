@@ -7,13 +7,13 @@
  *   HUD 侧（`hud.js applyDialogueOpenLock`）真禁用 `#time-axis-expanded [data-advance]` 三按钮。
  */
 
-import { state, setState, isDialogueOpen } from './state.js?v=78';
-import { saveApi } from './api.js?v=78';
-import { updateHUD, refreshCelestialData } from './hud.js?v=78';
-import { loadScenePanel } from './panels.js?v=78';
-import { watchWorldSettling } from './world-settlement.js?v=78';
-import { handleHeartbeatEvents } from './heartbeat-handler.js?v=78';
-import { showDialogueMoveTimeLockToast } from './dialogue-service.js?v=78';
+import { state, setState, isDialogueOpen } from './state.js?v=84';
+import { saveApi } from './api.js?v=84';
+import { updateHUD, refreshCelestialData } from './hud.js?v=84';
+import { loadScenePanel } from './panels.js?v=84';
+import { watchWorldSettling } from './world-settlement.js?v=84';
+import { handleHeartbeatEvents } from './heartbeat-handler.js?v=84';
+import { showDialogueMoveTimeLockToast } from './dialogue-service.js?v=84';
 
 function getAdvanceButtons() {
     return document.querySelectorAll('#time-axis-expanded [data-advance]');
@@ -41,6 +41,12 @@ function setButtonsDisabled(disabled, activeBtn) {
 export async function advanceTime(hours) {
     if (!state.saveId) {
         console.warn('[TimeControl] 无当前存档，无法推进时间');
+        return;
+    }
+
+    // realm 不推进公共时辰；即使绕过 CSS/HUD 直调，也在任何写请求前截断。
+    if (state.layerMode === 'realm' || state._realmLoading) {
+        import('./realm-layer.js?v=84').then(m => m.showRealmParentToast()).catch(() => {});
         return;
     }
 

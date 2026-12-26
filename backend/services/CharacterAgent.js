@@ -25,6 +25,7 @@
 'use strict';
 
 const models = require('../models');
+const { genderShort, buildPlayerAnchorLine } = require('../utils/genderPromptSupport');
 const Logger = require('../utils/logger');
 const DialoguePromptBuilder = require('./dialoguePromptBuilder');
 const ModelProvider = require('./modelProvider');
@@ -164,6 +165,7 @@ class CharacterAgent {
           character,
           sceneContext: params.sceneContext || {},
           playerMessage: params.playerMessage || '',
+          playerCharacter: params.userCharacter || params.playerCharacter || null,
           perception: base.perception,
           aiSettings: params.aiSettings || null,
           saveId: params.saveId || '',   // TD-QMZ-1677FIX FIX-4：检查点日志定位用
@@ -224,6 +226,9 @@ class CharacterAgent {
     // ★★TD-20261126-MULTIACTOR-PROBE：多体覆盖行（用**最终** `base.perception`，含 currentTrip/thoughts/moodHint）
     //   只读搬运，不改 `base` 任何既有字段与顺序；失败静默（观测器内部 try/catch）。
     await observePerception(base.perception, { thoughtObs, gateStatus });
+
+    // ★2026-12-25 P0：随感知层透出 gender（与 identityCard 同层旁路，不进 perception、不落珠），供导演块标性别
+    if (!base.gender) base.gender = character?.gender || '';
 
     return base;
   }
@@ -715,7 +720,9 @@ class CharacterAgent {
         gameId, saveId,
         ownerType: 'character', ownerId: characterId,
         eventType: 'subjective_sensing',
-        'metadata.tainted': { $ne: true }
+        'metadata.tainted': { $ne: true },
+        // 2026-12-25 L-06 补功课：兼容排除声明审计 tainted 键（与 querySubjectiveVersion 同口径）
+        'metadata.claimsAudit.tainted': { $ne: true }
       }).sort({ createdAt: -1 }).select('subjective.reasoning createdAt').lean())
         ?.subjective?.reasoning?.substring(0, 50000)
       || '';
@@ -932,9 +939,12 @@ class CharacterAgent {
    * @param {Object} [params.aiSettings] - AI 配置
    * @returns {Object|null} { present, draft, intention, generatedAt }
    */
-  static async _generateThoughts({ character, sceneContext, playerMessage, perception, aiSettings = null, saveId = '', gameId = '', userId = null }) {
-    const name = character?.characterName || character?.name || '她';
-    const hexagram = character?.hexagram || perception?.hexagram || '';
+  static async _generateThoughts({ character, sceneContext, playerMessage, playerCharacter = null, perception, aiSettings = null, saveId = '', gameId = '', userId = null }) {
+    const name = character?.characterName || character?.name || '角色';
+    const _selfGender = genderShort(character?.gender);
+    // ★2026-12-25 雷定音配套修复：原读 `character?.hexagram`（顶层无此字段）恒空 ⇒ system 首行恒写「未知卦象」，
+    //   与下方【角色身份】卡【本命卦】自相矛盾；改用与 :490 同源 `getEffectiveHexagram`（congenital/acquired 真卦名）。
+    const hexagram = DialoguePromptBuilder.getEffectiveHexagram(character) || perception?.hexagram || '';
     const activity = perception?.currentActivity || '';
 
     // ★D7b（Y-6 体质格）：感知结果挂体质行（导演渲染面读 perception.constitution）。
@@ -1013,7 +1023,13 @@ class CharacterAgent {
     // 不改写息序列文本（保留客观锚，防双重主观漂移）；moodHint 锚另见 `moodHint = subjVersion?.viewpoint …` 回退链（原 :382-389·今 :333-341）。
     // ★SURGE-20260920-B2：标签息数=actualRounds（Σ整珠 roundCount·诚实显示），不再用段数冒充
     const recentBeatsSection = recentSegs.length
-      ? `\n【最近 ${recentRounds} 息】—— 你方才身处的对话\n${recentSegs.map(s => `${s.speakerName || s.speakerId}: ${s.text}`).join('\n')}`
+      ? `\n【最近 ${recentRounds} 息】—— 你方才身处的对话\n${recentSegs.map(s => {
+        // 2026-12-25 雷定音配套：玩家段回喂标签用真名（消除「玩家」与旁白「荒逆」双轨符号；不改 s.text 与珠存储）
+        const isPlayerSeg = s && (s.speakerId === 'player' || s.speakerName === '玩家');
+        const pName = playerCharacter && (playerCharacter.name || playerCharacter.characterName);
+        const label = (isPlayerSeg && pName) ? pName : (s.speakerName || s.speakerId);
+        return `${label}: ${s.text}`;
+      }).join('\n')}`
       : '';
     // HJVP2.2 消费补刀（2026-08-30，95 档 §4.1 修法锚）：场景行提为两分支共用——
     // 照上方 recentBeatsSection 疆域行「公共拼接」同范式。氛围=时空体感，与疆域=政治归属同属
@@ -1079,8 +1095,8 @@ class CharacterAgent {
     // dialoguePromptBuilder:1289 "X爻·卦—summary"——只事件珠有 yaoAnchor.position / yaoChange.postManifest
     // 才出"（触及·X爻·显影：…）"行；框架珠爻色层空→零行。感知面·四渲染面之一。
     const qianlongRoadSection = (perception?.qianlongRoad || []).length
-      ? `\n${require('./qianlongRoadService').ROAD_SECTION_TITLE}\n${perception.qianlongRoad.map(b =>
-          `  · ${require('./qianlongRoadService').roadItemPrefix(b)}${b.ageTag || b.layerType}·${b.summary}${(b.flesh && String(b.flesh).trim())
+      ? `\n${require('./qianlongRoadService').buildRoadSectionTitle(name)}\n${perception.qianlongRoad.map(b =>
+          `  · ${require('./qianlongRoadService').roadItemPrefix(b)}${require('./qianlongRoadService').formatRoadLayerTag(b)}·${b.summary}${require('./qianlongRoadService').toldSourceNote(b)}${(b.flesh && String(b.flesh).trim())
             ? `\n      ${String(b.flesh).replace(/\n/g, '\n      ')}`
             : ''}${(b.yaoAnchor && typeof b.yaoAnchor.position === 'number')
               ? `\n      （触及·${b.yaoAnchor.name || ('第' + (b.yaoAnchor.position + 1) + '爻')}·显影：${String((b.yaoChange && b.yaoChange.postManifest) || '').replace(/\n/g, '\n      ') || '——'}）`
@@ -1095,6 +1111,8 @@ class CharacterAgent {
     // ★TD-PLAYERGUARD2 P2-6（2026-09-12 小地道）：**玩家的来路**（NPC 感知玩家的过去）——
     //   整段走**单模板** `qianlongRoadService.buildPlayerRoadBlock`（P2-5 与导演面共用同一模板）；
     //   无珠 ⇒ `''`（**不输出空段**·判例㉓ 条件段纪律）。★差异**只在新增内容**：既有段一字不动。
+    // 注：【玩家的来路】段头为硬契约（去重/strip 工具锚定），保持原段名不动；
+    //     玩家姓名与性别由下方 `【玩家】<名字>（性别，代词…）` 行承载。
     const crossBeadsSection = (perception?.crossBeads || []).length
       ? '\n' + require('./qianlongRoadService').buildPlayerRoadBlock({ beads: perception.crossBeads })
       : '';
@@ -1221,9 +1239,9 @@ class CharacterAgent {
     const currentTripText = require('./memoryGalleryFormatter').formatCurrentTripFact(perception?.currentTrip);
     const currentTripPrefix = currentTripText ? `${currentTripText}\n` : '';
     const material = hasBeads
-      ? `${currentTripPrefix}【她的记忆】${(perception.moodHint || '').substring(0, 50000)}\n${sceneLine}${sceneDescLine}${peerSegment}${rosterSegment}${spatialCardSection}${placeFactsSection}${mentionedPlacesSection}${mentionedRouteSection}${mentionedWorldFactsSection}${recentBeatsSection}${historySection}${qianlongRoadSection}${crossBeadsSection}`
+      ? `${currentTripPrefix}【${name}的记忆】${(perception.moodHint || '').substring(0, 50000)}\n${sceneLine}${sceneDescLine}${peerSegment}${rosterSegment}${spatialCardSection}${placeFactsSection}${mentionedPlacesSection}${mentionedRouteSection}${mentionedWorldFactsSection}${recentBeatsSection}${historySection}${qianlongRoadSection}${crossBeadsSection}`
       : `${currentTripPrefix}${sceneLine}${sceneDescLine}${peerSegment}${rosterSegment}${spatialCardSection}${placeFactsSection}${mentionedPlacesSection}${mentionedRouteSection}${mentionedWorldFactsSection}${recentBeatsSection}
-【她正在】${activity || '静立'}（当前日程）${qianlongRoadSection}${crossBeadsSection}`;
+【${name}正在】${activity || '静立'}（当前日程）${qianlongRoadSection}${crossBeadsSection}`;
 
     // S48 消费针（TD-QIANLONG-A V7·感知面·条件针：有段才记零噪音）
     try {
@@ -1347,12 +1365,12 @@ class CharacterAgent {
 {"present":"...","draft":"...","intention":"...","claims":[{"target":"present","text":"...","as":"亲历","sourceIds":["S1"]}]}
 【声明源牌·只准选 sourceId，不得自造】\n${sourceLines}` : '';
     const prompt = {
-      system: `你是${name}的内心（${hexagram || '未知卦象'}）。此刻玩家说了话，你以第一人称写：
+      system: `你是${name}${_selfGender ? `（${_selfGender}）` : ''}的内心（${hexagram || '未知卦象'}）。此刻玩家说了话，你以第一人称写：
 1. present：你此刻的实时感受（严格控制在 50-150 字碎片化感知——不是完整独白，是掠过心头的念头）
 2. draft：你想说的话（一句对话草稿，控制在 100 字内）
 3. intention：你此刻的意愿方向（一个词：靠近/回避/试探/沉默/好奇/警惕）
 ${provenancePrompt || '不要解释，不要分段，严格按 JSON 输出：\n{"present":"...","draft":"...","intention":"..."}'}`,
-      user: `${material}\n【玩家说】${playerMessage || ''}${perceptionAnchorLine ? '\n' + perceptionAnchorLine : ''}`
+      user: `${material}${buildPlayerAnchorLine(playerCharacter) ? '\n' + buildPlayerAnchorLine(playerCharacter) : ''}\n【玩家说】${playerMessage || ''}${perceptionAnchorLine ? '\n' + perceptionAnchorLine : ''}`
     };
     // 身份卡挂 system 尾部——「你是谁」在前，「此刻材料」在后（对齐独白层人设段位置语义）
     if (identityCard) prompt.system = prompt.system + '\n【角色身份】\n' + identityCard;
@@ -1488,7 +1506,7 @@ ${provenancePrompt || '不要解释，不要分段，严格按 JSON 输出：\n{
         this._logThoughtCheckpoint({ name, saveId, gameId, prompt, text: rawText, startedAt, ok: true, degraded: 'json-shell-recovered', aiConfig, timeoutMs: 20000 });
         return markParse({ present: recovered.substring(0, 500), draft: '', intention: '', generatedAt: new Date(), promptDigest, __identityCard: identityCard }, 'json-shell-recovered');
       }
-      const LEAK_RE = /(输出JSON|被问到|以第一人称输出|不要解释，不要分段|严格按 JSON|present[、，,]\s*draft|第一人称写|【场景】|【她正在】|【玩家说】|【用户输入】)/;
+      const LEAK_RE = /(输出JSON|被问到|以第一人称输出|不要解释，不要分段|严格按 JSON|present[、，,]\s*draft|第一人称写|【场景】|【[^】\n]{1,20}正在】|【[^】\n]{1,20}的记忆】|【玩家说】|【用户输入】)/;
       const isLeak = LEAK_RE.test(rawText);
       if (isLeak) {
         Logger.warn(`[CharacterAgent] ${name} thoughts 检测到任务指令泄漏，置空（写珠点回退 role_stub）`);

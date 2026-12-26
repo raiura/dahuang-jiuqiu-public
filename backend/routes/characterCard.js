@@ -165,6 +165,21 @@ router.put('/', async (req, res) => {
 
       const uc = save.data.userCharacter;
 
+      // ★2026-12-25 第1批防串档硬闸（1a）：存档已绑定选定角色时，卡面 PUT 禁止变更其 characterId。
+      //   背景：角色页全局保存预设曾自动串写 localStorage 当前档（3516 荒逆被覆盖成李命），
+      //   本路由又因 relationshipTags 直写退役只写 characterId/标量/congenital，造出撕裂快照。
+      //   档内换角不属于本接口职责；必须在任何字段赋值之前拒绝，确保零部分写入。
+      if (characterId && uc.characterId && String(characterId) !== String(uc.characterId)) {
+        try {
+          probe('存档-换角拦截', `档=${save.name || saveId} 档内角色=${uc.name || '-'} 请求角色id尾=${String(characterId).slice(-6)} 已拒绝`);
+        } catch (_) { /* 埋点静默 */ }
+        return ResponseUtil.error(res, '该存档已选定其他扮演角色，角色卡保存不能变更存档角色（characterId 不一致）', 409, {
+          code: 'SAVE_CHARACTER_MISMATCH',
+          expectedCharacterId: String(uc.characterId),
+          saveCharacterName: uc.name || ''
+        });
+      }
+
       // ★TD-PLAYERGUARD P2-5：**必须在改动之前**采样"该存档副本原本有没有 mingPan 路径"——
       //   下方 `uc.mingPan = uc.mingPan || {}`（`updates.mingPan` / `updates.birthTime` 两分支各一处）
       //   会抢先把空壳建起来 ⇒ 把门若只看当下状态，

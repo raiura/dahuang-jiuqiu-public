@@ -123,9 +123,15 @@
  *     由 CSS 按 `data-mode` 二选一（见 `movement-layer.css` §4）。本模块不写任何 HTML 文字。
  */
 
-import { movementApi } from './api.js?v=78';
-import { state, setState } from './state.js?v=78';
-import { playBriefMask } from './scene-transition.js?v=78';
+import { movementApi } from './api.js?v=84';
+import { state, setState } from './state.js?v=84';
+import {
+    setLayerMode as setSharedLayerMode,
+    writeLayerSnapshot,
+    readLayerSnapshot,
+    consumeLayerSnapshot
+} from './layer-mode.js?v=84';
+import { playBriefMask } from './scene-transition.js?v=84';
 // ★呈现**不自己写**——逐字显影/加载态全部调对话珠那套现成件
 //   （判例「整个链路都做好了，不要放着不用重新搞一套新的」）。
 //   · setLayerLoading：加载态（对话层与本层共用的**唯一**一份实现）
@@ -145,20 +151,20 @@ import { playBriefMask } from './scene-transition.js?v=78';
 // ★C1.5 遗留不变：**"点正文跳过显影"也不在本模块绑** —— 那枚正文与对话模式是同一个元素，
 //   归 `interactions.js` 那条既有 handler（它先判 `state.typewriterActive` 再 skip）。
 //   故这里**不 import** `skipTypewriter`（导入了却不用 = 死引用，比没写更误导）。
-import { setLayerLoading, advanceDialogue, cancelTypewriter } from './dialogue-service.js?v=78';
+import { setLayerLoading, advanceDialogue, cancelTypewriter } from './dialogue-service.js?v=84';
 // ★★C1.6（§8.5.3-②）：移动回包没有 `vrc` ⇒ 前端把 `segments[].parts` 适配成 vrc 形状，
 //   再由适配器内部调**现成的** `ingestVRC`（归一、舞台、情绪全走对话珠那一套）。
-import { ingestMovementVRC } from './vrc-adapter.js?v=78';
+import { ingestMovementVRC } from './vrc-adapter.js?v=84';
 // 舞台聚焦（说话人高亮）：移动模式只有一个同行者，开层时把焦点交给他/她
-import { updateStageFocus } from './renderer.js?v=78';
+import { updateStageFocus } from './renderer.js?v=84';
 // 玩家设置面板的逐字档位（★移动模式自动继承，不另设一套速度设置）
-import { TYPEWRITER_SPEEDS } from './config.js?v=78';
+import { TYPEWRITER_SPEEDS } from './config.js?v=84';
 import {
     movementSegmentOrigin,
     openMovementDialog,
     closeMovementDialog,
     newClientRequestId
-} from './movement-dialog.js?v=78';
+} from './movement-dialog.js?v=84';
 // ★P2-B（雷 2026-10-19 「这些不用在 main-window.html 里看，这些是观测台内看的东西」）：
 //   本模块**不再 import** `buildMovementSegmentsHtml` —— 那是"各息回看"折叠条的 HTML 生成器，
 //   已随三样开发信息一起撤出玩家界面。★它没有变成死件：地图窗口（`map-window.js`）仍消费它，
@@ -790,8 +796,6 @@ let bindingsDone = false;
  * 【放弃的方案】禁掉"对话未完时动身" —— 对话珠在游戏里会**长期**保持 open（聊完不封珠是常态），
  *   那样等于把走路整个堵死。故选择"顶掉 + 还回"。
  */
-let layerSnapshot = null;
-
 function byId(id) {
     return document.getElementById(id);
 }
@@ -842,7 +846,7 @@ function captureOrigin() {
 }
 
 /**
- * ★★C1.5 · 切模式（**唯一**写方）
+ * ★★P2.5B · 兼容包装；`state.layerMode` 与 DOM 的唯一写方已收进 layer-mode.js。
  *
  * 【做了什么】`#dialogue-layer[data-mode]` + `state.layerMode` + 同一批按钮的文案/placeholder。
  * 【为什么 DOM 属性和 state 都要写】CSS 只能读属性（`[data-mode="movement"]` 分叉样式），
@@ -854,10 +858,7 @@ function captureOrigin() {
  */
 function setLayerMode(mode) {
     captureOrigin();
-    const next = mode === 'movement' ? 'movement' : 'dialogue';
-    const layer = layerEl();
-    if (layer) layer.setAttribute('data-mode', next);
-    state.layerMode = next;
+    const next = setSharedLayerMode(mode);
 
     const closeBtn = byId('dialogue-close');
     if (closeBtn) {
@@ -873,10 +874,6 @@ function setLayerMode(mode) {
     if (input) {
         input.placeholder = next === 'movement' ? MV.inputPlaceholder : origin.inputPlaceholder;
     }
-    // ★C1.5：`#dialogue-close` 的**可见性**归 hud.js（`dialogueMeta` 非 closed 才显示）——
-    //   移动模式下它必须可见（那是「到此为止」）。本模块不自己摘/挂 `.hidden`（两头治理），
-    //   只请那个唯一持有者立刻重算一次：心跳要 30s 才来一次，等它就是"按钮晚半分钟出现"。
-    import('./hud.js?v=78').then((m) => m.updateHUD()).catch(() => {});
 }
 
 /**
@@ -1223,17 +1220,22 @@ function logMoveProbe(inter, seg, isAudit) {
  */
 function snapshotDialogueLayer() {
     // ★已在移动模式里（重复进入的极端时序）⇒ 保留"真正进移动前"那一面，不覆盖成移动段
-    if (layerSnapshot) return;
+    if (readLayerSnapshot('dialogue')) return;
     const textEl = byId('dialogue-text');
     const emotion = byId('dialogue-emotion');
     const speaker = speakerEl();
     const avatar = byId('speaker-avatar-img');
     const dots = document.querySelectorAll('#dialogue-layer .resonance-dot');
     const focused = document.querySelector('#character-layer .stage-focused');
-    layerSnapshot = {
+    writeLayerSnapshot('dialogue', {
         speaker: speaker ? speaker.textContent : '',
         emotion: emotion ? emotion.textContent : '',
         textHtml: textEl ? textEl.innerHTML : '',
+        // 控件原文也归共享快照；realm 离开时可还回普通对话，不靠第二份文案表。
+        closeText: byId('dialogue-close')?.textContent || '',
+        closeTitle: byId('dialogue-close')?.title || '',
+        sendText: byId('dialogue-send')?.textContent || '',
+        inputPlaceholder: byId('dialogue-input')?.placeholder || '',
         // 头像：移动段会把 src 换成同行者（`displayDialogueItem` 写 `#speaker-avatar-img`）
         avatarSrc: avatar ? avatar.src : '',
         avatarAlt: avatar ? avatar.alt : '',
@@ -1245,7 +1247,7 @@ function snapshotDialogueLayer() {
         vrcCharacterStates: state._vrcCharacterStates || null,
         // 舞台聚焦：`stage-manager.js` 给聚焦槽挂 `.stage-focused`，槽上 `dataset.id` = 角色 id
         focusId: focused && focused.dataset ? (focused.dataset.id || '') : ''
-    };
+    });
 }
 
 /**
@@ -1259,8 +1261,7 @@ function snapshotDialogueLayer() {
  *   既会和那次刷新打架，也会踩 CG 切换的 1.5s 冷却。还原的三格状态会被那次刷新正确消费。
  */
 function restoreDialogueLayer() {
-    const snap = layerSnapshot;
-    layerSnapshot = null;
+    const snap = consumeLayerSnapshot('dialogue');
     // ⓪ ★P3-2：先作废在途显影 —— 移动那段的打字机若还在跑，下一拍会把**移动正文**写回
     //   `#dialogue-text`，把下面刚还原的对话正文盖掉（`cancelTypewriter` 只作废世代、不写 DOM）。
     //   ★放在 `if (!snap) return` **之前**：快照缺了也要收显影，否则收层后仍会被移动正文盖回。
@@ -1279,6 +1280,15 @@ function restoreDialogueLayer() {
     if (emotion) emotion.textContent = snap.emotion;
     const textEl = byId('dialogue-text');
     if (textEl) textEl.innerHTML = snap.textHtml;
+    const closeBtn = byId('dialogue-close');
+    if (closeBtn && snap.closeText !== undefined) {
+        closeBtn.textContent = snap.closeText;
+        closeBtn.title = snap.closeTitle || '';
+    }
+    const sendBtn = byId('dialogue-send');
+    if (sendBtn && snap.sendText !== undefined) sendBtn.textContent = snap.sendText;
+    const input = byId('dialogue-input');
+    if (input && snap.inputPlaceholder !== undefined) input.placeholder = snap.inputPlaceholder;
     // ③ 头像（P3-2 新增：改前停在同行者头像上）
     const avatar = byId('speaker-avatar-img');
     if (avatar) {
@@ -1534,7 +1544,7 @@ async function finishArrival({ submittedInput = '', sealed = true, reason = '', 
     restoreDialogueLayer();
     // ④ 追上后端已发生的迁移（位置/在场角色/场景面/地图广播都在这个既有单点里）
     try {
-        const panels = await import('./panels.js?v=78');
+        const panels = await import('./panels.js?v=84');
         await panels.refreshAfterExternalMove(targetSceneId);
     } catch (error) {
         console.warn('[MovementLayer] 抵达后刷新失败（静默降级）:', error && error.message);
@@ -1889,7 +1899,7 @@ function showRefusal(data, { targetSceneId, targetSceneName }) {
                 hint: '回到选择，换个说法',
                 onSelect: async () => {
                     closeMovementDialog();
-                    const legacy = await import('./movement-dialog.js?v=78');
+                    const legacy = await import('./movement-dialog.js?v=84');
                     legacy.openMovementInviteDialog({
                         targetSceneId,
                         targetSceneName,
@@ -1902,7 +1912,7 @@ function showRefusal(data, { targetSceneId, targetSceneName }) {
                 label: '独自前往',
                 onSelect: async () => {
                     closeMovementDialog();
-                    const panels = await import('./panels.js?v=78');
+                    const panels = await import('./panels.js?v=84');
                     await panels.moveToScene(targetSceneId);
                 }
             },
@@ -1916,6 +1926,9 @@ function showRefusal(data, { targetSceneId, targetSceneName }) {
 // ══════════════════════════════════════════════════════════════════════════
 export {
     MV,
+    // P2.5B：realm 进出场复用同一份对话呈现快照，不另造恢复链。
+    snapshotDialogueLayer,
+    restoreDialogueLayer,
     movementAdvancePayload,
     movementProgressText,
     movementTagBadge,

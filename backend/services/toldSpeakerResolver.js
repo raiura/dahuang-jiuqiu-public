@@ -90,7 +90,7 @@ function _isPlayer(seg, playerIdForTell = '') {
  *   无**真** id 的段不构成候选（`toldBy` 契约要求角色 id；伪 id `npc/character/role…` 或
  *   "中文名冒充 id" 一律不算，宁可不给，也不拿名字冒充 id）。
  */
-function buildToldCandidates({ segments = [], selfId = '', selfName = '', playerIdForTell = '' } = {}) {
+function buildToldCandidates({ segments = [], selfId = '', selfName = '', playerIdForTell = '', playerName = '' } = {}) {
   const selfIdS = _s(selfId);
   const selfNameS = _s(selfName);
   const pid = _s(playerIdForTell);
@@ -112,13 +112,22 @@ function buildToldCandidates({ segments = [], selfId = '', selfName = '', player
     // ③ 玩家单列
     if (_isPlayer(seg, pid)) {
       if (!player) {
+        // ★W-1（TD-20261226-CHAR-AND-INTEL-FIX）：给玩家候选带来名后缀供模型在 what 转述里写清来源本名；
+        //   label 保留「玩家（player）」连续子串不破既有测试锚；matchNames 并集覆盖本名与所有称呼。
+        const aliasLow = PLAYER_ALIASES.map((a) => a.toLowerCase());
+        const candName = _s(playerName);
+        const cleanName = (candName && !aliasLow.includes(candName.toLowerCase())) ? candName : '';
+        const matchNames = [];
+        for (const nm of ['玩家', 'player', cleanName, sname]) {
+          if (nm && !matchNames.includes(nm)) matchNames.push(nm);
+        }
         player = {
           kind: 'player',
           id: pid || 'player',
-          name: '玩家',
-          label: '玩家（player）',
+          name: cleanName || '玩家',
+          label: cleanName ? `玩家（player）·本名：${cleanName}` : '玩家（player）',
           matchIds: ['player', pid].filter(Boolean),
-          matchNames: ['玩家', 'player'].concat(sname ? [sname] : [])
+          matchNames
         };
         candidates.push(player);
       } else {
@@ -163,8 +172,8 @@ function buildToldCandidates({ segments = [], selfId = '', selfName = '', player
  *   `ok=false` 时 `toldBy/toldByKind` 为空串、`reason` ∈
  *   `speaker_not_offered | speaker_ambiguous | from_missing_ambiguous | no_speaker_candidates`。
  */
-function resolveHeardHintSpeaker({ heardHint, segments = [], selfId = '', selfName = '', playerIdForTell = '' } = {}) {
-  const candidates = buildToldCandidates({ segments, selfId, selfName, playerIdForTell });
+function resolveHeardHintSpeaker({ heardHint, segments = [], selfId = '', selfName = '', playerIdForTell = '', playerName = '' } = {}) {
+  const candidates = buildToldCandidates({ segments, selfId, selfName, playerIdForTell, playerName });
   const candidateCount = candidates.length;
   const playerCand = candidates.find(c => c.kind === 'player') || null;
   const charCands = candidates.filter(c => c.kind === 'character');

@@ -462,7 +462,9 @@ userCharacterSchema.methods.generatePrompt = function() {
   parts.push(`姓名：${this.name}`);
 
   if (this.title) parts.push(`称号：${this.title}`);
-  if (this.gender && this.gender !== 'unknown') parts.push(`性别：${this.gender}`);
+  // 2026-12-25 代词治理 P0：英文 male/female 转中文性别+代词锚（unknown 仍不输出）
+  const _gs = require('../utils/genderPromptSupport').genderShort(this.gender);
+  if (_gs) parts.push(`性别：${_gs}（用「${require('../utils/genderPromptSupport').pronounFor(this.gender)}」指代）`);
   if (this.age) parts.push(`年龄：${this.age}`);
   if (this.race) parts.push(`种族：${this.race}`);
   if (this.origin) parts.push(`出身：${this.origin}`);

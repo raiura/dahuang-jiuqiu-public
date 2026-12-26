@@ -45,7 +45,12 @@ const models = {
   // TD-20261106-ACTION-DOMAIN-P0 P0-1（令 §一 · 影子期纯新增·生产链零调用）：
   //   行动实体（跨辰·一等实体）—— 唯一写口 actionDomainService.ActionWriter；
   //   运行时集合 `actions`：registry 在册但**不进** COLLECTION_TO_ENTITY（无模板权威）。
-  Action: loadModel('action')
+  Action: loadModel('action'),
+  // TD-20261224-TERMINAL-REALM-PROD / P2.6：档内运行时集合，显式 Mongo collection 名。
+  TerminalBlueprint: loadModel('terminalBlueprint'),
+  TerminalRealm: loadModel('terminalRealm'),
+  TerminalRealmQuota: loadModel('terminalRealmQuota'),
+  TerminalRealmDiscovery: loadModel('terminalRealmDiscovery')
 };
 
 // ══════════════════════════════════════════════════════════════════════

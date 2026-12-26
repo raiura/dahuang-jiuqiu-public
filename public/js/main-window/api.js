@@ -3,7 +3,7 @@
  * 统一 fetch、token 注入、错误处理
  */
 
-import { getToken, getUserId } from './auth-helpers.js?v=78';
+import { getToken, getUserId } from './auth-helpers.js?v=84';
 
 const API_BASE = '/api';
 

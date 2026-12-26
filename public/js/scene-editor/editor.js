@@ -34,9 +34,21 @@ const editor = {
 
     async loadScenes() {
         try {
-            const result = await EditorAPI.getScenes(state.gameId);
+            const [result, authorResult] = await Promise.all([
+                EditorAPI.getScenes(state.gameId),
+                EditorAPI.getAuthorScenes(state.gameId)
+            ]);
             if (result.success) {
                 state.scenes = result.data || [];
+                if (authorResult?.success && Array.isArray(authorResult.data)) {
+                    const authorBySceneId = new Map(authorResult.data.map(scene => [scene.sceneId, scene]));
+                    state.scenes.forEach(scene => {
+                        const author = authorBySceneId.get(scene.sceneId);
+                        if (author && Object.prototype.hasOwnProperty.call(author, 'realmDesign')) {
+                            scene.realmDesign = author.realmDesign;
+                        }
+                    });
+                }
                 state.scenes.forEach((s, i) => {
                     if (typeof s.x !== 'number' || typeof s.y !== 'number') {
                         s.x = 100 + (i % 5) * 180;

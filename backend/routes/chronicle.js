@@ -1089,21 +1089,32 @@ router.get('/experiences/panel', optionalAuth, async (req, res) => {
 
     const { ChronicleV2 } = require('../models');
     const SaveStateService = require('../services/saveStateService');
+    const ownerResolver = require('../services/ownerResolver');
+    const { recallRealmExperience } = require('../services/recallByTimeWindow');
 
-    const entries = await ChronicleV2.find({
-      gameId,
-      saveId,
-      eventType: 'experience',
-      'characterAnchor.characterId': characterId
-    })
-      .sort({
-        'spacetime.year': -1,
-        'spacetime.month': -1,
-        'spacetime.day': -1,
-        'spacetime.hour': -1
+    const playerOwner = await ownerResolver.resolvePlayerOwnerForSave({ saveId });
+    const isPlayerPanel = playerOwner?.ownerType === 'playerCharacter'
+      && String(playerOwner.ownerId) === String(characterId);
+    const [entries, realmRows] = await Promise.all([
+      ChronicleV2.find({
+        gameId,
+        saveId,
+        eventType: 'experience',
+        'characterAnchor.characterId': characterId
       })
-      .limit(limit)
-      .lean();
+        .sort({
+          'spacetime.year': -1,
+          'spacetime.month': -1,
+          'spacetime.day': -1,
+          'spacetime.hour': -1
+        })
+        .limit(limit)
+        .lean(),
+      // 显式玩家读口才接 realm；NPC 面板保持原 eventType=experience 查询，不默认泄给 NPC。
+      isPlayerPanel
+        ? recallRealmExperience({ gameId, saveId, ownerId: playerOwner.ownerId, limit })
+        : Promise.resolve([])
+    ]);
 
     // 存档级形相层 + 变爻史（消费面统一读入口；旧档懒补偿自愈由 getCharacterState 承担）
     const state = await SaveStateService.getCharacterState(saveId, characterId);
@@ -1137,6 +1148,41 @@ router.get('/experiences/panel', optionalAuth, async (req, res) => {
         source: 'backend-bead'
       };
     });
+
+    for (const row of realmRows) {
+      const st = row.spacetime || {};
+      experiences.push({
+        id: row.entryId,
+        scanSummary: row.summary,
+        summary: `【游境】${row.displayText}`,
+        gameDate: st.year != null ? `${st.year}年${st.month}月${st.day}日` : '',
+        spacetime: st,
+        yaoPosition: null,
+        yaoName: '',
+        fromHexagram: null,
+        toHexagram: null,
+        changedYao: [],
+        impactScore: 0,
+        isCoreMoment: false,
+        updateCount: 1,
+        eventType: 'realm',
+        beadType: 'realm',
+        fleshExcerpt: row.fleshExcerpt || '',
+        recallMode: row.recallMode || 'summary',
+        realm: row.realm || null,
+        targetCharIds: [],
+        targetCharNames: [],
+        source: 'backend-bead'
+      });
+    }
+    experiences.sort((a, b) => {
+      for (const key of ['year', 'month', 'day', 'hour']) {
+        const delta = Number(b.spacetime?.[key] || 0) - Number(a.spacetime?.[key] || 0);
+        if (delta) return delta;
+      }
+      return 0;
+    });
+    if (experiences.length > limit) experiences.length = limit;
 
     // Y-P3-★2A 生产针（消费侧）：面板拉取后端经历珠——实测锚，勿删
     try {
@@ -2023,4 +2069,3 @@ router.post('/v2/world/events', optionalAuth, validateBody(chronicleSchemas.reco
 });
 
 module.exports = router;
-

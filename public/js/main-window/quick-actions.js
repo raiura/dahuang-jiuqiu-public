@@ -18,8 +18,8 @@
  *   两者都在 `.dialogue-box` 内（收起态跟着 `.dialogue-box` 一起隐）。
  */
 
-import { state, isSealingLocked, isDialogueOpen } from './state.js?v=78';
-import { presentCharacters } from './movement-dialog.js?v=78';
+import { state, isSealingLocked, isDialogueOpen } from './state.js?v=84';
+import { presentCharacters } from './movement-dialog.js?v=84';
 
 // ══════════════════════════════════════════════════════════════════════════
 // 开关（W-8）：能力本体住**代码常量**（一行回滚）+ **env 只关**
@@ -193,6 +193,7 @@ export function shouldShowCategoryHints() {
     if (!isQuickActionsEnabled()) return false;
     if (typeof document === 'undefined') return false;
     if (state.layerMode === 'movement') return false;
+    if (state.layerMode === 'realm') return false;
     if (isSealingLocked()) return false;
     if (!isDialogueOpen()) return false;
     if (state.typewriterActive) return false;
@@ -263,6 +264,7 @@ export function renderCategoryHints() {
 export function shouldHideQuickActions() {
     if (!isQuickActionsEnabled()) return true;
     if (state.layerMode === 'movement') return true;
+    if (state.layerMode === 'realm') return true;
     if (isSealingLocked()) return true;
     return false;
 }

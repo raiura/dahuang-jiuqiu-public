@@ -519,6 +519,7 @@ module.exports = {
         spacetime: mirror.spacetime, sceneId: (mirror.spacetime && mirror.spacetime.sceneId) || '',
         toldBy: String(mirror.metadata.tellCandidate.from), toldByKind: 'character',
         toldFrom: from, toldVia: String(mirror.entryId), what: hint.what,
+        ...(hint && hint.stance ? { stance: hint.stance } : {}),
         mirrorEntryId: String(mirror.entryId), offeredFrom
       });
     } catch (e) {

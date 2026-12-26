@@ -271,7 +271,7 @@ function refreshHistoryChain() {
       if (beadIds.length) {
         api('GET', '/games/' + G('gameId') + '/chronicle/v2/beads?saveId=' + encodeURIComponent(sid) + '&entryIds=' + encodeURIComponent(beadIds.join(','))).then(function (r) {
           if (!(r.data && r.data.success && r.data.data && r.data.data.beads)) return;
-          var CN = { experience: '经历', yaobian: '爻变', consolidated: '凝练', dialogue: '对话', move: '移动', subjective_sensing: '主观', state_change: '状态', event_trigger: '触发', combat: '战斗', relationship: '关系', faction_change: '势力', world_event: '世界', celestial_change: '天象' };
+          var CN = { experience: '经历', yaobian: '爻变', consolidated: '凝练', dialogue: '对话', move: '移动', subjective_sensing: '主观', state_change: '状态', event_trigger: '触发', combat: '战斗', relationship: '关系', faction_change: '势力', world_event: '世界', celestial_change: '天象', realm: '游境' };
           r.data.data.beads.forEach(function (bb) {
             var node = timeline.querySelector('[data-bead-entry="' + bb.entryId + '"]');
             if (!node) return;

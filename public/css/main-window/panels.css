@@ -217,6 +217,132 @@
     line-height: 1.5;
 }
 
+/* TD-20261224-TERMINAL-REALM-P1：公开六观与显式 live 入口（不改既有场景布局） */
+.scene-six-views-block {
+    margin: 0 0 16px;
+}
+
+.scene-six-views {
+    display: grid;
+    gap: 8px;
+}
+
+.scene-six-view {
+    padding: 9px 11px;
+    border-left: 2px solid rgba(138, 109, 59, 0.45);
+    background: rgba(0, 0, 0, 0.16);
+    border-radius: 0 6px 6px 0;
+}
+
+.scene-six-view-dimension {
+    color: var(--gold-primary);
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.scene-six-view-description {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+}
+
+.scene-six-views-empty {
+    padding: 10px 0;
+}
+
+.terminal-realm-live {
+    margin: 0 0 16px;
+    padding: 10px 11px;
+    border: 1px solid rgba(138, 109, 59, 0.2);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.18);
+}
+
+.terminal-realm-live[hidden] {
+    display: none !important;
+}
+
+/* TD-20261224-TERMINAL-REALM-PROD：正式容器与旧测试容器并存；正式面不读测试开关。 */
+.terminal-realm-prod {
+    border-color: rgba(118, 169, 145, 0.42);
+}
+
+.terminal-realm-prototype {
+    color: var(--text-secondary);
+    font-size: 11px;
+    margin-bottom: 8px;
+}
+
+.terminal-realm-passage {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--gold-primary);
+    font-size: 13px;
+}
+
+.terminal-realm-passage-dimension,
+.terminal-realm-state,
+.terminal-realm-meta {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.terminal-realm-meta {
+    overflow-wrap: anywhere;
+}
+
+.terminal-realm-state {
+    margin-top: 5px;
+}
+
+.terminal-realm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 9px;
+}
+
+.terminal-realm-actions button {
+    padding: 6px 12px;
+    border: 1px solid rgba(138, 109, 59, 0.4);
+    border-radius: 5px;
+    background: rgba(138, 109, 59, 0.16);
+    color: var(--gold-primary);
+    cursor: pointer;
+}
+
+.terminal-realm-actions button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+.terminal-realm-sealed-text {
+    max-height: 260px;
+    overflow: auto;
+    margin: 10px 0 6px;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.terminal-realm-machine-text,
+.terminal-realm-error {
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.terminal-realm-error {
+    color: var(--error-color, #e38878);
+}
+
 .celestial-overview {
     display: flex;
     align-items: center;
