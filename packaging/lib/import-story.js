@@ -166,6 +166,17 @@ async function upsert(db, collection, sourceDoc, idMaps) {
     idMaps[collection]?.set(businessKeyOf(collection, sourceDoc), businessValueOf(collection, { ...doc, _id: existing._id }));
     return existing._id;
   }
+  // ★2026-12-27 轻量包升级锚：gallery-v2 的导入身份是 {url,gameId}。旧包存本地路径，轻量包把图位
+  //   URL 还原为 PicGo 外链后，同 _id 的旧图位按 URL 查不到，insert 会撞 _id（如 bg_dahuang）。
+  //   同游戏同 _id 存在时按 _id 更新该图位；只修图库 URL 迁移，不放宽其他集合的业务身份。
+  if (collection === 'gallery-v2') {
+    const existingById = await db.collection(collection).findOne({ _id: doc._id, gameId: doc.gameId });
+    if (existingById) {
+      await db.collection(collection).updateOne({ _id: existingById._id, gameId: doc.gameId }, { $set: { ...doc, _id: existingById._id } });
+      idMaps[collection]?.set(businessKeyOf(collection, sourceDoc), businessValueOf(collection, { ...doc, _id: existingById._id }));
+      return existingById._id;
+    }
+  }
   if (collection !== 'worldbookentries') {
     const sameBusiness = await db.collection(collection).findOne(businessFilterOf(collection, doc));
     if (sameBusiness && sameBusiness.gameId !== doc.gameId) {

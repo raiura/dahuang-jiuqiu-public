@@ -51,12 +51,15 @@ async function buildPortablePackage({ outDir, zip = true } = {}) {
     // story-health / 完整书本导出所需的故事源 allowlist（原包漏拷 → /api/book/story-health 报 ENOENT，2026-12-22 冒烟抓出）
     copyTree(path.join(ROOT, 'packaging', 'story-sources'), path.join(output, 'packaging', 'story-sources'));
     for (const file of ['start-dahuang.cmd', 'stop-dahuang.cmd']) copyFile(path.join(ROOT, file), path.join(output, file));
-    // MIT 要求许可声明随副本分发，便携包必须自带 LICENSE
+    // MIT 与第三方许可声明随副本分发；便携包必须自带 LICENSE、THIRD-PARTY-NOTICES 与 LICENSES
     copyFile(path.join(ROOT, 'LICENSE'), path.join(output, 'LICENSE'));
-    for (const file of ['README.md', 'AI-CONFIGURATION.md', 'PUBLIC-CONTENT.md']) {
+    for (const file of ['README.md', 'README.en.md', 'AI-CONFIGURATION.md', 'AI-CONFIGURATION.en.md', 'PUBLIC-CONTENT.md', 'PUBLIC-CONTENT.en.md', 'THIRD-PARTY-NOTICES.md', 'RELEASE-NOTES-20261226.md', 'RELEASE-NOTES-20261226.en.md']) {
       if (fs.existsSync(path.join(ROOT, file))) copyFile(path.join(ROOT, file), path.join(output, file));
     }
-    copyFile(path.join(ROOT, 'packaging', '说明.txt'), path.join(output, 'packaging', '说明.txt'));
+    if (fs.existsSync(path.join(ROOT, 'LICENSES'))) copyTree(path.join(ROOT, 'LICENSES'), path.join(output, 'LICENSES'));
+    for (const file of ['说明.txt', '说明.en.txt']) {
+      if (fs.existsSync(path.join(ROOT, 'packaging', file))) copyFile(path.join(ROOT, 'packaging', file), path.join(output, 'packaging', file));
+    }
     for (const file of ['index.html', 'world-entrance.html', 'settings.html', 'customizable-game.html', 'game-editor.html', 'user-settings.html', 'login.html', 'world-guide.html', 'dialogue-bead-observatory.html', 'map-window.html', 'qianlong-editor.html', 'scene-editor.html', 'experience-editor.html', 'user-character.html', 'world-anchor-editor.html']) {
       if (fs.existsSync(path.join(ROOT, file))) copyFile(path.join(ROOT, file), path.join(output, file));
     }

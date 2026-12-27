@@ -1,0 +1,72 @@
+Dahuang Jiuqiu · Windows Lightweight Portable Package (2026-12-26 Frozen Snapshot)
+==================================================================================
+Language: English | 简体中文: packaging\说明.txt
+
+Note: The software interface itself remains in Simplified Chinese; this English document does not mean the interface has been localized.
+
+1. What this is and what you need
+  · Version: appVersion 2.2.0; storyVersion 2026.12.26-alpha.1; public Release tag v2026.12.26, released publicly on 2026-12-28.
+  · This is the lightweight portable package without CG: it retains the engine, interface, complete story data (10 factions / 11,411 beads / 131 scenes / 32 characters / 108 gallery image slots / 8 worldbooks / 5 responsive objects (应物) / 28 schedules) and the portable runtime; it does not include local CG images, and images in the story point to PicGo external links. Displaying images requires internet access and depends on image-host availability.
+  · The full offline portable package (with local CG) is not provided as a public Release attachment; contact the author or join QQ group 132826396 to request it.
+  · You do not need to install Node.js, nor install or uninstall MongoDB; the bundled mongod runs only inside the extracted directory.
+  · Requires Windows 10/11 64-bit; the lightweight ZIP is about 99 MB, and at least 4 GB of free disk space is recommended.
+  · The bundled MongoDB limits its in-memory cache to 1 GB by default (mongoCacheSizeGB in config\portable.json, minimum 0.25), avoiding automatic allocation of half the computer's memory; leave enough memory available for normal play.
+  · AI conversations require internet access and a model service you configure yourself; the package contains no real or test API keys. This package does not include the 2026-12-27 main-repository intelspread source-contamination relay fix.
+
+2. First startup
+  1. Extract the ZIP completely into a regular local directory, for example D:\DHJQ-Public-20261226. Do not run it directly inside the archive, and do not place it in synced directories such as BaiduSyncdisk, OneDrive, or Dropbox.
+  2. Double-click start-dahuang.cmd. First startup initializes the local database and story package and may take 1–2 minutes.
+  3. After the health check passes, the browser should open http://127.0.0.1:3100 automatically; if it does not open, visit it manually. The startup console window closing automatically on success is normal; the backend and MongoDB continue running in the background.
+  4. On first entry, the software automatically creates a local administrator account: username admin, initial password admin123 (valid only in the extracted directory on this computer). Log in with that account; the 「注册」 (Register) entry on the login page is disabled by default. Accounts, saves, and configuration are stored only in the extracted directory on this computer.
+  5. If Windows security software prompts you, verify that the process comes from this extracted directory; do not disable all security protection in order to run it.
+
+  【Security reminder】This version's portable runtime listens only on local loopback (backend 127.0.0.1:3100, MongoDB 127.0.0.1:27017); the default administrator credentials are admin/admin123, and the current version has no interface for changing the administrator password.
+  · Use it only in a local environment you fully trust. Do not store API keys, saves, or sensitive content on shared computers, in internet cafés, or under Windows accounts shared by multiple people.
+  · Do not map or forward ports 3100 or 27017 to the LAN or the public internet, and do not change them to listen externally yourself; if you need multi-user or multi-machine access, wait for a future version with password change and access control.
+  · If you suspect your configuration has leaked, replace your AI provider key, back up after stopping the game, and then contact the author regarding local data.
+
+3. Configuring AI (required for real conversations)
+  1. After logging in, open http://127.0.0.1:3100/user-settings.html.
+  2. DeepSeek is recommended by default (model deepseek-flash, Base URL https://api.deepseek.com/v1); just enter your own API key. The default recommendation is only a convenient starting point; model names and availability are subject to the provider's console and your own account; other providers / models / Base URLs can be expanded under advanced settings.
+  3. Click 「保存并测试」 (Save and test): the current entries are saved first, and testing happens only after saving succeeds; a successful test means the current entries have been saved. You can also click 「仅保存」 (Save only) without testing. Check the save result.
+  4. Return to the main interface and start a real conversation. For detailed steps, see AI-CONFIGURATION.en.md in the ZIP root (简体中文: AI-CONFIGURATION.md).
+  5. The embedding model is an optional advanced setting: SiliconFlow may be used; enter 1024 as the dimension for both BAAI/bge-large-zh-v1.5 and BAAI/bge-m3; the embedding Base URL must be the full endpoint (for example https://api.siliconflow.cn/v1/embeddings, including /embeddings). If the page displays the old default 768, change it manually to the correct value before saving.
+
+4. Stopping and reopening
+  · When finished, double-click stop-dahuang.cmd and confirm that the local backend and mongod have stopped.
+  · Next time, run start-dahuang.cmd again directly; do not delete data or config.
+
+5. Upgrading from the old 12-24 package (keeping saves)
+  1. First run stop-dahuang.cmd in the old directory, and back up the old directory's data and config.
+  2. Extract the new package completely into a new regular directory.
+  3. Copy the old directory's data in full into the new directory, and copy run\story-install.json from the old directory to the same location in the new directory (this file makes the new package perform an “upgrade import” rather than a fresh first install).
+  4. Do not overwrite the new package's config directory as a whole: keep the new package's config\portable.json; the old config\local.env may be kept (it contains the local JWT / keys).
+  5. Start the new package. On first startup, the story is upgraded to storyVersion 2026.12.26-alpha.1, and existing saves and runtime fields are preserved; continue playing from the old save after the upgrade.
+  6. If the old directory does not have run\story-install.json, do not copy the old data; use the freshly extracted package directly.
+  7. Keep the old directory before upgrading, and decide whether to keep or remove it after confirming that the new package works.
+
+6. Data, backups, uninstallation, and logs
+  · data\mongo: local MongoDB data and saves; data\user-assets (if present): local images and other user assets.
+  · config\local.env: local configuration and JWT secret generated on first startup; do not share it.
+  · run: runtime markers, PIDs, and story installation records; story-install.json in this directory may be needed when troubleshooting upgrade issues.
+  · Logs: logs\backend.log, logs\launcher.log, logs\mongo.log; if rotated files such as mongo.log.<date-time> exist, keep those as well. Redact logs before providing them.
+  · Backup: stop the game first, then copy the entire data and config directories (also keep run and logs if you need rollback capability).
+  · Uninstallation: run stop-dahuang.cmd first, confirm that the backend and MongoDB have stopped, then delete the entire extracted directory; this package does not write system services and does not install into system directories. Back up data and config before deleting.
+  · Do not delete database files directly; if you need to reset, confirm your backup first, then contact the author to confirm the steps.
+
+7. Frequently asked questions
+  · Browser did not open: visit http://127.0.0.1:3100 manually.
+  · Immediately after first startup, login says the username or password is wrong: the backend may still be finishing administrator-account/data initialization; wait 5–10 seconds and try again. If it still fails, check the logs and report it (do not assume the default credentials have been changed).
+  · Startup timed out: check logs\backend.log, logs\launcher.log, and logs\mongo.log.
+  · Port-in-use message: run stop-dahuang.cmd first; if the port is still occupied, record the message and report it; do not terminate unfamiliar processes.
+  · Missing VCRUNTIME / MSVC runtime message: install Microsoft's official Visual C++ Redistributable 2015-2022 x64, then start again.
+  · AI not configured: you can browse non-AI pages first; real character conversations require completing section 3 first.
+  · CG not showing or images broken: the lightweight package does not include local images; images use PicGo external links. Confirm that this computer is online, that the image host is reachable, and that your proxy/VPN is not blocking it. To view images offline, use the full offline portable package (contact the author / QQ group 132826396).
+  · 「天机运转受阻…」 (“the celestial mechanism is obstructed…”) appears in a conversation: follow the next step shown in the prompt; if the prompt mentions a proxy/accelerator, turn it off and try again. If it still fails, redact the logs and report the issue via the repository Issues.
+  · The page opens, but saving configuration or voice settings, or reading saves, reports an error: run stop-dahuang.cmd first, wait for it to report that stopping is complete, then run start-dahuang.cmd again; if it still fails, redact the relevant logs under logs and report the issue via the repository Issues.
+  · Forgot the administrator password: the current version has no password-change entry. If this is only a test environment, you can stop, back up, and rebuild the directory; for real saves, contact the author first and do not delete data directly.
+
+8. Feedback and contact
+  · Feature/usage questions: this repository's Gitee Issues (redact logs and account information first).
+  · To request the full offline portable package, or if you cannot give feedback publicly: join QQ group 132826396 (state your purpose).
+  · Do not send: API keys, config\local.env, real personal data, or unredacted saves. Technical text may remain in logs for the author to help assess.

@@ -1,42 +1,70 @@
-大荒九丘 · Windows 便携包
-==========================
+大荒九丘 · Windows 轻量便携包（2026-12-26 冻结快照）
+====================================================
+语言 / Language：简体中文 | English: packaging\说明.en.txt
 
-一、你不需要安装什么
-  · 不需要安装 Node.js。
-  · 不需要安装 MongoDB，也不需要卸载便携包里的 mongod；它只在解压目录内运行。
-  · 需要 Windows 10/11 64 位；ZIP 约 890 MB，建议至少准备 4 GB 空闲磁盘。
+一、这是什么、需要什么
+  · 版本：appVersion 2.2.0；storyVersion 2026.12.26-alpha.1；公开 Release 标签 v2026.12.26，2026-12-28 公开发布。
+  · 这是去 CG 的轻量便携包：保留引擎、界面、完整故事数据（10 势力 / 11,411 珠 / 131 场景 / 32 角色 / 108 个图库图位 / 8 世界书 / 5 应物 / 28 日程）与便携运行时；不包含本地 CG 图片，故事中的图片指向 PicGo 外链，显示图片需要联网并取决于图床可用性。
+  · 完整离线便携包（含本地 CG）不随公开 Release 附件提供；需要请联系作者或加 QQ 群 132826396。
+  · 不需要安装 Node.js，也不需要安装或卸载 MongoDB；便携包里的 mongod 只在解压目录内运行。
+  · 需要 Windows 10/11 64 位；轻量 ZIP 约 99 MB，建议至少准备 4 GB 空闲磁盘。
   · 便携包内置 MongoDB 默认把内存缓存限制为 1 GB（config\portable.json 的 mongoCacheSizeGB，最小 0.25），避免按电脑内存一半自动分配；正常游玩请给机器留出足够内存。
-  · AI 对话需要联网，并由你自己配置模型服务；包内不含任何真实或测试 API 密钥。
+  · AI 对话需要联网，并由你自己配置模型服务；包内不含任何真实或测试 API 密钥。本包不含 2026-12-27 主仓的 intelspread 源污染转告修复。
 
 二、首次启动
-  1. 把 ZIP 完整解压到一个普通本地目录，例如 D:\DHJQ-Test。不要直接在压缩包里运行，也不要放进 BaiduSyncdisk、OneDrive、Dropbox 等同步目录。
+  1. 把 ZIP 完整解压到一个普通本地目录，例如 D:\DHJQ-Public-20261226。不要直接在压缩包里运行，也不要放进 BaiduSyncdisk、OneDrive、Dropbox 等同步目录。
   2. 双击 start-dahuang.cmd。首次启动会初始化本地数据库和故事包，可能需要 1～2 分钟。
   3. 健康检查通过后浏览器应自动打开 http://127.0.0.1:3100；没有打开就手动访问。启动黑窗口在成功后自动关闭是正常行为，后端与 Mongo 会继续在后台运行。
   4. 首次进入会自动创建一个本机管理员账号：用户名 admin，初始密码 admin123（只在这台电脑的解压目录内有效）。用该账号登录即可；登录页的「注册」入口默认关闭。账号、存档与配置只保存在这台电脑的解压目录中。
   5. 若 Windows 安全软件询问，请核对进程来自本解压目录；不要为了运行而关闭全部安全防护。
 
+  【安全提醒】本版便携运行时只监听本机回环（后端 127.0.0.1:3100，MongoDB 127.0.0.1:27017），默认管理员口令为 admin/admin123，且当前版本没有修改管理员密码的界面。
+  · 请只在你能完全信任的本机环境使用。不要在共享电脑、网吧、多人共用 Windows 账户上保存 API Key、存档或敏感内容。
+  · 不要把 3100 或 27017 端口映射/转发到局域网或公网，也不要自行改成对外监听；需要多人或多机访问时，请等待后续版本提供改密与访问控制。
+  · 若怀疑配置已泄露，请更换 AI 服务商 Key，并在停止游戏后备份，再联系作者处理本地数据。
+
 三、配置 AI（要真对话时必做）
   1. 登录后打开 http://127.0.0.1:3100/user-settings.html。
-  2. 默认已推荐 DeepSeek（模型 deepseek-flash、Base URL https://api.deepseek.com/v1）；填入你自己的 API Key 即可，其它服务商/模型/Base URL 可在进阶里展开。
-  3. 点击「保存并测试」：先保存当前填写，成功后再测试；也可点「仅保存」。检查保存结果。
-  4. 返回主界面发起一次真实对话。详细步骤见 ZIP 根目录 AI-CONFIGURATION.md。
+  2. 默认已推荐 DeepSeek（模型 deepseek-flash、Base URL https://api.deepseek.com/v1）；填入你自己的 API Key 即可。默认推荐只是便捷起点，模型名与可用性以服务商后台和你自己的账号为准；其它服务商/模型/Base URL 可在进阶里展开。
+  3. 点击「保存并测试」：先保存当前填写，保存成功后再测试；测试成功说明当前填写已保存。也可点「仅保存」（不测试）。检查保存结果。
+  4. 返回主界面发起一次真实对话。详细步骤见 ZIP 根目录 AI-CONFIGURATION.md（English: AI-CONFIGURATION.en.md）。
+  5. 向量模型是进阶可选配置：可用 SiliconFlow；BAAI/bge-large-zh-v1.5 与 BAAI/bge-m3 的维度都填 1024；向量 Base URL 要填完整 endpoint（如 https://api.siliconflow.cn/v1/embeddings，包含 /embeddings）。页面若显示旧的 768 默认值，请手动改对后再保存。
 
 四、结束与再次打开
   · 玩完双击 stop-dahuang.cmd，确认本地后端与 mongod 停止。
   · 下次直接再次运行 start-dahuang.cmd，不要删除 data 或 config。
 
-五、数据、备份与日志
-  · data\mongo：本机 MongoDB 数据与存档。
+五、从旧 12-24 包升级（保留存档）
+  1. 先运行旧目录的 stop-dahuang.cmd，并备份旧目录的 data 与 config。
+  2. 把新包完整解压到一个新的普通目录。
+  3. 把旧目录的 data 整个复制到新目录，并把旧目录的 run\story-install.json 复制到新目录同位置（该文件让新包走“升级导入”而不是全新首装）。
+  4. 不要整目录覆盖新包的 config：保留新包的 config\portable.json；旧 config\local.env 可保留（其中是本机 JWT / 密钥）。
+  5. 启动新包。首次启动会把故事升级到 storyVersion 2026.12.26-alpha.1，原先的存档与运行字段会保留；升级后从旧存档继续玩。
+  6. 如果旧目录没有 run\story-install.json，请不要复制旧 data，直接用全新解压的本包。
+  7. 升级前保留旧目录，确认新包可用后再决定去留。
+
+六、数据、备份、卸载与日志
+  · data\mongo：本机 MongoDB 数据与存档；data\user-assets（如存在）：本机图片等用户资源。
   · config\local.env：首次启动生成的本机配置与 JWT 密钥，不要分享。
-  · logs\backend.log 与 logs\mongo.log：启动或运行失败时提供这两个文件；先脱敏。
-  · 备份前先停止游戏，再复制整个 data 与 config 目录。
+  · run：运行标记、PID 与故事安装记录；排查升级问题时可能需要其中的 story-install.json。
+  · 日志：logs\backend.log、logs\launcher.log、logs\mongo.log；如存在 mongo.log.日期时间 等轮转文件也一并保留。提供日志前请先脱敏。
+  · 备份：先停止游戏，再复制整个 data 与 config 目录（需要回滚时一并保留 run 与 logs）。
+  · 卸载：先运行 stop-dahuang.cmd，确认后端与 Mongo 已停止，再删除整个解压目录即可；本包不写系统服务，也不会安装到系统目录。删除前请备份 data 与 config。
   · 不要直接删除数据库文件；需要重置时先确认备份，再联系作者确认步骤。
 
-六、常见问题
+七、常见问题
   · 浏览器没打开：手动访问 http://127.0.0.1:3100。
-  · 启动超时：查看 logs\backend.log 与 logs\mongo.log。
+  · 首次启动后立刻登录提示用户名或密码错误：后台可能还在完成管理员账号/数据初始化，请等待 5～10 秒再试；仍失败再查看日志并反馈（不要把默认口令误当成已修改）。
+  · 启动超时：查看 logs\backend.log、logs\launcher.log 与 logs\mongo.log。
   · 提示端口占用：先运行 stop-dahuang.cmd；若仍有占用，记录提示并反馈，不要结束陌生进程。
   · 提示缺少 VCRUNTIME / MSVC 运行库：安装微软官方 Visual C++ Redistributable 2015-2022 x64 后再启动。
   · AI 未配置：可以先看非 AI 页面；真角色对话必须先完成第三部分。
-  · 对话里出现「天机运转受阻…」：按提示里的下一步做；若提示提到代理/加速器，先关掉再试。还不行请把 logs 下三件日志脱敏后到仓库 Issues 反馈。
-  · 页面能打开，但保存配置、语音或读取存档报错：先运行 stop-dahuang.cmd，等它报告停止完成后重新 start-dahuang.cmd；仍不行请把 logs 下三件日志脱敏后到仓库 Issues 反馈。
+  · CG 不显示或图片裂开：轻量包不含本地图片，图片走 PicGo 外链；请确认本机联网、图床可访问、代理/VPN 未拦截。需要离线看图请使用完整离线便携包（联系作者 / QQ 群 132826396）。
+  · 对话里出现「天机运转受阻…」：按提示里的下一步做；若提示提到代理/加速器，先关掉再试。还不行请把日志脱敏后到仓库 Issues 反馈。
+  · 页面能打开，但保存配置、语音或读取存档报错：先运行 stop-dahuang.cmd，等它报告停止完成后重新 start-dahuang.cmd；仍不行请把 logs 下相关日志脱敏后到仓库 Issues 反馈。
+  · 忘记管理员密码：当前版本没有改密入口。若只是测试环境，可停止后备份并重建目录；正式存档请先联系作者，不要直接删 data。
+
+八、反馈与联系
+  · 功能/使用问题：本仓 Gitee Issues（日志、账号信息请先脱敏）。
+  · 需要完整离线便携包，或不便公开反馈：请加 QQ 群 132826396（注明来意）。
+  · 请勿发送：API Key、config\local.env、真实个人数据、未脱敏存档。技术原文可以留在日志里，由作者协助判断。
