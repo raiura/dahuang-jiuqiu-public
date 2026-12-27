@@ -629,8 +629,10 @@ app.get('/health', (req, res) => {
 
   // 启动服务器
   const PORT = config.server.port;
-  _logBootStep('app.listen 开始', { port: PORT });
-  const server = app.listen(PORT, () => {
+  // 便携启动器以 HOST=127.0.0.1 约束为本机监听；未设 HOST 时保持 Node 默认行为。
+  const listenTarget = process.env.HOST ? [PORT, process.env.HOST] : [PORT];
+  _logBootStep('app.listen 开始', { port: PORT, host: process.env.HOST || '(default)' });
+  const server = app.listen(...listenTarget, () => {
     _logBootStep('app.listen 回调 — 服务器已就绪，开始接受请求');
     Logger.info('='.repeat(60));
     Logger.info('GalGame 后端服务器已启动');
