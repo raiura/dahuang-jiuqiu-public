@@ -7,7 +7,7 @@
 便携包默认配置页面：
 
 ```text
-http://localhost:3100/user-settings.html
+http://127.0.0.1:3100/user-settings.html
 ```
 
 源码开发模式默认是 `http://localhost:3000/user-settings.html`；如果你修改过端口，以启动窗口显示的实际地址为准。

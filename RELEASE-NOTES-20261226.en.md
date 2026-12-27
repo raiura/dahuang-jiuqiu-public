@@ -37,7 +37,7 @@
 3. **Licensing and third-party notices**
    - `LICENSE` remains standard MIT, and the copyright line remains `Copyright (c) 2026 raiura <516677654@qq.com>`.
    - Clarified that MIT covers only software code and documentation; story/setting data and CG are original to or provided by the author and are not relicensed under MIT; the two community positions are explicitly non-license terms.
-   - Added `THIRD-PARTY-NOTICES.md` and `LICENSES/`: the full official Node.js 25.2.1 MIT/third-party license text, MongoDB 8.2.7's SSPL/MPL/third-party notices and README, and an npm dependency license summary and location notes.
+   - Added `THIRD-PARTY-NOTICES.md` and `LICENSES/`: the full official Node.js 25.2.1 MIT/third-party license text, MongoDB 8.2.7's SSPL/MPL/third-party notices and README, an npm dependency license summary and location notes, and the license and notice for the frontend library `pinyin-pro` 3.29.2 (MIT, Copyright (c) 2022-present zh-lx).
    - The portable package includes the English documentation and the above license files.
 4. **Portable-mode listening security patch**
    - `backend/server.js` previously ignored the `HOST=127.0.0.1` set by the launcher; it now binds the listening address according to `HOST`.
@@ -51,7 +51,7 @@
    - The original 12-26 complete candidate package is retained; it was not overwritten and was not uploaded to the public Release.
 6. **Lightweight-package gallery upgrade compatibility fix**
    - In old 12-24 saves, gallery URLs are local paths. After the lightweight package restored them to PicGo external links, the import could not find old slots by `{url,gameId}` and its insert collided with the same `_id` (observed: `bg_dahuang` E11000), causing the `12-24 → lightweight` upgrade to fail.
-   - Added a branch in `upsert` in `packaging/lib/import-story.js` for `gallery-v2`: when a document with the same `_id` exists in the same game, update that gallery slot's URL/content by `_id`; business identity for other collections is not relaxed. Added regression test `I-12` (`story-import.test.js` 12/12 passed) and re-verified with a real old 12-24 data upgrade smoke test (old save preserved; all 108 gallery slots use PicGo links).
+   - Added a branch in `upsert` in `packaging/lib/import-story.js` for `gallery-v2`: when a document with the same `_id` exists in the same game, update that gallery slot's URL/content by `_id`; business identity for other collections is not relaxed. Added regression test `I-12` in the main repository's `backend/tests/story-import.test.js` (12/12 passed; the public repository does not include `tests/`) and re-verified with a real old 12-24 data upgrade smoke test (old save preserved; all 108 gallery slots use PicGo links).
    - This is a minimal 2026-12-27 compatibility fix required for old-save upgrades in the lightweight package; it goes beyond documentation-only changes and is recorded as such. It does not affect fresh installs or 12-26 story content.
 
 ## 3. Release attachments and verification scope
@@ -82,13 +82,14 @@
 - **AI configuration**: quick model switching is not implemented; balance is only visible in the main-window settings and only supports official DeepSeek; token usage is not a complete ledger. The default recommended model and embedding dimensions are subject to the provider's console and actual output.
 - **Story-package tools**: full-book import S2 is not yet integrated (S1 full-book export and the read-only “story-package reference check” are already available); the reference check only inspects references and is not equivalent to full-export acceptance. Local CG images exist only in `data\user-assets\` in the current extracted directory and are not automatically exported with story packages / complete books; real AI requires your own usable key.
 - **Gallery**: imports use image URL as identity; after same-image aliases are merged, the installed state has 108 image slots (118 export-manifest records including 10 same-image aliases); the reference check reports 0 unresolved.
+- **Old-save upgrade residue**: after a 12-24 save is upgraded, active gallery and scene entries use PicGo external links; however the old save's `data.worldSnapshot` may still contain old local image paths (168 occurrences in this smoke run's old save), which the current rendering path does not use. Story gallery slots whose URL the user changed manually will be reset to the story package's value by `_id` during upgrade (back up `data` first); local gallery slots the user added (different `_id`) are outside the migration scope; check gallery display afterward.
 - **Lightweight-package specifics**: there is no local CG and the package relies on external PicGo; all 221 URLs were reachable via HTTP HEAD on 2026-12-27, but rendering was not checked image by image in a real browser; the full offline package is available only through the author / QQ group. This version does not include the 12-27 intelspread fix.
 
 ## 6. Licensing
 
 - Software code and documentation: **MIT** ([LICENSE](LICENSE)).
 - Story text, setting data such as characters/scenes/worldbooks/schedules, and CG artwork: original to or provided by the author unless otherwise noted, **not relicensed under MIT**, with copyright remaining with the author or the respective rights holder; provided with the project/Release for play, reading, and personal study; for other uses, contact the author.
-- Third-party: Node.js (MIT), MongoDB Community Server 8.2.7 (SSPL v1, with MPL/third-party notices for applicable components), and npm production dependencies (respective licenses) — see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `LICENSES/`.
+- Third-party: Node.js (MIT), MongoDB Community Server 8.2.7 (SSPL v1, with MPL/third-party notices for applicable components), npm production dependencies (respective licenses), and frontend library `pinyin-pro` 3.29.2 (MIT) — see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `LICENSES/`.
 - The statements “users choose their own AI service” and “data belongs to users” in the README are author positions, **not license terms and not additional conditions on MIT**.
 
 ## 7. Feedback and contact

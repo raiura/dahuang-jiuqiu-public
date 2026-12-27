@@ -87,6 +87,8 @@ npm start
 
 Connect only to an isolated test database; do not connect to or modify the author's production database. For development/testing, use your own random `JWT_SECRET` and keys; keep real keys only in your local `.env` or on the settings page, and never commit them. The project does not bundle any real or test API key.
 
+> **Development-mode listening note**: The portable launcher sets `HOST=127.0.0.1`; when you run `npm start` directly without setting `HOST`, the backend listens on all network interfaces by Node's default behavior. If you do not need LAN access during development, set `HOST=127.0.0.1` or isolate it with a firewall; do not expose development ports to untrusted networks (this version's default administrator password has no password-change entry).
+
 Before submitting changes, run the public-repository mechanical check (**provided only in the source repository; not included in the portable package**):
 
 ```powershell
@@ -124,7 +126,7 @@ To configure AI, read the [AI API Configuration Guide](AI-CONFIGURATION.en.md) (
 
 - **Software code and documentation**: licensed under the [MIT License](LICENSE). You may freely use, modify, merge, distribute commercially, and redistribute in closed-source form, provided you retain the copyright notice and license notice.
 - **Dahuang Jiuqiu creative content**: story text, characters, scenes, worldbooks, schedules, and other setting data (including the `data/world/` templates and the Release story export), as well as CG artwork, are original to or provided by the author unless otherwise noted, and are **not relicensed under MIT**; copyright remains with the author or the respective rights holder. They are provided with this project/Release for downloaders to play, read, and study personally; this does not grant an independent authorization to use the creative content, and other uses require permission from the author.
-- **Third-party components**: Node.js, MongoDB, and npm dependencies bundled with the Release are distributed under their respective licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `LICENSES/` for details.
+- **Third-party components**: Node.js, MongoDB, npm dependencies, and the frontend library `pinyin-pro` (MIT) bundled with the Release are distributed under their respective licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `LICENSES/` for details.
 
 `LICENSE` is the standard MIT text and is not changed by the scope statement above; creative content and third-party components are not covered by the MIT grant.
 

@@ -35,7 +35,7 @@
 3. **许可与第三方声明**
    - `LICENSE` 保持标准 MIT，版权行保持 `Copyright (c) 2026 raiura <516677654@qq.com>`。
    - 明确 MIT 仅涵盖软件代码与说明文档；故事/设定数据与 CG 为作者原创或提供，不按 MIT 再许可；两条社区立场明确为非许可条款。
-   - 新增 `THIRD-PARTY-NOTICES.md` 与 `LICENSES/`：Node.js 25.2.1 官方 MIT/第三方许可全文、MongoDB 8.2.7 的 SSPL/MPL/第三方声明与 README、npm 依赖许可摘要与位置说明。
+   - 新增 `THIRD-PARTY-NOTICES.md` 与 `LICENSES/`：Node.js 25.2.1 官方 MIT/第三方许可全文、MongoDB 8.2.7 的 SSPL/MPL/第三方声明与 README、npm 依赖许可摘要与位置说明，以及前端库 `pinyin-pro` 3.29.2（MIT，Copyright (c) 2022-present zh-lx）的许可与声明。
    - 便携包内随附英文文档与上述许可文件。
 4. **便携模式监听安全补丁**
    - `backend/server.js` 之前忽略了启动器设置的 `HOST=127.0.0.1`；现已按 `HOST` 绑定监听地址。
@@ -49,7 +49,7 @@
    - 原 12-26 完整候选包保留，未覆盖、未上传到公开 Release。
 6. **轻量包图库升级兼容修复**
    - 旧 12-24 档的图库 URL 是本地路径；轻量包把图位还原为 PicGo 外链后，导入按 `{url,gameId}` 找不到旧图位，insert 会撞同 `_id`（实测 `bg_dahuang` E11000），导致 `12-24 → 轻量版` 升级失败。
-   - 在 `packaging/lib/import-story.js` 的 `upsert` 中为 `gallery-v2` 增加“同游戏同 `_id` 存在时按 `_id` 更新图位 URL/内容”分支；不放宽其他集合的业务身份。新增回归测试 `I-12`（`story-import.test.js` 12/12 通过），并用真实 12-24 旧档升级冒烟复核通过（旧档保留、图库 108 个图位全部为 PicGo 外链）。
+   - 在 `packaging/lib/import-story.js` 的 `upsert` 中为 `gallery-v2` 增加“同游戏同 `_id` 存在时按 `_id` 更新图位 URL/内容”分支；不放宽其他集合的业务身份。新增回归测试 `I-12`（主仓 `backend/tests/story-import.test.js`，12/12 通过；公开仓不含 tests），并用真实 12-24 旧档升级冒烟复核通过（旧档保留、图库 108 个图位全部为 PicGo 外链）。
    - 这是为轻量包旧档升级而增加的 2026-12-27 最小兼容修补，超出纯文档范围，已如实记录；不影响 fresh 首装或 12-26 故事内容。
 
 ## 三、Release 附件与验证口径
@@ -80,13 +80,14 @@
 - **AI 配置**：模型快切未做；余额仅主窗口设置可见且只支持 DeepSeek 官方；Token 用量不是总账。默认推荐模型与向量维度以服务商后台和实际输出为准。
 - **故事包工具**：完整书导入 S2 尚未接入（已有 S1 完整书本导出与只读“故事包引用体检”）；体检只查引用，不等于完整导出验收。本机 CG 图片只在当前解压目录 `data\user-assets\`，不自动随故事包/完整书导出；真 AI 需要你自己的可用 Key。
 - **图库**：导入以图片 URL 为身份；同图别名合并后安装态为 108 个图位（导出清单 118 条含 10 条同图别名）；引用体检 0 未解析。
+- **旧档升级残留**：12-24 旧档升级后，活跃图库与场景均已使用 PicGo 外链；但旧存档内的 `data.worldSnapshot` 仍可能留有旧本地图片路径（本次冒烟旧档 168 处），当前渲染路径未使用这些字段。用户自行改过故事图位 URL 的，会在升级时被故事包按 `_id` 重置（升级前请备份 `data`）；自行添加的本地图位（不同 `_id`）不在迁移范围；升级后请检查图库显示。
 - **轻量包特有**：无本地 CG，依赖外部 PicGo；221 个 URL 在 2026-12-27 的 HTTP HEAD 全部可达，但未在真实浏览器逐张确认渲染；完整离线包仅在联系作者/QQ 群渠道提供。本版不含 12-27 intelspread 修复。
 
 ## 六、许可
 
 - 软件代码与说明文档：**MIT**（[LICENSE](LICENSE)）。
 - 故事文本、角色/场景/世界书/日程等设定数据、CG 美术：除另有说明外由作者原创或提供，**不按 MIT 再许可**，版权归作者或原权利人；随项目/Release 提供供游玩、阅读与个人研究，其他用途请联系作者。
-- 第三方：Node.js（MIT）、MongoDB Community Server 8.2.7（SSPL v1，适用组件另有 MPL/第三方声明）、npm 生产依赖（各自许可）——见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 `LICENSES/`。
+- 第三方：Node.js（MIT）、MongoDB Community Server 8.2.7（SSPL v1，适用组件另有 MPL/第三方声明）、npm 生产依赖（各自许可）、前端库 `pinyin-pro` 3.29.2（MIT）——见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 `LICENSES/`。
 - README 中“AI 服务由用户自选 / 数据归用户所有”为作者立场，**非许可条款，不构成 MIT 附加条件**。
 
 ## 七、反馈与联系

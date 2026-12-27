@@ -44,6 +44,7 @@ Note: The software interface itself remains in Simplified Chinese; this English 
   5. Start the new package. On first startup, the story is upgraded to storyVersion 2026.12.26-alpha.1, and existing saves and runtime fields are preserved; continue playing from the old save after the upgrade.
   6. If the old directory does not have run\story-install.json, do not copy the old data; use the freshly extracted package directly.
   7. Keep the old directory before upgrading, and decide whether to keep or remove it after confirming that the new package works.
+  8. The upgrade updates story gallery slots from the story package (by slot `_id`). If you manually changed a story slot's URL or added local images, back up the old data and assets first, and check gallery display after upgrading (local image paths inside old saves' worldSnapshot are not migrated automatically).
 
 6. Data, backups, uninstallation, and logs
   · data\mongo: local MongoDB data and saves; data\user-assets (if present): local images and other user assets.

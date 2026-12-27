@@ -25,7 +25,7 @@ Notes:
 
 ## 3. npm dependencies (backend)
 
-The portable package includes the production npm dependency tree in `backend/node_modules/`. Each package retains its own license file(s) there. The tree was installed with `npm ci --omit=dev`.
+The portable package includes the production npm dependency tree in `backend/node_modules/`. Each package retains its own license material there (a `LICENSE`/`NOTICE` file, or license text inside its `README`); for example, `cookie-signature@1.0.7` carries its MIT text in `Readme.md`, and `sift@17.1.3` ships `MIT-LICENSE.txt`. The tree was installed with `npm ci --omit=dev`.
 
 Direct production dependencies declared in `backend/package.json`:
 
@@ -44,20 +44,31 @@ Direct production dependencies declared in `backend/package.json`:
 | pixelmatch | 7.2.0 | ISC |
 | pngjs | 7.0.0 | MIT |
 
-Installed-tree summary (packages with a `license` field in their `package.json`; includes transitive dependencies): **MIT 101, BSD-3-Clause 9, Apache-2.0 5, ISC 4, BSD-2-Clause 2, BlueOak-1.0.0 1**. No GPL, AGPL, or SSPL license was declared by an npm dependency in this tree. Non-MIT packages include `mongodb` / `bson` / related packages (Apache-2.0), `@hapi/*` and `joi` (BSD-3-Clause), `dotenv` (BSD-2-Clause), `lru-cache` (BlueOak-1.0.0), and `pixelmatch` / `semver` / `inherits` / `setprototypeof` (ISC).
+Installed-tree summary (122 unique package names across 127 package directories, including nested copies; declared licenses): **MIT 101, BSD-3-Clause 9, Apache-2.0 5, ISC 4, BSD-2-Clause 2, BlueOak-1.0.0 1**. No GPL, AGPL, or SSPL license was declared by an npm dependency in this tree. Non-MIT packages include `mongodb` / `bson` / related packages (Apache-2.0), `@hapi/*` and `joi` (BSD-3-Clause), `dotenv` (BSD-2-Clause), `lru-cache` (BlueOak-1.0.0), and `pixelmatch` / `semver` / `inherits` / `setprototypeof` (ISC).
 
 To keep the lightweight package under the hosting size limit, `*.map` source map files under `backend/node_modules/` were removed. License files were not removed; runtime code was not modified.
 
-## 4. Creative content, images, and website assets
+## 4. Frontend JavaScript library
+
+The public repository and the portable package also include one bundled frontend third-party library outside `backend/node_modules/`:
+
+| Component | Version | License | Location | License text |
+|:--|:--|:--|:--|:--|
+| pinyin-pro | 3.29.2 | MIT (Copyright (c) 2022-present zh-lx) | `public/js/lib/pinyin-pro.js` (browser wrapper around the pinyin-pro CJS bundle; used by `scene-editor.html`) | `LICENSES/PinyinPro-LICENSE.txt` |
+
+The pinyin-pro MIT license text was obtained from the published package: `https://unpkg.com/pinyin-pro@3.29.2/LICENSE`. The bundled file's SHA-256 is `BCAE37D8052DBAD8E1CF1AB08D4C18E3AEF9278633AC942DF75617F05FB32E9E`.
+
+## 5. Creative content, images, and website assets
 
 - Story text, characters, scenes, settings, and CG artwork are provided by the project author unless otherwise noted; they are not third-party runtime libraries and are not MIT-licensed. See section 1 and the project README.
 - The lightweight Release package does **not** contain local CG image files. Its story data references remote PicGo URLs, which remain subject to the availability and terms of the image host.
 - The full offline portable package (which bundles local CG files) is not attached to the public Release; contact the author or join QQ group **132826396** to request it.
-- No separate third-party fonts or icon libraries are intentionally bundled outside the npm dependency tree and Node.js distribution. If you believe a notice is missing, please contact the author via the repository Issues or QQ group so it can be corrected.
+- No separate third-party fonts or icon libraries are intentionally bundled outside the npm dependency tree, the Node.js distribution, and the pinyin-pro library above. If you believe a notice is missing, please contact the author via the repository Issues or QQ group so it can be corrected.
 
-## 5. Source and verification
+## 6. Source and verification
 
 - Node.js license source: official `node-v25.2.1-win-x64.zip` from `https://nodejs.org/dist/v25.2.1/`.
 - MongoDB license files source: local MongoDB Community Server 8.2.7 installation (`LICENSE-Community.txt`, `THIRD-PARTY-NOTICES`, `MPL-2`, `README`).
 - Dependency inventory: `backend/package.json`, `backend/package-lock.json`, and the installed `backend/node_modules/*/package.json` in the portable package.
+- Frontend library source: `pinyin-pro@3.29.2` published package license (`https://unpkg.com/pinyin-pro@3.29.2/LICENSE`); bundled file `public/js/lib/pinyin-pro.js` (324,357 bytes).
 - These notices are provided for transparency and do not constitute legal advice. If you redistribute this project or the portable package, review the applicable third-party licenses yourself.

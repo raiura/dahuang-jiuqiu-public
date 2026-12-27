@@ -85,6 +85,8 @@ npm start
 
 请只连接隔离测试库，不要连接或修改作者生产库。开发/测试请使用自己的随机 `JWT_SECRET` 与密钥；真实密钥只放在本机 `.env` 或设置页，不要提交。项目不内置任何真实或测试 API Key。
 
+> **开发模式监听提醒**：便携启动器会设置 `HOST=127.0.0.1`；直接 `npm start` 且未设置 `HOST` 时，后端按 Node 默认行为监听所有网卡。开发时如不需要局域网访问，请设置 `HOST=127.0.0.1` 或用防火墙隔离，不要把开发端口暴露到不可信网络（当前版本默认管理员口令无改密入口）。
+
 提交改造前，运行公开仓机械检查（**仅源码仓提供，便携包内不含**）：
 
 ```powershell
@@ -122,7 +124,7 @@ node packaging/check-public-requires.js
 
 - **软件代码与说明文档**：采用 [MIT 许可证](LICENSE)。可自由使用、修改、合并、商用、闭源分发，只需保留版权声明与许可声明。
 - **大荒九丘创作内容**：故事文本、角色、场景、世界书、日程等设定数据（包括 `data/world/` 模板与 Release 故事导出），以及 CG 美术，除另有说明外由作者原创或提供，**不按 MIT 许可证再许可**；版权归作者或原权利人所有。它们随本项目/Release 一并提供，供下载者游玩、阅读与个人研究；不构成对创作内容的独立使用授权，其他用途请联系作者取得许可。
-- **第三方组件**：随 Release 附带的 Node.js、MongoDB 及 npm 依赖按各自许可证分发，详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 `LICENSES/`。
+- **第三方组件**：随 Release 附带的 Node.js、MongoDB、npm 依赖与前端库 `pinyin-pro`（MIT）按各自许可证分发，详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 `LICENSES/`。
 
 `LICENSE` 是标准 MIT 文本，不因上述范围说明而改变；创作内容与第三方组件不在 MIT 授权范围内。
 

@@ -9,7 +9,7 @@ AI conversations in Dahuang Jiuqiu require your own model service. The project d
 Default settings page in the portable package:
 
 ```text
-http://localhost:3100/user-settings.html
+http://127.0.0.1:3100/user-settings.html
 ```
 
 In source-code development mode, the default is `http://localhost:3000/user-settings.html`; if you changed the port, use the actual address shown in the startup window.

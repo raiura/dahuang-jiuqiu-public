@@ -32,7 +32,7 @@
 
 - **代码与文档**：采用 MIT License（见 [LICENSE](LICENSE)）。
 - **故事与 CG 等创作内容**：故事文本、角色、场景、世界书、日程等设定数据（含 `data/world/` 与 Release 故事导出）及 CG 美术，除另有说明外由作者原创或提供；版权归作者或原权利人所有，**不按 MIT 再许可**，也不构成独立素材使用授权。它们随项目/Release 分发，供游玩、阅读与个人研究；其他用途请联系作者取得许可。
-- **第三方组件**：Node.js、MongoDB Community Server、npm 依赖等按各自许可证分发。许可文本与声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 `LICENSES/`；MongoDB 使用 SSPL v1，项目代码本身不因此改为 SSPL。
+- **第三方组件**：Node.js、MongoDB Community Server、npm 依赖与前端库 `pinyin-pro` 等按各自许可证分发。许可文本与声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 `LICENSES/`；MongoDB 使用 SSPL v1，项目代码本身不因此改为 SSPL。
 - **作者立场**：README 中「AI 服务由用户自选」「数据归用户所有」是作者立场，**不是许可条款，也不是 MIT 的附加条件**；不遵守不影响 MIT 授权。
 
 ## 发布门

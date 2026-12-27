@@ -34,7 +34,7 @@
 
 - **Code and documentation**: licensed under the MIT License (see [LICENSE](LICENSE)).
 - **Creative content such as story and CG**: story text, characters, scenes, worldbooks, schedules, and other setting data (including `data/world/` and the Release story export), as well as CG artwork, are original to or provided by the author unless otherwise noted; copyright remains with the author or the respective rights holder; they are **not relicensed under MIT**, and this does not grant an independent authorization to use the material. They are distributed with the project/Release for play, reading, and personal study; for other uses, contact the author for permission.
-- **Third-party components**: Node.js, MongoDB Community Server, npm dependencies, and other components are distributed under their respective licenses. For license texts and notices, see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `LICENSES/`; MongoDB uses SSPL v1, and the project's own code does not thereby become SSPL.
+- **Third-party components**: Node.js, MongoDB Community Server, npm dependencies, the frontend library `pinyin-pro`, and other components are distributed under their respective licenses. For license texts and notices, see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `LICENSES/`; MongoDB uses SSPL v1, and the project's own code does not thereby become SSPL.
 - **Author positions**: “users choose their own AI service” and “data belongs to users” in the README are author positions, **not license terms and not additional conditions on MIT**; not following them does not affect the MIT grant.
 
 ## Release gate
