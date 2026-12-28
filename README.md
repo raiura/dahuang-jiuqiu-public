@@ -108,7 +108,7 @@ node packaging/check-public-requires.js
 | `data/world/` | 大荒九丘公开世界模板**快照（子集）**，不是完整运行库 |
 | 根目录 HTML | 山门、主界面、设置与编辑入口 |
 
-`data/world/` 只包含公开的 2026-12-26 世界模板快照（1 游戏 / 31 角色 / 130 场景 / 7 世界书 / 10 角色日程 / 2 历法 / 116 图库记录（109 个唯一图片 URL）/ 3 应物；**不含 `factions.json`**），与 Release 便携包里的完整故事导出不是同一份数据。安装后的运行库来自 Release 包内故事（10 势力 / 11,411 珠 / 131 场景 / 32 角色 / 8 世界书 / 5 应物 / 28 日程 / 108 个图库图位；导出清单 118 条含 10 条同图别名）。本体数据说明见源码仓 `data/world/README.md`（[English](https://gitee.com/light40boy/dahuang-jiuqiu-public/blob/master/data/world/README.en.md)）；便携包内不含该目录。
+`data/world/` 包含公开的 2026-12-26 世界模板快照（1 游戏 / 31 角色 / 130 场景 / 7 世界书 / 10 角色日程 / 2 历法 / 116 图库记录（109 个唯一图片 URL）/ 3 应物 / **10 势力**）。其中 `factions.json` 于 2026-12-28 自当前 MongoDB 原始文档补入，其余文件保持 12-26 快照；它与 Release 便携包里的完整故事导出不是同一份数据。安装后的运行库来自 Release 包内故事（10 势力 / 11,411 珠 / 131 场景 / 32 角色 / 8 世界书 / 5 应物 / 28 日程 / 108 个图库图位；导出清单 118 条含 10 条同图别名）。本体数据说明见源码仓 `data/world/README.md`（[English](https://gitee.com/light40boy/dahuang-jiuqiu-public/blob/master/data/world/README.en.md)）；便携包内不含该目录。
 
 ## 公开边界与长期维护
 

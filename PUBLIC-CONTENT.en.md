@@ -12,7 +12,7 @@
 ## What may be included
 
 - Backend, frontend, portable launcher, and story-package code.
-- The public world-template snapshot under `data/world/` (a 2026-12-26 subset, not the complete runtime database; it does not contain `factions.json`).
+- The public world-template snapshot under `data/world/` (a 2026-12-26 subset, not the complete runtime database; `factions.json` was added on 2026-12-28 from the current MongoDB raw documents).
 - Redacted configuration examples, public usage documentation, English documentation, and public architecture documentation.
 - For third-party runtime/dependency licenses, see `THIRD-PARTY-NOTICES.md` and `LICENSES/`.
 

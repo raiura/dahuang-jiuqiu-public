@@ -1,0 +1,1618 @@
+{
+  "timestamp": "2026-12-28T01:32:52.480Z",
+  "collection": "factions",
+  "count": 10,
+  "docs": [
+    {
+      "_id": "6a85ad32e56301e5aae193af",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "合欢宗",
+      "desc": "横跨西极极乐丘与北寒坊市的合欢道统，以情蛊、采补与魅惑为术；轩辕霓裳为合欢仙，银蕊为狐仙侍卫，林婉为近身侍女。",
+      "leaderId": "char_1778803384820",
+      "memberIds": [
+        "char_1778803384820",
+        "char_1779199549073",
+        "char_1778518486113",
+        "char_1797668049979"
+      ],
+      "headquarters": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou",
+      "factionType": "宗门",
+      "hexagram": "离为火",
+      "territory": {
+        "nodes": [
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/wenxiangshilou",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:47:59.678Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhanggongzhuxingyuan",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:48:08.399Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/lianxiange",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:48:15.418Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/nishangyuan",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:49:20.558Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/nishangyuan/mishi",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-09-02T16:47:47.296Z"
+          }
+        ],
+        "root": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/xiaohunshigulou"
+      },
+      "dynamics": {
+        "trend": "stable",
+        "lastShiftAt": "2026-09-27T07:03:05.214Z",
+        "shiftReason": "leader_move",
+        "gameTime": {
+          "origin": 1,
+          "epoch": 1,
+          "cycle": 1,
+          "era": 1,
+          "year": 1270000,
+          "month": 1,
+          "day": 2,
+          "hour": 10,
+          "elapsedHours": 22
+        }
+      },
+      "aggregationHint": {
+        "mode": "leader"
+      },
+      "createdAt": "2026-08-19T13:18:42.862Z",
+      "updatedAt": "2026-12-26T13:28:04.609Z",
+      "__v": 10,
+      "color": "#df2626",
+      "relationalFlags": [
+        {
+          "targetFactionId": "6a915af2e8a74a48808532b2",
+          "relationType": "归属/受庇护",
+          "strength": 0.9,
+          "constraints": [
+            "税金贡献于[大荒神朝]"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6ac7b4ea45694af4dc51ad53"
+        },
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193cc",
+          "relationType": "敌对",
+          "strength": 0.8,
+          "constraints": [
+            "碍于[大荒神朝]"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6ac7b4ea45694af4dc51ad54"
+        },
+        {
+          "targetFactionId": "6b1c237aaa400bdb6433bca8",
+          "relationType": "合作/对持",
+          "strength": 0.7,
+          "constraints": [
+            "西极霸主之争"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b20e4e386bc9cb6c1a5b22f"
+        },
+        {
+          "targetFactionId": "6b264265d702f81d891e3c17",
+          "relationType": "敌对",
+          "strength": 0.7,
+          "constraints": [],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a94f"
+        },
+        {
+          "targetFactionId": "6accdee20dbed3829ef715b8",
+          "relationType": "同场相遇",
+          "strength": 0.2,
+          "constraints": [],
+          "since": "2026-12-23T02:44:17.176Z",
+          "origin": "condensed",
+          "_id": "6b2b3581e736d359edd4e329"
+        },
+        {
+          "targetFactionId": "6accdee20dbed3829ef715b8",
+          "relationType": "侵入领地",
+          "strength": 0.7,
+          "constraints": [],
+          "since": "2026-12-26T13:28:04.609Z",
+          "origin": "condensed",
+          "_id": "6b2fc0e43239d9e6ac17fb5e"
+        }
+      ],
+      "memberRoles": [
+        {
+          "name": "合欢仙",
+          "meaning": "合欢宗最高执掌者。",
+          "ordinal": "第15任",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "欢喜散人",
+          "meaning": "合欢宗的长老阶层，属于高层长老。",
+          "ordinal": "第1任",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "狐仙侍卫",
+          "meaning": "轩辕霓裳的专属侍女，贴身护卫",
+          "ordinal": "第12任",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "近身侍女",
+          "meaning": "贴身服侍合欢宗高层的侍女。",
+          "ordinal": "第1任",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "内门弟子",
+          "meaning": "入内门修习合欢术法，得宗门真传",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "外门弟子",
+          "meaning": "外门听用，习基础合欢术法，待考录用",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        }
+      ],
+      "foundingTime": {
+        "year": 1250000,
+        "month": 2,
+        "day": 1,
+        "hour": 0
+      },
+      "isRogueCollective": false
+    },
+    {
+      "_id": "6a85ad32e56301e5aae193cc",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "落星剑宗",
+      "desc": "北寒落星丘剑修宗门，以寒剑、太上忘情与守宗为纲。陆苍雪任宗主，李长风为太上长老，叶孤寒为首席真传大弟子。",
+      "leaderId": "char_1778505118223",
+      "memberIds": [
+        "char_1778505118223",
+        "char_1788308096772",
+        "char_1796978027684"
+      ],
+      "headquarters": "dahuang/jiuqiu/qingqiu/luoxing",
+      "factionType": "宗门",
+      "hexagram": "坎为水",
+      "territory": {
+        "nodes": [
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/siguoya",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.180Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/shantang",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.180Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.180Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/xijianchi",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.180Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/tingxuelu",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.180Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/guxueya",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.180Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmen",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhushijie",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/lingshu",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/binglongmaidonghe",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong/piandian",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong/qindian",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/hanqinggong/zhengdian",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/shantang/chufang",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/shantang/houyuan",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/zongzhudadian",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/houdianjingshi",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/zongzhushufang",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmendadian/yingkedian",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/zongmen/lianjianping",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/tingxuelu/liwu",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/tingxuelu/waiwu",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/tingxuelu/houshanhantan",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-10-12T13:49:03.181Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yeweixuan/yeweixuandehouyuan",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-12-21T06:07:41.853Z"
+          }
+        ],
+        "root": "dahuang/jiuqiu/qingqiu/luoxing"
+      },
+      "dynamics": {
+        "trend": "stable",
+        "lastShiftAt": "2026-11-02T03:42:27.517Z",
+        "shiftReason": "leader_move",
+        "gameTime": {
+          "origin": 1,
+          "epoch": 1,
+          "cycle": 1,
+          "era": 1,
+          "year": 1270000,
+          "month": 3,
+          "day": 19,
+          "hour": 6,
+          "elapsedHours": 942
+        }
+      },
+      "aggregationHint": {
+        "mode": "leader"
+      },
+      "createdAt": "2026-08-19T13:18:42.889Z",
+      "updatedAt": "2026-12-21T06:07:41.856Z",
+      "__v": 10,
+      "color": "#26a7df",
+      "relationalFlags": [
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193af",
+          "relationType": "敌对",
+          "strength": 0.8,
+          "constraints": [
+            "碍于[大荒神朝]"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6ab51959ba95229461d5255b"
+        },
+        {
+          "targetFactionId": "6a915af2e8a74a48808532b2",
+          "relationType": "独立",
+          "strength": 0.2,
+          "constraints": [],
+          "since": null,
+          "origin": "manual",
+          "_id": "6ab51959ba95229461d5255c"
+        },
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193af",
+          "relationType": "领地侵入",
+          "strength": 0.7,
+          "constraints": [],
+          "since": null,
+          "origin": "manual",
+          "_id": "6ab51959ba95229461d5255d"
+        },
+        {
+          "targetFactionId": "6ab518b3ba95229461d52540",
+          "relationType": "渊源",
+          "strength": 0.9,
+          "constraints": [
+            "白帝剑宗已解散·剑种遥承"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6ab51959ba95229461d5255e"
+        },
+        {
+          "targetFactionId": "6accdee20dbed3829ef715b8",
+          "relationType": "管辖/庇护",
+          "strength": 0.6,
+          "constraints": [],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b20d8d586bc9cb6c1a5a572"
+        },
+        {
+          "targetFactionId": "6b264265d702f81d891e3c17",
+          "relationType": "观察和戒备",
+          "strength": 0.45,
+          "constraints": [
+            "北丘银豹族据霜月谷，邻近落星丘；银豹对人族修士怀有深仇"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a935"
+        }
+      ],
+      "memberRoles": [
+        {
+          "name": "宗主",
+          "meaning": "一宗之主·承衣钵掌剑宗",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "太上长老",
+          "meaning": "隐居不问事·然威信犹在",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "首席真传大弟子",
+          "meaning": "宗主亲定首徒·总理宗门事务",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "峰主",
+          "meaning": "执掌一峰·授业传道",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "真传弟子",
+          "meaning": "宗主亲传·承核心功法",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "内门弟子",
+          "meaning": "入内门·得真法",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "外门弟子",
+          "meaning": "外门听用·待考",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "杂役",
+          "meaning": "未入谱·供驱使",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        }
+      ],
+      "foundingTime": {
+        "year": 1268150,
+        "month": 2,
+        "day": 21,
+        "hour": 0
+      },
+      "isRogueCollective": false
+    },
+    {
+      "_id": "6a915af2e8a74a48808532b2",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "大荒神朝",
+      "desc": "中天轩辕丘的皇族神朝，以轩辕真血与中央秩序统御九丘；敬辰为神帝，承为太子，烈金为二皇子，彻为三皇子。",
+      "leaderId": "char_1788453822448",
+      "memberIds": [
+        "char_1788453822448",
+        "char_1788453794585",
+        "char_1796972262427",
+        "char_1789293485477"
+      ],
+      "headquarters": "dahuang/jiuqiu/zhongtian/xuanyuantian",
+      "factionType": "国家",
+      "hexagram": "坎为水",
+      "territory": {
+        "nodes": [
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/dongchengzhaimi",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:58:53.284Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/taiyidian",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:58:56.112Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/suqinwangfu",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:58:58.157Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/xuanyuanhuanggong",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:59:00.734Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/neiwusi",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:59:07.713Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/sanhuangzi",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:59:10.190Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/donggong",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:59:12.373Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/libu",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:59:14.778Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/liejinwangfu",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:59:17.071Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/zongzhengfu",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:59:20.477Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/bingbu",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:59:29.183Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian/qintianjian",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-28T09:59:35.304Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/beihanxingshengxingbu",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-29T08:57:35.944Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoufu",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-29T08:57:52.555Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/yizhan",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-29T08:57:56.429Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/luoxing/fangshi/zhenshoushifuya",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-29T08:58:00.707Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/zhongtian",
+            "kind": "scene",
+            "note": "",
+            "addedAt": "2026-08-30T13:15:30.370Z"
+          }
+        ],
+        "root": "dahuang/jiuqiu/zhongtian/xuanyuantian"
+      },
+      "dynamics": {
+        "trend": "stable",
+        "lastShiftAt": "2026-09-03T16:44:11.415Z",
+        "shiftReason": "leader_change",
+        "gameTime": null
+      },
+      "aggregationHint": {
+        "mode": "leader"
+      },
+      "createdAt": "2026-08-28T09:54:58.405Z",
+      "updatedAt": "2026-12-26T06:54:06.455Z",
+      "__v": 6,
+      "color": "#df7926",
+      "relationalFlags": [
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193af",
+          "relationType": "支配/归属/庇护",
+          "strength": 0.9,
+          "constraints": [],
+          "since": null,
+          "origin": "manual",
+          "_id": "6aabfc5665a7eb717a26ae46"
+        },
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193cc",
+          "relationType": "职能[收税,法律]",
+          "strength": 0.3,
+          "constraints": [
+            "非政治管辖"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6aabfc5665a7eb717a26ae47"
+        },
+        {
+          "targetFactionId": "6aabe1f9366bd7af59e26c4f",
+          "relationType": "同场相遇",
+          "strength": 0.2,
+          "constraints": [],
+          "since": null,
+          "origin": "manual",
+          "_id": "6aabfc5665a7eb717a26ae48"
+        },
+        {
+          "targetFactionId": "6b1c237aaa400bdb6433bca8",
+          "relationType": "敌对",
+          "strength": 0.6,
+          "constraints": [
+            "东北寂灭丘旧战与亲卫血债"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b20f56486bc9cb6c1a5b24d"
+        },
+        {
+          "targetFactionId": "6b264265d702f81d891e3c17",
+          "relationType": "无视",
+          "strength": 0,
+          "constraints": [],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a947"
+        },
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193af",
+          "relationType": "侵入领地",
+          "strength": 0.6,
+          "constraints": [],
+          "since": "2026-12-22T10:29:03.369Z",
+          "origin": "condensed",
+          "_id": "6b2a50ef43496588f7ae7a38"
+        },
+        {
+          "targetFactionId": "6aabe1f9366bd7af59e26c4f",
+          "relationType": "领地侵入",
+          "strength": 0.6,
+          "constraints": [],
+          "since": "2026-12-23T13:12:28.874Z",
+          "origin": "condensed",
+          "_id": "6b2bc8bc635b29414107ec8f"
+        },
+        {
+          "targetFactionId": "6b2a163275bfbfe66b2b1a20",
+          "relationType": "侵入领地",
+          "strength": 0.7,
+          "constraints": [],
+          "since": "2026-12-24T09:25:33.997Z",
+          "origin": "condensed",
+          "_id": "6b2ce50d493bad4066e7b072"
+        },
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193af",
+          "relationType": "领地侵入",
+          "strength": 0.6,
+          "constraints": [],
+          "since": "2026-12-24T13:04:54.012Z",
+          "origin": "condensed",
+          "_id": "6b2d1876d4073e2d0e1813fc"
+        },
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193af",
+          "relationType": "侵入合欢宗辖境",
+          "strength": 0.6,
+          "constraints": [],
+          "since": "2026-12-25T13:34:32.276Z",
+          "origin": "condensed",
+          "_id": "6b2e70e860532f7ba835fb8c"
+        },
+        {
+          "targetFactionId": "6accdee20dbed3829ef715b8",
+          "relationType": "领地侵入",
+          "strength": 0.7,
+          "constraints": [],
+          "since": "2026-12-26T06:05:34.599Z",
+          "origin": "condensed",
+          "_id": "6b2f592ee8927927f7272334"
+        },
+        {
+          "targetFactionId": "6b2a163275bfbfe66b2b1a20",
+          "relationType": "领地侵入",
+          "strength": 0.6,
+          "constraints": [],
+          "since": "2026-12-26T06:53:32.815Z",
+          "origin": "condensed",
+          "_id": "6b2f646c4b5e6495aeb58982"
+        },
+        {
+          "targetFactionId": "6accdee20dbed3829ef715b8",
+          "relationType": "侵入领地",
+          "strength": 0.7,
+          "constraints": [],
+          "since": "2026-12-26T06:54:06.455Z",
+          "origin": "condensed",
+          "_id": "6b2f648e4b5e6495aeb5bc13"
+        }
+      ],
+      "memberRoles": [
+        {
+          "name": "轩辕天帝",
+          "meaning": "大荒神朝的最高统治者",
+          "ordinal": "第45任",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "太子",
+          "meaning": "大荒神朝的未来储君",
+          "ordinal": "第1任",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "长公主",
+          "meaning": "大荒神朝轩辕天帝的女儿",
+          "ordinal": "第1任",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "二皇子",
+          "meaning": "轩辕敬辰之子，正宫皇后所出，烈金王",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "三皇子",
+          "meaning": "轩辕敬辰之子，妃子所出，三皇子彻",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        }
+      ],
+      "foundingTime": {
+        "year": 1210000,
+        "month": 2,
+        "day": 3,
+        "hour": 0
+      },
+      "isRogueCollective": false
+    },
+    {
+      "_id": "6aabe1f9366bd7af59e26c4f",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "散修",
+      "desc": "无中心势力·世界大势的观众席（TD-FACTIONREL-A·雷 2026-09-16 定音）",
+      "leaderId": null,
+      "memberIds": [
+        "char_1797757394956"
+      ],
+      "headquarters": "",
+      "factionType": "",
+      "color": "",
+      "hexagram": "",
+      "isRogueCollective": true,
+      "territory": {
+        "root": "",
+        "nodes": []
+      },
+      "dynamics": {
+        "trend": "stable",
+        "lastShiftAt": null,
+        "shiftReason": "",
+        "gameTime": null
+      },
+      "aggregationHint": {
+        "mode": "leader"
+      },
+      "memberRoles": [
+        {
+          "name": "隐世大能",
+          "meaning": "散修中的佼佼者实力强悍，但不喜争斗",
+          "ordinal": "1",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "七娘娘",
+          "meaning": "小十七之尊号；首位不借轩辕真血点化、仅凭自身修炼成就九尾天狐并登临真仙的狐仙，天下大势载其不赴仙班、久候不归人",
+          "ordinal": "2",
+          "scopeNote": "",
+          "color": ""
+        }
+      ],
+      "relationalFlags": [
+        {
+          "targetFactionId": "6b264265d702f81d891e3c17",
+          "relationType": "松散·觊觎",
+          "strength": 0.3,
+          "constraints": [
+            "散修各怀心思，觊觎银豹皮毛血骨者众"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a961"
+        }
+      ],
+      "createdAt": "2026-09-17T12:50:01.337Z",
+      "updatedAt": "2026-12-20T09:04:19.172Z",
+      "__v": 3,
+      "foundingTime": null
+    },
+    {
+      "_id": "6ab518b3ba95229461d52540",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "白帝剑宗",
+      "desc": "其起源传承几乎无法考证——本身即是十三金仙那个时代古老宗门的后世变体；本元之白帝剑宗，出世于成住之末（大荒历 1,221,000·第114会）。西极金位·白帝玄嚣传承。曾为九丘第一剑宗、大荒最强宗门——剑术无所不包，镇西极门户。宗门与斩荒殿双轨并立：宗主称「白帝传人」而不称白帝，掌剑道传承、日常宗务与普通妖魔剿灭；斩荒殿殿主即首席斩荒使，与宗主同位，专司镇压荒古圣体，不涉日常宗务与普通剿灭；斩荒使共七位，以北斗七星为道号与剑名。成住末期设斩荒殿：收难民、并宗产、镇魔口、发剑令、背骂名；殿主无名，以身为阙、以白帝金气为钉，镇当世荒古圣体于西极金穴，自此极盛骤衰。坏空初始，域外天魔与堕魔修士渐盛，白帝屡救屡损，救到无处再救，宣布解散。此后无人再见白帝门人出没西极——或散入天下做无名剑修，或封入金穴守旧钉，或只剩古剑令一系在外流浪。殿训：剑可折，荒不可敬。（已解散·历史势力·2026-09-24 雷嘱建档；2026-12-15 雷补双轨谱系）",
+      "leaderId": null,
+      "memberIds": [],
+      "headquarters": "",
+      "factionType": "宗门",
+      "color": "",
+      "hexagram": "",
+      "territory": {
+        "root": "dahuang/jiuqiu/xiji",
+        "nodes": []
+      },
+      "isRogueCollective": false,
+      "foundingTime": {
+        "year": 1221000,
+        "month": 1,
+        "day": 1,
+        "hour": 0
+      },
+      "dynamics": {
+        "trend": "stable",
+        "lastShiftAt": null,
+        "shiftReason": "",
+        "gameTime": null
+      },
+      "aggregationHint": {
+        "mode": "leader"
+      },
+      "memberRoles": [
+        {
+          "name": "白帝传人",
+          "meaning": "白帝剑宗宗主，自视为白帝玄嚣之传人而不称白帝；掌剑道传承、日常宗务与普通妖魔剿灭，与斩荒殿殿主地位相同",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "斩荒殿殿主",
+          "meaning": "即首席斩荒使，道号与剑名「天枢」（北斗七星之首）；与宗主地位相同，专司镇压荒古圣体，不插手宗门日常事务与普通剿灭",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "天璇斩荒使",
+          "meaning": "斩荒殿七位斩荒使之一，以北斗天璇为道号与剑名，专司镇荒",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "天玑斩荒使",
+          "meaning": "斩荒殿七位斩荒使之一，以北斗天玑为道号与剑名，专司镇荒",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "天权斩荒使",
+          "meaning": "斩荒殿七位斩荒使之一，以北斗天权为道号与剑名，专司镇荒",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "玉衡斩荒使",
+          "meaning": "斩荒殿七位斩荒使之一，以北斗玉衡为道号与剑名，专司镇荒",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "开阳斩荒使",
+          "meaning": "斩荒殿七位斩荒使之一，以北斗开阳为道号与剑名，专司镇荒",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "摇光斩荒使",
+          "meaning": "斩荒殿七位斩荒使之一，以北斗摇光为道号与剑名，专司镇荒",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "真传弟子",
+          "meaning": "宗门真传，承白帝剑意",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "外门弟子",
+          "meaning": "宗门普通弟子，随宗门修行与听用",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "古剑令传人",
+          "meaning": "白帝解剑后在外流浪的古剑令一系，承白帝遗意",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        }
+      ],
+      "relationalFlags": [
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193cc",
+          "relationType": "剑种传承",
+          "strength": 0.9,
+          "constraints": [
+            "北寒落星丘圣地藏西极剑种，落星剑由此有来路"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b211fda1c04b35e7bc86b1c"
+        },
+        {
+          "targetFactionId": "6b264265d702f81d891e3c17",
+          "relationType": "旧怨·已解散",
+          "strength": 0.3,
+          "constraints": [
+            "白帝剑宗旧以普通妖魔剿灭为务，今已解散"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a95c"
+        }
+      ],
+      "createdAt": "2026-09-24T12:33:55.733Z",
+      "updatedAt": "2026-12-19T13:53:34.139Z",
+      "__v": 2
+    },
+    {
+      "_id": "6accdee20dbed3829ef715b8",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "星落镇",
+      "desc": "北寒落星丘市镇，前身为落星剑宗山下坊市，历二百余年成镇。凡人与修士混居，亦有零星温顺妖族与半妖杂处；受落星剑宗管辖庇护，镇内有神朝镇守府旧址与合欢宗酒楼产业，近年随剑宗衰颓而市井转淡。",
+      "leaderId": null,
+      "memberIds": [
+        "char_1797039253423",
+        "char_1798218588937",
+        "char_1798218588938",
+        "char_1798218588939",
+        "char_1798218588940",
+        "char_1798218588941",
+        "char_1798218588942",
+        "char_1798218588943",
+        "char_1798218588944",
+        "char_1798218588945",
+        "char_1798218588946",
+        "char_1798218588947"
+      ],
+      "headquarters": "",
+      "factionType": "城市",
+      "color": "#7926df",
+      "hexagram": "",
+      "territory": {
+        "nodes": [],
+        "root": ""
+      },
+      "isRogueCollective": false,
+      "foundingTime": {
+        "year": 1268500,
+        "month": 5,
+        "day": 5,
+        "hour": 0
+      },
+      "dynamics": {
+        "trend": "stable",
+        "lastShiftAt": null,
+        "shiftReason": "",
+        "gameTime": null
+      },
+      "aggregationHint": {
+        "mode": "leader"
+      },
+      "memberRoles": [
+        {
+          "name": "镇长",
+          "meaning": "一镇之主，虚位或由落星剑宗委派（当前空缺）",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "坊市管事",
+          "meaning": "协理坊市主街商贾、市集与日常秩序",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "商户居民",
+          "meaning": "镇内营商、务工与定居的凡人、修士及温顺妖族、半妖",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        }
+      ],
+      "relationalFlags": [
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193cc",
+          "relationType": "管辖/庇护",
+          "strength": 1,
+          "constraints": [
+            "受落星剑宗管辖和保护"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6accdf930dbed3829ef71b16"
+        },
+        {
+          "targetFactionId": "6a915af2e8a74a48808532b2",
+          "relationType": "设官收税",
+          "strength": 0.3,
+          "constraints": [
+            "曾设镇守府收税，衰颓后渐废"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b211af01c04b35e7bc86a16"
+        },
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193af",
+          "relationType": "产业入驻",
+          "strength": 0.4,
+          "constraints": [
+            "怜香阁、闻香识味楼、销魂蚀骨楼在镇"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b211af01c04b35e7bc86a17"
+        },
+        {
+          "targetFactionId": "6b264265d702f81d891e3c17",
+          "relationType": "避让·戒备",
+          "strength": 0.3,
+          "constraints": [
+            "凡人避其族地与猎场，边缘猎户时有摩擦"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a93e"
+        }
+      ],
+      "createdAt": "2026-10-12T13:21:38.132Z",
+      "updatedAt": "2026-12-25T17:09:49.105Z",
+      "__v": 5
+    },
+    {
+      "_id": "6b1c237aaa400bdb6433bca8",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "万魔窟",
+      "desc": "万魔窟最初是噬血魔尊为搜集天才地宝与有益于自身功法的人或妖兽而建立的地下交易组织，由疯狂魔修、邪修与散修组成松散联盟。后经其统合与血腥清理，逐渐成形为今日万魔窟。",
+      "leaderId": "char_1796978072555",
+      "memberIds": [
+        "char_1796978072555"
+      ],
+      "headquarters": "dahuang/jiuqiu/xiji/wanmoku",
+      "factionType": "宗门",
+      "color": "#8b0000",
+      "hexagram": "火雷噬嗑",
+      "territory": {
+        "nodes": [
+          {
+            "sceneId": "dahuang/jiuqiu/xiji/wanmoku",
+            "kind": "scene",
+            "note": "万魔窟总坛",
+            "addedAt": "2026-12-11T16:23:22.388Z"
+          }
+        ],
+        "root": "dahuang/jiuqiu/xiji/wanmoku"
+      },
+      "isRogueCollective": false,
+      "foundingTime": {
+        "origin": 1,
+        "epoch": 1,
+        "cycle": 1,
+        "era": 1,
+        "year": 1266000,
+        "month": null,
+        "day": null,
+        "hour": null
+      },
+      "dynamics": {
+        "trend": "stable",
+        "lastShiftAt": "2026-12-11T16:23:22.420Z",
+        "shiftReason": "leader_change",
+        "gameTime": null
+      },
+      "aggregationHint": {
+        "mode": "leader"
+      },
+      "memberRoles": [
+        {
+          "name": "宗主",
+          "meaning": "万魔窟创始宗主，由噬血魔尊本人担任",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "长老",
+          "meaning": "辅佐宗主处理魔道事务",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "魔众",
+          "meaning": "万魔窟普通成员",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        }
+      ],
+      "relationalFlags": [
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193af",
+          "relationType": "合作/对持",
+          "strength": 0.7,
+          "constraints": [
+            "西极霸主之争"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b1c2388aa400bdb6433bcb5"
+        },
+        {
+          "targetFactionId": "6a915af2e8a74a48808532b2",
+          "relationType": "敌对",
+          "strength": 0.6,
+          "constraints": [
+            "东北寂灭丘旧战与亲卫血债"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b1c2388aa400bdb6433bcb6"
+        },
+        {
+          "targetFactionId": "6b264265d702f81d891e3c17",
+          "relationType": "敌对",
+          "strength": 0.7,
+          "constraints": [],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a956"
+        }
+      ],
+      "createdAt": "2026-12-11T16:23:22.399Z",
+      "updatedAt": "2026-12-19T13:53:34.135Z",
+      "__v": 5
+    },
+    {
+      "_id": "6b264265d702f81d891e3c17",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "北丘银豹族",
+      "desc": "北寒落星丘霜月谷的银豹妖族氏族，族长银凛，以血脉相系、极重亲族与旧仇。银豹皮毛、血骨筋肉皆为修士觊觎的补品，皮毛堪比上品法器；同阶修士须三至五人方敢猎杀成年银豹，凡人更避其族地与猎场。族人世代居霜月谷、以霜月林海为主要猎场，受南荒妖灵丘招揽而列名妖族，对人族修士怀有深仇。",
+      "leaderId": "char_1797673300534",
+      "memberIds": [
+        "char_1797673300534",
+        "char_1797675901882",
+        "char_1797679665763",
+        "char_1797680308810"
+      ],
+      "headquarters": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+      "factionType": "帮派",
+      "color": "#8fa3b8",
+      "hexagram": "风雷益",
+      "territory": {
+        "nodes": [
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu",
+            "kind": "scene",
+            "note": "族地家园",
+            "addedAt": "2026-12-19T08:37:57.600Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/yinbaozhuzhai",
+            "kind": "scene",
+            "note": "族长居所与议事之所",
+            "addedAt": "2026-12-19T08:37:57.600Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/zulingya",
+            "kind": "scene",
+            "note": "祖灵祭祀与试炼之地",
+            "addedAt": "2026-12-19T08:37:57.600Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/gukoushaoka",
+            "kind": "scene",
+            "note": "入谷哨卡",
+            "addedAt": "2026-12-19T08:37:57.600Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/yinbaodongku",
+            "kind": "scene",
+            "note": "族人起居洞窟",
+            "addedAt": "2026-12-19T08:37:57.600Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/lizhuashiping",
+            "kind": "scene",
+            "note": "砺爪操练石坪",
+            "addedAt": "2026-12-19T08:37:57.600Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/yuequan",
+            "kind": "scene",
+            "note": "谷中寒泉",
+            "addedAt": "2026-12-19T08:37:57.600Z"
+          },
+          {
+            "sceneId": "dahuang/jiuqiu/qingqiu/shuangyuegu/shouguzhong",
+            "kind": "scene",
+            "note": "战死者墓地",
+            "addedAt": "2026-12-19T08:37:57.600Z"
+          }
+        ],
+        "root": "dahuang/jiuqiu/qingqiu/shuangyuegu"
+      },
+      "isRogueCollective": false,
+      "foundingTime": {
+        "origin": 1,
+        "epoch": 1,
+        "cycle": 1,
+        "era": 1,
+        "year": 1269200,
+        "month": null,
+        "day": null,
+        "hour": null
+      },
+      "dynamics": {
+        "trend": "stable",
+        "lastShiftAt": "2026-12-19T09:41:40.643Z",
+        "shiftReason": "leader_change",
+        "gameTime": null
+      },
+      "aggregationHint": {
+        "mode": "leader"
+      },
+      "memberRoles": [
+        {
+          "name": "族长",
+          "meaning": "北丘银豹族之长，统领全族；现由银凛担任",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "长老",
+          "meaning": "辅佐族长、护族与对外联络；如银锋",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "族众",
+          "meaning": "北丘银豹族普通族人；如银霜、银月等",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        }
+      ],
+      "relationalFlags": [
+        {
+          "targetFactionId": "6b2673cccd94bb1239c37d68",
+          "relationType": "受招揽·列名妖族",
+          "strength": 0.55,
+          "constraints": [
+            "受南荒妖灵丘招揽而列名妖族，为妖族所承认"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a91c"
+        },
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193cc",
+          "relationType": "戒备",
+          "strength": 0.5,
+          "constraints": [
+            "银豹皮毛血骨被修士觊觎，族中旧仇未消"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a91d"
+        },
+        {
+          "targetFactionId": "6accdee20dbed3829ef715b8",
+          "relationType": "戒备",
+          "strength": 0.35,
+          "constraints": [
+            "凡人避其族地与猎场，边缘猎户时有摩擦"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a91e"
+        },
+        {
+          "targetFactionId": "6a915af2e8a74a48808532b2",
+          "relationType": "戒备",
+          "strength": 0.3,
+          "constraints": [
+            "对人族修士旧仇未消"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a91f"
+        },
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193af",
+          "relationType": "敌对",
+          "strength": 0.7,
+          "constraints": [],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a920"
+        },
+        {
+          "targetFactionId": "6b1c237aaa400bdb6433bca8",
+          "relationType": "敌对",
+          "strength": 0.7,
+          "constraints": [],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a921"
+        },
+        {
+          "targetFactionId": "6ab518b3ba95229461d52540",
+          "relationType": "戒备",
+          "strength": 0.3,
+          "constraints": [
+            "白帝剑宗旧以普通妖魔剿灭为务，今已解散"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a922"
+        },
+        {
+          "targetFactionId": "6aabe1f9366bd7af59e26c4f",
+          "relationType": "戒备",
+          "strength": 0.3,
+          "constraints": [
+            "人族散修亦在戒备之列"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a923"
+        }
+      ],
+      "createdAt": "2026-12-19T08:37:57.601Z",
+      "updatedAt": "2026-12-19T13:53:34.104Z",
+      "__v": 3
+    },
+    {
+      "_id": "6b2673cccd94bb1239c37d68",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "万妖盟",
+      "desc": "南荒妖灵丘的妖族同盟，由各个妖族共同组建，推举南域最强妖王玄龟老祖为首领。",
+      "leaderId": "char_1797682124811",
+      "memberIds": [
+        "char_1797682124811"
+      ],
+      "headquarters": "dahuang/jiuqiu/nanhuang",
+      "factionType": "帮派",
+      "color": "#6a5a8a",
+      "hexagram": "",
+      "memberRoles": [
+        {
+          "name": "首领",
+          "meaning": "万妖盟之首；由各族共推南域最强妖王玄龟老祖为首领",
+          "ordinal": "",
+          "scopeNote": "",
+          "color": ""
+        }
+      ],
+      "isRogueCollective": false,
+      "foundingTime": null,
+      "territory": {
+        "root": "dahuang/jiuqiu/nanhuang",
+        "nodes": []
+      },
+      "dynamics": {
+        "trend": "stable",
+        "lastShiftAt": "2026-12-19T12:08:44.860Z",
+        "shiftReason": "leader_change",
+        "gameTime": null
+      },
+      "aggregationHint": {
+        "mode": "leader"
+      },
+      "relationalFlags": [
+        {
+          "targetFactionId": "6b264265d702f81d891e3c17",
+          "relationType": "招揽·列名妖族",
+          "strength": 0.55,
+          "constraints": [
+            "北丘银豹族受南荒妖灵丘招揽而列名妖族"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b268c5eb18baa7e9076a929"
+        }
+      ],
+      "createdAt": "2026-12-19T12:08:44.782Z",
+      "updatedAt": "2026-12-21T06:07:41.862Z",
+      "__v": 2
+    },
+    {
+      "_id": "6b2a163275bfbfe66b2b1a20",
+      "gameId": "dahuang-jiuqiu-v3",
+      "name": "北丘萧家",
+      "desc": "北丘萧家是北寒落星丘非常古老的氏族，他们代代修习火系功法，实力强大。",
+      "leaderId": "char_1797757394956",
+      "memberIds": [
+        "char_1797757394956"
+      ],
+      "headquarters": "",
+      "factionType": "帮派",
+      "color": "#a6ff00",
+      "hexagram": "离为火",
+      "territory": {
+        "root": "",
+        "nodes": []
+      },
+      "isRogueCollective": false,
+      "foundingTime": {
+        "year": 1269000,
+        "month": 3,
+        "day": 2,
+        "hour": 0
+      },
+      "dynamics": {
+        "trend": "stable",
+        "lastShiftAt": "2026-12-22T09:07:40.449Z",
+        "shiftReason": "leader_change",
+        "gameTime": null
+      },
+      "aggregationHint": {
+        "mode": "leader"
+      },
+      "memberRoles": [
+        {
+          "name": "萧家家主",
+          "meaning": "萧家的最高掌权者",
+          "ordinal": "2",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "萧家少主",
+          "meaning": "萧家的未来家主候补",
+          "ordinal": "1",
+          "scopeNote": "",
+          "color": ""
+        },
+        {
+          "name": "萧家长老",
+          "meaning": "萧家掌握日常弟子训练和生意经营的长老",
+          "ordinal": "2",
+          "scopeNote": "",
+          "color": ""
+        }
+      ],
+      "relationalFlags": [
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193cc",
+          "relationType": "同盟",
+          "strength": 0.1,
+          "constraints": [
+            "和落星剑宗一起维护北寒落星丘的秩序"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b2ce378493bad4066e76897"
+        },
+        {
+          "targetFactionId": "6a915af2e8a74a48808532b2",
+          "relationType": "支配",
+          "strength": 0.5,
+          "constraints": [
+            "被大荒神朝监控和管理"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b2ce378493bad4066e76898"
+        },
+        {
+          "targetFactionId": "6b1c237aaa400bdb6433bca8",
+          "relationType": "敌对",
+          "strength": 0.6,
+          "constraints": [
+            "和万魔窟势不两立"
+          ],
+          "since": null,
+          "origin": "manual",
+          "_id": "6b2ce378493bad4066e76899"
+        },
+        {
+          "targetFactionId": "6a85ad32e56301e5aae193af",
+          "relationType": "同场相遇",
+          "strength": 0.2,
+          "constraints": [],
+          "since": "2026-12-25T07:37:13.949Z",
+          "origin": "condensed",
+          "_id": "6b2e1d2929e754896ab6af7d"
+        },
+        {
+          "targetFactionId": "6accdee20dbed3829ef715b8",
+          "relationType": "同场相遇",
+          "strength": 0.2,
+          "constraints": [],
+          "since": "2026-12-25T18:31:50.374Z",
+          "origin": "condensed",
+          "_id": "6b2eb696688c89cdca80f4de"
+        }
+      ],
+      "createdAt": "2026-12-22T06:18:26.980Z",
+      "updatedAt": "2026-12-25T18:31:50.374Z",
+      "__v": 4
+    }
+  ]
+}
