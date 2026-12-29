@@ -62,7 +62,9 @@ const api = { _callModel: _callModelDefault };
 // ── 台账（JSONL·失败静默·埋点永不阻塞主链）──────────────────────────────────
 function _logCheckpoint(entry) {
   try {
-    fs.appendFileSync(LOG_FILE, JSON.stringify({ ts: new Date().toISOString(), ...entry }) + '\n', 'utf8');
+    const f = require('../utils/logPath').logFilePath('decision-judge.log'); // 支持 DAHUANG_LOG_DIR 干净目录
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.appendFileSync(f, JSON.stringify({ ts: new Date().toISOString(), ...entry }) + '\n', 'utf8');
   } catch (_) { /* 静默 */ }
 }
 function _probe(point, msg) {
@@ -256,9 +258,11 @@ async function collectInputs({ gameId, saveId, characterId, beadId, changedYao =
   });
 
   // 记忆长廊（裁剪：她最近 N 颗珠的 summary·只取她自己的）
+  // ★TD-20261228-VOICE-TIMESEQ（P0-3）：改按游戏时间排序（原按现实 createdAt 会把日凝练珠与时辰珠交错成 5/7→5/6→5/7），
+  //   并剔除 `eventType:'message'`（当日原话由【近日传音】承担、跨日由【往日传音】承担，防重复与无日期话题偏置）。
   const { ChronicleV2 } = require('../models');
-  const recent = await ChronicleV2.find({ saveId, ownerType: 'character', ownerId: String(characterId) })
-    .sort({ createdAt: -1 }).limit(recentBeadLimit)
+  const recent = await ChronicleV2.find({ saveId, ownerType: 'character', ownerId: String(characterId), eventType: { $ne: 'message' } })
+    .sort({ 'spacetime.year': -1, 'spacetime.month': -1, 'spacetime.day': -1, 'spacetime.hour': -1, _id: -1 }).limit(recentBeadLimit)
     .select('entryId beadType summary spacetime').lean();
 
   // 身份卡（medium·★**照独白/感知链同一口径**：把存档级 houtian/yaoLastChange 合进角色再构建）
@@ -284,27 +288,20 @@ async function collectInputs({ gameId, saveId, characterId, beadId, changedYao =
     Logger.warn('[DecisionJudge] 身份卡降级（不阻塞）:', e.message);
   }
 
-  // ★2026-11-14（B-4 第一级·雷批「先给，看效果」）：【她知道的】——**只从珠子里长出来**（千目凝珠验证）。
-  //   ① 她自己的认出珠（`source=recognition`·`ownerId=她`）⇒ **亲见**
-  //   ② 她收到的传音（`message`·`messageMeta.toId=她`）⇒ **听说**
-  //   ★只读：不新增写口、不改任何珠形；★雷裁「软约束先不加」⇒ 本段只陈述"她知道什么+从哪知道"，不加"别全说"之类的约束。
-  //   ★空则不出现（不写空壳段）。
+  // ★TD-20261228-VOICE-TIMESEQ（Q1 丙案·撤原珠听说旁路）：【她知道的】**只保留「亲见」（认出珠）并补时间标签**。
+  //   ★只读：不新增写口、不改任何珠形；空则不出现（不写空壳段）。
+  //   原「听说」直捞 `toId=她` 最近 6 条 L1 原珠（无时间窗/无到达门/渲染丢 when/不看 condensedTo），
+  //   把 67 天前的「殿下也在行辕」当今日听说（3516 银蕊）。现整段撤除：
+  //   当日听说归【近日传音】（WM·未改），跨日听说归【往日传音】（voiceDayDigest 日结）。
   let known = [];
   try {
-    const { ChronicleV2 } = require('../models');
+    const { formatEventWhen } = require('./memoryGalleryFormatter');
     const recs = await ChronicleV2.find({
       saveId, ownerType: 'character', ownerId: String(characterId), source: 'recognition'
-    }).sort({ createdAt: -1 }).limit(6).select('objectAnchor summary spacetime').lean();
+    }).sort({ 'spacetime.year': -1, 'spacetime.month': -1, 'spacetime.day': -1, 'spacetime.hour': -1 }).limit(6).select('objectAnchor summary spacetime').lean();
     for (const r of recs) {
       const nm = (r.objectAnchor && r.objectAnchor.objectName) || '';
-      if (nm) known.push({ what: nm, how: '亲见', when: r.spacetime || null });
-    }
-    const heard = await ChronicleV2.find({
-      saveId, eventType: 'message', 'messageMeta.toType': 'character', 'messageMeta.toId': String(characterId)
-    }).sort({ createdAt: -1 }).limit(6).select('summary spacetime').lean();
-    for (const h of heard) {
-      const s = _cleanSummary(h.summary);
-      if (s) known.push({ what: s, how: '听说', when: h.spacetime || null });
+      if (nm) known.push({ what: nm, how: '亲见', when: r.spacetime || null, whenLabel: formatEventWhen(r.spacetime, gt) || '' });
     }
   } catch (e) {
     Logger.warn('[DecisionJudge] 已知素材读取降级（不阻塞）:', e.message);
@@ -401,6 +398,22 @@ async function collectInputs({ gameId, saveId, characterId, beadId, changedYao =
   }
   const xiangshu = _readDecisionXiangshu();
 
+  // ★TD-20261228-VOICE-TIMESEQ（P1-4）：跨日传音日结（复用唯一只读 builder `voiceDayDigest`·非当日近 8 日·无往来 ⇒ null）
+  //   位置纪律：放在 `voiceRecent` 块（T9/T10 源码钉 900 字符切片）之外，不在本段直接 `ChronicleV2.find`。
+  let voicePast = null;
+  try {
+    const D = require('./voiceDayDigest');
+    const vd = await D.buildVoiceDayDigest({ saveId, characterId, gameTime: gt, gameId, face: '判官' });
+    if (vd && vd.count > 0) {
+      voicePast = { text: `${vd.section}\n${(vd.lines || []).join('\n')}`, count: vd.count };
+    }
+  } catch (e) {
+    voicePast = null;
+    try {
+      require('../utils/probeLogger').probe('传音-往日结', `降级（判官取数失败 ⇒ 不注入）角色=${characterId} 因=${String((e && e.message) || '').slice(0, 60)}`);
+    } catch (_) { /* 埋点静默 */ }
+  }
+
   return {
     userId: save.userId || null,                           // ★AI 配置取自该用户（与独白链同源·见 judge）
     characterName,                                         // ★从 Character 取（不再落到裸 ID）
@@ -432,9 +445,10 @@ async function collectInputs({ gameId, saveId, characterId, beadId, changedYao =
     spatialToPlayer,
     // ★S2c：当日传音往来（复用 voiceWorkingMemory 同一 builder·无往来 ⇒ null）
     voiceRecent,
+    voicePast,                                             // ★TD-20261228-VOICE-TIMESEQ：跨日传音日结（无往来 ⇒ null）
     player: { sceneId: playerSceneId, sceneName: playerSceneName },
     playerMessage,                                         // ★2026-11-05（TD-20261104-VOICE-B2 · 雷裁乙）：玩家说的话（★回应路 · 进 prompt 的"她收到了你的话"段）
-    recentBeads: (recent || []).map(b => ({ entryId: b.entryId, beadType: b.beadType, summary: _cleanSummary(b.summary), spacetime: b.spacetime })),
+    recentBeads: (recent || []).map(b => ({ entryId: b.entryId, beadType: b.beadType, summary: _cleanSummary(b.summary), spacetime: b.spacetime, whenLabel: require('./memoryGalleryFormatter').formatEventWhen(b.spacetime, gt) || '' })),
     identityCard,
     known,                                                 // ★【她知道的】（亲见/听说·只从珠子长出来·2026-11-14）
     // ★★T5 读账（件①）：六爻净势（**只读**·`readYaoForces` 的返回原样）——
@@ -521,7 +535,7 @@ function _formatXiangshuLine(field) {
 }
 
 function buildPrompt(inputs) {
-  const { characterName, hour, hourLabel, yaoChange, triggerBead, nowSchedule, player, recentBeads, identityCard, forceLines, known, spatialToPlayer, voiceRecent, herActiveAction, herActualSceneId, herActualSceneName, xiangshu } = inputs;
+  const { characterName, hour, hourLabel, yaoChange, triggerBead, nowSchedule, player, recentBeads, identityCard, forceLines, known, spatialToPlayer, voiceRecent, voicePast, herActiveAction, herActualSceneId, herActualSceneName, xiangshu } = inputs;
   // ★缺锚必须**显式**（不许拿一个空表冒充材料·独白链"缺锚即幻觉"血案的同族纪律）
   const hasAnchor = Array.isArray(nowSchedule) && nowSchedule.length > 0;
   const scheduleTable = hasAnchor
@@ -533,7 +547,8 @@ function buildPrompt(inputs) {
   const beadLine = triggerBead
     ? `${triggerBead.beadType || '珠'}｜${triggerBead.summary || ''}${triggerBead.flesh ? `\n  正文摘要：${triggerBead.flesh}` : ''}`
     : '（未提供）';
-  const memory = (recentBeads || []).map(b => `  · [${b.beadType || '珠'}] ${b.summary}`).join('\n') || '  （无）';
+  // ★TD-20261228-VOICE-TIMESEQ（P0-3）：有 `whenLabel`（生产 collectInputs 恒给）⇒ 渲染日期标签；老测试桩缺省 ⇒ 回落旧格式不崩
+  const memory = (recentBeads || []).map(b => `  · [${b.beadType || '珠'}]${b.whenLabel ? `（${b.whenLabel}）` : ''} ${b.summary}`).join('\n') || '  （无）';
   // ★★T5 读账（件①）：**定性段**（★去数值化·只出爻名/侧向/成局）—— 无可说之爻 ⇒ 空串（整段省略）
   const qtext = _seams.formatForceLines(forceLines);
   // ★★F-49 甲案（令 §三甲案 · 2026-11-27）：【她此刻实际所在】——★**只陈述实际**。
@@ -606,14 +621,13 @@ function buildPrompt(inputs) {
     //   ★无可说之爻 ⇒ `qtext === ''` ⇒ 该行**不进 prompt**（不写"【后天之势】（无）"这种空壳）
     ...(qtext ? [qtext] : []),
     `【她最近的珠】\n${memory}`,
-    // ★2026-11-14（B-4 第一级·雷批「先给，看效果」）：【她知道的】——只陈述"她知道什么 + 从哪知道"，
-    //   **不加软约束**（雷裁：软约束先不加）；来源只有两种：亲见（她自己的认出珠）/ 听说（她收到的传音）。
-    //   空则不出现（不写空壳段）。
-    ...(known && known.length ? [`【她知道的】\n${known.map((k) => `· ${k.what}（${k.how}）`).join('\n')}`] : []),
-    // ★★TD-20261124-NPCTRAVEL-S2c（雷 2026-11-24「决断不能无根，经历和历史和珠子才是根」）：
-    //   当日传音往来（她与你的今天·新的在前）——复用 `voiceWorkingMemory` 同一 builder；
-    //   **无往来 ⇒ 整段不出**（不写空壳）；这是"她记得我们刚才说过什么"的唯一依据。
+    // ★TD-20261228-VOICE-TIMESEQ（Q1 丙案）：【她知道的】收敛为「亲见」+ 时间标签；空则不出现（不写空壳段）。
+    ...(known && known.length ? [`【她知道的】\n${known.map((k) => `· ${k.whenLabel ? `[${k.whenLabel}] ` : ''}${k.what}（${k.how}）`).join('\n')}`] : []),
+    // ★★TD-20261124-NPCTRAVEL-S2c（雷 2026-11-24）：当日传音往来——复用 `voiceWorkingMemory` 同一 builder（未改）。
     ...(voiceRecent && voiceRecent.text ? [voiceRecent.text] : []),
+    // ★★TD-20261228-VOICE-TIMESEQ（P1-4）：跨日传音日结（与【近日传音】相邻成「今天 / 过去几天」连续时间轴）；
+    //   无往来 ⇒ 整段不出（不写空壳）。跨日听说原珠旁路已由此段正道取代。
+    ...(voicePast && voicePast.text ? [voicePast.text] : []),
     // ★★S8 件乙：**她此刻手上在办的事**（有才出·无则整行不出现·守"无空壳"纪律）。
     ...(herActiveAction && herActiveAction.actionId
       ? [`【她正在办】${herActiveAction.kind === 'seek' ? '去见' : '去'}${herActiveAction.target}（${herActiveAction.status}${herActiveAction.remainChen != null ? `·还剩 ${herActiveAction.remainChen} 辰` : ''}）`]

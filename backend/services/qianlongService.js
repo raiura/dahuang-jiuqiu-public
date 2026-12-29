@@ -688,11 +688,17 @@ async function recall({ gameId, saveId, ownerId, ownerType, gameTime, limit, que
   //   ★投影取舍：framework 支不取 auraField（框架珠极少有向量；语义路 top 仍来自原 200 池，行为不回退）。
   const FRAMEWORK_POOL_CAP = 5000;
   const EVENT_POOL_CAP = 200;
+  // ★L-06 / P0-A 真机销账补（2026-12-28）：来路四池统一排除双污染键——与 memorySegmentService / rule-spatialAffinity 同口径。
+  //   此前 recall 未滤 taint，导致声明审计已隔离的珠经 qianlongRoadService.fetchRoad 从来路段直进 prompt（前门隔离、侧窗泄漏）。
   const recentPool = await models.ChronicleV2.find({
-    gameId, saveId, ownerType: owner, ownerId, qianlong: true
+    gameId, saveId, ownerType: owner, ownerId, qianlong: true,
+    'metadata.tainted': { $ne: true },
+    'metadata.claimsAudit.tainted': { $ne: true }
   }).sort({ layer: -1, createdAt: -1 }).limit(200).lean();
   const frameworkAll = await models.ChronicleV2.find({
-    gameId, saveId, ownerType: owner, ownerId, qianlong: true, eventType: { $ne: 'yaobian' }
+    gameId, saveId, ownerType: owner, ownerId, qianlong: true, eventType: { $ne: 'yaobian' },
+    'metadata.tainted': { $ne: true },
+    'metadata.claimsAudit.tainted': { $ne: true }
   }).sort({ layer: -1, createdAt: -1 }).limit(FRAMEWORK_POOL_CAP)
     .select('entryId layerType layer ageTag summary flesh spacetime eventType source createdAt yaoAnchor yaoChange yaoProfile').lean();
   // ★★TD-20261109-RECALL-ERA-FIX-2（雷 2026-11-09 14:0x 定音「开锚」·召回口径对齐会典 75 §七 F-1/F-2）：
@@ -700,7 +706,9 @@ async function recall({ gameId, saveId, ownerId, ownerType, gameTime, limit, que
   //   象数共振/爻位共振·会典 75 §二/P-2），本批先把"取数面"独立出来（语义臂沿用既有 queryText 路径），
   //   象数/爻位共振臂 = 后续 P-2（登记 #40）。
   const eventsAll = await models.ChronicleV2.find({
-    gameId, saveId, ownerType: owner, ownerId, qianlong: true, eventType: 'yaobian'
+    gameId, saveId, ownerType: owner, ownerId, qianlong: true, eventType: 'yaobian',
+    'metadata.tainted': { $ne: true },
+    'metadata.claimsAudit.tainted': { $ne: true }
   }).sort({ layer: -1, createdAt: -1 }).limit(EVENT_POOL_CAP).lean();
   // ★★TD-20261124-RELIDPAIR-RECALL（⑦）：owner 自己 outgoing 标签的**直接链接池**。
   //   只跨 owner 解这些 yaobianBeadId（entryId/materializedFrom），不开放任意跨 owner 检索、不引入 incoming-only；
@@ -721,7 +729,9 @@ async function recall({ gameId, saveId, ownerId, ownerType, gameTime, limit, que
   //   ⇒ 独立 find 池 + 直接并入 merged（绕开 pickRecallLayers·**不动层配额**·不影响既有召回）。
   const TOLD_POOL_CAP = 20;   // ★施工参数（转告珠稀疏·远小于 EVENT_POOL_CAP=200）
   const toldAll = await models.ChronicleV2.find({
-    gameId, saveId, ownerType: owner, ownerId, qianlong: true, eventType: 'told'
+    gameId, saveId, ownerType: owner, ownerId, qianlong: true, eventType: 'told',
+    'metadata.tainted': { $ne: true },
+    'metadata.claimsAudit.tainted': { $ne: true }
   }).sort({ layer: -1, createdAt: -1 }).limit(TOLD_POOL_CAP).lean();
   const _byEntry = new Map();
   for (const b of recentPool) _byEntry.set(String(b.entryId), b);
@@ -758,6 +768,35 @@ async function recall({ gameId, saveId, ownerId, ownerType, gameTime, limit, que
 
   const isEvent = b => b.eventType === 'yaobian';
   const isFramework = b => !isEvent(b);
+  // ★TD-20261228-REL-EVENT-FACTION-FLESH（件②b）：关系事件珠读侧派生关系注——
+  //   relationshipTags 是关系标签索引（yaobianBeadId 指模板正源），珠是展开事实；
+  //   按 entryId（正源在本档）或 materializedFrom（档内副本回指模板正源）命中索引，
+  //   给该条 yaobian 来路项附带 relationTag / relationTargetName 供渲染尾注（零写库、非关系珠零加键）。
+  const relTagByBeadId = new Map();
+  const rawRelTags = (ownerDocument && ownerDocument.doc && Array.isArray(ownerDocument.doc.relationshipTags))
+    ? ownerDocument.doc.relationshipTags : [];
+  for (const rt of rawRelTags) {
+    const bid = String((rt && rt.yaobianBeadId) || '').trim();
+    const tagText = String((rt && rt.tag) || '').trim();
+    const tid = String((rt && rt.targetCharId) || '').trim();
+    if (bid && tagText && tid) relTagByBeadId.set(bid, { tag: tagText, targetCharId: tid });
+  }
+  const relTargetNameMap = new Map();
+  if (relTagByBeadId.size) {
+    try {
+      const targetIds = [...new Set([...relTagByBeadId.values()].map(v => v.targetCharId))];
+      const refs = await require('./entityRefResolver').resolveMany(targetIds);
+      if (refs && typeof refs.forEach === 'function') {
+        refs.forEach((ref, k) => { if (ref && ref.name) relTargetNameMap.set(String(k), ref.name); });
+      }
+    } catch (_) { /* 目标名解析失败降级：无名不出尾注，不阻塞来路 */ }
+  }
+  const relNoteKeys = (b) => {
+    if (!b || b.eventType !== 'yaobian') return {};
+    const info = relTagByBeadId.get(String(b.entryId || '')) || relTagByBeadId.get(String(b.materializedFrom || ''));
+    if (!info) return {};
+    return { relationTag: info.tag, relationTargetName: relTargetNameMap.get(info.targetCharId) || '' };
+  };
   const eraStart = b => toTotalYears(b.spacetime || {});
   const byStartAsc = arr => [...arr].sort((a, b) => eraStart(a) - eraStart(b));
 
@@ -806,7 +845,8 @@ async function recall({ gameId, saveId, ownerId, ownerType, gameTime, limit, que
     // —— 供 perception.qianlongRoad 七字段白名单之外的爻色层透传 → 四渲染面"触及之爻+显影"行。
     yaoProfile: b.yaoProfile || null,
     yaoAnchor: b.yaoAnchor || null,
-    yaoChange: b.yaoChange || null
+    yaoChange: b.yaoChange || null,
+    ...relNoteKeys(b)
   });
 
   // 渲染序：运/会框架（由远及近）→ 世框架 → 年框架（TD-B V0·紧贴世段后——凡人只有年段、千岁只有世段，同角色不混出）→ 事件珠
@@ -1187,7 +1227,64 @@ function _ownerKey(ownerType, ownerId) {
   return `${ownerResolver.normalizeOwnerType(ownerType)}|${String(ownerId)}`;
 }
 
-async function materializeTemplateForSave({ gameId, saveId, gameTime }) {
+/** ★TD-20261228-MAT-FAST-RESTORE：分片物化 core/rest 合并用 fwStat 暂存（WeakMap 防污染返回四键契约） */
+const _matFwStatByResult = new WeakMap();
+
+/** 从 schedule 条目里读某 hour 的排班 location（兼容 POJO / Mongoose Map / entries 数组三种 baseSchedule） */
+function _scheduleLocAt(scheduleDoc, hour) {
+  const bs = scheduleDoc && scheduleDoc.baseSchedule;
+  if (!bs) return '';
+  let item = null;
+  if (typeof bs.get === 'function') item = bs.get(String(hour)) || bs.get(Number(hour)) || null;
+  else if (Array.isArray(bs)) {
+    const hit = bs.find(e => Array.isArray(e) && Number(e[0]) === Number(hour));
+    item = hit ? hit[1] : null;
+  } else item = bs[String(hour)] || bs[Number(hour)] || null;
+  if (!item) return '';
+  return String((typeof item === 'string' ? item : (item.location || item.sceneId || '')) || '').trim();
+}
+
+/**
+ * 纯函数：计算「开局核心 owner key 集」（开档响应前 await 的核心小包范围）
+ * 组成：本档玩家本人 UC + world 哨兵 + 开局位置前缀匹配的势力（及其成员角色）+ 开局 hour 排班恰在当前场景的角色。
+ * 与 'rest' 差集严格互补（互斥、并集 = 全部 owner），零跨分片双写。
+ */
+function _computeCoreOwnerKeys({ roles, playerUcId, currentLocation, hour, schedules = [] }) {
+  const loc = String(currentLocation || '').trim();
+  const coreFactionIds = new Set();
+  if (loc) {
+    const cands = [];
+    for (const r of (roles || [])) {
+      if (r.ownerType !== ownerResolver.OWNER_TYPE_FACTION) continue;
+      const hq = String(r.doc?.headquarters || '').trim();
+      if (!hq || hq.length < 6) continue;
+      if (loc === hq || loc.startsWith(hq + '/') || hq.startsWith(loc + '/')) cands.push({ id: String(r.doc._id), hqLen: hq.length });
+    }
+    // 多个候选势力只取最具体的（headquarters 最长者）所在势力群（同 hq 者一起收）
+    if (cands.length) {
+      const maxLen = Math.max(...cands.map(c => c.hqLen));
+      for (const c of cands) if (c.hqLen === maxLen) coreFactionIds.add(c.id);
+    }
+  }
+  const h = Number.isInteger(Number(hour)) ? Number(hour) : 0;
+  const schedCharIds = new Set();
+  for (const s of (Array.isArray(schedules) ? schedules : [])) {
+    if (!s || !s.characterId) continue;
+    if (loc && _scheduleLocAt(s, h) === loc) schedCharIds.add(String(s.characterId));
+  }
+
+  const keys = new Set();
+  for (const r of (roles || [])) {
+    const id = String(r.doc?._id || '');
+    if (r.ownerType === ownerResolver.OWNER_TYPE_WORLD) keys.add(_ownerKey(r.ownerType, id));
+    else if (r.ownerType === PLAYER_OWNER_TYPE && playerUcId && id === String(playerUcId)) keys.add(_ownerKey(r.ownerType, id));
+    else if (r.ownerType === ownerResolver.OWNER_TYPE_FACTION && coreFactionIds.has(id)) keys.add(_ownerKey(r.ownerType, id));
+    else if (r.ownerType === ownerResolver.OWNER_TYPE_CHARACTER && (coreFactionIds.has(String(r.doc?.factionId || '')) || schedCharIds.has(id))) keys.add(_ownerKey(r.ownerType, id));
+  }
+  return keys;
+}
+
+async function materializeTemplateForSave({ gameId, saveId, gameTime, materializeScope = 'all', priorResult = null }) {
   const models = require('../models');
   if (!gameId || !saveId || saveId === TEMPLATE_SAVE_ID) return { roles: 0, materialized: 0, computed: 0, skipped: 0 };
   // ★P2-8·D2：gameId 取**存档级**（存档自带 gameId；不新增 UserCharacter.gameId）+ 取玩家归属指针
@@ -1204,18 +1301,14 @@ async function materializeTemplateForSave({ gameId, saveId, gameTime }) {
     byOwner.get(key).push(t);
   }
   // 候选①：NPC（既有面·逐字零改变）
-  const chars = await models.Character.find({ gameId: saveGameId }).select('_id name characterName mingPan').lean();
+  const chars = await models.Character.find({ gameId: saveGameId }).select('_id name characterName mingPan factionId').lean();
   const roles = chars.map(ch => ({ ownerType: ownerResolver.OWNER_TYPE_CHARACTER, doc: ch }));
-  // 候选②：★P2-16·D6「**按"书"取**」（改前 = `save.data.userCharacter.characterId` = **按档** ⇒ 与 D6 不一致，
-  //   本批改按书；改前/改后证据见 P2-16 回执 §C.10）——取**该书（`saveGameId`）模板层里出现过的玩家 UC** 全集
-  //   （与"本档指向哪一个 UC"**无关**）：`UserCharacter` **无 `gameId` 字段**（D2 定音不加）⇒
-  //   "该书的玩家 UC" 只能由**模板层自身**给出（珠子键 = `ownerType='playerCharacter'` + `ownerId=UC._id`
-  //   + `saveId='__template__'` + `gameId=<书>`·D6 逐字）。
-  //   ★再按**档属主**（`UserSave.userId`）收口：不把他人的自定义角色物化进我的档。
-  const tplPlayerIds = [...new Set(templates
-    .filter(t => ownerResolver.normalizeOwnerType(t.ownerType) === PLAYER_OWNER_TYPE)
-    .map(t => String(t.ownerId))
-    .filter(Boolean))];
+  // 候选②：★UC-ISO-P1 选项甲修订（雷 2026-12-28「按照甲走 P1」+ 10:51 三层模型，取代 P2-16·D6「与档内指针无关按书混物化」）：
+  //   保留「按书隔离」（下方 templates 已按 saveGameId 本书过滤）与档属主 userId 守卫（ucQuery.userId 原样不动）；
+  //   同书候选玩家 UC **只取本档选定玩家（save.data.userCharacter.characterId）**，未选角色（中性档）不物化任何玩家模板珠；
+  //   其他玩家 UC 的模板珠留在 __template__ 正源各归各档，不再复制进本档桶。
+  const playerUcId = save?.data?.userCharacter?.characterId;
+  const tplPlayerIds = playerUcId ? [String(playerUcId)] : [];
   if (tplPlayerIds.length) {
     const ucQuery = { _id: { $in: tplPlayerIds } };
     if (save?.userId) ucQuery.userId = save.userId;
@@ -1228,7 +1321,6 @@ async function materializeTemplateForSave({ gameId, saveId, gameTime }) {
   //   ★登记（诚实）：这仍是"按档"的一条候选，但**不再是玩家候选的来源**——按书集合为空时才由它补位，
   //     且只可能走 compute/skip（copy 要求模板有珠 ⇒ 必已被候选②取到）。若 P3-g 裁定须"纯按书"，
   //     删掉本块即可（影响面 = M3 双源与 A3 开档锚对玩家失效）。
-  const playerUcId = save?.data?.userCharacter?.characterId;
   let playerUc = null;
   if (playerUcId) {
     //   ★P2-17：**同一道「档属主」守卫必须对称覆盖本候选**（判例㉑ 归一化必须对称·不许按来源打补丁）——
@@ -1244,7 +1336,7 @@ async function materializeTemplateForSave({ gameId, saveId, gameTime }) {
   //   （compute 支 ensureFactionFrameworkBeads 的锚与本命卦源）。幂等粒度不变：档内已有 faction 珠整 owner 跳
   //   （存量 19,986×6 档 faction 旧档天然跳过=self-contained·T4 旧档零扰动）。
   const factions = await models.Faction.find({ gameId: saveGameId, isRogueCollective: { $ne: true } })
-    .select('_id name hexagram foundingTime').lean();
+    .select('_id name hexagram foundingTime headquarters').lean();
   for (const f of factions) roles.push({ ownerType: ownerResolver.OWNER_TYPE_FACTION, doc: f });
   // 候选⑤：★TL-6（W4）：world 合成 owner（照 ownerResolver.resolveOwner world 合成先形——
   //   哨兵归属无集合无文档·doc 恒 {_id:'world', name:'天下'}；`WORLD_OWNER_ID`（原 :1421）同值同源）。
@@ -1266,12 +1358,41 @@ async function materializeTemplateForSave({ gameId, saveId, gameTime }) {
   });
   roles.length = 0;
   Array.prototype.push.apply(roles, dedupedRoles);
+  const allRolesLen = roles.length;
+
+  // ★TD-20261228-MAT-FAST-RESTORE：按需核心分片过滤（materializeScope 缺省 'all' 零改变原全量行为与针）
+  if (materializeScope === 'core' || materializeScope === 'rest') {
+    let currentLocation = '';
+    let hour = 0;
+    let schedules = [];
+    try {
+      const sCore = await models.UserSave.findById(saveId).select('data.worldState.currentLocation data.worldState.gameTime.hour').lean();
+      currentLocation = sCore?.data?.worldState?.currentLocation || '';
+      hour = sCore?.data?.worldState?.gameTime?.hour ?? 0;
+    } catch (_) { /* 缺省诚实：拿不到位置则核心仅玩家+world */ }
+    try {
+      if (models.CharacterSchedule && typeof models.CharacterSchedule.find === 'function') {
+        schedules = await models.CharacterSchedule.find({ gameId: saveGameId, $or: [{ saveId: String(saveId) }, { saveId: null }] }).lean();
+      }
+    } catch (_) { schedules = []; }
+    const coreKeys = _computeCoreOwnerKeys({ roles, playerUcId, currentLocation, hour, schedules });
+    const filtered = roles.filter(r => {
+      const k = _ownerKey(r.ownerType, r.doc._id);
+      return materializeScope === 'core' ? coreKeys.has(k) : !coreKeys.has(k);
+    });
+    roles.length = 0;
+    Array.prototype.push.apply(roles, filtered);
+  }
 
   const ChronicleService = require('./chronicleService');
   let materialized = 0, computed = 0, skipped = 0;
   // ★TL-6（W4·令 §四「S51 族全扩·带量 N=0 也打」）：faction/world 支分账（追加进 S51-开档物化针尾·
   //   带量口径：物化/现算按**珠数**计·跳按 owner 计——skip 无珠可计）
   const fwStat = { faction: { copy: 0, compute: 0, skip: 0 }, world: { copy: 0, compute: 0, skip: 0 }, object: { copy: 0, compute: 0, skip: 0 } };
+  // ★TD-20261228-MAT-FAST-RESTORE 件①：copy 支收集入参后分批 insertMany（与单颗 record 同走 _buildBead 构造），
+  //   消除 1.7 万颗逐颗串行单文档 insert 的 64~70s 网络往返瓶颈；计数在批量成功后按实插数累加。
+  const copyBatchItems = [];
+  let copyEntrySeq = 0;
   for (const role of roles) {
     const owner = role.ownerType;
     const ch = role.doc;
@@ -1294,7 +1415,10 @@ async function materializeTemplateForSave({ gameId, saveId, gameTime }) {
     const plan = planMaterializeRole(tpl.length, hasAnchor, !!gameTime, owner);
     if (plan.mode === 'copy') {
       for (const t of tpl) {
-        await ChronicleService.record({
+        // 预生成全局序号唯一 entryId（entryId 为 unique:true；同毫秒生成 1 万随机空间必撞生日悖论）——
+        // 保留 chnv2_<ts>_<seq>_<rand> 纯数字下划线段格式；_buildBead 优先采用 data.entryId。
+        const payload = {
+          entryId: `chnv2_${Date.now()}_${copyEntrySeq++}_${Math.floor(Math.random() * 100000)}`,
           gameId: saveGameId, saveId,
           layer: t.layer, layerType: t.layerType, spacetime: t.spacetime,
           ownerType: owner, ownerId,
@@ -1332,9 +1456,8 @@ async function materializeTemplateForSave({ gameId, saveId, gameTime }) {
           //   ★非空才传（空/缺省交 schema `default: []`）；★T53 差集锚夹具已给**非空**值
           //     （空 vs 空时 T53 对 `[]` **眼睛看不见**·P1 §四-E-②）。
           eventActorIds: (t.eventActorIds && t.eventActorIds.length) ? t.eventActorIds : undefined
-        });
-        materialized++;
-        if (fwStat[owner]) fwStat[owner].copy++;   // ★TL-6：带量按珠计（跳按 owner 计·对账口径见针尾注）
+        };
+        copyBatchItems.push({ ownerType: owner, payload });
       }
     } else if (plan.mode === 'compute') {
       // M3 双源兜底：模板无珠→现算直产（源=现算）——归并前新档不空来路
@@ -1372,7 +1495,49 @@ async function materializeTemplateForSave({ gameId, saveId, gameTime }) {
       }
     }
   }
+  // ★TD-20261228-MAT-FAST-RESTORE 件①：copy 候选统一分批落库（每批 1000 颗）。
+  //   同构保证：_buildBead 与 record 为同一纯函数构造器（含 beadManifest/yaoProfile/experienceMeta/白名单清理），
+  //   insertMany 默认 validateBeforeInsert 走同一 schema 校验；不用旧 recordBatch 因其会额外写 prevBeadId；
+  //   qianlong:true 在 _scheduleCondensation 首行豁免，故逐颗 record 原本也无凝练侧链触发。
+  const MAT_INSERT_CHUNK = 1000;
+  for (let i = 0; i < copyBatchItems.length; i += MAT_INSERT_CHUNK) {
+    const slice = copyBatchItems.slice(i, i + MAT_INSERT_CHUNK);
+    const docs = slice.map(x => ChronicleService._buildBead(x.payload));
+    const inserted = await models.ChronicleV2.insertMany(docs, { ordered: true });
+    const nIns = Array.isArray(inserted) ? inserted.length : docs.length;
+    materialized += nIns;
+    const byOt = {};
+    for (const x of slice) byOt[x.ownerType] = (byOt[x.ownerType] || 0) + 1;
+    for (const ot of Object.keys(byOt)) {
+      if (fwStat[ot]) fwStat[ot].copy += byOt[ot];
+    }
+  }
+
   const { probe } = require('../utils/probeLogger');
+  const outStat = { roles: roles.length, materialized, computed, skipped };
+  if (materializeScope === 'core') {
+    // 核心小包阶段：只打核心就绪针，不打 S51-开档物化（保 S51 针「全量物化完成」原语义不误判）
+    _matFwStatByResult.set(outStat, fwStat);
+    if (materialized || computed) {
+      probe('S51-核心物化就绪', `档=${saveId} 核心owner=${roles.length} 物化=${materialized} 现算=${computed} 跳过=${skipped}`);
+    }
+    return outStat;
+  }
+  if (materializeScope === 'rest') {
+    const prev = priorResult || { roles: 0, materialized: 0, computed: 0, skipped: 0 };
+    const pFw = _matFwStatByResult.get(prev) || null;
+    const mTot = materialized + (prev.materialized || 0);
+    const cTot = computed + (prev.computed || 0);
+    const sTot = skipped + (prev.skipped || 0);
+    const fwMerge = (k, field) => fwStat[k][field] + (pFw ? (pFw[k] ? pFw[k][field] : 0) : 0);
+    if (mTot || cTot) {
+      probe('S51-开档物化', `档=${saveId} 角色=${allRolesLen} 源=模板|现算 物化=${mTot} 现算=${cTot} 跳过=${sTot}`
+        + ` 势力=物化${fwMerge('faction', 'copy')}/现算${fwMerge('faction', 'compute')}/跳${fwMerge('faction', 'skip')}`
+        + ` 天下=物化${fwMerge('world', 'copy')}/现算${fwMerge('world', 'compute')}/跳${fwMerge('world', 'skip')}`
+        + ` 应物=物化${fwMerge('object', 'copy')}/现算${fwMerge('object', 'compute')}/跳${fwMerge('object', 'skip')}`);
+    }
+    return outStat;
+  }
   if (materialized || computed) {
     // ★TL-6（W4·令 §四 S51 族全扩）：针尾追加 faction/world 分账带量（0 也打·按 ownerType 可分解对账；
     //   角色/玩家支原针文逐字未动·仅追加字段）
@@ -1382,7 +1547,7 @@ async function materializeTemplateForSave({ gameId, saveId, gameTime }) {
       // ★TD-20261108-YINGWU-Y3（件③·令 §三.2）：应物支分账（破"恒打含 0"缺口·与 faction/world 同式）。
       + ` 应物=物化${fwStat.object.copy}/现算${fwStat.object.compute}/跳${fwStat.object.skip}`);
   }
-  return { roles: roles.length, materialized, computed, skipped };
+  return outStat;
 }
 
 /**
@@ -2377,6 +2542,7 @@ module.exports = {
   // ★TD-QIANLONG-GAPS（2026-09-13）：缺口盘点唯一判据（只读·纯函数）
   computeQianlongGaps,
   materializeTemplateForSave,
+  _computeCoreOwnerKeys,
   planMaterializeRole,
   syncTemplateToSave,
   toFlatSpacetime,

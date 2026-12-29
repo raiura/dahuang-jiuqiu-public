@@ -1018,9 +1018,15 @@ class CondenserQueue {
    * 凝练珠丢卦象标签（1 月手动脚本四角色都有，3 月新链路只剩有对话珠的林婉）。
    * 本命卦是角色固有属性，不该取决于当月素材——缺省时从 Character.congenital 回填。
    */
-  async _applyCharacterHexagramFallback(task, condensed) {
+  async _applyCharacterHexagramFallback(task, condensed, opts = null) {
     if (task.ownerType !== 'character' || !condensed) return;
     if (condensed.yaoProfile?.hexagram) return;
+    // TD-20261229-FIELD-RESONANCE 实验：仅显式 opts.fieldResonance 且给事件卦时优先事件卦，默认不传第3参零变化
+    if (opts && opts.fieldResonance === true && opts.eventHex) {
+      condensed.yaoProfile = { ...(condensed.yaoProfile || {}), hexagram: opts.eventHex };
+      condensed.beadManifest = { ...(condensed.beadManifest || {}), aura: { ...(condensed.beadManifest?.aura || {}), hexagram: opts.eventHex } };
+      return;
+    }
     try {
       const doc = await models.Character.findById(task.ownerId).select('congenital.hexagram').lean();
       const hexName = doc?.congenital?.hexagram?.name;

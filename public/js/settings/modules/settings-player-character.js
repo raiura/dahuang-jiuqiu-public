@@ -48,10 +48,10 @@
         `;
     }
 
-    function renderCharacterCard(character) {
+    function renderCharacterCard(character, sourceNote) {
         const name = escapeHtml(character.name || '未命名');
         const title = escapeHtml(character.title || '');
-        const avatar = escapeHtml(character.visual?.avatar || '');
+        const avatar = escapeHtml(character.visual?.avatar || character.avatar || '');
         const gender = escapeHtml(character.gender || '未知');
         const age = character.age != null ? String(character.age) : '未知';
         const personality = escapeHtml(character.core?.personality || '未设置');
@@ -62,7 +62,11 @@
             ? `<div style="margin-top: 12px; font-size: 12px; color: var(--text-secondary);">☯ 本命卦：${escapeHtml(hexagram)}</div>`
             : '';
 
+        const noteHtml = sourceNote
+            ? `<div style="margin-bottom:10px; padding:8px 12px; border-radius:6px; background:rgba(138,109,59,0.12); border:1px solid rgba(138,109,59,0.3); font-size:12px; color:var(--text-secondary);">📌 ${escapeHtml(sourceNote)}</div>`
+            : '';
         return `
+            ${noteHtml}
             <div class="card player-character-card" data-player-char-id="${character._id || character.id || ''}" style="cursor: pointer;">
                 <div class="card-header" style="display:flex; align-items:center; gap: 15px;">
                     ${avatar ? `<img src="${avatar}" alt="avatar" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary);">` : '<div style="width:64px;height:64px;border-radius:50%;background:rgba(138,109,59,0.2);display:flex;align-items:center;justify-content:center;font-size:28px;">👤</div>'}
@@ -113,47 +117,71 @@
             </div>
         `;
 
-        try {
-            const result = await window.API.get('/user-characters/active');
-            if (result.success && result.data) {
-                container.innerHTML = renderCharacterCard(result.data);
-                // ★D7d（Y-6 体质格·编辑三处之二）：玩家角色摘要页入口（档级编辑·内部可选存档）
-                try {
-                    const cBtn = container.querySelector('#dh-player-constitution-btn');
-                    if (cBtn && window.DHConstitution) {
-                        cBtn.addEventListener('click', (e) => {
-                            e.stopPropagation();
-                            window.DHConstitution.open({
-                                gameId: window.gameId || localStorage.getItem('galgame_current_game_id') || '',
-                                characterName: result.data.name || '玩家角色'
-                            });
-                        });
-                    }
-                } catch (e) { console.warn('[SettingsPlayerCharacter] 体质格入口挂载失败:', e && e.message); }
-                const card = container.querySelector('.player-character-card');
-                if (card) {
-                    card.addEventListener('click', () => {
-                        if (window.settingsRightPanel && typeof window.settingsRightPanel.selectObject === 'function') {
-                            window.settingsRightPanel.selectObject({
-                                type: 'player-character',
-                                title: result.data.name || '玩家角色',
-                                icon: '👤',
-                                data: result.data
-                            }, 'player');
-                        }
-                    });
+        // ★UC-ISO P1 第2批：优先按「当前游戏档」读取档内玩家角色卡（按档隔离）；
+        //   无当前档 / 档内无角色卡 / 读取失败 ⇒ 才回退全局模板摘要，并明确标明「模板摘要」防误读。
+        let displayData = null;
+        let sourceNote = '';
+        let currentSaveId = '';
+        try { currentSaveId = localStorage.getItem('galgame_current_save_id') || ''; } catch (_) { currentSaveId = ''; }
+
+        if (currentSaveId) {
+            try {
+                const rSave = await window.API.get('/user/character-card?saveId=' + encodeURIComponent(currentSaveId));
+                if (rSave && rSave.success && rSave.data && rSave.data.name) {
+                    displayData = rSave.data;
+                    sourceNote = '当前游戏档（…' + String(currentSaveId).slice(-8) + '）角色卡 · 按存档隔离读取';
                 }
-            } else {
-                container.innerHTML = renderEmptyState();
+            } catch (_) { /* 档内无卡（如 404）⇒ 落入下方模板摘要回退 */ }
+        }
+
+        if (!displayData) {
+            try {
+                const rTpl = await window.API.get('/user-characters/active');
+                if (rTpl && rTpl.success && rTpl.data) {
+                    displayData = rTpl.data;
+                    sourceNote = '模板摘要（全局角色模板 · 非按当前存档角色卡读取）';
+                }
+            } catch (error) {
+                console.error('[SettingsPlayerCharacter] 加载玩家角色模板摘要失败:', error);
             }
-        } catch (error) {
-            console.error('[SettingsPlayerCharacter] 加载玩家角色失败:', error);
+        }
+
+        if (!displayData) {
             container.innerHTML = renderEmptyState();
+            return;
+        }
+
+        container.innerHTML = renderCharacterCard(displayData, sourceNote);
+        // ★D7d（Y-6 体质格·编辑三处之二）：玩家角色摘要页入口（档级编辑·内部可选存档）
+        try {
+            const cBtn = container.querySelector('#dh-player-constitution-btn');
+            if (cBtn && window.DHConstitution) {
+                cBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    window.DHConstitution.open({
+                        gameId: window.gameId || localStorage.getItem('galgame_current_game_id') || '',
+                        characterName: displayData.name || '玩家角色'
+                    });
+                });
+            }
+        } catch (e) { console.warn('[SettingsPlayerCharacter] 体质格入口挂载失败:', e && e.message); }
+        const card = container.querySelector('.player-character-card');
+        if (card) {
+            card.addEventListener('click', () => {
+                if (window.settingsRightPanel && typeof window.settingsRightPanel.selectObject === 'function') {
+                    window.settingsRightPanel.selectObject({
+                        type: 'player-character',
+                        title: displayData.name || '玩家角色',
+                        icon: '👤',
+                        data: displayData
+                    }, 'player');
+                }
+            });
         }
     }
 
     function initPlayerCharacterPage() {
-        loadActivePlayerCharacter();
+        return loadActivePlayerCharacter();
     }
 
     function onPlayerCharacterPageShow() {

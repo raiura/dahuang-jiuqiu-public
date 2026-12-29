@@ -212,6 +212,13 @@ class CharacterService {
             for (const k of _scalarPin) {
               if (saveUc[k] !== undefined && saveUc[k] !== null) fullChar[k] = saveUc[k];
             }
+            // ★UC-ISO-P1（雷 10:51 三层模型）：prompt/位置/灵根/功法属模板设定，以档内快照为准——
+            //   快照未落该键视同本档未设（空/undefined），不再实时回读全局 UC 模板自动改老档；
+            //   仅「同角色模板同步」把新值写入快照后，本档才更新（prompt 落库缺口已在 characterCard.js 修复）。
+            fullChar.prompt = (saveUc.prompt !== undefined && saveUc.prompt !== null) ? saveUc.prompt : '';
+            for (const _k of ['location', 'spiritRoot', 'cultivationMethod']) {
+              fullChar[_k] = (saveUc[_k] !== undefined && saveUc[_k] !== null) ? saveUc[_k] : undefined;
+            }
             for (const k of ['core', 'congenital', 'mingPan', 'observationProtocol']) {
               const v = saveUc[k];
               if (v && typeof v === 'object' && Object.keys(v).length > 0) fullChar[k] = v;
@@ -239,8 +246,11 @@ class CharacterService {
           }
 
           if (saveUc.name) {
-            // 回退：通过 userId + name + isActive 匹配
-            fullChar = await UserCharacter.findOne({ userId, name: saveUc.name, isActive: true });
+            // ★TD-20261228-UC-ISO-P0：去掉 isActive 过滤——同名多 UC 时按 isActive 挑模板会把账号全局激活角色
+            //   当本档玩家合并进来。只在「本用户下同名 UC 唯一」时才回查合并；多个同名不猜，回退档内快照 saveUc。
+            const candidates = await UserCharacter.find({ userId, name: saveUc.name });
+            const list = Array.isArray(candidates) ? candidates : [];
+            fullChar = list.length === 1 ? list[0] : null;
           }
 
           if (fullChar) {
@@ -255,9 +265,12 @@ class CharacterService {
           Logger.warn(`[CharacterService.getUserCharacter] 存档引用的角色 "${saveUc.name}" 在 UserCharacter 集合中未找到，降级返回存档数据`);
           return saveUc;
         }
+        // ★TD-20261228-UC-ISO-P0：传了 saveId 的按档调用，若档不存在或档内无 userCharacter 快照（falsy），
+        //   一律返回 null，绝不落入下方全局 isActive / 最近创建角色冒充本档玩家（防错角色进 prompt 与落珠归属）。
+        return null;
       }
 
-      // 2. 回退到全局 UserCharacter
+      // 2. 回退到全局 UserCharacter（仅未传 saveId 的纯模板预览/无档试聊路径可达）
       const UserCharacter = getUserCharacterModel();
       let userChar = await UserCharacter.findOne({
         userId: userId,

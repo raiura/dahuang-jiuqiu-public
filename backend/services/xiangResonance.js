@@ -46,8 +46,134 @@ const DEFAULT_LAYER_WEIGHTS = {
   phaseEcho: 0.15   // TD-QIANLONG P-4b：相位呼应启用（归一化会把既有层权重等比缩放·应知悉）
 };
 
-/** 扫描上限 */
-const SCAN_LIMIT = 1000;
+/** 扫描上限（2026-12-29 雷定音召回底座修复：候选限 layer 1~4 排除世/运/会框架壳后，3516 L1~L4 约 3968 颗 ⇒ 5000 全池覆盖不再截冷层） */
+const SCAN_LIMIT = 5000;
+
+/** 八卦名表（仅用于把 `lookupHexagram` 短名映射到与珠上 `yaoProfile.hexagram` 一致的 `alias` 全名） */
+const _TRIGRAM_NAMES = ['乾', '兑', '离', '震', '巽', '坎', '艮', '坤'];
+let _hexAliasMap = null;
+function getHexAliasMap() {
+  if (_hexAliasMap) return _hexAliasMap;
+  _hexAliasMap = new Map();
+  try {
+    const ce = require('./celestialEngine');
+    for (const u of _TRIGRAM_NAMES) {
+      for (const l of _TRIGRAM_NAMES) {
+        const r = ce.lookupHexagram(u, l);
+        if (r && r.alias) {
+          if (r.name) _hexAliasMap.set(r.name, r.alias);
+          _hexAliasMap.set(r.alias, r.alias);
+        }
+      }
+    }
+  } catch (_) { /* 映射表不可用时按原串返回 */ }
+  return _hexAliasMap;
+}
+
+/** 短卦名（如「井」）→ 珠上常用全名（如「水风井」）；已是全名原样返回 */
+function toAliasHexName(hex) {
+  if (!hex || typeof hex !== 'string') return '';
+  return getHexAliasMap().get(hex) || hex;
+}
+
+/**
+ * 派生某游戏时刻的天象卦全名（只读纯函数 · 权威 `celestialEngine` · 供传音/空壳卦候选只读派生卦位）
+ * 传音无 `yaoProfile` 时按发信时刻天象卦打分（雷 2026-12-29 定音 B 组「事件打上了卦象」只读派生、不回写库）。
+ */
+function deriveHexAtSpacetime(sp, cache = null) {
+  if (!sp || !Number.isFinite(Number(sp.year)) || !Number.isFinite(Number(sp.hour))) return '';
+  const key = `${sp.year}-${sp.month}-${sp.day}-${sp.hour}`;
+  if (cache && cache.has(key)) return cache.get(key);
+  let full = '';
+  try {
+    const ce = require('./celestialEngine');
+    const hour = Math.max(0, Math.min(11, Math.trunc(Number(sp.hour))));
+    const cel = ce.deriveCurrentCelestial({ ...sp, hourIndex: hour, lunarDay: sp.day || 1 }, [], []);
+    const hHex = ce.deriveHourHexagram(hour).hex;
+    // composite.trigram 为主成内卦；与 deriveHourHexagram 外卦经权威 lookupHexagram 合成，转 alias 全名
+    const r = ce.lookupHexagram(cel.composite.trigram, hHex) || ce.lookupHexagram(hHex, cel.composite.trigram);
+    full = r?.alias || toAliasHexName(cel.composite.hexagram) || '';
+  } catch (_) { full = ''; }
+  if (cache) cache.set(key, full);
+  return full;
+}
+
+/**
+ * 构造「当前此刻此地场域/天象卦」查询珠（主共振查询源，替代单纯「她最近凝练珠」） */
+function buildMomentHexQueryBead(gameTime) {
+  const hex = deriveHexAtSpacetime(gameTime);
+  if (!hex) return null;
+  return { spacetime: gameTime, yaoProfile: { hexagram: hex } };
+}
+
+/** TD-20261229-FIELD-RESONANCE（实验）：统一场域卦名解析，兼容字符串 / {name} / {spatial:{name}} / {composite:{name}} */
+function resolveFieldHexName(raw) {
+  if (!raw) return '';
+  if (typeof raw === 'string') return raw.trim();
+  if (typeof raw !== 'object') return '';
+  if (typeof raw.fieldHexName === 'string' && raw.fieldHexName.trim()) return raw.fieldHexName.trim();
+  const sp = raw.spatial && typeof raw.spatial.name === 'string' ? raw.spatial.name.trim() : '';
+  if (sp) return sp;
+  const nm = typeof raw.name === 'string' ? raw.name.trim() : '';
+  if (nm) return nm;
+  const cp = raw.composite && typeof raw.composite.name === 'string' ? raw.composite.name.trim() : '';
+  return cp || '';
+}
+
+/** 场域卦的卦宫五行（供场域层五行相生判断用，区别于查询角色自身卦宫） */
+function fieldPalaceElement(fieldHexName) {
+  if (!fieldHexName) return '';
+  try {
+    return xiangshuField.palaceElementOf(fieldHexName) || '';
+  } catch (_) { return ''; }
+}
+
+/**
+ * TD-20261229-FIELD-RESONANCE 场域层评分（纯函数，仅显式 options.layers 含 'fieldResonance' 时启用）
+ * 同场域卦 1.0；场域卦宫五行直接相生 0.65 / 隔代相生 0.4；互错卦 0.2；其余低呼应 0.05；任一空则 0。
+ */
+function scoreFieldResonance(query, history) {
+  const qF = query && query.fieldHexName ? query.fieldHexName : '';
+  const hF = history && history.fieldHexName ? history.fieldHexName : '';
+  if (!qF || !hF) return { score: 0, reason: 'NO_FIELD_HEX' };
+  if (qF === hF) return { score: 1.0, reason: 'SAME_FIELD_HEX' };
+  const qArr = getHexagramLineBits(qF);
+  const hArr = getHexagramLineBits(hF);
+  if (Array.isArray(qArr) && Array.isArray(hArr) && qArr.length === 6 && hArr.length === 6) {
+    if (qArr.every((b, i) => (b ^ hArr[i]) === 1)) return { score: 0.2, reason: 'FIELD_COMPLEMENTARY' };
+  }
+  const qEl = fieldPalaceElement(qF);
+  const hEl = fieldPalaceElement(hF);
+  if (VALID_WUXING.has(qEl) && VALID_WUXING.has(hEl)) {
+    const pl = getGenerationPath(qEl, hEl);
+    if (pl === 1) return { score: 0.65, reason: 'FIELD_DIRECT_GENERATING' };
+    if (pl === 2) return { score: 0.4, reason: 'FIELD_INDIRECT_GENERATING' };
+  }
+  return { score: 0.05, reason: 'FIELD_WEAK' };
+}
+
+/** 场域共振实验查询珠：同时带场域卦 fieldHexName、角色/事件卦 hexagram、当下触动爻位 yaoOffsets */
+function buildFieldQueryBead({ fieldHexName = '', charHexName = '', gameTime = null, yaoOffsets = [], wuxing = null } = {}) {
+  const hex = charHexName || fieldHexName;
+  if (!hex && !fieldHexName) return null;
+  const yp = { hexagram: hex || fieldHexName, yaoOffsets: Array.isArray(yaoOffsets) ? yaoOffsets.slice() : [] };
+  if (fieldHexName) yp.fieldHexName = fieldHexName;
+  if (wuxing) yp.wuxing = wuxing;
+  return { spacetime: gameTime, yaoProfile: yp };
+}
+
+/** 候选卦爻档案解析：优先珠自身非空 yaoProfile；空壳卦或无卦（传音）按发信时刻天象卦只读派生 */
+function resolveCandidateProfile(bead, hexCache) {
+  if (!bead) return null;
+  const yp = bead.yaoProfile;
+  const rawHex = yp && (yp.hexagram || yp.hexagramName);
+  if (rawHex) return normalizeYaoProfile(bead);
+  const derived = deriveHexAtSpacetime(bead.spacetime, hexCache);
+  if (derived) {
+    return normalizeYaoProfile({ ...bead, yaoProfile: { ...(yp || {}), hexagram: derived } });
+  }
+  return normalizeYaoProfile(bead);
+}
 
 // ═══════════════════════════════════════════
 // yaoProfile 字段适配层
@@ -98,7 +224,10 @@ function normalizeYaoProfile(bead) {
     palaceElement = xiangshuField.palaceElementOf(hexagramName);
   }
 
-  return { hexagramName, yaoArray, yaoOffsets, palaceElement, lineElements, birthSnapshot: yp.birthSnapshot || null };
+  const _normOut = { hexagramName, yaoArray, yaoOffsets, palaceElement, lineElements, birthSnapshot: yp.birthSnapshot || null };
+  const _fhn = resolveFieldHexName(yp.fieldHexName) || resolveFieldHexName(yp.fieldHexagram);
+  if (_fhn) _normOut.fieldHexName = _fhn;
+  return _normOut;
 }
 
 // ═══════════════════════════════════════════
@@ -401,6 +530,7 @@ function extractMatchedFeatures(layerScores) {
   if (layerScores.yaoPosition > 0) features.push('爻位·动爻重叠');
   if (layerScores.complementary > 0) features.push('错卦·阴阳互补');
   if (layerScores.houtianDrift > 0) features.push('形相·漂移呼应');
+  if (layerScores.fieldResonance > 0) features.push('场域卦·相应');
   return features.join('；') || '无显著匹配特征';
 }
 
@@ -429,14 +559,14 @@ async function xiangResonance({ gameId, saveId, queryBead, options = {} }) {
   }
 
   // options 规范化
-  const layers = (options.layers || VALID_LAYER_KEYS).filter(k => VALID_LAYER_KEYS.includes(k));
+  const layers = (options.layers || VALID_LAYER_KEYS).filter(k => VALID_LAYER_KEYS.includes(k) || (k === 'fieldResonance' && Array.isArray(options.layers)));
   if (layers.length === 0) {
     throw new RangeError('options.layers must contain at least one valid layer key');
   }
 
   const weights = { ...DEFAULT_LAYER_WEIGHTS, ...(options.weights || {}) };
   let weightSum = 0;
-  for (const k of layers) weightSum += weights[k];
+  for (const k of layers) weightSum += (weights[k] || 0);
   if (weightSum > 0 && Math.abs(weightSum - 1.0) > 1e-6) {
     for (const k of layers) weights[k] /= weightSum;
   }
@@ -457,16 +587,21 @@ async function xiangResonance({ gameId, saveId, queryBead, options = {} }) {
   const minScore = Math.min(1, Math.max(0, parseFloat(options.minScore) || 0.3));
   const excludeBeadId = options.excludeBeadId ? String(options.excludeBeadId) : null;
 
-  // === 数据库查询 ===
-  // 前置过滤：按 gameId + saveId + yaoProfile 存在限定候选集
-  // 注意：不预过滤 hexagram，否则错卦(L4)和相生(L2)共振无法匹配
+  // === 数据库查询（2026-12-29 雷定音召回底座修复） ===
+  // ① 候选限 L1~L4（辰/日/月/年 + 传音）——排除 L5/L6/L7 世运会框架壳把前 1000 扫描池塞满；
+  // ② 去掉 `yaoProfile` 硬存在过滤，使传音 message 入池（其卦按当时天象只读派生）；
+  // ③ 不预过滤单一卦名（保留 P-5：相生/错卦跨卦匹配不被拦）；按游戏 `spacetime` 排序、上限 5000 覆盖 3516 全部 L1~L4。
   const filter = {
     gameId,
     saveId,
-    yaoProfile: { $exists: true }
+    $or: [
+      { layer: { $in: [2, 3, 4] } },
+      { layer: { $in: [null, 1] } }
+    ]
   };
   if (options.layerFilter) {
     filter.layer = options.layerFilter;
+    delete filter.$or;
   }
 
   const projection = {
@@ -475,92 +610,109 @@ async function xiangResonance({ gameId, saveId, queryBead, options = {} }) {
     content: 1,
     createdAt: 1,
     layer: 1,
-    // ★BATCHD：**必须透出** `accessStats` —— 否则分层/珠级衰减拿不到"上次回忆"，新逻辑静默退化成全局曲线
-    //   （判例：中间白名单不列即被吃掉 —— 与 QIANLONG-TIMEFIX S2② 同族）
+    // ★A 组根因修复：原漏选 spacetime 导致 gameDaysAgo 恒 null、时间衰减 100% 未生效
+    spacetime: 1,
+    eventType: 1,
+    summary: 1,
+    ownerType: 1,
+    ownerId: 1,
+    celestial: 1,
+    coreMomentPreserved: 1,
     accessStats: 1
   };
 
   const candidateBeads = await models.ChronicleV2
     .find(filter)
-    .sort({ createdAt: -1 })
+    .sort([['spacetime.year', -1], ['spacetime.month', -1], ['spacetime.day', -1], ['spacetime.hour', -1]])
     .limit(SCAN_LIMIT)
     .select(projection)
     .lean();
 
-  // === 评分循环 ===
+  // 多查询卦源（当前场域天象卦为主 + 角色此刻卦/最近珠为辅，候选只查一次，按各候选最高契合分归并）
+  const qProfiles = [qProfile, ...(Array.isArray(options.extraQueryBeads) ? options.extraQueryBeads.map(normalizeYaoProfile) : [])]
+    .filter(p => p && (p.hexagramName || p.birthSnapshot));
+  const hexCache = new Map();
+
+  // === 评分循环（准入与衰减解耦：准入看 baseScore 卦象契合，时间衰减只做 20% 并列微调，防老珠过不了 minScore 死锁） ===
   const scoredResults = [];
   let totalScanned = 0;
   let scoreSum = 0;
-  // ★S-2：本轮衰减扫面统计——逐珠针改**每轮汇总一条**（有档标才收集/汇总；留痕不静默·不刷屏）
   const decayStats = saveIdTag !== '-' ? { missingSpacetime: 0 } : null;
 
   for (const bead of candidateBeads) {
     const beadIdStr = bead._id ? String(bead._id) : '';
     if (excludeBeadId && beadIdStr === excludeBeadId) continue;
 
-    const hProfile = normalizeYaoProfile(bead);
+    const hProfile = resolveCandidateProfile(bead, hexCache);
     if (!hProfile) continue;
 
-    const layerScores = {
-      sameHexagram: 0,
-      generating: 0,
-      yaoPosition: 0,
-      complementary: 0,
-      houtianDrift: 0,
-      phaseEcho: 0   // TD-QIANLONG P-2 相位呼应（开放接口·默认0·防 undefined→NaN 污染 dominantLayer）
-    };
-
-    if (layers.includes('sameHexagram')) {
-      layerScores.sameHexagram = scoreSameHexagram(qProfile, hProfile).score;
-    }
-    if (layers.includes('generating')) {
-      layerScores.generating = scoreGenerating(qProfile, hProfile).score;
-    }
-    if (layers.includes('yaoPosition')) {
-      layerScores.yaoPosition = scoreYaoPosition(qProfile, hProfile).score;
-    }
-    if (layers.includes('complementary')) {
-      layerScores.complementary = scoreComplementary(qProfile, hProfile).score;
-    }
-    if (layers.includes('houtianDrift')) {
-      layerScores.houtianDrift = scoreHoutianDrift(qProfile, hProfile, options.queryHoutian).score;
-    }
+    let bestBase = -1;
+    let layerScores = null;
+    // S-2 兼容：S54-相位呼应针按主 query 每珠打一次（与旧逐珠次数一致，不随 extraQueryBeads 数量放大）
     if (layers.includes('phaseEcho')) {
-      // TD-QIANLONG P-4b 相位呼应（雷定音 Q2·只作用自己角色）：query 此刻爻位 vs 该珠彼时 birthSnapshot。
-      // 取 .score（与其他层一致·勿赋整对象避免 NaN）。
-      const _pe = scorePhaseEcho(qProfile, hProfile, options);
-      layerScores.phaseEcho = _pe.score;
-      if (_pe.score > 0) {
+      const _peMain = scorePhaseEcho(qProfile, hProfile, options);
+      if (_peMain.score > 0) {
         try {
           const { probe } = require('../utils/probeLogger');
-          probe('S54-相位呼应', `爻合=${_pe.sameLines || 0}/6 分=${_pe.score.toFixed(3)} name=${qProfile.hexagramName || ''}`);
+          probe('S54-相位呼应', `爻合=${_peMain.sameLines || 0}/6 分=${_peMain.score.toFixed(3)} name=${qProfile.hexagramName || ''}`);
         } catch (_) { /* 埋点静默 */ }
       }
     }
+    for (const qp of (qProfiles.length ? qProfiles : [qProfile])) {
+      const ls = {
+        sameHexagram: 0,
+        generating: 0,
+        yaoPosition: 0,
+        complementary: 0,
+        houtianDrift: 0,
+        phaseEcho: 0
+      };
+      if (layers.includes('sameHexagram')) ls.sameHexagram = scoreSameHexagram(qp, hProfile).score;
+      if (layers.includes('generating')) ls.generating = scoreGenerating(qp, hProfile).score;
+      if (layers.includes('yaoPosition')) ls.yaoPosition = scoreYaoPosition(qp, hProfile).score;
+      if (layers.includes('complementary')) ls.complementary = scoreComplementary(qp, hProfile).score;
+      if (layers.includes('houtianDrift')) ls.houtianDrift = scoreHoutianDrift(qp, hProfile, options.queryHoutian).score;
+      if (layers.includes('phaseEcho')) ls.phaseEcho = scorePhaseEcho(qp, hProfile, options).score;
+      if (layers.includes('fieldResonance')) ls.fieldResonance = scoreFieldResonance(qp, hProfile).score;
+      const b = computeWeightedScore(ls, weights, nowDays, false, layers, bead);
+      if (b > bestBase) { bestBase = b; layerScores = ls; }
+    }
+    if (!layerScores) continue;
 
-    // ★BATCHD：把珠传进去 ⇒ 启用**分层/珠级实际巩固度**衰减（D-a τ 表 + D-c 复习效应）
-    // ★BATCH F-2：轴改为**游戏内天数**（`nowDays`）——`Date.now()` 退出衰减计算
-    // ★S-2：统计器随调用传第 7 参；无档标（本轮不发汇总针）⇒ 走**既有六参直调形**
-    //   （六参形 = 本批契约「对既有 6 参调用零影响」的实形，亦为 batchd V4-b 源码钉锚定之形）。
-    const totalScore = decayStats
-      ? computeWeightedScore(layerScores, weights, nowDays, timeDecay, layers, bead, decayStats)
-      : computeWeightedScore(layerScores, weights, nowDays, timeDecay, layers, bead);
+    // 分层衰减只作排序微调（另保留原无游戏时间统计口径供 S-2 汇总针）
+    const gameDays = (nowDaysFinite && bead.spacetime) ? TH_F2.gameDaysAgo(bead.spacetime, nowDays) : null;
+    let decay = 1.0;
+    if (nowDaysFinite && (gameDays === null || gameDays === undefined)) {
+      if (decayStats) decayStats.missingSpacetime++;
+    } else if (timeDecay && nowDaysFinite) {
+      decay = computeDecayForBead(bead, gameDays, true, nowDays);
+    }
+
+    const baseScore = Math.max(0, Math.min(1, bestBase));
+    let totalScore = baseScore * (0.8 + 0.2 * decay);
+    if (bead.coreMomentPreserved === true) totalScore = Math.min(1, totalScore * 1.1); // 重要事件排序加权（不改准入）
 
     totalScanned++;
-    scoreSum += totalScore;
+    scoreSum += baseScore;
 
-    if (totalScore >= minScore) {
+    if (baseScore >= minScore) {
       scoredResults.push({
         beadId: bead._id.toString(),
         totalScore: Math.round(totalScore * 10000) / 10000,
-        layerScores: {
-          sameHexagram: Math.round(layerScores.sameHexagram * 10000) / 10000,
-          generating: Math.round(layerScores.generating * 10000) / 10000,
-          yaoPosition: Math.round(layerScores.yaoPosition * 10000) / 10000,
-          complementary: Math.round(layerScores.complementary * 10000) / 10000,
-          houtianDrift: Math.round(layerScores.houtianDrift * 10000) / 10000,
-          phaseEcho: Math.round(layerScores.phaseEcho * 10000) / 10000
-        },
+        baseScore: Math.round(baseScore * 10000) / 10000,
+        decay: Math.round(decay * 10000) / 10000,
+        layerScores: (() => {
+          const _o = {
+            sameHexagram: Math.round(layerScores.sameHexagram * 10000) / 10000,
+            generating: Math.round(layerScores.generating * 10000) / 10000,
+            yaoPosition: Math.round(layerScores.yaoPosition * 10000) / 10000,
+            complementary: Math.round(layerScores.complementary * 10000) / 10000,
+            houtianDrift: Math.round(layerScores.houtianDrift * 10000) / 10000,
+            phaseEcho: Math.round(layerScores.phaseEcho * 10000) / 10000
+          };
+          if (layerScores.fieldResonance !== undefined) _o.fieldResonance = Math.round(layerScores.fieldResonance * 10000) / 10000;
+          return _o;
+        })(),
         matchedFeature: extractMatchedFeatures(layerScores)
       });
     }
@@ -580,7 +732,7 @@ async function xiangResonance({ gameId, saveId, queryBead, options = {} }) {
   }
 
   // === 排序与截断 ===
-  scoredResults.sort((a, b) => b.totalScore - a.totalScore);
+  scoredResults.sort((a, b) => (b.totalScore - a.totalScore) || ((b.baseScore || 0) - (a.baseScore || 0)));
   const finalResults = scoredResults.slice(0, maxResults);
 
   // === FadeMem 回写（TD-P1A，2026-07-31 雷定音）===
@@ -614,13 +766,14 @@ async function xiangResonance({ gameId, saveId, queryBead, options = {} }) {
 
   let dominantLayer = null;
   if (finalResults.length > 0) {
+    const _domKeys = Array.from(new Set([...VALID_LAYER_KEYS, ...Object.keys(finalResults[0].layerScores || {})]));
     const layerSums = {};
-    for (const k of VALID_LAYER_KEYS) layerSums[k] = 0;
+    for (const k of _domKeys) layerSums[k] = 0;
     for (const r of finalResults) {
-      for (const k of VALID_LAYER_KEYS) layerSums[k] += r.layerScores[k];
+      for (const k of _domKeys) layerSums[k] += (r.layerScores[k] || 0);
     }
     let maxAvg = -1;
-    for (const k of VALID_LAYER_KEYS) {
+    for (const k of _domKeys) {
       const avg = layerSums[k] / finalResults.length;
       if (avg > maxAvg) {
         maxAvg = avg;
@@ -646,7 +799,15 @@ xiangResonance._internals = {
   computeTimeDecay,
   computeDecayForBead,
   computeWeightedScore,
-  normalizeYaoProfile
+  normalizeYaoProfile,
+  toAliasHexName,
+  deriveHexAtSpacetime,
+  resolveCandidateProfile,
+  scoreFieldResonance,
+  scoreYaoPosition
 };
+xiangResonance.buildMomentHexQueryBead = buildMomentHexQueryBead;
+xiangResonance.buildFieldQueryBead = buildFieldQueryBead;
+xiangResonance.resolveFieldHexName = resolveFieldHexName;
 
 module.exports = xiangResonance;

@@ -170,6 +170,11 @@ class CondensationChainService {
         hexagramSymbol: bead.yaoProfile.hexagramSymbol || '',
         yaoArray: bead.yaoProfile.yaoArray || [0,0,0,0,0,0]
       };
+      if (process.env.FIELD_RESONANCE === '1') {
+        if (bead.yaoProfile.yaoOffsets) node.yaoProfile.yaoOffsets = bead.yaoProfile.yaoOffsets;
+        if (bead.yaoProfile.fieldHexagram) node.yaoProfile.fieldHexagram = bead.yaoProfile.fieldHexagram;
+        if (bead.yaoProfile.wuxing) node.yaoProfile.wuxing = bead.yaoProfile.wuxing;
+      }
     }
 
     // 完整数据模式（仅当 includeData=true）

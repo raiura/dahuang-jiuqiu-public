@@ -52,9 +52,8 @@ router.get('/:gameId/observation-field', async (req, res) => {
     if (save.data?.userCharacter) {
       userCharacter = save.data.userCharacter;
     } else {
-      Logger.info('[observationField] 存档无 userCharacter，尝试从全局加载');
-      const { UserCharacter } = require('../models');
-      userCharacter = await UserCharacter.findOne({ userId: save.userId, isActive: true });
+      // ★TD-20261228-UC-ISO-P0：档内无玩家角色时不再从全局 isActive 角色冒充计算场域，直接走下方无角色降级返回
+      Logger.info('[observationField] 存档无 userCharacter（不回退全局 isActive 角色）');
     }
 
     if (!userCharacter) {

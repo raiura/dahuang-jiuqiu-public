@@ -127,6 +127,7 @@
              末项「🌐 全部档（N 个）」= 逐档下发（一次编写·多档下发）。 -->
         <select class="qe-btn" id="qeSyncTarget" style="display:none" title="选择同步目标存档（默认=当前活动档；可选「全部档」逐档下发）"></select>
         <button class="qe-btn" id="qeSyncBtn" style="display:none">⤴ 同步到当前档</button>
+        <button class="qe-btn" id="qeMultiSyncBtn" style="display:none" onclick="window.QEMultiSync && QEMultiSync.open()">📚 多选档同步模板</button>
         <button class="qe-btn" id="qeRegenBtn">↻ 确保框架齐备</button>
         <button class="qe-btn warn" id="qeRegenForceBtn">↻↻ 强制重建骨架</button>
         <button class="qe-btn" onclick="window.close()">✕ 关闭</button>
@@ -190,11 +191,165 @@
     <!-- ★2026-09-28（TD-20260928-ACTORS N-2d）：bead-editor.js 内容改动（世界事件珠「涉及人物」勾选列表
          + world 侧复用 loadCharacters）⇒ bump **v=34 → v=35**（坑册#5：内容改动必 bump）。
          未改件（state/api/axis/tree-renderer/tags-panel/drill/regenerate/timeline/main）一律不动。 -->
-    <script src="public/js/qianlong-editor/bead-editor.js?v=37"></script>
+    <!-- ★2026-12-28（TD-20261228-BEAD-EDITOR-SCOPE）：bead-editor.js 前端成对闸按 ownerType 收窄（对齐后端 custom）
+         + 修复 save() 内 isEdit 漏声明 ReferenceError ⇒ bump **v=37 → v=38**（坑册#5：内容改动必 bump）。 -->
+    <script src="public/js/qianlong-editor/bead-editor.js?v=38"></script>
     <script src="public/js/qianlong-editor/tags-panel.js?v=32"></script>
     <script src="public/js/qianlong-editor/drill.js?v=28"></script>
     <script src="public/js/qianlong-editor/regenerate.js?v=27"></script>
     <script src="public/js/qianlong-editor/timeline.js?v=29"></script>
     <script src="public/js/qianlong-editor/main.js?v=34"></script>
+    <!-- ★UC-ISO P1 第2批：多选档同步模板面板（内联非 module，不改任何 ?v= 外链与 main.js/api.js；复用 window.QEApi） -->
+    <div id="qeMultiSyncModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.62); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+        <div style="background:#1b1b2e; color:#e8e6f0; max-width:640px; width:100%; max-height:86vh; overflow:auto; border:1px solid #3a3a5c; border-radius:10px; padding:18px 20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <strong style="font-size:15px;">📚 多选档同步潜龙珠模板（按时间线子集下发）</strong>
+                <button type="button" class="qe-btn" onclick="window.QEMultiSync && QEMultiSync.close()">✕</button>
+            </div>
+            <div style="font-size:12px; color:#a9a6c4; line-height:1.65; margin-bottom:10px;">
+                逐档调用既有「同步模板到档」：补缺 + 刷 pristine 骨架 + <strong>保档内已填血肉（E4）</strong>，不改动档内自演化事件珠。<br>
+                只同步到你<strong>勾选的存档</strong>，未勾选的时间线完全不受影响。NPC 先天卡 <code>worldSnapshot</code> 属世界快照体系，不在本面板强刷。
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:8px;">
+                <button type="button" class="qe-btn" onclick="window.QEMultiSync.selectAll(true)">全选</button>
+                <button type="button" class="qe-btn" onclick="window.QEMultiSync.selectAll(false)">全不选</button>
+                <span style="font-size:12px; color:#8f8ba8; align-self:center;" id="qeMultiSyncHint"></span>
+            </div>
+            <div id="qeMultiSyncList" style="max-height:280px; overflow:auto; border:1px solid #2a2a44; border-radius:6px; padding:6px 10px;"></div>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+                <button type="button" class="qe-btn" onclick="window.QEMultiSync.close()">关闭</button>
+                <button type="button" class="qe-btn" id="qeMultiSyncRunBtn" onclick="window.QEMultiSync.run()">同步所选档</button>
+            </div>
+            <div id="qeMultiSyncResult" style="margin-top:12px; font-size:12px; line-height:1.7; color:#b8e6c9;"></div>
+        </div>
+    </div>
+    <script id="qeMultiSyncScript">
+    /* UC-ISO-P1-B2-MULTI-SYNC：零 ?v= 版本 bump、零旧模块改动，复用 window.QEApi 与 QE.state */
+    (function () {
+        'use strict';
+        function esc(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function byId(id) { return (typeof document !== 'undefined' && document.getElementById) ? document.getElementById(id) : null; }
+        function context() {
+            const qs = new URLSearchParams((typeof window !== 'undefined' && window.location && window.location.search) || '');
+            const owner = (typeof window !== 'undefined' && window.QEApi && window.QEApi.getOwner) ? window.QEApi.getOwner() : { ownerType: 'character', gameId: '' };
+            const qeState = (typeof window !== 'undefined' && window.QE && window.QE.state) ? window.QE.state : {};
+            const ownerType = owner.ownerType || qeState.ownerType || qs.get('ownerType') || 'character';
+            const characterId = qeState.characterId || qs.get('characterId') || qs.get('char') || qs.get('factionId') || '';
+            const gameId = qeState.gameId || owner.gameId || qs.get('game') || (typeof localStorage !== 'undefined' ? localStorage.getItem('galgame_current_game_id') : '') || '';
+            return { ownerType, characterId: characterId ? String(characterId) : '', gameId: gameId ? String(gameId) : '', saveId: qeState.saveId || '' };
+        }
+        function eligible() {
+            const c = context();
+            return !!c.characterId && (c.ownerType === 'character' || c.ownerType === 'playerCharacter');
+        }
+        function refreshVisibility() {
+            const btn = byId('qeMultiSyncBtn');
+            if (btn) btn.style.display = eligible() ? '' : 'none';
+        }
+        function renderList() {
+            const box = byId('qeMultiSyncList');
+            if (!box) return;
+            const list = state.targets;
+            if (!list.length) { box.innerHTML = '<div style="color:#8f8ba8; padding:10px;">未找到本书下的存档（或列表仍在加载）。</div>'; return; }
+            let html = '';
+            list.forEach((t) => {
+                html += '<label style="display:flex; align-items:center; gap:8px; padding:5px 2px; border-bottom:1px solid #26263e; cursor:pointer;">'
+                    + '<input type="checkbox" class="qe-multi-sync-cb" value="' + esc(t.id) + '"' + (t.checked ? ' checked' : '') + ' onchange="window.QEMultiSync.toggle(\'' + esc(t.id) + '\', this.checked)">'
+                    + '<span>' + esc(t.name || ('…' + String(t.id).slice(-8))) + '</span>'
+                    + '</label>';
+            });
+            box.innerHTML = html;
+        }
+        const state = { targets: [], loading: false, running: false };
+        async function open() {
+            if (!eligible()) return;
+            const modal = byId('qeMultiSyncModal');
+            if (modal) modal.style.display = 'flex';
+            const out = byId('qeMultiSyncResult');
+            if (out) out.innerHTML = '';
+            state.targets = [];
+            state.loading = true;
+            renderList();
+            try {
+                const c = context();
+                const saves = await window.QEApi.loadSaves(c.gameId);
+                const curRealSave = (c.saveId && c.saveId !== '__template__') ? String(c.saveId) : '';
+                state.targets = (Array.isArray(saves) ? saves : []).map((v) => ({
+                    id: String(v.id),
+                    name: v.name || '',
+                    checked: curRealSave !== '' && String(v.id) === curRealSave
+                }));
+                const hint = byId('qeMultiSyncHint');
+                if (hint) hint.textContent = '共 ' + state.targets.length + ' 个本书存档，可勾选任意子集';
+            } catch (e) {
+                if (out) out.innerHTML = '<span style="color:#e8a88a;">加载存档列表失败：' + esc(e && e.message) + '</span>';
+            } finally {
+                state.loading = false;
+                renderList();
+            }
+        }
+        function close() {
+            if (state.running) return;
+            const modal = byId('qeMultiSyncModal');
+            if (modal) modal.style.display = 'none';
+        }
+        function toggle(id, checked) {
+            const t = state.targets.find((x) => String(x.id) === String(id));
+            if (t) t.checked = !!checked;
+        }
+        function selectAll(flag) {
+            state.targets.forEach((t) => { t.checked = !!flag; });
+            renderList();
+        }
+        async function run() {
+            if (state.running) return;
+            const c = context();
+            if (!c.characterId || !window.QEApi || typeof window.QEApi.syncTemplate !== 'function') return;
+            const chosen = state.targets.filter((t) => t.checked);
+            const out = byId('qeMultiSyncResult');
+            if (!chosen.length) {
+                if (out) out.innerHTML = '<span style="color:#e8c97a;">请先勾选至少一个目标存档。</span>';
+                return;
+            }
+            state.running = true;
+            const runBtn = byId('qeMultiSyncRunBtn');
+            if (runBtn) runBtn.disabled = true;
+            if (out) out.innerHTML = '';
+            const rows = [];
+            let okN = 0;
+            try {
+                for (const v of chosen) {
+                    const nm = esc(v.name || ('…' + String(v.id).slice(-8)));
+                    try {
+                        const r = await window.QEApi.syncTemplate(c.characterId, v.id);
+                        okN += 1;
+                        const line = nm + '=补缺 ' + ((r && r.added) || 0) + '/刷骨架 ' + ((r && r.refreshed) || 0) + '/保血肉 ' + ((r && r.preservedFlesh) || 0);
+                        rows.push(line);
+                        if (out) out.innerHTML += '<div>' + line + '</div>';
+                    } catch (e) {
+                        const line = nm + '=❌' + esc(e && e.message);
+                        rows.push(line);
+                        if (out) out.innerHTML += '<div style="color:#e8a88a;">' + line + '</div>';
+                    }
+                }
+                if (window.QE && typeof window.QE.result === 'function') {
+                    try { window.QE.result('📚 多选档同步 ' + okN + '/' + chosen.length + ' —— ' + rows.join(' ｜ '), okN === chosen.length); } catch (_) {}
+                }
+            } finally {
+                state.running = false;
+                if (runBtn) runBtn.disabled = false;
+            }
+        }
+        window.QEMultiSync = { state, open, close, toggle, selectAll, run, refreshVisibility };
+        refreshVisibility();
+        if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+            document.addEventListener('DOMContentLoaded', refreshVisibility);
+        }
+    })();
+    </script>
 </body>
 </html>

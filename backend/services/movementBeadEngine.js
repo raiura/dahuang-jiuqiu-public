@@ -539,7 +539,10 @@ class MovementBeadEngine {
     //   `null` = 归属不可判（ownerId 缺失）⇒ 一级/二级都不查，绝不"先查一颗最近的再说"。
     //   为什么不在查出来之后再否决：那正是 P3 实证的净退步——近处别人的珠被选中、闸拒绝、
     //   远处自己的珠**再也回不去**（详见下方 `## P2 反核后修`）。
-    const ownerFilter = this._condensedHostOwnerQuery({ ownerType, ownerId });
+    // ★UC-ISO-P1：玩家位移 ownerId 是 userId 而非 UC._id——显式解析本档选定玩家 UC 作为 playerCharacterOwnerId
+    //   传给查询/判定/诊断三层（解析一次复用，不重复查库）；档未选玩家时传 null 走 fail-closed 不放任意 UC 珠。
+    const playerCharacterOwnerId = (String(ownerType || '') === 'player' && saveId) ? await this._resolvePlayerUcOwnerIdForSave(saveId) : undefined;
+    const ownerFilter = this._condensedHostOwnerQuery({ ownerType, ownerId, playerCharacterOwnerId });
 
     let target = null;
     try {
@@ -581,7 +584,7 @@ class MovementBeadEngine {
       //     `player/state_change`（「时间推进 1 时辰」，flesh 空、skeleton）等非叙事珠；
       //     写进那些珠 = 附言依然看不见 = 脏数据。守卫实现与推导集中在 `_findSaveLevelCondensedHost`。
       if (!target) {
-        target = await this._findSaveLevelCondensedHost({ gameId, saveId, gameTime, ownerType, ownerId });
+        target = await this._findSaveLevelCondensedHost({ gameId, saveId, gameTime, ownerType, ownerId, playerCharacterOwnerId });
         if (target?.entryId) hostLevel = 'save';
       }
     } catch (e) {
@@ -601,7 +604,7 @@ class MovementBeadEngine {
       if (!lookupError) {
         try {
           otherOwnerHost = await this._findSaveLevelCondensedHostOfOtherOwner({
-            gameId, saveId, gameTime, ownerType, ownerId
+            gameId, saveId, gameTime, ownerType, ownerId, playerCharacterOwnerId
           });
         } catch (e) {
           // 诊断失败不改变主结论（本来就没有合格主）；只留痕，别把诊断异常当成"有别人的珠"。
@@ -724,7 +727,7 @@ class MovementBeadEngine {
     // `hostBeadEntryId` 停留在 null——"这次位移发生过"这条事实仍然在库里，读侧（观测台/地图窗）
     // 照样看得见。这正是设计稿把"珠上附言"降级为**可选冗余**的意义。
     // ══════════════════════════════════════════════════════════════════════
-    if (!this._isCondensedHostOwnedBy({ host: target, ownerType, ownerId })) {
+    if (!this._isCondensedHostOwnedBy({ host: target, ownerType, ownerId, playerCharacterOwnerId })) {
       const hostOwner = `${target.ownerType || '-'}:${target.ownerId || '-'}`;
       const moveOwner = `${ownerType || '-'}:${ownerId || '-'}`;
       Logger.warn(`[MovementBeadEngine] 凝缩附言宿主归属不匹配，不挂珠（positionTrail 已照写）: 宿主=${target.entryId} 宿主归属=${hostOwner} 位移归属=${moveOwner} 来源=${hostLevel || '-'} 路线=${fromScene} → ${toScene}`);
@@ -1175,7 +1178,7 @@ class MovementBeadEngine {
    * @param {{host?:object, ownerType?:string, ownerId?:string}} p
    * @returns {boolean} true = 归属一致，可挂珠
    */
-  static _isCondensedHostOwnedBy({ host, ownerType, ownerId } = {}) {
+  static _isCondensedHostOwnedBy({ host, ownerType, ownerId, playerCharacterOwnerId } = {}) {
     if (!host) return false;
     const hostOwnerType = String(host.ownerType || '');
     const hostOwnerId = host.ownerId == null ? '' : String(host.ownerId);
@@ -1188,11 +1191,13 @@ class MovementBeadEngine {
     }
 
     // 玩家位移：必须是**同一个玩家**（P2 修过宽：旧实现只要 host 是 player 型就放行）。
-    // · `player`：id 必须 === playerId；缺 id ⇒ 拒绝（无法证明是她的珠）。
-    // · `playerCharacter`：玩家自定义角色的过去，归玩家侧 ⇒ 放行；其 ownerId 是 UC._id，
-    //   与 playerId 不同型，不能拿 id 相等当判据（`chronicle-v2.js:89-91`）。
     if (moveOwnerType === 'player') {
-      if (hostOwnerType === 'playerCharacter') return true;
+      if (hostOwnerType === 'playerCharacter') {
+        // ★UC-ISO-P1：传了 playerCharacterOwnerId（生产显式传档内选定 UC id 或 null）⇒ 只认本档该 UC；
+        //   未传（undefined）⇒ 保留旧无参纯函数兼容；null（档未选玩家）⇒ fail-closed 不放行任何 UC 珠。
+        if (playerCharacterOwnerId === undefined) return true;
+        return playerCharacterOwnerId !== null && !!hostOwnerId && hostOwnerId === String(playerCharacterOwnerId);
+      }
       return hostOwnerType === 'player' && !!moveOwnerId && hostOwnerId === moveOwnerId;
     }
 
@@ -1368,17 +1373,17 @@ class MovementBeadEngine {
    * @param {String|null} p.ownerId 本次位移归属 id（player=userId / character=角色 id）
    * @returns {Promise<Object|null>} 命中的宿主珠（lean）；无合格候选/参数缺失 ⇒ null
    */
-  static async _findSaveLevelCondensedHost({ gameId, saveId, gameTime, ownerType, ownerId } = {}) {
+  static async _findSaveLevelCondensedHost({ gameId, saveId, gameTime, ownerType, ownerId, playerCharacterOwnerId } = {}) {
     if (!gameId || !saveId) return null;
     // 窗基准不可判 ⇒ 不猜（见上「窗不可判 ⇒ 不猜」）。
     if (!gameTime || gameTime.year == null) return null;
     // ★归属不可判 ⇒ 不查（fail-closed）：没有 ownerId 就没有"按归属择主"的依据，
     //   退回"谁最近用谁"正是本批要治的写错人。
-    const ownerFilter = this._condensedHostOwnerQuery({ ownerType, ownerId });
+    const ownerFilter = this._condensedHostOwnerQuery({ ownerType, ownerId, playerCharacterOwnerId });
     if (!ownerFilter) return null;
     return this._scanCondensedHostCandidates({
       gameId, saveId, gameTime, ownerFilter,
-      ownerType, ownerId, expectOwner: true
+      ownerType, ownerId, playerCharacterOwnerId, expectOwner: true
     });
   }
 
@@ -1388,14 +1393,14 @@ class MovementBeadEngine {
    * 查询与判定层复用了 `_scanCondensedHostCandidates` 的全部守卫，保证"别人的珠"与
    * "合格主"在同一把尺子下比较（否则分类会因窗/白名单口径不同而漂）。
    */
-  static async _findSaveLevelCondensedHostOfOtherOwner({ gameId, saveId, gameTime, ownerType, ownerId } = {}) {
+  static async _findSaveLevelCondensedHostOfOtherOwner({ gameId, saveId, gameTime, ownerType, ownerId, playerCharacterOwnerId } = {}) {
     if (!gameId || !saveId) return null;
     if (!gameTime || gameTime.year == null) return null;
-    const otherFilter = this._condensedHostOtherOwnerQuery({ ownerType, ownerId });
+    const otherFilter = this._condensedHostOtherOwnerQuery({ ownerType, ownerId, playerCharacterOwnerId });
     if (!otherFilter) return null;
     return this._scanCondensedHostCandidates({
       gameId, saveId, gameTime, ownerFilter: otherFilter,
-      ownerType, ownerId, expectOwner: false
+      ownerType, ownerId, playerCharacterOwnerId, expectOwner: false
     });
   }
 
@@ -1412,18 +1417,31 @@ class MovementBeadEngine {
    *
    * @returns {Object|null} 可直接展开进 `find()` 的条件；不可判 ⇒ null
    */
-  static _condensedHostOwnerQuery({ ownerType, ownerId } = {}) {
+  /** ★UC-ISO-P1：只读解析本档选定玩家 UC（data.userCharacter.characterId）供玩家位移归属收窄 */
+  static async _resolvePlayerUcOwnerIdForSave(saveId) {
+    if (!saveId) return null;
+    try {
+      const s = await UserSave.findById(saveId).select('data.userCharacter.characterId').lean();
+      const cid = s && s.data && s.data.userCharacter && s.data.userCharacter.characterId;
+      return cid ? String(cid) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static _condensedHostOwnerQuery({ ownerType, ownerId, playerCharacterOwnerId } = {}) {
     const t = String(ownerType || '');
     const id = ownerId == null ? '' : String(ownerId);
     if (!t || !id) return null;
     if (t === 'player') {
-      return {
-        $or: [
-          { ownerType: 'player', ownerId: id },
-          // 玩家自定义角色的过去 ⇒ 玩家侧放行（id 命名空间不同，不能比对 playerId）
-          { ownerType: 'playerCharacter' }
-        ]
-      };
+      const list = [{ ownerType: 'player', ownerId: id }];
+      // 传了 playerCharacterOwnerId（生产）按本档 UC 卡 ownerId 或 null 排除；未传（旧纯函数调用）保持旧放行
+      if (playerCharacterOwnerId !== undefined && playerCharacterOwnerId !== null && String(playerCharacterOwnerId) !== '') {
+        list.push({ ownerType: 'playerCharacter', ownerId: String(playerCharacterOwnerId) });
+      } else if (playerCharacterOwnerId === undefined) {
+        list.push({ ownerType: 'playerCharacter' });
+      }
+      return { $or: list };
     }
     if (t === 'character') return { ownerType: 'character', ownerId: id };
     // 未知/其他归属：同型同 id（fail-closed；不猜）
@@ -1434,17 +1452,19 @@ class MovementBeadEngine {
    * 与 `_condensedHostOwnerQuery` 互补的条件：**不属于本位移 owner** 的候选。
    * 只给诊断用；`$nor` 与其它字段是 AND 关系，可安全展开。
    */
-  static _condensedHostOtherOwnerQuery({ ownerType, ownerId } = {}) {
+  static _condensedHostOtherOwnerQuery({ ownerType, ownerId, playerCharacterOwnerId } = {}) {
     const t = String(ownerType || '');
     const id = ownerId == null ? '' : String(ownerId);
     if (!t || !id) return null;
     if (t === 'player') {
-      return {
-        $nor: [
-          { ownerType: 'player', ownerId: id },
-          { ownerType: 'playerCharacter' }
-        ]
-      };
+      // 与 _condensedHostOwnerQuery 严格互补对称（判例㉑）：$nor 子条件逐项镜像
+      const list = [{ ownerType: 'player', ownerId: id }];
+      if (playerCharacterOwnerId !== undefined && playerCharacterOwnerId !== null && String(playerCharacterOwnerId) !== '') {
+        list.push({ ownerType: 'playerCharacter', ownerId: String(playerCharacterOwnerId) });
+      } else if (playerCharacterOwnerId === undefined) {
+        list.push({ ownerType: 'playerCharacter' });
+      }
+      return { $nor: list };
     }
     if (t === 'character') return { $nor: [{ ownerType: 'character', ownerId: id }] };
     return { $nor: [{ ownerType: t, ownerId: id }] };
@@ -1455,7 +1475,7 @@ class MovementBeadEngine {
    * `expectOwner=true` 找"属于本位移 owner"的主；`false` 找"别人的珠"（诊断）。
    */
   static async _scanCondensedHostCandidates({
-    gameId, saveId, gameTime, ownerFilter, ownerType, ownerId, expectOwner
+    gameId, saveId, gameTime, ownerFilter, ownerType, ownerId, playerCharacterOwnerId, expectOwner
   } = {}) {
     // ── 查询层：白名单 + flesh 非空 + 排除移动珠 + **归属**；窗留给 JS
     //    （Mongo 里重写历法算式 = 第二套口径）──
@@ -1473,7 +1493,7 @@ class MovementBeadEngine {
     for (const cand of (candidates || [])) {
       // ⓪ 归属复筛：查询层已过滤，这里再判一次——查询条件可能被桩或未来改动破坏。
       //    `expectOwner=false` 时反过来：只要"不是她的"（诊断用）。
-      const owned = MovementBeadEngine._isCondensedHostOwnedBy({ host: cand, ownerType, ownerId });
+      const owned = MovementBeadEngine._isCondensedHostOwnedBy({ host: cand, ownerType, ownerId, playerCharacterOwnerId });
       if (expectOwner === true && !owned) continue;
       if (expectOwner === false && owned) continue;
       // ① flesh 非空（`$nin` 拦不住纯空白串 ⇒ trim 复筛）

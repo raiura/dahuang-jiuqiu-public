@@ -493,6 +493,40 @@ class SubjectiveSensingService {
       Logger.warn('[Subjective] 近日传音工作记忆构建失败（降级无段）:', voiceWmErr.message);
     }
 
+    // ★TD-20261228-VOICE-TIMESEQ-2（批2）：跨日传音日结【往日传音】——与 WM 同位紧接其后、互补不重叠；
+    //   当面跨日见面（昨日传音今日赴约）时 WM 为空，本段独立承载近 8 日双方日结。builder 返 null ⇒ 不落段。
+    let voicePastLine = '';
+    let voicePastCount = 0;
+    try {
+      if (saveId && character) {
+        const vpCharId = character?._id?.toString?.() || character?.id || '';
+        let vpNow = null;
+        try {
+          const vpSaveDoc = await _getSaveDoc();
+          vpNow = vpSaveDoc?.data?.worldState?.gameTime || null;
+        } catch (_) { /* gameTime 取不到 ⇒ builder 降级 null */ }
+        const voicePast = await require('./voiceDayDigest').buildVoiceDayDigest({
+          saveId, characterId: vpCharId, gameTime: vpNow, gameId: gameId || '', face: '独白'
+        });
+        if (voicePast && voicePast.count > 0) {
+          voicePastCount = voicePast.count;
+          voicePastLine = `\n${voicePast.section}\n${voicePast.lines.join('\n')}`;
+          try {
+            const { probe } = require('../utils/probeLogger');
+            probe('传音-往日结-渲染', `面=独白 段=往日传音 行数=${voicePast.count}`);
+          } catch (_) { /* 埋点静默 */ }
+          try {
+            require('../utils/promptSourceTrace').logPromptSource({
+              saveId, gameId, characterId: vpCharId,
+              surface: 'subjective', section: 'voice_day_digest', source: 'voiceDayDigest', count: voicePast.count
+            });
+          } catch (_) { /* 追踪静默 */ }
+        }
+      }
+    } catch (voicePastErr) {
+      Logger.warn('[Subjective] 往日传音日结构建失败（降级无段）:', voicePastErr.message);
+    }
+
     // 她的来路（TD-QIANLONG-A V6·独白链独立钩子·M2）：潜龙珠=入场前历史，与记忆长廊
     // （近期窗口）语义分行；失败静默降级照记忆长廊 catch 降级先形（原 :374-375·今 :394-395）。条目 `  · ` 前缀与记忆长廊
     // `  - [` 可区分——`PromptAuditService.logFullPrompt` 帧数审计（原 :455·今 :514）match /^  - \[/gm 不串计（135 清单 §6.4 防串计条款）。
@@ -537,7 +571,7 @@ class SubjectiveSensingService {
           // 才出"（触及·X爻·显影：…）"行；框架珠爻色层空→零行。独白面·四渲染面之一。
           const qianlongRoadSvc = require('./qianlongRoadService');
           const qItems = road.map(b =>
-            `  · ${qianlongRoadSvc.roadItemPrefix(b)}${qianlongRoadSvc.formatRoadLayerTag(b)}·${(b.summary || '').substring(0, 50000)}${qianlongRoadSvc.toldSourceNote(b)}${(b.flesh && String(b.flesh).trim())
+            `  · ${qianlongRoadSvc.roadItemPrefix(b)}${qianlongRoadSvc.formatRoadLayerTag(b)}·${(b.summary || '').substring(0, 50000)}${qianlongRoadSvc.toldSourceNote(b)}${qianlongRoadSvc.roadRelationNote(b)}${(b.flesh && String(b.flesh).trim())
               ? `\n      ${String(b.flesh).replace(/\n/g, '\n      ').substring(0, 50000)}`
               : ''}${(b.yaoAnchor && typeof b.yaoAnchor.position === 'number')
                 ? `\n      （触及·${b.yaoAnchor.name || ('第' + (b.yaoAnchor.position + 1) + '爻')}·显影：${String((b.yaoChange && b.yaoChange.postManifest) || '').replace(/\n/g, '\n      ') || '——'}）`
@@ -655,7 +689,7 @@ class SubjectiveSensingService {
       system: `你是${name}${_selfGender ? `（${_selfGender}）` : ''}的内心。以第一人称写一段内心活动（输出控制在 300-500 字内）：我此刻在想什么、感受到了什么${hexagram ? `、我的卦象（${hexagram}）有何动静` : ''}。不要对话，不要动作描写，只有内心感受。${personaLine}`,
       // TD-P1C：去除【我刚才的回应】aiResponse 依赖——不反思我说了什么，只描述我此刻的内心状态
       // TD-P39P0：【对话气血】注入（有开放对话珠且她在场时）——她此刻的内心建立在刚经历的气血之上
-      user: `【场景】${sceneContext?.locationName || ''} ${sceneContext?.atmosphere || ''}${weatherLines}${peerSegment}${rosterSegment}${currentTripLine}\n【共振】${resonanceLine}${evolutionLine}${qianlongRoadLine}${memoryGalleryLine}${voiceWmLine}${coldMemoryLine}${dialogueFleshLine}\n${_playerAnchorLine ? _playerAnchorLine + '\n' : ''}【玩家说】${playerMessage}\n【我此刻的感受】—— 不反思我说了什么，只描述我此刻的内心状态。`
+      user: `【场景】${sceneContext?.locationName || ''} ${sceneContext?.atmosphere || ''}${weatherLines}${peerSegment}${rosterSegment}${currentTripLine}\n【共振】${resonanceLine}${evolutionLine}${qianlongRoadLine}${memoryGalleryLine}${voiceWmLine}${voicePastLine}${coldMemoryLine}${dialogueFleshLine}\n${_playerAnchorLine ? _playerAnchorLine + '\n' : ''}【玩家说】${playerMessage}\n【我此刻的感受】—— 不反思我说了什么，只描述我此刻的内心状态。`
     };
 
     // === SPRINT-30-SENTINEL: 独白 Prompt 哨点审计 + 全文日志（零 AI，静默降级） ===
@@ -695,6 +729,8 @@ class SubjectiveSensingService {
           // ★TD-20261115-VOICE-WM（R-5 哨点数据门）：WM-近日传音 哨点 cond 键——
           //   与注入门同构（voiceWmCount = WM 段命中数；0=空线/降级 → skipped 不误报）
           hasVoiceWorkingMemory: voiceWmCount > 0,
+          // ★TD-20261228-VOICE-TIMESEQ-2：往日传音段条件数据门（与注入门同构：voicePastCount>0 ⇒ 段必在）
+          hasVoiceDayDigest: voicePastCount > 0,
           // 98-雨谜 刀A（2026-08-30）：U-11 天气行数据门——与注入门同构（weatherLines 值空不硬造），
           // weather 或 celestial 任一存在即应渲染天气族行；同 S-04/N-04 cond 键 hasCelestial
           hasCelestial: !!(sceneContext?.weather || sceneContext?.celestial?.hexagram)

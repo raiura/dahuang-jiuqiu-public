@@ -528,6 +528,8 @@ class ChronicleService {
 
       // Phase A：通过 CondensationScheduler 路由（替代直接触发凝练）
       this._scheduleCondensation(created, data.userId);
+      // ★C 组（2026-12-29 雷定音）：L1 对话/传音增量异步补向量（供原生向量召回暗号；fire-and-forget 不阻塞主链，test 默认跳过）
+      try { require('./nativeRecallChannels').scheduleAsyncBeadVectorWrite(created, data.userId || created.userId || null); } catch (_) { /* 补向量非主链 */ }
 
       return created;
     } catch (err) {

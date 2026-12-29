@@ -329,39 +329,36 @@ async function getFactionPastDigest({ gameId, saveId = null }) {
       } catch (_) { /* 埋点静默 */ }
     }
 
-    // ④ 血肉框架珠（★TL-7·雷 2026-09-22 定音「甲案先这么用着」）：框架珠 flesh（雷手写血肉）进叙事——
-    //   TL-5 取舍（会典 82 §四「不进 flesh·token 卫生」）的边界撞上真实用法（雷真写了运/世血肉）后重议：
-    //   照角色侧先例（qianlongService F2「真血肉=顶层 flesh」+ pickRecallLayers「有内容全取·骨架限量」），
-    //   纪律跨 owner 同构：**有血肉的珠进·由远及近 ≤2/势力·每条截 120**——贴「势力源流」的血脉叙事语义。
-    //   由远及近（toTotalYears 升序）= 从立宗讲起；同文去重（雷的运/世珠常同文——重复进段=渲染垃圾）。
+    // ④ 血肉框架珠（★TL-7·雷 2026-09-22 定音「甲案先这么用着」；★TD-20261228-REL-EVENT-FACTION-FLESH 修订公共口径）：
+    //   ★新边界（雷 2026-12-28 00:51 / 01:28 定音）：势力内部源流血肉（`renown !== true`）属「势力内部过去」，本族人自然知道、
+    //     **外部人不可能从公共段拿到** ⇒ 从公共【势力局势】`血脉：` 行撤下，改由 `buildFactionChronicleSegment` 按成员 factionId 供给。
+    //     本处公共 `fleshLines` **只收作者钦定「此事必传 / 天下皆知」（`renown === true`）** 的血肉，并在下方过 `hasArrived`
+    //     场景传播梯度闸（必传 ≠ 已经人人知道，object.js:340；`renown:true` 公开珠不进成员内部段以免双份）。
+    //   去重与排序沿用 T2A：判据取全文 `_fm`（不取截 120 渲染串）、由远及近（toTotalYears 升序）。
+    //   `bead` 全文锚保留（供 promptAssembler A8 全文去重），`_t`/`_fm`/`_evSceneId` 为内部键，在下方过闸凑满 ≤2 后删除、绝不外泄。
     const flQ = { gameId, ownerType: 'faction', qianlong: true, layerType: { $in: ['epoch', 'cycle', 'era'] }, flesh: { $exists: true, $nin: ['', null] } };
     if (saveId) flQ.saveId = saveId;
     const flBeads = await ChronicleV2.find(flQ)
-      .select('ownerId layerType ageTag flesh spacetime')
+      .select('ownerId layerType ageTag flesh spacetime renown')
       .lean();
-    const fleshByOwner = new Map();   // ownerId -> [{ageTag, flesh}]（由远及近·同文去重·≤2）
+    const fleshByOwner = new Map();   // ownerId -> [{bead, ageTag, flesh, _fm, _t, _evSceneId}]（仅 renown:true 公共候选池）
     for (const b of flBeads) {
+      if (b.renown !== true) continue;   // ★内部血肉不进公共段（默认 false / 缺省均视为内部）
       const k = String(b.ownerId || '');
       if (!k) continue;
       const list = fleshByOwner.get(k) || [];
       const fm = String(b.flesh || '').trim();
       if (!fm) continue;   // 空串兜底不进（查询已滤·防御双保险）
-      // ★T2A（TD-20260929-READJUDGE 件二·**落点①**·2026-09-29·判例 ④-43）：
-      //   判据取**全文**（内部键 `_fm`）而**不是**渲染串——改前逐字为 `list.some((x) => x.flesh === fm)`，
-      //   而 `x.flesh` 是**已截 120 的渲染串**、`fm` 是全文 ⇒ 一旦某条 `flesh > 120`：判据恒假 ⇒
-      //   同文重复双双进池 ⇒ 重复吃满「每势力 ≤2」两个名额 ⇒ **另一条血肉被连坐挤掉**（静默丢内容）。
-      //   ★照 world 侧现成范式（`chronicleQueryEngineV2.js:2597` 判据全文 / `:2600` 存 `_fm` / `:2632` 排序后删）。
-      if (list.some((x) => x._fm === fm)) continue;   // ④ 内同文去重（判据=全文·雷的运/世珠常同文）
-      list.push({ bead: b, ageTag: b.ageTag || '', flesh: fm.slice(0, 120), _fm: fm, _t: toTotalYears(b.spacetime || {}) });
+      if (list.some((x) => x._fm === fm)) continue;   // ④ 内同文去重（判据=全文）
+      list.push({
+        bead: b, ageTag: b.ageTag || '', flesh: fm.slice(0, 120), _fm: fm,
+        _t: toTotalYears(b.spacetime || {}),
+        _evSceneId: (b.spacetime && b.spacetime.sceneId) || null
+      });
       fleshByOwner.set(k, list);
     }
     for (const [, list] of fleshByOwner) {
-      list.sort((a, z) => a._t - z._t);   // 由远及近（贴「势力源流」血脉叙事）
-      // ★`_fm` = 仅供比对的全文字段·**不得外泄**（返回体逐键与改前相同·`faction-past-flesh.test.js:86`
-      //   的键集断言对**加性键零容忍**）；删除必须**晚于**它的唯一消费者（上面的判重）——world 侧 `:2608` 同法。
-      //   ★落点②（`promptAssembler.js:753` 渲染侧去重）**本批不动**（P0 裁·见本批回执 §一）。
-      for (const x of list) { delete x._t; delete x._fm; }
-      if (list.length > 2) list.length = 2;   // 每势力 ≤2（由远及近保前 2）
+      list.sort((a, z) => a._t - z._t);   // 由远及近（截断推迟至下方 hasArrived 过闸之后，前 2 被拦时第 3 可递补）
     }
 
     // ── ★N-3 传播闸预取（TD-20261002-PROPAGATE·读侧零写）：玩家当前位置 + 现在时刻 ──
@@ -410,12 +407,30 @@ async function getFactionPastDigest({ gameId, saveId = null }) {
         events.push({ summary: x.summary, triggerLabel: x.triggerLabel });
         if (x._evidence) eventEvidence.push(x._evidence);
       }
+      // ★公共血脉行（仅 renown:true 天下皆知血肉）过 N-3 传播梯度闸（与上方近事 events 同口径：无 playerSceneId 不过闸）
+      const fleshCandidates = fleshByOwner.get(String(f._id)) || [];
+      const fleshLines = [];
+      for (const x of fleshCandidates) {
+        if (fleshLines.length >= 2) break;
+        if (playerSceneId && !(await propagationService.hasArrived({
+          gameId,
+          eventSceneId: x._evSceneId || null,
+          factionHeadquarters: f.headquarters || null,
+          eventTimeTotal: (x && typeof x._t === 'number') ? x._t : null,
+          playerSceneId,
+          nowTotal
+        }))) {
+          continue;   // 消息未传播到达本地 ⇒ 不进公共血脉行（不丢，等到达自动出现）
+        }
+        // 干净三键（bead/ageTag/flesh）与改前出段形状逐键一致，`_t`/`_fm`/`_evSceneId` 一律不外泄
+        fleshLines.push({ bead: x.bead, ageTag: x.ageTag, flesh: x.flesh });
+      }
       const row = {
         factionId: String(f._id),
         foundingYear: f.foundingTime?.year ?? null,
         topAgeTag: topByFaction.get(String(f._id))?.ageTag || '',
         events,
-        fleshLines: fleshByOwner.get(String(f._id)) || []   // ★TL-7：血肉框架珠（可选键不形变·旧消费方零感知）
+        fleshLines   // ★公共血脉行只含 renown:true 且已到站的公开血肉（键名保留、可选键不形变）
       };
       if (eventEvidence.length) row.eventEvidence = eventEvidence;
       rows.push(row);
@@ -443,9 +458,88 @@ async function getFactionPastDigest({ gameId, saveId = null }) {
   }
 }
 
+/**
+ * ★TD-20261228-REL-EVENT-FACTION-FLESH（件③·成员内部纪事读口·只读零写）：
+ *   取某势力「非公开钦定」（renown !== true）的 epoch/cycle/era 血肉框架珠——本族人自然知道的内部源流与旧史。
+ *   · renown:true（作者钦定天下皆知/此事必传）**不收**，由公共 digest 血脉行过 hasArrived 传播面承载（防双份）；
+ *   · 全文 trim 去重（不拿截断串比对·判例④-43）、按 toTotalYears 由远及近排序、取前 cap 条（默认 3，非负整数，0 合法返回 []）；
+ *   · 每条 flesh 截 clip 字（默认 120），返回纯 `{ ageTag, flesh }` 键（不外泄内部比对键）。
+ * @param {{gameId:String, saveId?:String|null, factionId:String, cap?:Number, clip?:Number}} p
+ * @returns {Promise<Array<{ageTag:String, flesh:String}>>}
+ */
+async function getFactionInternalFlesh({ gameId, saveId = null, factionId, cap = 3, clip = 120 } = {}) {
+  if (!gameId || !factionId) return [];
+  const capN = Number.isInteger(cap) && cap >= 0 ? cap : 3;
+  const clipN = Number.isInteger(clip) && clip > 0 ? clip : 120;
+  if (capN === 0) return [];
+  const { ChronicleV2 } = require('../models');
+  const { toTotalYears } = require('../config/time-hierarchy');
+  const q = {
+    gameId,
+    ownerType: 'faction',
+    ownerId: String(factionId),
+    qianlong: true,
+    layerType: { $in: ['epoch', 'cycle', 'era'] },
+    flesh: { $exists: true, $nin: ['', null] },
+    renown: { $ne: true }
+  };
+  if (saveId) q.saveId = saveId;
+  const beads = await ChronicleV2.find(q).select('ageTag flesh spacetime').lean();
+  const list = [];
+  const seen = new Set();
+  for (const b of (Array.isArray(beads) ? beads : [])) {
+    const fm = String((b && b.flesh) || '').trim();
+    if (!fm || seen.has(fm)) continue;
+    seen.add(fm);
+    list.push({ ageTag: (b && b.ageTag) || '', flesh: fm.slice(0, clipN), _t: toTotalYears((b && b.spacetime) || {}) });
+  }
+  list.sort((a, z) => a._t - z._t);
+  return list.slice(0, capN).map(x => ({ ageTag: x.ageTag, flesh: x.flesh }));
+}
+
+/**
+ * ★TD-20261228-REL-EVENT-FACTION-FLESH（件③·成员感知段单源拼装）：
+ *   按 character.factionId 身份闸取本族内部纪事拼段（【<势力名>·势力纪事】）——
+ *   无 factionId / 势力不存在 / 散修势力（isRogueCollective）/ 无内容 ⇒ ''（空则不出，不写空壳、不加指令句）。
+ * @param {{character?:Object, saveId?:String, gameId?:String}} p
+ * @returns {Promise<String>}
+ */
+async function buildFactionChronicleSegment({ character, saveId = '', gameId = '' } = {}) {
+  const factionId = String((character && character.factionId) || '').trim();
+  const selfName = (character && (character.name || character.characterName)) || '';
+  let lines = [];
+  let factionName = '';
+  try {
+    if (factionId && gameId) {
+      const models = require('../models');
+      const Faction = models && models.Faction;
+      const f = (Faction && typeof Faction.findById === 'function')
+        ? await Faction.findById(factionId).select('name isRogueCollective').lean()
+        : null;
+      if (f && !f.isRogueCollective && f.name) {
+        factionName = String(f.name);
+        lines = await getFactionInternalFlesh({ gameId, saveId, factionId, cap: 3, clip: 120 });
+      }
+    }
+  } catch (e) {
+    Logger.warn('[FactionQianlong] 成员势力纪事读取失败（降级空段）:', e.message);
+    lines = [];
+    factionName = '';
+  }
+  try {
+    const { probe } = require('../utils/probeLogger');
+    probe('势力纪事-注入', `角色=${selfName || '-'} 势力=${factionName || '-'} 行数=${lines.length}`);
+  } catch (_) { /* 探针静默 */ }
+  if (!factionName || !lines.length) return '';
+  const body = lines.map(l => `  · ${l.ageTag ? `${l.ageTag}·` : ''}${l.flesh}`).join('\n');
+  return `【${factionName}·势力纪事】—— 你所在势力的源流与旧史记载\n${body}`;
+}
+
 module.exports = {
   getFactionPast,
   getFactionPastDigest,
+  getFactionInternalFlesh,
+  buildFactionChronicleSegment,
   TRIGGER_LABEL,   // ★TRIGGER_LABEL 加性导出（TD-20261017-WORLDFACTS：worldFactsService 近事渲染复用·判例㉑ 单入口·行为零变化）
   _projectFactionEventEvidence,
   _probeFactionEventProjection

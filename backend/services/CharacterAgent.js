@@ -170,7 +170,8 @@ class CharacterAgent {
           aiSettings: params.aiSettings || null,
           saveId: params.saveId || '',   // TD-QMZ-1677FIX FIX-4：检查点日志定位用
           gameId: params.gameId || '',
-          userId: params.userId || null  // ★2026-10-18 向量语义兜底（按需提取补充层）：embedding 走预设链（须 userId）
+          userId: params.userId || null,  // ★2026-10-18 向量语义兜底（按需提取补充层）：embedding 走预设链（须 userId）
+          presentCharacterIds: Array.isArray(params.presentCharacterIds) ? params.presentCharacterIds : null
         }),
         this.thoughtTimeout
       );
@@ -483,7 +484,7 @@ class CharacterAgent {
    * 角色独立感知（原始逻辑，零 AI——只有 DB 查询 + xiangResonance）
    * TD-QMZ-1677FIX FIX-1：思考层（方向B）已移至 perceive() 外层独立运行，本方法不再调 AI
    */
-  async _perceive({ gameId, saveId, character, sceneContext = {}, playerMessage = '', userId = null, playerBeads, currentTripCharacterId = null }) {
+  async _perceive({ gameId, saveId, character, sceneContext = {}, playerMessage = '', userId = null, playerBeads, currentTripCharacterId = null, recallSwitches = null, presentCharacterIds = null }) {
     const { ChronicleV2 } = models;
     const characterId = String(character._id || character.id);
     const characterName = character.characterName || character.name || '无名';
@@ -574,18 +575,89 @@ class CharacterAgent {
       }
     } catch (e2) { /* 实算失败降级：保持珠上快照（旧行为），不阻塞 */ }
 
-    // 3. 运行四层共振（以她的珠子为 queryBead——她的坐标系）
+    // 3. 卦象共振（2026-12-29 雷定音 B 组：以「当前此刻此地天象/场域卦」为主查询源 + 角色当前实算卦与最近非空卦珠为辅，空卦不抛 TypeError）
     let resonance = null;
-    if (latestBead) {
-      try {
-        const ChronicleQueryEngineV2 = require('./chronicleQueryEngineV2');
-        resonance = await ChronicleQueryEngineV2.xiangResonance({
-          gameId, saveId, queryBead: latestBead,
-          options: { maxResults: 5, minScore: 0.3, timeDecay: true, excludeBeadId: String(latestBead._id) }
+    try {
+      const XR = require('./xiangResonance');
+      const charNowHex = yaoState?.toHexagram || hexagram || '';
+      const ChronicleQueryEngineV2 = require('./chronicleQueryEngineV2');
+      const _frOn = (recallSwitches && recallSwitches.fieldResonance === true) || process.env.FIELD_RESONANCE === '1';
+      if (_frOn) {
+        // TD-20261229-FIELD-RESONANCE 实验分支（显式开关才进入，默认关闭走下方原代码路径）：
+        let fieldHexName = XR.resolveFieldHexName(sceneContext?.sceneHexagram) || XR.resolveFieldHexName(sceneContext?.hexagram);
+        if (!fieldHexName && sceneContext?.sceneId && models.Scene?.findOne) {
+          try {
+            const sc = await models.Scene.findOne({ sceneId: sceneContext.sceneId }).select('hexagram').lean();
+            fieldHexName = XR.resolveFieldHexName(sc?.hexagram);
+          } catch (_) { /* 降级不阻塞 */ }
+        }
+        let qOffsets = Array.isArray(recallSwitches?.queryYaoOffsets) ? recallSwitches.queryYaoOffsets
+          : Object.keys(houtianSnapshot?.manifestations || {}).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 5);
+        // TD-20261229-LIVE-YAO-RESONANCE（M1 · 默认 OFF）：实时动爻裁定桥接——只把数值爻位送进共振查询，
+        // currentTurnYaoVerdict / rationale 绝不写入 prompt 或 thoughts。显式 queryYaoOffsets 优先级最高。
+        if (!Array.isArray(recallSwitches?.queryYaoOffsets) && recallSwitches?.liveYaoResonance === true) {
+          const _yv = sceneContext?.currentTurnYaoVerdict;
+          if (_yv && _yv.touched !== false && Number.isInteger(_yv.yaoPosition) && _yv.yaoPosition >= 0 && _yv.yaoPosition <= 5) {
+            qOffsets = [_yv.yaoPosition];
+          } else if (recallSwitches?.liveYaoFallbackForce === true) {
+            qOffsets = [];
+            try {
+              const HoutianStateEngine = require('./houtianStateEngine');
+              const _nowDay = HoutianStateEngine.gameDayOf ? HoutianStateEngine.gameDayOf(sceneContext?.gameTime) : null;
+              const _forces = HoutianStateEngine.readYaoForces(houtianSnapshot, { nowDay: _nowDay });
+              let _best = null;
+              for (const _f of (Array.isArray(_forces) ? _forces : [])) {
+                if (_f && Number.isFinite(_f.force) && _f.force > 0 && (!_best || _f.force > _best.force)) _best = _f;
+              }
+              if (_best && Number.isInteger(_best.yao)) qOffsets = [_best.yao];
+            } catch (_) { qOffsets = []; }
+          } else {
+            qOffsets = [];
+          }
+        }
+        const fieldQ = XR.buildFieldQueryBead({
+          fieldHexName, charHexName: charNowHex, gameTime: sceneContext?.gameTime || null, yaoOffsets: qOffsets
         });
-      } catch (err) {
-        Logger.warn(`[CharacterAgent] ${characterName} 共振查询失败（降级）:`, err.message);
+        if (fieldQ && charNowHex) {
+          const frWeights = recallSwitches?.fieldWeights || { fieldResonance: 0.30, sameHexagram: 0.25, yaoPosition: 0.20, generating: 0.15, complementary: 0.10 };
+          const frLayers = Array.isArray(recallSwitches?.fieldLayers) ? recallSwitches.fieldLayers : ['fieldResonance', 'sameHexagram', 'yaoPosition', 'generating', 'complementary'];
+          resonance = await ChronicleQueryEngineV2.xiangResonance({
+            gameId, saveId, queryBead: fieldQ,
+            options: {
+              layers: frLayers, weights: frWeights,
+              maxResults: Number(recallSwitches?.resMaxResults) || 12,
+              minScore: recallSwitches?.resMinScore != null ? recallSwitches.resMinScore : 0.12,
+              timeDecay: recallSwitches?.timeDecay != null ? recallSwitches.timeDecay : true,
+              excludeBeadId: latestBead ? String(latestBead._id) : null
+            }
+          });
+          resonance.queryMeta = { ...(resonance.queryMeta || {}), fieldHexName, queryYaoOffsets: qOffsets };
+        } else {
+          try { require('../utils/probeLogger').probe('共振-跳过', `角色=${characterName} 因=场域实验无有效卦(场域=${fieldHexName || '-'},角色=${charNowHex || '-'})`); } catch (_) {}
+        }
+      } else {
+        const momentQ = XR.buildMomentHexQueryBead(sceneContext?.gameTime || null);
+        const charQ = charNowHex ? { spacetime: sceneContext?.gameTime || null, yaoProfile: { hexagram: charNowHex } } : null;
+        const latestQ = (latestBead && latestBead.yaoProfile && latestBead.yaoProfile.hexagram) ? latestBead : null;
+        const allQ = [momentQ, charQ, latestQ].filter(Boolean);
+        if (allQ.length) {
+          const mainQ = allQ[0];
+          const extraQ = allQ.slice(1);
+          resonance = await ChronicleQueryEngineV2.xiangResonance({
+            gameId, saveId, queryBead: mainQ,
+            options: {
+              maxResults: 8, minScore: 0.3, timeDecay: true,
+              excludeBeadId: latestBead ? String(latestBead._id) : null,
+              ...(extraQ.length ? { extraQueryBeads: extraQ } : {})
+            }
+          });
+        } else {
+          try { require('../utils/probeLogger').probe('共振-跳过', `角色=${characterName} 因=无有效查询卦(无天象卦亦无珠卦)`); } catch (_) {}
+        }
       }
+    } catch (err) {
+      Logger.warn(`[CharacterAgent] ${characterName} 共振查询失败（降级）:`, err.message);
+      try { require('../utils/probeLogger').probe('共振-失败降级', `角色=${characterName} 因=${String(err && err.message || '').slice(0, 50)}`); } catch (_) {}
     }
 
     // 潜龙珠召回（TD-QIANLONG-A V6·M2 生产单口）：旁路小查询——潜龙珠=入场前历史，
@@ -668,7 +740,9 @@ class CharacterAgent {
           caller: 'perception',
           // ★MEMORY-SEG P2：长程只读路（每角色 ≤2 颗）；queryText = B 槽话题命中源
           memorySegment: true,
-          queryText: playerMessage
+          queryText: playerMessage,
+          userId: userId || null,
+          ...(recallSwitches && typeof recallSwitches === 'object' ? recallSwitches : {})
         }
       });
       selfBeads = recall.selfBeads || [];
@@ -781,6 +855,9 @@ class CharacterAgent {
         // 丢弃即真对话链哨点恒 skipped（单测绿、真对话瞎）。layer≥3 她的月/年视角原文，
         // legacy 无视角为 undefined。
         viewpoint: b.viewpoint,
+        // ★四路来源与原句摘录透传（白名单不列即被吃掉判例；recallVia 只供归因不渲染，fleshExcerpt 供共享 formatter 渲染）
+        recallVia: Array.isArray(b.recallVia) ? b.recallVia : undefined,
+        fleshExcerpt: b.fleshExcerpt || undefined,
         ...(b.recalledByResonance ? { recalledByResonance: true, recalledAt: b.recalledAt } : {})
       })),
       // ★★MEMORY-SEG P2（M-1/M-2 · 2026-12-13）：她记得的事——长程只读路的**中间白名单**。
@@ -863,7 +940,11 @@ class CharacterAgent {
         //   放行 told 三键——渲染面靠 `source==='told'` 判「（听说）」（`roadItemPrefix` 唯一实现）
         source: b.source || '',
         eventType: b.eventType || '',
-        toldMeta: b.toldMeta || undefined
+        toldMeta: b.toldMeta || undefined,
+        // ★TD-20261228-REL-EVENT-FACTION-FLESH（件②b 白名单放行·条件展开）：仅关系事件珠携带两键，
+        //   非关系珠输出键集与改前逐字一致（判例「map 白名单不列即被吃掉」）。
+        ...(b.relationTag ? { relationTag: b.relationTag } : {}),
+        ...(b.relationTargetName ? { relationTargetName: b.relationTargetName } : {})
       })),
       // E3-PROMPT-FIX 方案①-2：最新动爻显影全文（Q1 不硬截断）——消费端 ScriptwriterAgent「后天显影：」行
       manifestationSummary: manifestationSummary || undefined,
@@ -939,7 +1020,7 @@ class CharacterAgent {
    * @param {Object} [params.aiSettings] - AI 配置
    * @returns {Object|null} { present, draft, intention, generatedAt }
    */
-  static async _generateThoughts({ character, sceneContext, playerMessage, playerCharacter = null, perception, aiSettings = null, saveId = '', gameId = '', userId = null }) {
+  static async _generateThoughts({ character, sceneContext, playerMessage, playerCharacter = null, perception, aiSettings = null, saveId = '', gameId = '', userId = null, presentCharacterIds = null }) {
     const name = character?.characterName || character?.name || '角色';
     const _selfGender = genderShort(character?.gender);
     // ★2026-12-25 雷定音配套修复：原读 `character?.hexagram`（顶层无此字段）恒空 ⇒ system 首行恒写「未知卦象」，
@@ -1068,9 +1149,17 @@ class CharacterAgent {
         character, saveId, gameId,
         selfCharacterId: character?.characterId || character?._id?.toString?.() || '',
         sceneId: sceneContext?.currentScene || sceneContext?.sceneId || '',
-        selfName: characterName,
+        // ★TD-20261228-REL-EVENT-FACTION-FLESH（件①·根因修复）：原误写 selfName: characterName（本函数局部变量名为 name，
+        //   characterName 在外层 perceive 作用域）⇒ 参数求值抛 ReferenceError 并被下方 catch 静默吞掉，
+        //   致思考层【此刻在场】+【她认识的人】自 11-19 起 100% 恒空（真机 301/301 条思考 prompt 实证）。
+        selfName: name,
+        // ★2026-12-29 同场互认同源（周老大首轮「没这个人」根因）：透传导演同批权威在场名单，消灭人锚刷新时差
+        presentCharacterIds: Array.isArray(presentCharacterIds) ? presentCharacterIds : null,
       });
-    } catch (e) { /* 降级空段·不阻塞感知 */ }
+    } catch (e) {
+      // 降级仍空段不阻塞，但失败必须有声（判例「静默 catch 养死代码」）
+      Logger.warn(`[CharacterAgent] ${name} 同场/关系段构建失败（降级空段）:`, e && e.message);
+    }
     // ★TD-INTELSPREAD-F2（名册按需载入·雷 2026-11-23 定音）：【同宗名册】——
     //   身份闸（她的 factionId 成员可读·外人无名册）+ 相关闸（本论输入提及的在册人才给·
     //   名单收窄由对话内容天然完成）+ 骨架闸（名册内容本身只有骨架·详情只在本⼈珠串）。
@@ -1086,6 +1175,23 @@ class CharacterAgent {
     // ★TD-INTELSPREAD-F2（接线修正）：名册段**挂 perception**——material 只到思考层（`:970`），
     //   standard/导演两面的【角色感知】由 dialoguePromptBuilder/ScriptwriterAgent 从 perception 字段渲染。
     perception.rosterSegment = rosterSegment || '';
+    // ★TD-20261228-REL-EVENT-FACTION-FLESH（件②a + 件③）：导演/standard 专属纯关系段（思考层已由上方 peerSegment
+    //   提供【她认识的人】，material 不重复拼）+ 势力内部纪事段（本族 factionId 身份闸 + renown≠true 内部史，思考与导演双挂）。
+    let relationSegment = '';
+    try {
+      relationSegment = await require('./npcPeerSegmentService').buildRelationSegment({ character });
+    } catch (relSegErr) {
+      Logger.warn(`[CharacterAgent] ${name} 关系段构建失败（降级空段）:`, relSegErr && relSegErr.message);
+    }
+    perception.relationSegment = relationSegment || '';
+    let factionChronicleSegment = '';
+    try {
+      factionChronicleSegment = await require('./factionQianlongService').buildFactionChronicleSegment({ character, saveId, gameId });
+    } catch (facSegErr) {
+      Logger.warn(`[CharacterAgent] ${name} 势力纪事段构建失败（降级空段）:`, facSegErr && facSegErr.message);
+    }
+    perception.factionChronicleSegment = factionChronicleSegment || '';
+    const factionChronicleSection = factionChronicleSegment ? `\n${factionChronicleSegment}` : '';
     // 潜龙珠来路段（TD-QIANLONG-A V6·感知面·四渲染面之一）：过去态在【历史】后——
     // 有珠用珠/无珠兜底两分支都出（她是谁不因当下无珠而失忆过去·135 清单 §6.2）；
     // 条目 `  · ` 前缀与她的记忆 `  - [` 可区分（防串计·135 清单 §6.4 同源纪律）。
@@ -1096,7 +1202,7 @@ class CharacterAgent {
     // 才出"（触及·X爻·显影：…）"行；框架珠爻色层空→零行。感知面·四渲染面之一。
     const qianlongRoadSection = (perception?.qianlongRoad || []).length
       ? `\n${require('./qianlongRoadService').buildRoadSectionTitle(name)}\n${perception.qianlongRoad.map(b =>
-          `  · ${require('./qianlongRoadService').roadItemPrefix(b)}${require('./qianlongRoadService').formatRoadLayerTag(b)}·${b.summary}${require('./qianlongRoadService').toldSourceNote(b)}${(b.flesh && String(b.flesh).trim())
+          `  · ${require('./qianlongRoadService').roadItemPrefix(b)}${require('./qianlongRoadService').formatRoadLayerTag(b)}·${b.summary}${require('./qianlongRoadService').toldSourceNote(b)}${require('./qianlongRoadService').roadRelationNote(b)}${(b.flesh && String(b.flesh).trim())
             ? `\n      ${String(b.flesh).replace(/\n/g, '\n      ')}`
             : ''}${(b.yaoAnchor && typeof b.yaoAnchor.position === 'number')
               ? `\n      （触及·${b.yaoAnchor.name || ('第' + (b.yaoAnchor.position + 1) + '爻')}·显影：${String((b.yaoChange && b.yaoChange.postManifest) || '').replace(/\n/g, '\n      ') || '——'}）`
@@ -1239,8 +1345,8 @@ class CharacterAgent {
     const currentTripText = require('./memoryGalleryFormatter').formatCurrentTripFact(perception?.currentTrip);
     const currentTripPrefix = currentTripText ? `${currentTripText}\n` : '';
     const material = hasBeads
-      ? `${currentTripPrefix}【${name}的记忆】${(perception.moodHint || '').substring(0, 50000)}\n${sceneLine}${sceneDescLine}${peerSegment}${rosterSegment}${spatialCardSection}${placeFactsSection}${mentionedPlacesSection}${mentionedRouteSection}${mentionedWorldFactsSection}${recentBeatsSection}${historySection}${qianlongRoadSection}${crossBeadsSection}`
-      : `${currentTripPrefix}${sceneLine}${sceneDescLine}${peerSegment}${rosterSegment}${spatialCardSection}${placeFactsSection}${mentionedPlacesSection}${mentionedRouteSection}${mentionedWorldFactsSection}${recentBeatsSection}
+      ? `${currentTripPrefix}【${name}的记忆】${(perception.moodHint || '').substring(0, 50000)}\n${sceneLine}${sceneDescLine}${peerSegment}${rosterSegment}${factionChronicleSection}${spatialCardSection}${placeFactsSection}${mentionedPlacesSection}${mentionedRouteSection}${mentionedWorldFactsSection}${recentBeatsSection}${historySection}${qianlongRoadSection}${crossBeadsSection}`
+      : `${currentTripPrefix}${sceneLine}${sceneDescLine}${peerSegment}${rosterSegment}${factionChronicleSection}${spatialCardSection}${placeFactsSection}${mentionedPlacesSection}${mentionedRouteSection}${mentionedWorldFactsSection}${recentBeatsSection}
 【${name}正在】${activity || '静立'}（当前日程）${qianlongRoadSection}${crossBeadsSection}`;
 
     // S48 消费针（TD-QIANLONG-A V7·感知面·条件针：有段才记零噪音）
@@ -1364,13 +1470,42 @@ class CharacterAgent {
 不要解释，不要分段，严格按 JSON 输出：
 {"present":"...","draft":"...","intention":"...","claims":[{"target":"present","text":"...","as":"亲历","sourceIds":["S1"]}]}
 【声明源牌·只准选 sourceId，不得自造】\n${sourceLines}` : '';
+    // ★★精准补丁（跨期实验断链实证后雷定音增设）：接触日历硬锚 + 源对话原句回溯。
+    //   开关 `EMERGENCE_PRECISE_PATCH`（OFF ⇒ `precisePrefix=''`，user 串与改前逐字节一致；演员 `thoughts` 三键契约不变）。
+    let precisePrefix = '';
+    const _emgC = require('./emergenceContract');
+    const _anchorOn = _emgC.isContactAnchorOn();
+    const _echoOn = _emgC.isSourceEchoOn();
+    if (_anchorOn || _echoOn) {
+      try {
+        const SDR = require('./sourceDialogueRecall');
+        const gt = sceneContext?.gameTime || null;
+        const pCharId = (playerCharacter && (playerCharacter.characterId || playerCharacter._id)) ? String(playerCharacter.characterId || playerCharacter._id) : '';
+        const charId = String(character?._id || character?.id || '');
+        const [anchorRes, echoRes] = await Promise.all([
+          _anchorOn ? SDR.buildPlayerContactAnchor({ saveId, characterId: charId, gameId, gameTime: gt, playerCharId: pCharId }) : Promise.resolve({ text: '', daysSince: null }),
+          _echoOn ? SDR.recallSourceDialogueByQuery({ saveId, characterId: charId, gameId, playerMessage, gameTime: gt }) : Promise.resolve({ lines: [], matchedCount: 0, terms: [] })
+        ]);
+        if (anchorRes.text && perception) perception.playerContactAnchorText = anchorRes.text;
+        if (echoRes.lines.length && perception) perception.sourceEchoLines = echoRes.lines;
+        const echoSection = echoRes.lines.length ? `\n【旧事原话回溯（与你刚问的事直接相关的旧对话原文·只供还原真实细节）】\n${echoRes.lines.join('\n')}` : '';
+        precisePrefix = `${anchorRes.text ? anchorRes.text + '\n' : ''}${echoSection ? echoSection + '\n' : ''}`;
+        try {
+          require('../utils/probeLogger').probe('精准补丁-感知锚',
+            `角色=${name} 间隔日=${anchorRes.daysSince != null ? anchorRes.daysSince : '-'} 当面间隔=${anchorRes.faceDaysSince != null ? anchorRes.faceDaysSince : '-'} 传音间隔=${anchorRes.voiceDaysSince != null ? anchorRes.voiceDaysSince : '-'} 回溯原句=${echoRes.lines.length} 词=${(echoRes.terms || []).join('/')}`);
+        } catch (_) { /* 埋点静默 */ }
+      } catch (patchErr) {
+        Logger.warn('[Thoughts] 精准补丁装配降级（不阻塞主链）:', patchErr.message);
+      }
+    }
+
     const prompt = {
       system: `你是${name}${_selfGender ? `（${_selfGender}）` : ''}的内心（${hexagram || '未知卦象'}）。此刻玩家说了话，你以第一人称写：
 1. present：你此刻的实时感受（严格控制在 50-150 字碎片化感知——不是完整独白，是掠过心头的念头）
 2. draft：你想说的话（一句对话草稿，控制在 100 字内）
 3. intention：你此刻的意愿方向（一个词：靠近/回避/试探/沉默/好奇/警惕）
 ${provenancePrompt || '不要解释，不要分段，严格按 JSON 输出：\n{"present":"...","draft":"...","intention":"..."}'}`,
-      user: `${material}${buildPlayerAnchorLine(playerCharacter) ? '\n' + buildPlayerAnchorLine(playerCharacter) : ''}\n【玩家说】${playerMessage || ''}${perceptionAnchorLine ? '\n' + perceptionAnchorLine : ''}`
+      user: `${precisePrefix}${material}${buildPlayerAnchorLine(playerCharacter) ? '\n' + buildPlayerAnchorLine(playerCharacter) : ''}\n【玩家说】${playerMessage || ''}${perceptionAnchorLine ? '\n' + perceptionAnchorLine : ''}`
     };
     // 身份卡挂 system 尾部——「你是谁」在前，「此刻材料」在后（对齐独白层人设段位置语义）
     if (identityCard) prompt.system = prompt.system + '\n【角色身份】\n' + identityCard;
@@ -1559,7 +1694,8 @@ ${provenancePrompt || '不要解释，不要分段，严格按 JSON 输出：\n{
     try {
       const fs = require('fs');
       const path = require('path');
-      const logFile = path.join(__dirname, '../logs/thought-prompts.log');
+      const logFile = require('../utils/logPath').logFilePath('thought-prompts.log'); // 支持 DAHUANG_LOG_DIR 干净目录
+      fs.mkdirSync(path.dirname(logFile), { recursive: true });
       const entry = {
         ts: new Date().toISOString(),
         saveId: saveId || null,

@@ -50,6 +50,106 @@ function buildDialogueCloseOutcomeLines(metadata) {
 }
 
 /**
+ * TD-YB7（PLAN-20261229-YB7-CHEN-YAO）：辰凝判爻六爻义理与当前状态坐标纯函数
+ * 红线：不传或空输入 ⇒ 返回空串 ⇒ prompt 逐字节等于改前；不套先天方向口诀、不强制触爻、不新增 JSON 字段。
+ */
+const _YAO_CN_NAMES = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'];
+
+function _sixYaoPositionIndex(pos, fallbackIdx) {
+  if (typeof pos === 'string') {
+    const t = pos.trim();
+    if (t.startsWith('初')) return 0;
+    if (t.startsWith('上')) return 5;
+    const m = t.match(/^[九六]([二三四五])$/);
+    if (m) return { '二': 1, '三': 2, '四': 3, '五': 4 }[m[1]];
+  }
+  return fallbackIdx;
+}
+
+function _readYaoKeyed(obj, key) {
+  if (!obj) return undefined;
+  if (typeof obj.get === 'function') return obj.get(key);
+  return obj[key];
+}
+
+function _cleanYaoText(v, maxLen = null) {
+  const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  return maxLen && s.length > maxLen ? s.slice(0, maxLen) : s;
+}
+
+/** 定性倾向档位词（规则写死可单测；不带小数数值防血条化） */
+function yaoDriftTierLabel(rawV, sideStr) {
+  const isNum = typeof rawV === 'number' && Number.isFinite(rawV);
+  if (!isNum) {
+    if (sideStr === '阳') return '阳侧偏开';
+    if (sideStr === '阴') return '阴侧守闭';
+    return '居中未定';
+  }
+  const v = Math.min(1, Math.max(0, rawV));
+  if (v <= 0.05) return '已至极阴端点';
+  if (v <= 0.2) return '阴侧守闭·偏深';
+  if (v < 0.5) return '阴侧偏闭';
+  if (Math.abs(v - 0.5) < 1e-9) return '居中临界';
+  if (v < 0.8) return '阳侧偏开';
+  if (v < 0.95) return '阳侧偏开·偏深';
+  return '已至极阳端点';
+}
+
+function _buildYaoStateContextBlocks(ctx) {
+  const empty = { systemBlock: '', userBlock: '' };
+  if (!ctx || typeof ctx !== 'object') return empty;
+  const HoutianStateEngine = require('./houtianStateEngine');
+  const hexName = _cleanYaoText(ctx.hexagramName, 30);
+  let congLines = null;
+  try { congLines = HoutianStateEngine.congenitalLines(hexName); } catch (_) { congLines = null; }
+
+  const bl = Array.isArray(ctx.baselineLines) && ctx.baselineLines.length === 6
+    && ctx.baselineLines.every(x => x === '阴' || x === '阳') ? ctx.baselineLines : null;
+  let curHexName = '';
+  if (bl) {
+    try { curHexName = HoutianStateEngine.nameFromLines(bl) || ''; } catch (_) { curHexName = ''; }
+  }
+
+  // 按爻位索引映射 sixYao（优先按 position 中文序数对齐，缺省按数组顺序兜底）
+  const yaoByIdx = new Array(6).fill(null);
+  const sixArr = Array.isArray(ctx.sixYao) ? ctx.sixYao : [];
+  sixArr.forEach((y, i) => {
+    if (!y || typeof y !== 'object') return;
+    const idx = _sixYaoPositionIndex(y.position, i);
+    if (idx >= 0 && idx <= 5 && !yaoByIdx[idx]) yaoByIdx[idx] = y;
+  });
+
+  const linesOut = [];
+  for (let i = 0; i < 6; i++) {
+    const y = yaoByIdx[i] || {};
+    const origName = _cleanYaoText(y.position, 12);
+    const body = _cleanYaoText(y.bodyCoordinate, 20);
+    const phy = _cleanYaoText(y.physicalDetail, 160);
+    const xin = _cleanYaoText(y.systemXin, 60);
+    const side = bl ? bl[i] : (congLines ? (congLines[i] === 1 ? '阳' : '阴') : '未明');
+    const rawV = _readYaoKeyed(ctx.yaoDrift, String(i));
+    const tier = yaoDriftTierLabel(typeof rawV === 'number' ? rawV : undefined, side);
+    const mani = _cleanYaoText(_readYaoKeyed(ctx.manifestations, String(i)), 80);
+
+    const headTitle = `${i}（${_YAO_CN_NAMES[i]}${origName && origName !== _YAO_CN_NAMES[i] ? ' · ' + origName : ''}${body ? '，' + body : ''}）`;
+    const anchorParts = [];
+    if (phy) anchorParts.push(`形相「${phy}」`);
+    if (xin) anchorParts.push(`心相「${xin}」`);
+    const anchorLine = anchorParts.length ? `  先天锚：${anchorParts.join('｜')}` : '  先天锚：（卡内未填义理文本）';
+    const curLine = `  当前：基线${side} ｜ 倾向「${tier}」${mani ? `｜ 显影「${mani}」` : ''}`;
+    linesOut.push(`${headTitle}：\n${anchorLine}\n${curLine}`);
+  }
+
+  // 若六爻完全无义理文本且无有效当前基线 → 视为空坐标，不插块
+  const hasAnyAnchor = yaoByIdx.some(y => y && (_cleanYaoText(y.physicalDetail) || _cleanYaoText(y.systemXin)));
+  if (!hasAnyAnchor && !bl) return empty;
+
+  const userBlock = `\n\n【六爻命盘坐标】（仅供判定 yaoPosition 定位参照，不是已裁定的结论，勿复述进 summary）\n先天本命卦：${hexName || '未知'} ｜ 当前基线卦：${bl ? (curHexName || '未反查到（基线已偏移或未明）') : '未提供有效当前基线（按先天基线参照）'}\n` + linesOut.join('\n');
+  const systemBlock = `\n\n【命爻坐标参照说明】（本辰附【六爻命盘坐标】时适用）\n- user 末尾的【六爻命盘坐标】列出她六根爻在先天定命书中的位置、形相与心相锚，以及当前基线与显影状态，供你判断这次经历真正碰到的是她哪一爻的根处。\n- 每爻行首都标有阿拉伯数字索引（0～5），你填的 yaoPosition 只能是该行首的 0～5 阿拉伯数字整数，不要自造「中爻」等位置叫法。\n- 坐标里的当前倾向与显影是她此刻所在的位置，不是不许动的理由——被推到极处后的回动、反弹、破界同样合法；touched 仍默认 false，一次仍最多一根爻，driftDirection 仍由你按 rationale 判，不查先天、不套固定口诀。\n- 方向数值含义对齐：driftDirection 填 "yang" 表示该爻偏移值往 1（极阳）增大，填 "yin" 表示往 0（极阴）回减。若某爻已标「已至极阳端点/偏深」，而你判断这段经历带来的是回松、卸下紧绷、沉淀或回归中线（如极阳处的松沉），结构上应判回动方向 "yin"（往中线回减），不要把中文的「松/舒展」一律当成 "yang" 往满值外推；反之已至极阴端点的回暖松动对应 "yang"。但若你判断它确实是继续向外推进深化，仍可照旧填原方向——只有你真正判断为回松回归时才填回动方向，不是见满必退。\n- 坐标块只是帮你定位的地图，不要把身体部位名或状态词条硬塞进 summary 凑字，summary 照旧凝她记住的经历与感受。`;
+  return { systemBlock, userBlock };
+}
+
+/**
  * ModelProvider 凝练模型抽象层
  * 支持三种模式：
  * - cloud: 云端 API（硅基流动 / DeepSeek / 其他）
@@ -622,16 +722,23 @@ ${lines}
    *   - playerIdentity: {name, gender, hexagram} | null
    * @returns {Object|null} {system, user} 或 null（无有效日视角素材）
    */
-  buildMonthPerspectivePrompt({ charName, hexagram = '', objectiveSummary = '', dayViewpoints = [], playerIdentity = null, dayEvents = [], congenitalSixYaoText = '', previousManifestation = {} } = {}) {
+  buildMonthPerspectivePrompt({ charName, hexagram = '', objectiveSummary = '', dayViewpoints = [], playerIdentity = null, dayEvents = [], congenitalSixYaoText = '', previousManifestation = {} } = {}, options = {}) {
     const validViewpoints = (dayViewpoints || []).filter(v => typeof v === 'string' && v.trim());
     if (validViewpoints.length === 0) {
       Logger.warn('[ModelProvider] 月视角凝练：无有效日视角素材');
       return null;
     }
 
-    const playerBlock = playerIdentity?.name
-      ? `【玩家身份】${playerIdentity.name}（${playerIdentity.gender || '未知'}，本命卦：${playerIdentity.hexagram || '未知'}）——与她对话的那个人。涉及他时用名字「${playerIdentity.name}」指代（首现必用名），不用「他/她」模糊指代。素材中「玩家」即 ${playerIdentity.name}。`
-      : '';
+    // ★TD-20261228-EMERGENCE-DIRECTOR（追补月层收口）：V2 下不再用「首现必用当前名」强压素材内称呼——
+    //   素材内已出现的玩家称呼优先沿用（全月统一同一指代），只有素材指代不明时才用现名补充，杜绝日/月两层异名劈裂。
+    const _emgV2 = require('./emergenceContract').isEmergenceV2(options.emergenceV2);
+    const playerBlock = _emgV2
+      ? (playerIdentity?.name
+        ? `【玩家指代说明】若下方【这个月的事件日】视角中已写明对玩家的称呼（如某名字），本段回望须**沿用同一称呼、视为同一人**，不要另换名字把同一人说成两个人；素材确实没出现玩家名字时才用「${playerIdentity.name}」指代。本段不另造玩家言行。`
+        : '')
+      : (playerIdentity?.name
+        ? `【玩家身份】${playerIdentity.name}（${playerIdentity.gender || '未知'}，本命卦：${playerIdentity.hexagram || '未知'}）——与她对话的那个人。涉及他时用名字「${playerIdentity.name}」指代（首现必用名），不用「他/她」模糊指代。素材中「玩家」即 ${playerIdentity.name}。`
+        : '');
 
     // 事件日列表（dayEvents 优先；缺省回退到日视角本身——其内已含事件锚）
     const eventsBlock = (dayEvents && dayEvents.length)
@@ -838,7 +945,7 @@ ${lines}
    * @param {String} [params.gameDate] - 游戏内日期（YYYY-MM-DD）
    * @returns {Object|null} {system, user} 结构化 Prompt；无有效气血返回 null（调用方兜底）
    */
-  buildChenCondensePrompt({ character, segments = [], perceptions = [], monologueRefs = [], scene = '', gameDate = '', yaoWitnesses = [], beadMetadata = null, playerIdentity = null } = {}) {
+  buildChenCondensePrompt({ character, segments = [], perceptions = [], monologueRefs = [], scene = '', gameDate = '', yaoWitnesses = [], beadMetadata = null, playerIdentity = null, yaoStateContext = null } = {}) {
     // 2026-12-25 雷定音 Q5：缺名兜底不再硬编码 '她'（按性别代词或中性 '该角色'）；有 character.name 时完全不变
     const { genderShort: _gs, pronounFor: _pf } = require('../utils/genderPromptSupport');
     const name = character?.name || _pf(character?.gender) || '该角色';
@@ -877,6 +984,8 @@ ${lines}
     const closeOutcomeBlock = closeOutcomeLines.length
       ? `\n\n【封珠结果（只读，不再推断）】\n${closeOutcomeLines.map(l => `- ${l}`).join('\n')}`
       : '';
+    // Y-B7（缺省/null/空对象 ⇒ 空串 ⇒ system/user 与改前逐字节相同）
+    const { systemBlock: yaoStateSystemBlock, userBlock: yaoStateUserBlock } = _buildYaoStateContextBlocks(yaoStateContext);
 
     // 气血全文注入，她的发言以「我」标记（角色视角锚点）
     // 2026-12-25 雷定音 Q5：传 playerIdentity.name 时玩家段标签用真名+玩家+性别+公开身份（如「荒逆（玩家，男，散修）」）；
@@ -934,7 +1043,7 @@ ${lines}
 - ★方向**由你按 rationale 判**，不查先天、不套固定口诀（"阴爻必向阳/阳爻必向阴"已废）；命爻已经翻过一侧的，**回动同样合法**
   （结构层只把方向**记进账**供审计——与先天不一致不算错，也不会改你的判断）
 - driftAmount：0~1 偏移量，按触动深度自定。参考量级：「雨夜共沉默」约 0.3，「为他挡剑」约 0.4
-- rationale：判爻理由（一句话，可审计）；postManifest：仅当偏移跨越阴阳临界（0.5）时填改写后的爻形相描述，通常 null${witnessSystemBlock}
+- rationale：判爻理由（一句话，可审计）；postManifest：仅当偏移跨越阴阳临界（0.5）时填改写后的爻形相描述，通常 null${witnessSystemBlock}${yaoStateSystemBlock}
 
 【听闻判定】（heardHint · ★TD-INTELSPREAD-T3 / ★TD-20261126-TOLDSPEAKER）
 - 这场对话里若有某位在场者告诉了你一件**值得记住**的事（消息/身份/秘密/托付/约定……），填 heardHint；
@@ -949,7 +1058,7 @@ ${lines}
       user: `【时间】${gameDate || '未知'}
 【场景】${scene || '未知'}
 【对话气血】—— 这场对话的原文（我的发言以「我」标记）
-${fleshLines}${perceptionBlock}${monologueBlock}${witnessUserBlock}${closeOutcomeBlock}
+${fleshLines}${perceptionBlock}${monologueBlock}${witnessUserBlock}${closeOutcomeBlock}${yaoStateUserBlock}
 
 请输出严格 JSON（summary + yaoVerdict + heardHint），不要解释，不要 markdown 代码块。`
     };
@@ -962,4 +1071,7 @@ const modelProviderInstance = new ModelProvider();
 modelProviderInstance.AI_BOOST_TOKENS = AI_BOOST_TOKENS;
 // ★D-2 A（2026-12-17）：场景凝练单珠退化支（coreChain）也要用同一份闭珠结果行格式。
 modelProviderInstance.buildDialogueCloseOutcomeLines = buildDialogueCloseOutcomeLines;
+// Y-B7 纯函数测试导出（不参与 prompt 构造外部行为，仅供锚与离线评测脚本直接调用）
+modelProviderInstance._buildYaoStateContextBlocks = _buildYaoStateContextBlocks;
+modelProviderInstance._yaoDriftTierLabel = yaoDriftTierLabel;
 module.exports = modelProviderInstance;

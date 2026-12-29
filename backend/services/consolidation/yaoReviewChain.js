@@ -137,11 +137,43 @@ module.exports = {
             }
           } catch (e) { /* 防重素材查询失败不阻塞 */ }
 
+          // ★★TD-20261228-EMERGENCE-DIRECTOR（Q3 甲 / Q4 甲）：契约 V2 下按当日真实接触分流玩家段、
+          //   注入程序算出的接触间隔硬事实、并换用严格同月近日窗；V1 路径逐字不动（A 组对照开关）。
+          const _emgV2 = require('../emergenceContract').isEmergenceV2();
+          let effPlayerIdentity = playerIdentity;
+          let contactFact = null;
+          let hasPlayerDay = true;
+          if (_emgV2 && expSupport) {
+            try {
+              const contactCtx = await expSupport.computeDayPlayerContact({
+                gameId: first.gameId, saveId: first.saveId, charId,
+                year: first.spacetime?.year, month: first.spacetime?.month, day: first.spacetime?.day,
+                hourBeads: hourBeads || [],
+                playerCharId: saveDoc?.data?.userCharacter?.characterId || ''
+              });
+              hasPlayerDay = !!contactCtx.hasPlayerDay;
+              contactFact = contactCtx.contactFact || null;
+              effPlayerIdentity = hasPlayerDay
+                ? { name: contactCtx.evidencePlayerName || playerIdentity?.name || '玩家', gender: playerIdentity?.gender || '', hexagram: playerIdentity?.hexagram || '' }
+                : null;
+              if (first.spacetime?.year != null && first.spacetime?.month != null && first.spacetime?.day != null) {
+                recentViewpoints = await expSupport.queryRecentDayViewpointsV2({
+                  gameId: first.gameId, saveId: first.saveId, charId,
+                  year: first.spacetime.year, month: first.spacetime.month, beforeDay: first.spacetime.day, n: 5
+                });
+              }
+            } catch (e) {
+              Logger.warn('[Consolidation] V2 接触事实取数降级（按纯日程视角处理）:', e.message);
+              hasPlayerDay = false; effPlayerIdentity = null;
+            }
+          }
+
           const perspective = await this._generateCharacterPerspective({
             charId, charName, hexagram, charBeads, aiConfig,
-            daySummary, recentViewpoints, playerIdentity,
+            daySummary, recentViewpoints, playerIdentity: effPlayerIdentity,
             previousManifestation, congenitalSixYaoText,
-            tellFromNames   // ★TD-INTELSPREAD-T3：镜像珠 from 名字表（一次查询注入）
+            tellFromNames,   // ★TD-INTELSPREAD-T3：镜像珠 from 名字表（一次查询注入）
+            contactFact, hasPlayerDay, emergenceV2: _emgV2
           });
           if (perspective) {
             perCharacter[charId] = { perspective, hexagramShift: '', dominantEmotion: '' };
@@ -302,7 +334,7 @@ module.exports = {
    *   - recentViewpoints: [{day, viewpoint}] 近 5 日已写（防重素材）
    *   - playerIdentity: {name, gender, hexagram} | null（null 不注入玩家段）
    */
-  async _generateCharacterPerspective({ charId, charName, hexagram, charBeads, aiConfig, daySummary = '', recentViewpoints = [], playerIdentity = null, previousManifestation = {}, congenitalSixYaoText = '', tellFromNames = null }) {
+  async _generateCharacterPerspective({ charId, charName, hexagram, charBeads, aiConfig, daySummary = '', recentViewpoints = [], playerIdentity = null, previousManifestation = {}, congenitalSixYaoText = '', tellFromNames = null, contactFact = null, hasPlayerDay = true, emergenceV2 = null }) {
     // ★TD-INTELSPREAD-T3：【今日所闻候选】素材段（未结算镜像珠）——
     //   ★零回归：无镜像珠 ⇒ 空串 ⇒ prompt 与旧形逐字一致（锚钉）；
     //   ★输出契约同步加 toldHint（同日YaoReview 同族扩展·E3-1 先例·不新增 AI 调用）。
@@ -310,14 +342,75 @@ module.exports = {
     const toldContract = tellBlock
       ? ',"toldHint":{"worth":true,"from":"<候选 entryId 或 null>","what":"≤80字·她记住的一句","stance":"信|半信|疑"}'
       : '';
-    // 【玩家身份】段（EXP-014 必注；素材中「玩家」即 playerName）
-    const playerBlock = playerIdentity?.name
-      ? `【玩家身份】${playerIdentity.name}（${playerIdentity.gender || '未知'}，本命卦：${playerIdentity.hexagram || '未知'}）——与她对话的那个人。涉及他时用名字「${playerIdentity.name}」指代（首现必用名），不用「他/她」模糊指代。素材中「玩家」即 ${playerIdentity.name}。`
-      : '';
+    const _emgV2 = require('../emergenceContract').isEmergenceV2(emergenceV2);
 
-    const recentBlock = recentViewpoints.length
-      ? recentViewpoints.map(v => `- 第${v.day ?? '?'}日：${v.viewpoint}`).join('\n')
-      : '-（无近日记录）';
+    let playerBlock, recentBlock, contactBlock = '', recentTitle, beadLineList, reqHeadLines;
+    if (!_emgV2) {
+      // V1（A 组对照）——与原模板逐字一致
+      playerBlock = playerIdentity?.name
+        ? `【玩家身份】${playerIdentity.name}（${playerIdentity.gender || '未知'}，本命卦：${playerIdentity.hexagram || '未知'}）——与她对话的那个人。涉及他时用名字「${playerIdentity.name}」指代（首现必用名），不用「他/她」模糊指代。素材中「玩家」即 ${playerIdentity.name}。`
+        : '';
+      recentBlock = recentViewpoints.length
+        ? recentViewpoints.map(v => `- 第${v.day ?? '?'}日：${v.viewpoint}`).join('\n')
+        : '-（无近日记录）';
+      recentTitle = '【近日已写】（近 5 日她的日视角——新日不得重复其主题与意象）';
+      beadLineList = charBeads.map(b => `- [${b.yaoProfile?.hexagram || ''}] ${b.summary || ''}`);
+      reqHeadLines = [
+        '请写一段「她眼中的今天」（80~150 字）：',
+        '- 第一人称，她的在意与归因',
+        '- 必须锚定至少一个今日真实事件（引用对话原句或场景细节，如「他说\'一般\'」）',
+        '- 意象保持她的本色，但不得与【近日已写】重复',
+        '- 不是感悟总结，是"今天发生的某件事，在我心里留下了什么"'
+      ];
+    } else {
+      // ★V2（B 组）：① 涉玩家日给带同一性/素材优先称呼纪律的玩家段 + 程序接触间隔硬事实；无玩家日不注入玩家段。
+      //   ② 对话珠补 ≤180 字原文片段供真引用；③ 近日已写降为旧文风参考；④ 无玩家日禁写「某人没来/凭空来访」。
+      playerBlock = hasPlayerDay && playerIdentity?.name
+        ? `【玩家身份】${playerIdentity.name}（玩家：与她对话的那个人。涉及他时用名字「${playerIdentity.name}」指代；若当日素材原句里出现了别的玩家称呼，以当日素材原句为准，不要把当日素材未出现的名字强加进今日事件。注意：本段仅供涉及玩家时指代，今日之事以【今日的辰珠】真实记录为准。）`
+        : '';
+      if (hasPlayerDay) {
+        const cf = contactFact || { daysSince: null };
+        const cfText = cf.daysSince != null
+          ? `你上一次与玩家有真实接触（对话/传音/同场）是在 ${cf.lastDateLabel}（距今天已隔 ${cf.daysSince} 个游戏日）${cf.lastSummary ? `，上次片段：「${cf.lastSummary}」` : ''}。涉及相隔时间时只以此事实与当日素材为准，不得虚构相隔天数。`
+          : '此前无与玩家的历史接触记录可考（请勿编造过往漫长的等待天数）。';
+        contactBlock = `【接触事实·程序计算】${cfText}`;
+      }
+      recentTitle = '【近日已写】（旧日文风参考——仅供避免重复措辞，非今日事实来源；事实只认【今日的辰珠】与【接触事实】）';
+      recentBlock = recentViewpoints.length
+        ? recentViewpoints.map(v => `- ${v.dateLabel ? `[${v.dateLabel}]` : `第${v.day ?? '?'}日`}：${v.viewpoint}`).join('\n')
+        : '-（无近日记录）';
+      beadLineList = charBeads.map(b => {
+        const base = `- [${b.yaoProfile?.hexagram || ''}] ${b.summary || ''}`;
+        const fleshOne = String(b.flesh || '').replace(/\s+/g, ' ').trim();
+        return (fleshOne && (b.eventType === 'dialogue' || b.beadType === 'message'))
+          ? `${base}｜原文片段：${fleshOne.slice(0, 180)}`
+          : base;
+      });
+      reqHeadLines = hasPlayerDay
+        ? [
+          '请写一段「她眼中的今天」（80~150 字）：',
+          '- 第一人称，她的在意与归因',
+          '- 只锚定【今日的辰珠】里真实发生的细节（引用原话须与「原文片段」逐字一致，无原文片段时只写场景动作细节，不虚构玩家对话原句）',
+          '- 涉及玩家的时间间隔必须与【接触事实】一致；意象保持她的本色，但不得与【近日已写】重复措辞',
+          '- 不是感悟总结，是"今天发生的某件事，在我心里留下了什么"'
+        ]
+        : [
+          '请写一段「她眼中的今天」（80~150 字）：',
+          '- 第一人称，写今日真实经历在她心里的印子与归因——今日无与玩家的接触事实，写她自己对当日场景、事务与身体状态的感受，**不要写玩家、不要写“某人没来/等人”或虚构未出场者来访**',
+          '- 只锚定【今日的辰珠】里真实发生的场景与动作细节（引用原话须与「原文片段」逐字一致，不虚构对话）',
+          '- 意象保持她的本色；下方【近日已写】仅供避免重复措辞，严禁把其中的人名、等待或事件搬进今天',
+          '- 不是感悟总结，是"今天发生的某件事，在我心里留下了什么"'
+        ];
+    }
+
+    // ★探针（V2 契约）：视角分流与喂入事实留痕（干净 log 核查锚）
+    if (_emgV2) {
+      try {
+        const _st = (charBeads[0] && charBeads[0].spacetime) || {};
+        require('../../utils/probeLogger').probe('凝练-视角分流',
+          `角色=${charName} 日=${_st.month || '-'}/${_st.day || '-'} 涉玩家=${hasPlayerDay ? '是' : '否'} 模板=${hasPlayerDay ? '玩家关系版' : '日常自我版'} 间隔日=${contactFact?.daysSince != null ? contactFact.daysSince : '-'} 玩家指代=${hasPlayerDay ? (playerIdentity?.name || '-') : '-'} 近日参考=${recentViewpoints.length}`);
+      } catch (_) { /* 埋点静默 */ }
+    }
 
     const system = `你是${charName}（本命卦：${hexagram || '未知'}）。以她的第一人称回望今天。`;
 
@@ -328,11 +421,12 @@ module.exports = {
       daySummary || '（当日无 summary——以【今日的辰珠】为准）',
       '',
       '【今日的辰珠】（她参与的事件细节）',
-      ...charBeads.map(b => `- [${b.yaoProfile?.hexagram || ''}] ${b.summary || ''}`),
+      ...beadLineList,
       '',
       // ★TD-INTELSPREAD-T3：候选段仅在存在未结算镜像珠时出现（无 ⇒ 零字符·零回归）
       ...(tellBlock ? [tellBlock, ''] : []),
-      '【近日已写】（近 5 日她的日视角——新日不得重复其主题与意象）',
+      ...(contactBlock ? [contactBlock, ''] : []),
+      recentTitle,
       recentBlock,
       '',
       // E3-PROMPT Step2（2026-08-25 雷定音）：融合重画素材——先天爻辞（八·锚）+ 上一级显影（九·当前态），
@@ -344,11 +438,7 @@ module.exports = {
         : '当前显影：（无——首次）'),
       '——若判定触动某爻：以「先天爻辞（锚）+ 上一级显影（上一态）+ 今日经历」融合重写该爻显影（写出变化演进）',
       '',
-      '请写一段「她眼中的今天」（80~150 字）：',
-      '- 第一人称，她的在意与归因',
-      '- 必须锚定至少一个今日真实事件（引用对话原句或场景细节，如「他说\'一般\'」）',
-      '- 意象保持她的本色，但不得与【近日已写】重复',
-      '- 不是感悟总结，是"今天发生的某件事，在我心里留下了什么"',
+      ...reqHeadLines,
       '',
       // Y-E3 观法二（2026-08-25 雷定音 E3-1：日凝练同调用扩展——累积复核）：
       // 辰级=即时观（封珠即判）；日级=复盘观——AI 看全天经历链判断跨珠累积触动（单珠判定 miss 的大势）。

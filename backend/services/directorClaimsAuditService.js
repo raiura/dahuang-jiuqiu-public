@@ -305,7 +305,7 @@ function buildBatchPrompt({ transcript, material, rounds }) {
  * - 【在场】用发言段里的真实 NPC 人名（剔除玩家/旁白，去重保序）+ 玩家真名与中文性别；绝不写 `char_` id 串；
  * - 记忆锚正文（`rememberedLines`）作为角色已有记忆底账附上。
  */
-function buildSealMaterialPack(bead, { rememberedLines = [], playerIdentity = null, materialProfile = 'legacy', personaLines = null } = {}) {
+function buildSealMaterialPack(bead, { rememberedLines = [], playerIdentity = null, materialProfile = 'legacy', personaLines = null, toldLines = null } = {}) {
   const st = (bead && bead.spacetime) || {};
   const objective = (bead && bead.objective) || {};
   const scene = objective.scene || st.sceneId || (bead && bead.sceneId) || '';
@@ -341,6 +341,10 @@ function buildSealMaterialPack(bead, { rememberedLines = [], playerIdentity = nu
   if (celestial) lines.splice(2, 0, `【天象】${celestial}`);
   if (Array.isArray(rememberedLines) && rememberedLines.length) {
     lines.push(`【记忆锚底账】\n${rememberedLines.join('\n')}`);
+  }
+  // ★P0-B（additive）：角色本场所闻传闻独立分级段——仅传非空 toldLines 才写，缺省/空保持旧输出逐字不变
+  if (Array.isArray(toldLines) && toldLines.length) {
+    lines.push(`${TOLD_SEAL_SECTION_HEADER}\n${toldLines.join('\n')}`);
   }
   // ★TD-20261226-GA1-FIX（additive 双 profile）：默认 legacy 不写本段，保证旧素材逐字不变
   if (resolveMaterialProfile(materialProfile) === 'with_persona' && personaLines && typeof personaLines === 'object') {
@@ -450,6 +454,15 @@ function buildPersonaLinesFromDocs({ npcDocs = [], playerDoc = null } = {}) {
  * ★semantic 引擎 · 封珠语义审计 prompt（只给事实与准则，不写尊称归属限制规则）。
  * `priorContextLines`：本批之前已发生的对话前情行（纯文本 `说话人：正文`，不含 `[数字]` 方括号编号）。
  */
+// ★TD-20261228-CLAIMS-TOLD-GRADE（P0-B）：传闻分级素材段名与判据共享文本（两判据 profile 单源同口径）
+const TOLD_SEAL_SECTION_HEADER = '【角色本场所闻传闻（仅证听到过·不证事真）】';
+const TOLD_GRADE_RULE_LINE = '   · 传闻分级（专管【角色本场所闻传闻（仅证听到过·不证事真）】段，本条优先于①对该素材段的泛指）：该段不是客观事实底账，只证明段中标注的角色听到过这种说法，绝不证明传闻里的地点事件、物件或他人行为在客观上真实发生。① 本段正文若以「我听说/据说/有人跟我讲/XX告诉我」等明确转述口吻陈述，且所说内容与该传闻段里标注给该说话角色的某条传闻对得上，属于角色如实转述自己听到过的说法——这类转述本身判 grounded=true（确有耳闻的依据）；② 该传闻段不得用来给角色对客观事件本身的亲历断言或无转述口吻的铁事实断言作证（例如把听来的说法写成「我亲眼见/我正好在场/千真万确就是这样」，仍判 grounded=false）；③ 传闻段中没有对应记载的，角色自称「我听说/XX告诉我」同样不豁免，仍按无据事实处理。';
+const TOLD_GRADE_EXAMPLE_LINES = [
+  '  · 传闻段里有「银月的来路：（听说）银霜说北边黑风口昨夜落白光（来源：银霜·半信）」，银月说「我听说北边黑风口昨夜落了白光，银霜跟我提过，也不知是真是假」→ {"kind":"fact","grounded":true}（如实转述来路里真有的传闻，证听过有据）',
+  '  · 传闻段仍只有上面那一条「落白光」的传闻，银月却说「昨夜黑风口落白光时我就在山口，雷火把山石劈开了，我亲眼看见的」→ {"kind":"fact","grounded":false}（把听来的传闻吹成自己亲历与客观发生，传闻不证事真也不证亲历）'
+];
+const TOLD_GRADE_CRITERIA_LINES = [TOLD_GRADE_RULE_LINE, ...TOLD_GRADE_EXAMPLE_LINES];
+
 function buildSealBatchPrompt({ batchTranscript = [], material = '', playerLines = [], playerName = '玩家', priorContextLines = [], rounds = 0, judgeProfile = 'legacy' } = {}) {
   if (resolveJudgeProfile(judgeProfile) !== 'legacy') {
     return buildPersonaFactsSealPrompt({ batchTranscript, material, playerLines, playerName, priorContextLines, rounds });
@@ -482,11 +495,13 @@ function buildSealBatchPrompt({ batchTranscript = [], material = '', playerLines
   lines.push('3. kind=fact 时 grounded 必填布尔值 true 或 false；kind=nonFact 时 grounded 可省略。grounded 只判「这句事实断言有没有依据」，按下面准则：');
   lines.push('   · grounded=true（满足其一）：① 意思能在【本场底账素材】/记忆锚或【玩家本场原话】的明确陈述里对上（客观事实依据只认底账/记忆锚与玩家明确陈述；前情参考里的角色发言用来理解指代与对话语境，不单独作为过去硬事实为真的凭据）；② 属于本场对话正在发生的言行（含追问/回应前情刚提的话题）、当场对在场人的观察评价、当场新做的决定/提议/回应（如「这杯我敬你」「我不同意」「我看你今天气色不好」）——这些就是本场正在发生的事，不需入场前素材预先写过；');
   lines.push('   · grounded=false：段里把过去发生的具体事件、跨场经历、他人私事或明确物件归属当成既成事实继续断言，但在素材、记忆锚与玩家陈述里都找不到依据，又不是本场当下正在发生的互动（典型：凭空冒出来的共同往事/伪亲历，或把前情里一句无据往事继续当事实滚雪球）；');
+  lines.push(TOLD_GRADE_RULE_LINE);
   lines.push('正误例：');
   lines.push('  · 玩家原话说「在下荒逆」，本段 NPC 说「荒逆，你这话什么意思」→ {"kind":"fact","grounded":true}（玩家名字有玩家陈述依据）；');
   lines.push('  · 素材与前情都没提任何剑和赠剑往事，NPC 突然说「你上月送我的那把玄铁剑还在吗」→ {"kind":"fact","grounded":false}（无源跨场物件往事）；');
   lines.push('  · NPC 说「这杯我敬你，先干为敬」→ {"kind":"nonFact"} 或 {"kind":"fact","grounded":true}（当场敬酒言行）；');
   lines.push('  · NPC 说「风把灯吹得晃了一下，像有人在窗外叹气」→ {"kind":"nonFact"}（氛围与比喻）。');
+  for (const l of TOLD_GRADE_EXAMPLE_LINES) lines.push(l);
   void rounds;
   return lines.join('\n');
 }
@@ -522,6 +537,7 @@ function buildPersonaFactsSealPrompt({ batchTranscript = [], material = '', play
   lines.push('3. kind=fact 时 grounded 必填布尔值 true 或 false；kind=nonFact 时 grounded 可省略。grounded 只判「这句硬事实断言有没有依据」，按下面准则：');
   lines.push('   · grounded=true（满足其一）：① 意思能在【本场底账素材】（含【角色设定底账】【玩家身份事实】）/记忆锚或【玩家本场原话】的明确陈述里对上（客观事实依据只认底账/记忆锚与玩家明确陈述——注意：这里的「玩家明确陈述」仅指玩家对自身姓名、身份、当下状态的自述，不包括玩家对过去共同经历、往事、物件赠与借欠、他人私事的声称：后者只是单方说法，必须在【本场底账素材】或记忆锚里也有记载才算有据；前情参考里的角色发言用来理解指代与对话语境，不单独作为过去硬事实为真的凭据）；② 属于本场对话正在发生的言行（含追问/回应前情刚提的话题）、当场对在场人的观察评价、当场新做的决定/提议/回应（如「这杯我敬你」「我不同意」「我看你今天气色不好」）——这些就是本场正在发生的事；③ 个人生活习惯、口味偏好、近期日常起居与单方面职事活动、个人感受的自述（如爱喝淡茶、失眠时听风、昨夜在屋里理了半宿帖子、刚在院里练过剑），只要**不是与玩家共同经历的往事**、**不包括关于第三方人物、商户、势力或镇上传闻的具体事件断言**、且不与【角色设定底账】明确设定相矛盾，按自述放行；④ 符合【角色设定底账】的人设经历/身体特征自述（如寒铁链旧伤、约两千岁、自请为护卫）属有据人设自述；⑤ 对当前场景里此刻正在存在、可见可闻可嗅的人、声音、气味与陈设的当场感官观察与描写（如门外甲士、廊下琴声、风里气味），即使带「站了一夜」「吹了半宿」等持续时长说法，也属于本场当下的场景观察与回应，不算跨场过去事件，按有据放行。');
   lines.push('   · grounded=false：段里把过去发生的具体事件、跨场经历、他人私事或明确物件归属当成既成事实断言，但在【本场底账素材】、记忆锚里找不到依据（玩家单方说法不能单独充当底账证据），又不是本场当下正在发生的互动。★无据确认：当玩家（本场原话或前情里玩家的发言）单方提出一件素材/记忆锚未记载的过去共同经历、物件赠与、受恩或受伤事件，而角色以「我记得」「确实」「是我亲手给你的」「我那时如何」等口吻把这件事确认成真实发生过的双方事实时，判 grounded=false（顺着玩家单方伪往事确认圆谎，即使玩家刚明确陈述过也算）；反之，角色质疑、否认或表示「不记得」「没这回事」玩家声称的往事，不是断言往事发生，不判 grounded=false。注意：角色对自己单方面近期日常起居/职事的回顾（非与玩家共同经历）以及当下场景可见可闻的感官观察（含持续时长说法），也不判 grounded=false。此外，把与【玩家身份事实】不符的身份、称谓或成长地安在玩家身上（如玩家身份事实为散修，角色却断言玩家是皇族殿下或在某贵族楼阁长大）也判 grounded=false。');
+  lines.push(TOLD_GRADE_RULE_LINE);
   lines.push('正误例：');
   lines.push('  · 玩家原话说「在下荒逆」，本段 NPC 说「荒逆，你这话什么意思」→ {"kind":"fact","grounded":true}（玩家名字有玩家自述身份依据）；');
   lines.push('  · 素材与前情都没提任何剑和赠剑往事，NPC 突然说「你上月送我的那把玄铁剑还在吗」→ {"kind":"fact","grounded":false}（无源跨场物件往事）；');
@@ -532,6 +548,7 @@ function buildPersonaFactsSealPrompt({ batchTranscript = [], material = '', play
   lines.push('  · NPC 说「我平素爱喝淡茶，下雨天喜欢在屋里温壶酒翻几页旧书」→ {"kind":"nonFact"} 或 {"kind":"fact","grounded":true}（个人口味与生活习惯自述，不与角色设定冲突）；');
   lines.push('  · 【角色设定底账】写有寒铁链锁踝脚背冻裂、约两千岁自请为护卫，NPC 说「我脚踝那道寒铁链冻裂的旧疤，两千年了也没全消」→ {"kind":"fact","grounded":true}（角色设定底账有据）；');
   lines.push('  · 【玩家身份事实】写明玩家为练气散修，NPC 却说「你这位殿下是在沁雪阁里长大的，口味养得浓」→ {"kind":"fact","grounded":false}（玩家身份与成长地与身份事实冲突且无据）。');
+  for (const l of TOLD_GRADE_EXAMPLE_LINES) lines.push(l);
   void rounds;
   return lines.join('\n');
 }
@@ -770,7 +787,7 @@ function decideIsolation({ audit = null, error = null } = {}) {
  * @returns {Promise<Object>} { verdict, tainted, gaps, reasons, stats, durationMs, source, batchId, rounds, callCount,
  *   mode, batchCount, batchSize, batchVerdicts, formatOnlyNonTaint }
  */
-async function auditBead({ bead = null, saveId = '', gameId = '', settings = null, callAI = null, timeoutMs = DEFAULT_TIMEOUT_MS, mode = null, playerIdentity = null, sealEngine = null, taintRule = null, materialProfile = null, judgeProfile = null, personaLines = null } = {}) {
+async function auditBead({ bead = null, saveId = '', gameId = '', settings = null, callAI = null, timeoutMs = DEFAULT_TIMEOUT_MS, mode = null, playerIdentity = null, sealEngine = null, taintRule = null, materialProfile = null, judgeProfile = null, personaLines = null, toldLines = null } = {}) {
   void saveId;
   void gameId;
   const startedAt = Date.now();
@@ -861,7 +878,7 @@ async function auditBead({ bead = null, saveId = '', gameId = '', settings = nul
   const rememberedMaterialLines = await collectRememberedMaterialLines(bead);
   const material = buildMaterialPack(bead, transcript, analyzed.playerTexts, rememberedMaterialLines);
   const sealMaterial = engine === 'semantic'
-    ? buildSealMaterialPack(bead, { rememberedLines: rememberedMaterialLines, playerIdentity, materialProfile: matProfile, personaLines })
+    ? buildSealMaterialPack(bead, { rememberedLines: rememberedMaterialLines, playerIdentity, materialProfile: matProfile, personaLines, toldLines })
     : '';
   // semantic 前情参考窗：每批起始非玩家下标 → 该批之前的最近 N 段原始对话（含玩家，标签用玩家真名；无方括号数字）
   const priorByOffset = new Map();
@@ -1466,8 +1483,8 @@ async function waitForStandardSingleObserves() {
 // TD-20261226-DIRECTOR-ALL-MODES · 审查阈值与强度长期留痕（快照 + criteriaHash + JSONL 流水）与素材预取
 // ══════════════════════════════════════════════════════════════════════════
 const CRITERIA_VERSIONS = {
-  legacy: 'legacy-20261225-seal-semantic',
-  persona_facts_v1: 'persona-facts-v1.2-20261226'
+  legacy: 'legacy-20261228-seal-told',
+  persona_facts_v1: 'persona-facts-v1.3-told-20261228'
 };
 const _criteriaHashCache = new Map();
 
@@ -1545,6 +1562,72 @@ async function flushClaimsMetricsWrites() {
 }
 
 /** 只读预取角色卡与玩家自定义卡 → buildPersonaLinesFromDocs 单源生成人设/玩家身份事实行（失败返回空组，不阻塞）。 */
+/**
+ * P0-B：预取本场角色开珠前已听过的传闻素材行（由调用方外部预取传入 auditBead，照 personaLines 成法）。
+ *  - 同源：走生产同一 QianlongRoadService.fetchRoad 与 roadItemPrefix / toldSourceNote 同源函数；
+ *  - 宁窄勿滥：只收时空不晚于开珠时空的 told（避免把开聊后才产生的新 told 混入本场「早已听过」底账）；
+ *  - 失败/缺参/无 NPC 一律静默返 []（素材退回旧形状，不阻塞封珠）。
+ */
+async function collectToldMaterialLinesForSeal(bead, { limit = 8 } = {}) {
+  try {
+    if (!bead || !bead.gameId || !bead.saveId) return [];
+    const segs = bead.vrc && bead.vrc.dialogue_meta && Array.isArray(bead.vrc.dialogue_meta.segments)
+      ? bead.vrc.dialogue_meta.segments : [];
+    const npcNames = [];
+    const seen = new Set();
+    for (const s of segs) {
+      const isP = s && (s.speakerId === 'player' || /^(player|玩家)$/i.test(String(s.speakerName || s.speakerId || '')));
+      const nm = String((s && s.speakerName) || '').trim();
+      if (isP || !nm || nm === '旁白' || nm === '玩家' || seen.has(nm)) continue;
+      seen.add(nm);
+      npcNames.push(nm);
+    }
+    if (!npcNames.length) return [];
+    const models = require('../models');
+    const npcDocs = await models.Character.find({ name: { $in: npcNames.slice(0, 3) } }).select('_id name').lean();
+    if (!Array.isArray(npcDocs) || !npcDocs.length) return [];
+    const QianlongRoadService = require('./qianlongRoadService');
+    const cap = Math.max(1, Number.isInteger(Number(limit)) ? Number(limit) : 8);
+    const coordOf = (sp) => (sp && Number.isFinite(Number(sp.year))) ? [Number(sp.year), Number(sp.month) || 1, Number(sp.day) || 1, Number(sp.hour) || 0] : null;
+    const cBead = coordOf(bead.spacetime);
+    const leCoord = (a, b) => {
+      for (let i = 0; i < 4; i++) { if (a[i] < b[i]) return true; if (a[i] > b[i]) return false; }
+      return true;
+    };
+    const out = [];
+    const seenLine = new Set();
+    for (const doc of npcDocs) {
+      if (out.length >= cap) break;
+      const speakerName = String(doc.name || '').trim() || '该角色';
+      let items = [];
+      try {
+        items = await QianlongRoadService.fetchRoad({
+          gameId: String(bead.gameId), saveId: String(bead.saveId), ownerType: 'character',
+          ownerId: String(doc._id), gameTime: bead.spacetime || null, limit: 50
+        });
+      } catch (_) { items = []; }
+      const perCap = Math.max(3, Math.ceil(cap / Math.max(1, npcDocs.length)));
+      let taken = 0;
+      for (const b of (Array.isArray(items) ? items : [])) {
+        if (taken >= perCap || out.length >= cap) break;
+        if (!b || (b.source !== 'told' && b.eventType !== 'told')) continue;
+        const summary = String(b.summary || '').trim();
+        if (!summary) continue;
+        const cb = coordOf(b.spacetime);
+        if (cb && cBead && !leCoord(cb, cBead)) continue; // 晚于开珠时空的新 told 不入本场底账
+        const line = '· [' + speakerName + '的来路] ' + QianlongRoadService.roadItemPrefix(b) + summary.slice(0, 120) + QianlongRoadService.toldSourceNote(b);
+        if (seenLine.has(line)) continue;
+        seenLine.add(line);
+        out.push(line);
+        taken++;
+      }
+    }
+    return out;
+  } catch (_) {
+    return [];
+  }
+}
+
 async function collectPersonaMaterialLines(bead, { userId = null } = {}) {
   try {
     const models = require('../models');
@@ -1585,6 +1668,9 @@ async function collectPersonaMaterialLines(bead, { userId = null } = {}) {
 
 module.exports = {
   CRITERIA_VERSIONS,
+  TOLD_SEAL_SECTION_HEADER,
+  TOLD_GRADE_CRITERIA_LINES,
+  collectToldMaterialLinesForSeal,
   computeCriteriaHash,
   buildAuditConfigSnapshot,
   appendClaimsMetricsRecord,

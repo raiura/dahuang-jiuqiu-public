@@ -1251,14 +1251,29 @@ class DialogueBeadService {
       //   · 药：`initiator==='character'` ⇒ **整块不执行**（无 update、无 `传音-回话链` 针、无 logReply）。
       //   · ★缺省（玩家链）⇒ 逐字不变（`!isCharOpen` 恒真）。
       if (!isCharOpen && presentIds.length > 0) {
-        // ★找"最近未读的信"（同线 threadId = `char:<在场角色>`）
-        const recentUnread = await ChronicleV2.findOne({
-          gameId, saveId,
-          eventType: 'message',
-          'messageMeta.read': false,
-          'messageMeta.channel': 'token',
-          ownerId: { $in: presentIds },
-        }).sort({ createdAt: -1 }).lean();
+        // ★TD-20261228-VOICE-TIMESEQ（Q2 甲案）：未读回话链补**到达门 + 24 辰时间窗 + 按到达辰排序**。
+        //   病：原查询只滤 `read:false` 按现实 `createdAt` 排——无到达门（提前链未达信）、无时间窗
+        //   （把两个月前一直未读的旧信挂到今天的对话上）；3516 实测 3月2日 信 `read=false` 躺了 67 游戏日。
+        //   ★不动 `ownerId`/`isCharOpen`/`replyToMessageId` 方向与落键契约（守既有 `传音-回话链` 测试）。
+        const UNREAD_REPLY_WINDOW_CHEN = 24;
+        const PA = require('./characterPositionAuthority');
+        const gtForGate = (sharedBead && sharedBead.spacetime) || (typeof gameTime !== 'undefined' ? gameTime : null);
+        const nowChenForReply = PA.chenIndex(gtForGate);
+        let recentUnread = null;
+        if (nowChenForReply != null) {
+          recentUnread = await ChronicleV2.findOne({
+            gameId, saveId,
+            eventType: 'message',
+            'messageMeta.read': false,
+            'messageMeta.channel': 'token',
+            'messageMeta.arriveAtChen': { $gte: nowChenForReply - UNREAD_REPLY_WINDOW_CHEN, $lte: nowChenForReply },
+            ownerId: { $in: presentIds },
+          }).sort({ 'messageMeta.arriveAtChen': -1, _id: -1 }).lean();
+        } else {
+          try {
+            require('../utils/probeLogger').probe('传音-回话链-时序闸', `降级（当前辰取不到 ⇒ 不挂回话链）角色=${presentIds.join(',')}`);
+          } catch (_) { /* 埋点静默 */ }
+        }
         if (recentUnread) {
           await ChronicleV2.updateOne(
             { entryId: sharedBead.entryId },
@@ -1913,6 +1928,9 @@ class DialogueBeadService {
       return null;
     }
 
+    // ★closeReason 白名单归一（2026-12-29）：schema enum 仅 ['natural','interrupted','timeout',null]，
+    //   外部传非枚举值会经非校验更新写库并污染后续带校验的克隆/保存 ⇒ 写口统一归一到合法值。
+    closeReason = (closeReason === 'interrupted' || closeReason === 'timeout') ? closeReason : 'natural';
     const isInterrupted = closeReason === 'interrupted';
     const closedAt = new Date();
 
@@ -2644,12 +2662,18 @@ class DialogueBeadService {
             playerIdentityForAudit = { name: ucAudit.name || ucAudit.characterName, gender: ucAudit.gender || '', title: ucAudit.title || '' };
           }
         } catch (_) { /* 玩家身份读取失败不阻塞封珠审计 */ }
+        // ★P0-B（TD-20261228-CLAIMS-TOLD-GRADE）：预取角色本场所闻传闻分级素材（失败静默 null，不阻塞封珠）
+        let toldLinesForAudit = null;
+        try {
+          toldLinesForAudit = await DirectorClaimsAuditService.collectToldMaterialLinesForSeal(sharedBead);
+        } catch (_) { toldLinesForAudit = null; }
         const claimsAudit = await DirectorClaimsAuditService.auditBead({
           bead: sharedBead,
           saveId,
           gameId,
           mode: sealMode,
           playerIdentity: playerIdentityForAudit,
+          toldLines: toldLinesForAudit,
           callAI: async (auditPrompt, settings, auditCallOverrides = null) => {
             const st = settings || await DialogueService.getAISettings(userId);
             // ★2026-12-25 分批审计配套窄覆盖：专用审计 system + temp=0 + 关思考 + singleAttempt 不升额 + axios 超时对齐单批超时
@@ -3389,6 +3413,24 @@ class DialogueBeadService {
       if (_tellUcTimer) { try { clearTimeout(_tellUcTimer); } catch (_) { /* 静默 */ } }
     }
 
+    // Y-B7（第二步上线 · 雷 2026-12-29 定音）：生产非 test 默认 ON，jest(test) 默认 OFF 守旧锚；
+    // 显式 CHEN_YAO_YB7_CONTEXT=off/0/false 一键回退旧 prompt，on/1/true 显式开启。
+    const _yb7Env = String(process.env.CHEN_YAO_YB7_CONTEXT || '').trim().toLowerCase();
+    const _yb7ExplicitOff = (_yb7Env === 'off' || _yb7Env === '0' || _yb7Env === 'false');
+    const _yb7ExplicitOn = (_yb7Env === 'on' || _yb7Env === '1' || _yb7Env === 'true');
+    const _yb7On = !_yb7ExplicitOff && (_yb7ExplicitOn || process.env.NODE_ENV !== 'test');
+    let yb7CharStates = null;
+    if (_yb7On && saveId) {
+      try {
+        const _q = UserSave.findById(saveId);
+        const _sv = await (_q && typeof _q.select === 'function' ? _q.select('data.characterStates') : _q).lean();
+        yb7CharStates = _sv?.data?.characterStates || null;
+      } catch (yb7ReadErr) {
+        try { require('../utils/probeLogger').probe('辰凝-义理坐标降级', `整档houtian读取失败 原因=${String(yb7ReadErr?.message || '').slice(0, 60)}`); } catch (_) {}
+        yb7CharStates = null;
+      }
+    }
+
     for (const charId of presentCharacterIds) {
       try {
         const charIdStr = String(charId);
@@ -3404,7 +3446,7 @@ class DialogueBeadService {
         // ★B2甲-1：本轮给 AI 的来路变爻见证（≤2；无见证书 ⇒ 调用参数/ prompt 逐字不变）
         const yaoWitnesses = await this._loadPendingYaoWitnesses({ gameId, saveId, charId });
         const character = await Character.findById(charId).lean();
-        const prompt = ModelProvider.buildChenCondensePrompt({
+        const promptArgs = {
           character: character || { name: charBead?.characterAnchor?.characterName },
           segments,
           perceptions: charBead?.vrc?.dialogue_meta?.perceptions || [],
@@ -3416,7 +3458,30 @@ class DialogueBeadService {
           // ★仅在真有见证时传键（零回归：无见证时 args 不含新键、prompt 与现状逐字相同）
           ...(yaoWitnesses.length ? { yaoWitnesses } : {}),
           ...(hasCloseMetaForChar ? { beadMetadata: closeMetaForChar } : {})
-        });
+        };
+        if (_yb7On) {
+          try {
+            const sixArr = Array.isArray(character?.congenital?.sixYao) ? character.congenital.sixYao.map(y => ({
+              position: y?.position || '', bodyCoordinate: y?.bodyCoordinate || '',
+              physicalDetail: y?.physicalDetail || '', systemXin: y?.systemXin || ''
+            })) : [];
+            const h = yb7CharStates?.[charIdStr]?.houtian || null;
+            const ml = (h?.manifestationBaseline && Array.isArray(h.manifestationBaseline.lines)
+              && h.manifestationBaseline.lines.length === 6) ? h.manifestationBaseline.lines : null;
+            if (sixArr.length > 0 || ml) {
+              promptArgs.yaoStateContext = {
+                hexagramName: character?.congenital?.hexagram?.name || '',
+                sixYao: sixArr,
+                ...(ml ? { baselineLines: ml } : {}),
+                yaoDrift: (h?.yaoDrift && typeof h.yaoDrift === 'object') ? h.yaoDrift : {},
+                manifestations: (h?.manifestations && typeof h.manifestations === 'object') ? h.manifestations : {}
+              };
+            }
+          } catch (yb7BuildErr) {
+            try { require('../utils/probeLogger').probe('辰凝-义理坐标降级', `角色=${charIdStr} 组装失败=${String(yb7BuildErr?.message || '').slice(0, 50)}`); } catch (_) {}
+          }
+        }
+        const prompt = ModelProvider.buildChenCondensePrompt(promptArgs);
         if (!prompt) continue;
 
         // TD-YAOENGINE-E1（2026-08-21）：jsonMode 双产物——同调用扩展 yaoVerdict 判定（只落珠不写状态）

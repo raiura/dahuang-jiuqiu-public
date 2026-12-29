@@ -31,7 +31,9 @@ const LOG_FILE = path.join(__dirname, '..', 'logs', 'voice-chain.log');
 function logVoiceChain(entryId, stage, detail) {
   const line = `[${new Date().toISOString()}] [VOICE] ${entryId} ${stage} ${detail}\n`;
   try {
-    fs.appendFileSync(LOG_FILE, line, 'utf8');
+    const f = require('../utils/logPath').logFilePath('voice-chain.log'); // 支持 DAHUANG_LOG_DIR 干净目录
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.appendFileSync(f, line, 'utf8');
   } catch (e) {
     // ★日志失败不许拖垮主流程（与探针档同纪律）
   }

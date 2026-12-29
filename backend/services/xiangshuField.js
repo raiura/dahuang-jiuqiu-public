@@ -158,11 +158,14 @@ function _resolve(profile, missingPrefix, missing) {
  * @param {Object} [input.at] 皇极历时间（只用 hour=0..11；不读系统钟）
  * @param {string} [input.hourElement] 若调用方已从 deriveHourHexagram 得来时辰五行，可直接给（不重读钟）
  * @param {string} [input.source] self 的来源（由 adapter 带，如 character:congenital）
+ * @param {string|Object|null} [input.subjectRef] D1 最小只读核：主体引用，缺省不代造
+ * @param {string|null} [input.basis] D1 事实依据（natal/acquired/houtian/moment/aggregate/derived-afterward 等）
+ * @param {string|null} [input.timeBasis] D1 时轴依据（event/source-window/production-current/derived-afterward 等）
  * @param {string} [input.otherSource] other 的来源
  * @param {Object} [input.identityDisplay] 可选静态展示事实：{fiveElements:{metal,wood,water,fire,earth}}（caller 从本命 congenital 取，不参与判定）
  * @returns {Object} facts；没有任何 policy 字段
  */
-function read({ profile, otherProfile = null, at = null, hourElement = null, source = null, otherSource = null, identityDisplay = null } = {}) {
+function read({ profile, otherProfile = null, at = null, hourElement = null, source = null, otherSource = null, identityDisplay = null, subjectRef = null, basis = null, timeBasis = null } = {}) {
   const missing = [];
   const selfInfo = _resolve(profile, 'self', missing);
   const otherInfo = otherProfile ? _resolve(otherProfile, 'other', missing) : null;
@@ -235,7 +238,7 @@ function read({ profile, otherProfile = null, at = null, hourElement = null, sou
     ? normalizeFiveElements(identityDisplay.fiveElements) : null;
   if (identityDisplay && !displayFive) missing.push('identityDisplay.fiveElements');
 
-  return {
+  const result = {
     schemaVersion: XIANG_SHU_FIELD_VERSION,
     // I2b-OLDBUG-S2：asOf 是本次 facts 的输入时刻快照，不是调用者对象别名（防后续 mutate 污染）。
     asOf: _asOfCopy(at),
@@ -256,6 +259,25 @@ function read({ profile, otherProfile = null, at = null, hourElement = null, sou
     },
     missing
   };
+
+  // D1 最小只读核：以独立 labels 附加，不改既有 facts/provenance/asOf 形状。
+  // 仅在调用方显式提供任一新参数时出现，避免旧调用方结果发生任何漂移。
+  if (subjectRef !== null || basis !== null || timeBasis !== null) {
+    const labelMissing = [];
+    if (subjectRef === null || subjectRef === undefined || subjectRef === '') labelMissing.push('labels.subjectRef');
+    if (basis === null || basis === undefined || basis === '') labelMissing.push('labels.basis');
+    if (timeBasis === null || timeBasis === undefined || timeBasis === '') labelMissing.push('labels.timeBasis');
+    result.labels = {
+      subjectRef: subjectRef || null,
+      basis: basis || null,
+      asOf: {
+        at: _asOfCopy(at),
+        timeBasis: timeBasis || null
+      }
+    };
+    if (labelMissing.length) result.missing = [...result.missing, ...labelMissing];
+  }
+  return result;
 }
 
 module.exports = {

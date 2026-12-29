@@ -192,6 +192,8 @@ class BackupService {
     this.dailyBackupTimeout = null;
     this.isRunning = false;
     this._purgeConfirmed = new Set(); // 「已确认清除」豁免集合（confirmPurge 登记·gate 单次消费）
+    // ★TD-20261228-BACKUP-ANTIOOM：备份串行队列尾指针——防全量/定时/删档 confirmPurge 并发叠内存与抢消费豁免位
+    this._backupQueueTail = Promise.resolve();
     // ★2026-09-14 镜像陈旧案（chronicle-v2 每 5 分钟 EPERM）：镜像写失败此前只落一行 ERROR
     //   日志、tmp 还被 unlink 掉（快照直接丢），且 fullBackup 照打「全量备份完成」——
     //   静默 + 说谎报。以下两处状态让失败可查（getMirrorHealth）与可告警（10 分钟节流）。
@@ -220,8 +222,26 @@ class BackupService {
    * @param {string} collectionName
    * @param {{operator?:string, reason?:string, purgedCount?:number}} [meta]
    */
+  /**
+   * ★TD-20261228-BACKUP-ANTIOOM：串行备份队列——同一时刻只跑一个备份任务（防多任务大分配叠内存与 tmp 竞争）。
+   * 队列本身吞掉前序异常（失败不卡死后续任务），返回给调用方的是本任务真实 Promise（结果/错误如实传回）。
+   * 内部私有方法（_fullBackupNow/_confirmPurgeNow）不再嵌套入队，防 Promise 自锁。
+   */
+  _enqueueBackup(task) {
+    const run = this._backupQueueTail.then(() => task(), () => task());
+    this._backupQueueTail = run.then(() => undefined, () => undefined);
+    return run;
+  }
+
   async confirmPurge(collectionName, meta = {}) {
     if (process.env.NODE_ENV === 'test') return;
+    // ★豁免位登记→单次消费→finally清理闭环放进同一个串行队列任务，杜绝被并发的 fullBackup 抢走豁免位
+    return this._enqueueBackup(() => this._confirmPurgeNow(collectionName, meta));
+  }
+
+  async _confirmPurgeNow(collectionName, meta = {}, opts = {}) {
+    const dataDir = opts.dataDir || DATA_DIR;
+    const logDir = opts.logDir || path.join(__dirname, '..', 'logs');
     const { operator = 'system', reason = '', purgedCount = null } = meta;
     const oldCount = await this._readMirrorCount(collectionName);
     this._purgeConfirmed.add(collectionName);
@@ -233,11 +253,10 @@ class BackupService {
 
     // 审计留痕：旧 count / 新 count / 操作者 / 原因 / 镜像 sha256（六步纪律的留痕面）
     try {
-      const filePath = path.join(DATA_DIR, `${collectionName}.json`);
+      const filePath = path.join(dataDir, `${collectionName}.json`);
       const db = mongoose.connection.db;
       const newCount = db ? await db.collection(collectionName).countDocuments() : null;
       const mirrorSha256 = await this._hashFile(filePath);
-      const logDir = path.join(__dirname, '..', 'logs');
       await fs.mkdir(logDir, { recursive: true }).catch(() => {});
       await fs.writeFile(path.join(logDir, `backup-baseline-reset-${Date.now()}.json`), JSON.stringify({
         timestamp: new Date().toISOString(),
@@ -285,6 +304,11 @@ class BackupService {
    * 立即全量备份所有集合
    */
   async fullBackup() {
+    // ★TD-20261228-BACKUP-ANTIOOM：定时/启动/退出/手动全量备份统一走串行队列，不与 confirmPurge 并发叠内存
+    return this._enqueueBackup(() => this._fullBackupNow());
+  }
+
+  async _fullBackupNow() {
     const _fbStart = Date.now();
     const models = Object.keys(mongoose.models);
     Logger.info(`[BackupService] 开始全量备份 ${models.length} 个集合...`);
@@ -495,13 +519,25 @@ class BackupService {
   }
 
   async _saveDirtyCollections() {
+    // ★TD-20261228-BACKUP-ANTIOOM：dirty 准实时备份也入同一串行队列（防与全量备份并发读旧写新覆盖新镜像），
+    //   返回队列任务 Promise 供 await 调用方等到真正落盘完成。
+    return this._enqueueBackup(() => this._runDirtyCollectionsNow());
+  }
+
+  async _runDirtyCollectionsNow() {
     if (this.dirtyCollections.size === 0) return;
+    // 断连/关闭中（如进程退出或测试 afterAll disconnect 后 100ms 防抖才触发）：不写盘、不打错误日志、不清 dirty 名单（保留待重连后补）
+    if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) return;
 
     const toSave = Array.from(this.dirtyCollections);
     this.dirtyCollections.clear();
 
-    for (const collectionName of toSave) {
-      await this._backupCollectionByName(collectionName);
+    for (let i = 0; i < toSave.length; i++) {
+      if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+        for (let j = i; j < toSave.length; j++) this.dirtyCollections.add(toSave[j]);
+        break;
+      }
+      await this._backupCollectionByName(toSave[i]);
     }
   }
 
@@ -512,29 +548,26 @@ class BackupService {
     return this._backupCollectionByName(collectionName);
   }
 
-  async _backupCollectionByName(collectionName) {
+  async _backupCollectionByName(collectionName, opts = {}) {
+    // 可选目录注入仅供隔离测试/工具调用；生产不传 opts ⇒ 仍走原 DATA_DIR / VERSIONS_DIR / logs 目录（零行为改变）
+    const dataDir = opts.dataDir || DATA_DIR;
+    const versionsDir = opts.versionsDir || VERSIONS_DIR;
+    const logDir = opts.logDir || path.join(__dirname, '..', 'logs');
+    const filePath = path.join(dataDir, `${collectionName}.json`);
+    // body 片段临时文件：末尾形如 .<pid>.<alnum>.stream.tmp ⇒ 匹配 STREAMTMP_SUFFIX_RE（崩溃残留可被 purgeStaleStreamTmp 到期清理）
+    const bodyTmp = `${filePath}.body.${process.pid}.${Date.now().toString(36)}${(this._tmpSeq = (this._tmpSeq || 0) + 1).toString(36)}.stream.tmp`;
     try {
-      // 获取 MongoDB 原生 collection
       const db = mongoose.connection.db;
       if (!db) return 'skipped';
-
       const collection = db.collection(collectionName);
-      const docs = await collection.find({}).batchSize(500).toArray();
 
-      // 空集合保护：如果 MongoDB 为空但旧备份有数据，保留旧备份
-      // 防止意外清空后覆盖有效备份
-      const filePath = path.join(DATA_DIR, `${collectionName}.json`);
-
-      // 读取旧镜像计数（★2026-09-17 OOM 治本：只读文件头 4KB 取 count——大集合不再整 parse 进内存；
-      // 完整 oldDocs 仅骤降告警/漂移审计需要时按需解析，见下方 needsOldDocs 门）
+      // 读取旧镜像计数（只读文件头 4KB 取 count——不整 parse 大镜像）
       let oldCount = 0;
       try { oldCount = await this._readMirrorCount(filePath); } catch (_) { /* 旧备份不存在或损坏 */ }
-      // ★★TD-20260930-SILENT2 件一（沿链走到消费端）：旧镜像的**整 parse 面**也必须与唯一权威表**同一处**。
-      //   改前这里是手写三集合 `{ characters: 1, scenes: 1, objects: 1 }` —— 与审计函数内联的三条**各自**漂移：
-      //   若只把审计函数的表补成 5 条而这里不动，`games`/`worldbookentries` 仍会因 `oldDocs === null`
-      //   在旧 `:610` 的 `!Array.isArray(oldDocs)` 上**早退**（= 只能把"没进门"改成"进了门算不出来"，
-      //   判例「**修一半比不修更坏**」）。⇒ 两处统一由 `DRIFT_AUDIT_COLLECTIONS` 派生。
+
+      // ★旧镜像整 parse 仅对 DRIFT_AUDIT_COLLECTIONS（5 个小模板集合）且 ≤ DRIFT_OLD_MIRROR_MAX_BYTES(8MB) 才做（原护栏逐字保留）
       let oldDocs = null;
+      const isAuditColl = DRIFT_AUDIT_COLLECTIONS.includes(collectionName);
       if (DRIFT_AUDIT_COLLECTIONS.includes(collectionName)) {
         try {
           const st = await fs.stat(filePath);
@@ -542,42 +575,43 @@ class BackupService {
             const oldData = JSON.parse(await fs.readFile(filePath, 'utf8'));
             if (Array.isArray(oldData.docs)) oldDocs = oldData.docs;
           } else {
-            // ★响亮跳过（不再静默）：超大旧镜像不整 parse（OOM 护栏），但必须报出来
             Logger.warn(
               `[BackupService] ${collectionName}: 旧镜像 ${(st.size / 1048576).toFixed(1)}MB 超过漂移审计上限 ` +
               `${(DRIFT_OLD_MIRROR_MAX_BYTES / 1048576).toFixed(0)}MB，本次**不判**模板权威字段漂移（跳过而非静默）`
             );
           }
         } catch (err) {
-          // 旧备份不存在或损坏（首次备份即属此列——由审计函数的"缺旧镜像"响亮分支报告）
+          // 旧备份不存在或损坏（首次备份/护栏跳过——原有处理口径不变）
         }
       }
 
-      // 【TD-20260914-OPENING-BLOCKER §一·A/E】「已确认清除」豁免：confirmPurge 登记的集合
-      // 跳过骤降告警一次、并允许写空基线——合法的批量删除（删档级联/清档）不该把闸门永久锁死。
-      // 单次消费：无论写成败都清除豁免，防下一次真实骤降被静默放行。
+      // ★TD-20261228-BACKUP-ANTIOOM：把原 toArray() 全量驻内存改为游标流式写 body 片段 + 增量 sha256 + 精确计数
+      //   内存占用从「整表 19 万 doc 数组（数 GB）」降到「游标单批 200 doc（数 MB）」；新数据审计数组仅小在册集合暂存。
+      const streamed = await this._streamCollectionToBody(collection, bodyTmp, {
+        auditCollect: isAuditColl, auditMaxBytes: DRIFT_OLD_MIRROR_MAX_BYTES
+      });
+      const count = streamed.count;
+
+      // 豁免位单次消费（在串行队列内执行，只会被本任务消费）
       const purgeConfirmed = this._purgeConfirmed.has(collectionName);
       if (purgeConfirmed) this._purgeConfirmed.delete(collectionName);
 
-      if (docs.length === 0) {
+      // 空库保护（判据与原 docs.length===0 等价，count 为游标实写精确条数）
+      if (count === 0) {
         if (oldCount > 0 && !purgeConfirmed) {
           Logger.warn(`[BackupService] ${collectionName}: MongoDB 为空但旧备份有 ${oldCount} 条记录，保留旧备份`);
           return 'skipped';
         }
       }
 
-      // 【P2-DATA-02】突变告警：数据量从有到无或大幅减少（阈值 80%）
-      if (oldCount > 0 && shouldBlockDrop(oldCount, docs.length, purgeConfirmed)) {
-        {
-          const oldN = oldCount;
-          const newCount = docs.length;
+      // 【P2-DATA-02】骤降闸（判据、告警字段、文案与原逐字一致）
+      if (oldCount > 0 && shouldBlockDrop(oldCount, count, purgeConfirmed)) {
+        const oldN = oldCount;
+        const newCount = count;
         const ratio = newCount / oldN;
         if (ratio < 0.2 && newCount < oldN) {
-          // 数据量骤减超过 80%
           Logger.error(`[BackupService ALERT] ${collectionName}: 数据量骤减! ${oldN} → ${newCount} (保留 ${(ratio*100).toFixed(1)}%)`);
           Logger.error(`[BackupService ALERT] 跳过写入，防止覆盖有效备份。请人工检查数据库状态。`);
-          // 写入告警文件到 logs/
-          const logDir = path.join(__dirname, '..', 'logs');
           await fs.mkdir(logDir, { recursive: true }).catch(() => {});
           const alertFile = path.join(logDir, `backup-alert-${collectionName}-${Date.now()}.json`);
           await fs.writeFile(alertFile, JSON.stringify({
@@ -590,42 +624,27 @@ class BackupService {
           }, null, 2));
           return 'skipped';
         }
-        }
       }
 
-      const data = {
-        timestamp: new Date().toISOString(),
-        collection: collectionName,
-        count: docs.length,
-        docs
-      };
+      const timestamp = new Date().toISOString();
+      await this._ensureDataDir(dataDir);
+      // 拼装主镜像：流式读 body 片段 + 精确 count 头 + 原子 rename（产物字节与旧 _streamAtomicJson 完全同式）
+      await this._streamFromBodyAtomic(filePath, { timestamp, collectionName, count }, bodyTmp);
+      Logger.debug(`[BackupService] 已备份 ${collectionName}: ${count} 条记录`);
 
-      await this._ensureDataDir();
-      // P0应急（2026-09-08 消费暗卫·QMZ-观察）→ ★P0 治本已落（2026-09-17 流式化）：
-      // 原缩进 stringify 跨 V8 单字符串上限 → 紧凑化解封（307.8M）→ 今叠压 OOM 崩进程（heap 4.3GB 存照）→ 流式写永不构造整集合单字符串。
-      // 形状契约不变：{timestamp,collection,count,docs}（restore 读 data.docs·JSON.parse 兼容）。
-      const { contentHash } = await this._streamAtomicJson(filePath, { timestamp: data.timestamp, collectionName, docs });
-      Logger.debug(`[BackupService] 已备份 ${collectionName}: ${docs.length} 条记录`);
-
-      // v2.2：版本化（无变化不产版本·流式写）+ 模板权威字段变更审计（仅 registry 覆盖的集合）
-      // hash 只覆盖 docs 内容——不含 timestamp，否则每次备份 hash 必变
-      // ★2026-09-17 OOM 治本：hash 由 _streamAtomicJson 流式增量产出（与 sha256(JSON.stringify(docs)) 逐字节同式·版本连续性不破）
-      await this._writeVersionIfChanged(collectionName, contentHash, data, oldDocs, docs);
+      // v2.2 版本文件：有 bodyTmp 时流式拼装复用（不再把 data.docs 全量数组带进版本写）；内容 hash 增量产出与旧同式
+      const data = { timestamp, collection: collectionName, count };
+      const auditNewDocs = isAuditColl ? streamed.auditDocs : [];
+      await this._writeVersionIfChanged(collectionName, streamed.contentHash, data, oldDocs, auditNewDocs, bodyTmp, versionsDir, streamed.auditOverflow);
       return true;
     } catch (err) {
       Logger.error(`[BackupService] 备份 ${collectionName} 失败:`, err.message);
       return false;
+    } finally {
+      try { await fs.unlink(bodyTmp); } catch (_) { /* 不存在则忽略 */ }
     }
   }
 
-  /**
-   * ★P0 治本（2026-09-17·QMZ-20260908-001 流式化·生产 OOM 实证）：流式写镜像/版本文件——
-   * 逐 doc 写入 + 增量 hash，**永不构造整集合单字符串**（V8 上限 536,870,911 字符；叠压 OOM 存照 backend-20260917.log 15:14）。
-   * 形状契约：{ timestamp, collection, count, docs:[...] }（+ extra 键·版本文件 _hash）——JSON.parse 兼容·restore 读 data.docs 不破。
-   * hash 契约：与 sha256(JSON.stringify(docs)) 逐字节同式（'[' + join(',') + ']'）——与既有版本文件 _hash 可比（无变化不产版本不受影响）。
-   * 原子性：tmp + 换名（沿用 _atomicRename·健康度清账自洽）。
-   * @returns {Promise<{ contentHash: string }>}
-   */
   async _streamAtomicJson(filePath, { timestamp, collectionName, docs, extra = null }) {
     const hash = crypto.createHash('sha256');
     const tempFile = `${filePath}.${process.pid}.${Date.now().toString(36)}${(this._tmpSeq = (this._tmpSeq || 0) + 1).toString(36)}.stream.tmp`;
@@ -664,6 +683,124 @@ class BackupService {
   }
 
   /**
+   * ★TD-20261228-BACKUP-ANTIOOM：游标流式把集合写成「docs 数组内部逗号分隔元素序列」body 片段文件 + 增量 sha256。
+   * 内存模型：游标 batchSize(200) 单批缓冲 + WriteStream 背压 drain ⇒ 峰值驻内存仅数 MB（不累积 doc 数组、不构造整串）。
+   * hash 模型：'[' + 逐 doc JSON.stringify 以 ',' 连接 + ']' —— 与 sha256(JSON.stringify(docs)) 逐字节同式（版本连续性不破）。
+   */
+  async _streamCollectionToBody(collection, bodyFilePath, { auditCollect = false, auditMaxBytes = DRIFT_OLD_MIRROR_MAX_BYTES } = {}) {
+    // 确保目标目录存在（bodyTmp 与正式 filePath 同目录 ⇒ 一并保障后续 _streamFromBodyAtomic 写入目录就绪）
+    await fs.mkdir(path.dirname(bodyFilePath), { recursive: true });
+    const rawCursor = collection.find({});
+    const cursor = (rawCursor && typeof rawCursor.batchSize === 'function') ? rawCursor.batchSize(200) : rawCursor;
+    const hash = crypto.createHash('sha256');
+    const stream = fsSync.createWriteStream(bodyFilePath, { encoding: 'utf8' });
+    let streamErr = null;
+    stream.on('error', (e) => { streamErr = e; });
+    const write = (s) => {
+      if (streamErr) return Promise.reject(streamErr);
+      if (stream.write(s)) return Promise.resolve();
+      return new Promise((res, rej) => {
+        stream.once('drain', () => (streamErr ? rej(streamErr) : res()));
+      });
+    };
+    let count = 0;
+    let auditOverflow = false;
+    const auditDocs = auditCollect ? [] : null;
+    let auditBytes = 0;
+    hash.update('[');
+    try {
+      for await (const doc of cursor) {
+        if (count > 0) { await write(','); hash.update(','); }
+        const s = JSON.stringify(doc);
+        await write(s);
+        hash.update(s);
+        count++;
+        if (auditDocs && !auditOverflow) {
+          auditBytes += s.length * 2; // UTF-16 保守估算字节上限
+          if (auditBytes <= auditMaxBytes) auditDocs.push(doc);
+          else { auditOverflow = true; auditDocs.length = 0; }
+        }
+      }
+      hash.update(']');
+      await new Promise((res, rej) => stream.end((e) => (e ? rej(e) : res())));
+      if (streamErr) throw streamErr;
+      return {
+        count,
+        contentHash: hash.digest('hex'),
+        auditDocs: (auditDocs && !auditOverflow) ? auditDocs : null,
+        auditOverflow
+      };
+    } catch (e) {
+      try { stream.destroy(); } catch (_) { /* ignore */ }
+      try { await fs.unlink(bodyFilePath); } catch (_) { /* ignore */ }
+      throw e;
+    } finally {
+      if (cursor && typeof cursor.close === 'function') {
+        try { await cursor.close(); } catch (_) { /* ignore */ }
+      }
+    }
+  }
+
+  /**
+   * ★TD-20261228-BACKUP-ANTIOOM：由流式 body 片段原子拼装完整镜像/版本 JSON 文件。
+   * 头部 { timestamp, collection, count, ...extra } 字段顺序与 _streamAtomicJson:644 逐字一致 ⇒ 产物与数组版字节级相同。
+   */
+  async _streamFromBodyAtomic(filePath, { timestamp, collectionName, count, extra = null }, bodyFilePath) {
+    const tempFile = `${filePath}.${process.pid}.${Date.now().toString(36)}${(this._tmpSeq = (this._tmpSeq || 0) + 1).toString(36)}.stream.tmp`;
+    const stream = fsSync.createWriteStream(tempFile, { encoding: 'utf8' });
+    let streamErr = null;
+    stream.on('error', (e) => { streamErr = e; });
+    const write = (s) => {
+      if (streamErr) return Promise.reject(streamErr);
+      if (stream.write(s)) return Promise.resolve();
+      return new Promise((res, rej) => {
+        stream.once('drain', () => (streamErr ? rej(streamErr) : res()));
+      });
+    };
+    try {
+      const head = { timestamp: timestamp || new Date().toISOString(), collection: collectionName, count, ...(extra || {}) };
+      await write(JSON.stringify(head).slice(0, -1) + ',"docs":[');
+      const rs = fsSync.createReadStream(bodyFilePath, { encoding: 'utf8' });
+      for await (const chunk of rs) await write(chunk);
+      await write(']}');
+      await new Promise((res, rej) => stream.end((e) => (e ? rej(e) : res())));
+      if (streamErr) throw streamErr;
+      await this._atomicRename(tempFile, filePath);
+      return true;
+    } catch (e) {
+      try { stream.destroy(); } catch (_) { /* ignore */ }
+      try { await fs.unlink(tempFile); } catch (_) { /* ignore */ }
+      throw e;
+    }
+  }
+
+  /**
+   * ★TD-20261228-BACKUP-ANTIOOM：只读版本文件头 4KB 提取 _hash（extra 在 docs 前 ⇒ _hash 必在头部几百字节内），
+   * 不再为取一个 hash 把几百 MB 版本 JSON 整 readFile + JSON.parse；头部无匹配才 fallback 旧格式整读（兼容尾部 _hash 历史小文件）。
+   */
+  async _readVersionHash(filePath) {
+    let fh = null;
+    try {
+      fh = await fs.open(filePath, 'r');
+      const buf = Buffer.alloc(4096);
+      const { bytesRead } = await fh.read(buf, 0, 4096, 0);
+      const head = buf.slice(0, bytesRead).toString('utf8');
+      const m = head.match(/"_hash"\s*:\s*"([a-f0-9]{64})"/);
+      if (m) return m[1];
+    } catch (_) {
+      return null;
+    } finally {
+      if (fh) { try { await fh.close(); } catch (_) { /* ignore */ } }
+    }
+    try {
+      const latest = JSON.parse(await fs.readFile(filePath, 'utf8'));
+      return (latest && latest._hash) || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /**
    * 旧镜像计数（只读文件头——大集合不整 parse 进内存·OOM 治本配套）
    * 镜像头形如 {"timestamp":..,"collection":..,"count":N,"docs":[ —— count 在前几百字节内
    */
@@ -690,24 +827,25 @@ class BackupService {
    * @param {string} contentHash - docs 内容的 sha256（不含 timestamp）
    * @param {object} data - 完整备份载荷（timestamp/collection/count/docs）
    */
-  async _writeVersionIfChanged(collectionName, contentHash, data, oldDocs, newDocs) {
+  async _writeVersionIfChanged(collectionName, contentHash, data, oldDocs, newDocs, bodyFilePath = null, versionBaseDir = VERSIONS_DIR, auditOverflow = false) {
     try {
-      const versionDir = path.join(VERSIONS_DIR, collectionName);
+      const versionDir = path.join(versionBaseDir, collectionName);
       await fs.mkdir(versionDir, { recursive: true });
 
       const files = (await fs.readdir(versionDir)).filter(f => f.endsWith('.json')).sort();
       if (files.length > 0) {
-        try {
-          const latest = JSON.parse(await fs.readFile(path.join(versionDir, files[files.length - 1]), 'utf8'));
-          if (latest._hash === contentHash) return; // 无变化不产版本
-        } catch (err) {
-          // 最近版本损坏，继续写新版本
-        }
+        // ★TD-20261228-BACKUP-ANTIOOM：只读头 4KB 取 _hash（大版本文件不再整 parse）；无变化不产版本语义不变
+        const latestHash = await this._readVersionHash(path.join(versionDir, files[files.length - 1]));
+        if (latestHash === contentHash) return; // 无变化不产版本
       }
 
       const ts = new Date().toISOString().replace(/[:.]/g, '');
-      // ★2026-09-17 OOM 治本：版本文件同走流式（payload 整串 stringify 也是 400M 级字符串）
-      await this._streamAtomicJson(path.join(versionDir, `${ts}.json`), { timestamp: data.timestamp, collectionName, docs: data.docs, extra: { _hash: contentHash } });
+      if (bodyFilePath) {
+        // ★复用主镜像流式 body 片段拼装版本文件（零重查 DB、零全量数组驻内存，extra._hash 落头部同式）
+        await this._streamFromBodyAtomic(path.join(versionDir, `${ts}.json`), { timestamp: data.timestamp, collectionName, count: data.count, extra: { _hash: contentHash } }, bodyFilePath);
+      } else {
+        await this._streamAtomicJson(path.join(versionDir, `${ts}.json`), { timestamp: data.timestamp, collectionName, docs: data.docs || [], extra: { _hash: contentHash } });
+      }
       Logger.debug(`[BackupService] 版本已记录 ${collectionName}/${ts}`);
 
       // 分层轮转（★审计 R-01 治本·雷定音「近 3 份+每日 1 份存 3 天·总体积 ≤2GB」·纯函数可单测）
@@ -722,7 +860,13 @@ class BackupService {
         for (const f of del) await fs.unlink(path.join(versionDir, f)).catch(() => {});
       }
 
-      await this._auditTemplateFieldDrift(collectionName, oldDocs, newDocs);
+      // ★TD-20261228-BACKUP-ANTIOOM：在册集合新数据超审计内存护栏 ⇒ 响亮 warn 后跳过（不传入空数组触发静默 return）；
+      //   未超限时非在册集合 newDocs 为 [] 走原 !entity「未覆盖响亮 WARN」分支，行为与原传大数组完全一致。
+      if (auditOverflow) {
+        Logger.warn(`[BackupService] 漂移审计跳过 ${collectionName}：本次新数据超过 ${(DRIFT_OLD_MIRROR_MAX_BYTES / 1048576).toFixed(0)}MB 审计内存护栏，备份已写入但未判字段漂移（非静默）`);
+      } else {
+        await this._auditTemplateFieldDrift(collectionName, oldDocs, Array.isArray(newDocs) ? newDocs : []);
+      }
     } catch (err) {
       Logger.error(`[BackupService] 版本写入失败 ${collectionName}:`, err.message);
     }
@@ -986,9 +1130,9 @@ class BackupService {
     return true;
   }
 
-  async _ensureDataDir() {
+  async _ensureDataDir(dir = DATA_DIR) {
     try {
-      await fs.mkdir(DATA_DIR, { recursive: true });
+      await fs.mkdir(dir, { recursive: true });
     } catch (error) {
       Logger.error('[BackupService] 创建数据目录失败:', error.message);
     }

@@ -34,9 +34,9 @@ const SealLock = require('../utils/sealLock');
  */
 function logScriptwriterPrompt(meta, prompt) {
   try {
-    const logDir = path.join(__dirname, '..', 'logs');
+    const logFile = require('../utils/logPath').logFilePath('scriptwriter-prompts.log'); // 支持 DAHUANG_LOG_DIR 干净目录
+    const logDir = path.dirname(logFile);
     if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
-    const logFile = path.join(logDir, 'scriptwriter-prompts.log');
     const entry = [
       `\n${'='.repeat(80)}`,
       `[${new Date().toISOString()}] saveId: ${meta.saveId || 'unknown'} | gameId: ${meta.gameId || 'unknown'}`,
@@ -1692,7 +1692,7 @@ class DialogueService {
         // 2026-08-24 修复：const→let——个人提示词接线（`scriptPrompt` 赋值·原 :487）对 const 赋值
         // → 每轮「Assignment to constant variable」剧本师路径失败回退 standard（雷的导演场一直在降级运行，
         // context-trace 暴露：prevBeat/节拍针在但剧本师日志无新块）。let 允许后续附加个人前置提示词。
-        let { scriptPrompt, crossResonance, hasColdMemory, voiceWmCount } = await ScriptwriterAgent.writeScript({
+        let { scriptPrompt, crossResonance, hasColdMemory, voiceWmCount, voicePastCount } = await ScriptwriterAgent.writeScript({
           characterPerceptions: perceptions,
           playerMessage: message,
           sceneContext,
@@ -1877,6 +1877,7 @@ class DialogueService {
             //   WM 命中数挂进 facts（voiceWmCount 由 writeScript 返回·与渲染门同源：>0 ⇒ 段必在；0=空线/降级 → skipped 不误报）
             hasVoiceWorkingMemory: (voiceWmCount || 0) > 0,
             voiceWmCount: voiceWmCount || 0,
+            hasVoiceDayDigest: (voicePastCount || 0) > 0,   // ★TD-20261228-VOICE-TIMESEQ-2：往日传音哨点数据门
             // ★★MEMORY-SEG P2（D-14 · S-58 · 2026-12-13）：她记得的事——数据门与渲染门**同构**
             //   （值 = 抑制/去重/预算后仍可渲染的条数 > 0，由 `countRenderable` 单点算）。
             hasRememberedAnchors,
@@ -2046,6 +2047,31 @@ class DialogueService {
       }
     } catch (__wmErr) {
       Logger.warn('[buildPrompt] 近日传音工作记忆构建降级（=无段）:', __wmErr.message);
+    }
+
+    // ★TD-20261228-VOICE-TIMESEQ-2（批2）：跨日传音日结【往日传音】——标准面异步预取挂 `ctx.saveContext.voicePast`；
+    //   与 WM 独立（今日无 WM 但有近 8 日日结 ⇒ 照常挂载）。builder 返 null ⇒ 不挂载不落段。
+    let __voicePastStandard = null;
+    try {
+      const __vpCharId = String(ctx.character?._id || ctx.character?.id || characterId || '');
+      if (__vpCharId && saveId) {
+        __voicePastStandard = await require('./voiceDayDigest').buildVoiceDayDigest({
+          saveId,
+          characterId: __vpCharId,
+          gameTime: ctx.saveContext?.gameTime || null,
+          gameId: gameId || '',
+          face: '标准'
+        });
+        if (__voicePastStandard && __voicePastStandard.count > 0) {
+          ctx.saveContext = ctx.saveContext || {};
+          ctx.saveContext.voicePast = __voicePastStandard;
+        } else {
+          __voicePastStandard = null;
+        }
+      }
+    } catch (__vpErr) {
+      Logger.warn('[buildPrompt] 往日传音日结构建降级（=无段）:', __vpErr.message);
+      __voicePastStandard = null;
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -2229,6 +2255,7 @@ class DialogueService {
         //   WM 命中数挂进 facts（与渲染门同源：>0 ⇒ sc.voiceWm 已挂载 ⇒ 段必在；0=空线/降级 → skipped 不误报）
         hasVoiceWorkingMemory: !!__voiceWmStandard,
         voiceWmCount: __voiceWmStandard ? __voiceWmStandard.count : 0,
+        hasVoiceDayDigest: !!__voicePastStandard,   // ★TD-20261228-VOICE-TIMESEQ-2：往日传音哨点数据门
         // ★★MEMORY-SEG P2（D-14 · N-50 · 2026-12-13）：她记得的事——条件事实（渲染后条数 > 0）
         hasRememberedAnchors: hasRememberedAnchorsStd,
         characterLayers: ctx.characterLayers || []

@@ -11,7 +11,7 @@
  * 机器判定序列（★全封闭集·判13：结构机器判）：
  *   ① 幂等（同 ownerId+toldFrom+toldByKind 不记两遍）；
  *   ② 候选封闭集校验（offeredFrom 提供时 toldFrom 必须在场——AI 只能选给出的候选·防幻觉）；
- *   ③ 源珠校验 + hop 复算（源珠是 told 则 源hop+1·否则 1；超 3 手不落珠·Q-2 乙案）；
+ *   ③ 源珠校验（新旧污染键均拒）+ hop 复算（源珠是 told 则 源hop+1·否则 1；超 3 手不落珠·Q-2 乙案）；
  *   ④ 落珠（`chronicleService.record` 唯一写口·§TOLD-META 八键契约）；
  *   ⑤ 镜像回写（`metadata.tellResult`——结算双向回链·可追溯三件套之③）。
  */
@@ -80,12 +80,15 @@ async function settleTold(p = {}) {
   let sourceBead = null;
   try {
     sourceBead = await models.ChronicleV2.findOne({ gameId, saveId, entryId: String(toldFrom) })
-      .select('entryId ownerId source metadata.toldHop').lean();
+      .select('entryId ownerId source metadata').lean();
   } catch (e) {
     Logger.warn('[TellSettle] 源珠查询失败（不落珠）:', e.message);
     return fail('source_query_error');
   }
   if (!sourceBead) return fail('source_missing', `toldFrom=${toldFrom}`);
+  if (sourceBead.metadata?.claimsAudit?.tainted === true || sourceBead.metadata?.tainted === true) {
+    return fail('source_tainted', `toldFrom=${toldFrom}`);
+  }
   const hop = sourceBead.source === 'told'
     ? ((typeof sourceBead.metadata?.toldHop === 'number' ? sourceBead.metadata.toldHop : 1) + 1)
     : 1;

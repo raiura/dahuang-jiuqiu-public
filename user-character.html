@@ -621,11 +621,36 @@
                 <div class="actions-right">
                     <button type="button" class="btn btn-secondary" onclick="resetForm()">重置</button>
                     <button type="button" class="btn btn-primary" onclick="savePreset()">💾 保存角色预设</button>
+                    <button type="button" class="btn btn-secondary" onclick="openSaveSyncPanel()">📤 同步到指定存档…</button>
                 </div>
             </div>
             <!-- ★TD-20261217-PLAYERCHAR-SAVE-UX：保存后「保存 → 框架珠确保」的可见状态区。
                  空闲时 display:none 不占位；有状态才显示，aria-live 让读屏也能收到生成结果。 -->
             <div id="playerBeadSaveStatus" class="help-text" role="status" aria-live="polite" aria-atomic="true" style="display:none; margin-top:8px;"></div>
+        </div>
+    </div>
+
+    <!-- ★UC-ISO P1 第2批：同角色多档模板同步面板（只同步模板层设定与/或模板潜龙珠，不动各档开档后自演化数据） -->
+    <div id="saveSyncModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.62); z-index:9998; align-items:center; justify-content:center; padding:20px;">
+        <div style="background:var(--card-bg, #1e1e2e); color:var(--text-primary, #eee); max-width:680px; width:100%; max-height:86vh; overflow:auto; border:1px solid rgba(255,255,255,0.14); border-radius:12px; padding:20px 22px; box-shadow:0 12px 40px rgba(0,0,0,0.45);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px;">
+                <h3 style="margin:0; font-size:17px;">📤 同步角色模板到指定存档（时间线）</h3>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeSaveSyncPanel()">✕ 关闭</button>
+            </div>
+            <div class="help-text" style="margin-bottom:12px; line-height:1.65;">
+                只同步当前编辑角色（<strong id="saveSyncCharLabel"></strong>）的<strong>模板层设定</strong>与/或<strong>模板层潜龙珠</strong>；各存档开档后产生的关系变化、后天观法演化、自演化记忆珠、已填写的血肉<strong>不会被覆盖</strong>。<br>
+                只允许同步到扮演<strong>同一角色</strong>的存档；扮演其他角色的存档与未选角色的存档已锁定防串档。逐档串行执行，每档结果按档名汇报。
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:16px; margin-bottom:12px;">
+                <label style="cursor:pointer; font-size:13px;"><input type="checkbox" id="saveOptCard" checked> 同步角色卡模板设定（姓名/称号/性别/core/prompt/命盘卦象等模板字段）</label>
+                <label style="cursor:pointer; font-size:13px;"><input type="checkbox" id="saveOptBeads" checked> 同步潜龙珠模板（补缺/刷骨架/保档内血肉）</label>
+            </div>
+            <div id="saveSyncTargetsList" style="max-height:300px; overflow:auto; border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:8px 10px;"></div>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+                <button type="button" class="btn btn-secondary" onclick="closeSaveSyncPanel()">取消</button>
+                <button type="button" class="btn btn-primary" id="saveSyncRunBtn" onclick="runSaveSyncSelected()">开始同步所选存档</button>
+            </div>
+            <div id="saveSyncResultList" style="margin-top:14px; font-size:13px; line-height:1.7;"></div>
         </div>
     </div>
 
@@ -830,15 +855,18 @@
         function renderCharacterList() {
             const container = document.getElementById('characterList');
             let html = '';
+            let lastEditedUcId = '';
+            try { lastEditedUcId = localStorage.getItem('user_character_last_edited_uc') || ''; } catch (_) { lastEditedUcId = ''; }
             
             characterList.forEach(char => {
-                const isActive = char.isActive;
+                // ★UC-ISO P1 第2批：角标只表示本浏览器「最近编辑」，不再读库内 isActive 冒充「当前激活」
+                const isActive = lastEditedUcId !== '' && String(char._id) === lastEditedUcId;
                 const avatarHtml = char.avatar 
                     ? `<img src="${escapeHtml(char.avatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.parentElement.innerHTML='${(char.name || '?').charAt(0)}'">`
                     : (char.name || '?').charAt(0);
                 html += `
                     <div class="character-card-item ${isActive ? 'active' : ''}" onclick="selectCharacter('${char._id}')">
-                        ${isActive ? '<span class="active-badge">当前激活</span>' : ''}
+                        ${isActive ? '<span class="active-badge">最近编辑</span>' : ''}
                         <div class="char-avatar-mini" style="background: ${char.color || 'var(--gradient-1)'};">${avatarHtml}</div>
                         <div class="char-name-mini">${escapeHtml(char.name || '未命名')}</div>
                         <div class="char-title-mini">${escapeHtml(char.title || char.gender || '')}</div>
@@ -860,6 +888,7 @@
         async function selectCharacter(characterId) {
             playerBeadOwnerEpoch += 1;
             currentCharacterId = characterId;
+            try { if (characterId) localStorage.setItem('user_character_last_edited_uc', String(characterId)); } catch (_) { /* 纯界面记忆，失败静默 */ }
             setPlayerBeadSaveStatus('');   // 换角色：上一角色的「保存 → 框架珠」状态不沿用
             const ensureBtn = document.getElementById('playerBeadEnsureBtn');
             if (ensureBtn) ensureBtn.disabled = playerBeadEnsureInFlight.has(characterId);
@@ -2463,8 +2492,8 @@
                         // PC-1：势力身份三字段（后端 routes/userCharacters.js 建档白名单 + Joi 已含）
                         factionId: pc1Faction.factionId,
                         factionRole: pc1Faction.factionRole,
-                        factionTitle: pc1Faction.factionTitle,
-                        isActive: true
+                        factionTitle: pc1Faction.factionTitle
+                        // ★UC-ISO P1 第2批：不再硬编码 isActive:true（新建不顶别人；isActive 由后端默认 false）
                     };
                     // ★甲-1（2026-11-17·雷裁）：关系网直写退役——不再写入建档 payload
                     //   （开场关系在潜龙珠编辑器里写·M4 写序→索引派生）。
@@ -2499,6 +2528,9 @@
                 // 保留兼容字段：PC-7 B3——**与建档 payload 共用同一套**「有效值才送」规则
                 //   （原为「建档无条件送 / 编辑非空才送」两套规则 = 「编辑态能过、建档态炸」的机制本身）
                 Object.assign(updates, buildScalarFields(data));
+                // ★UC-ISO-P1：prompt 支持玩家清空——buildScalarFields 滤空串是公共「有效值才送」契约不动，
+                //   此处单独给 prompt 显式带 ''，使清空补充设定也能写入全局模板并同步进同角色档快照。
+                updates.prompt = (typeof data.prompt === 'string' ? data.prompt.trim() : '');
                 if (data.birthTime) updates.birthTime = data.birthTime;
                 if (data.congenital) {
                     if (currentObjectAnchors) {
@@ -2598,6 +2630,210 @@
             } catch (error) {
                 console.error('[UserCharacter] 保存失败:', error);
                 showToast('网络错误，保存失败', 'error');
+            }
+        }
+
+        // ===== ★UC-ISO P1 第2批：玩家同角色多档模板同步（独立于 savePreset，绝不改 1b 双 PUT 契约） =====
+        let saveSyncTargetsState = [];
+        let saveSyncRunning = false;
+
+        function saveSyncEsc(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function renderSaveSyncTargetsList() {
+            const box = document.getElementById('saveSyncTargetsList');
+            if (!box) return;
+            if (!saveSyncTargetsState.length) {
+                box.innerHTML = '<div class="help-text" style="padding:10px;">当前账号下没有可显示的存档。</div>';
+                return;
+            }
+            let html = '';
+            saveSyncTargetsState.forEach((t) => {
+                const sidEsc = saveSyncEsc(t.saveId);
+                const nameEsc = saveSyncEsc(t.name || t.saveId);
+                if (t.sameCharacter) {
+                    html += '<label style="display:flex; align-items:center; gap:8px; padding:6px 4px; border-bottom:1px solid rgba(255,255,255,0.06); cursor:pointer;">'
+                        + '<input type="checkbox" class="save-sync-cb" value="' + sidEsc + '"' + (t.checked ? ' checked' : '') + ' onchange="toggleSaveSyncTarget(\'' + sidEsc + '\', this.checked)">'
+                        + '<span style="flex:1;">' + nameEsc + '</span>'
+                        + '<span style="font-size:12px; color:#6fd3c4;">本角色 ✅</span>'
+                        + '</label>';
+                } else {
+                    const who = saveSyncEsc(t.playerName || '未设定角色');
+                    html += '<div style="display:flex; align-items:center; gap:8px; padding:6px 4px; border-bottom:1px solid rgba(255,255,255,0.06); opacity:0.58;">'
+                        + '<input type="checkbox" class="save-sync-cb" value="' + sidEsc + '" disabled>'
+                        + '<span style="flex:1;">' + nameEsc + '</span>'
+                        + '<span style="font-size:12px;">扮演：' + who + '（非同角色，已锁定防串档）</span>'
+                        + '</div>';
+                }
+            });
+            box.innerHTML = html;
+        }
+
+        function toggleSaveSyncTarget(saveId, checked) {
+            const t = saveSyncTargetsState.find((x) => String(x.saveId) === String(saveId));
+            if (!t) return;
+            if (!t.sameCharacter) { t.checked = false; return; }   // 非同角色/空指针档硬拒勾（双保险）
+            t.checked = !!checked;
+        }
+
+        async function openSaveSyncPanel() {
+            if (!currentCharacterId) {
+                showToast('请先选择或保存一个角色，再同步到指定存档', 'error');
+                return;
+            }
+            saveSyncTargetsState = [];
+            renderSaveSyncTargetsList();
+            const resultBox = document.getElementById('saveSyncResultList');
+            if (resultBox) resultBox.innerHTML = '';
+            const labelEl = document.getElementById('saveSyncCharLabel');
+            if (labelEl) {
+                const cur = (typeof characterList !== 'undefined' && Array.isArray(characterList)) ? characterList.find((c) => String(c._id) === String(currentCharacterId)) : null;
+                labelEl.textContent = cur && cur.name ? cur.name : String(currentCharacterId);
+            }
+            const modal = document.getElementById('saveSyncModal');
+            if (modal) modal.style.display = 'flex';
+            try {
+                const res = await fetch(`${API_BASE}/user-characters/${encodeURIComponent(currentCharacterId)}/save-sync-targets`, { headers: getAuthHeaders() });
+                const result = await res.json();
+                if (!result || !result.success || !result.data || !Array.isArray(result.data.targets)) {
+                    throw new Error((result && result.message) || '获取存档列表失败');
+                }
+                const curSaveId = localStorage.getItem('galgame_current_save_id') || '';
+                saveSyncTargetsState = result.data.targets.map((t) => ({
+                    saveId: String(t.saveId),
+                    name: t.name || String(t.saveId),
+                    gameId: t.gameId || '',
+                    playerName: t.playerName || '',
+                    sameCharacter: t.sameCharacter === true,
+                    checked: t.sameCharacter === true && String(t.saveId) === String(curSaveId)
+                }));
+                if (labelEl && result.data.characterName) labelEl.textContent = result.data.characterName;
+                renderSaveSyncTargetsList();
+            } catch (err) {
+                if (resultBox) resultBox.innerHTML = '<div style="color:#e88;">加载目标存档失败：' + saveSyncEsc(err && err.message) + '</div>';
+            }
+        }
+
+        function closeSaveSyncPanel() {
+            if (saveSyncRunning) { showToast('正在同步中，请稍候…', 'info'); return; }
+            const modal = document.getElementById('saveSyncModal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        function buildTemplateUpdatesForSaveSync() {
+            const data = collectFormData();
+            const updates = { name: data.name, gender: data.gender, core: data.core };
+            Object.assign(updates, buildScalarFields(data));
+            updates.prompt = (typeof data.prompt === 'string' ? data.prompt.trim() : '');
+            if (data.birthTime) updates.birthTime = data.birthTime;
+            if (data.congenital) updates.congenital = data.congenital;
+            if (data.observationProtocol) updates.observationProtocol = data.observationProtocol;
+            if (data.mingPan) updates.mingPan = data.mingPan;
+            // 势力三字段：列表已加载成功，或已有明确势力/职务时才下发（防断网列表未加载把目标档误清成散修）
+            const pc1Faction = (typeof readPlayerFactionSelection === 'function') ? readPlayerFactionSelection() : null;
+            const factionKnown = (typeof factionListOk === 'undefined' || factionListOk !== false)
+                || (pc1Faction && (pc1Faction.factionId || (pc1Faction.factionRole && pc1Faction.factionRole !== 'rogue')));
+            if (pc1Faction && factionKnown) {
+                updates.factionId = pc1Faction.factionId;
+                updates.factionRole = pc1Faction.factionRole;
+                updates.factionTitle = pc1Faction.factionTitle;
+            }
+            return updates;
+        }
+
+        function appendSaveSyncResultLine(htmlLine) {
+            const box = document.getElementById('saveSyncResultList');
+            if (box) box.innerHTML += htmlLine;
+        }
+
+        async function runSaveSyncSelected() {
+            if (!currentCharacterId) { showToast('请先选择角色', 'error'); return; }
+            if (saveSyncRunning) { showToast('正在同步中，请勿重复点击', 'info'); return; }
+            const cardCb = document.getElementById('saveOptCard');
+            const beadsCb = document.getElementById('saveOptBeads');
+            const syncCard = !!(cardCb && cardCb.checked);
+            const syncBeads = !!(beadsCb && beadsCb.checked);
+            if (!syncCard && !syncBeads) { showToast('请至少勾选一项同步内容（角色卡设定 / 潜龙珠）', 'error'); return; }
+            const chosen = saveSyncTargetsState.filter((t) => t.checked && t.sameCharacter);
+            if (!chosen.length) { showToast('请先勾选至少一个同角色的目标存档', 'error'); return; }
+
+            let updates = null;
+            if (syncCard) {
+                updates = buildTemplateUpdatesForSaveSync();
+                if (!updates.name) { showToast('角色名称不能为空，请先填写名称', 'error'); return; }
+            }
+
+            saveSyncRunning = true;
+            const runBtn = document.getElementById('saveSyncRunBtn');
+            if (runBtn) runBtn.disabled = true;
+            const resultBox = document.getElementById('saveSyncResultList');
+            if (resultBox) resultBox.innerHTML = '';
+            let okCount = 0, failCount = 0;
+            try {
+                for (const t of chosen) {
+                    const label = saveSyncEsc(t.name);
+                    const parts = [];
+                    let mismatchBlocked = false;
+                    let targetOk = true;
+                    if (syncCard) {
+                        try {
+                            const r = await fetch(`${API_BASE}/user/character-card`, {
+                                method: 'PUT',
+                                headers: getAuthHeaders(),
+                                body: JSON.stringify({ saveId: t.saveId, characterId: currentCharacterId, updates })
+                            });
+                            let j = null;
+                            try { j = await r.json(); } catch (_) { j = null; }
+                            if (r.status === 409 || (j && j.errors && j.errors.code === 'SAVE_CHARACTER_MISMATCH')) {
+                                mismatchBlocked = true;
+                                targetOk = false;
+                                parts.push('角色卡：跳过（该档扮演角色不一致，已保护不写入）');
+                            } else if (j && j.success) {
+                                parts.push('角色卡模板已同步');
+                            } else {
+                                targetOk = false;
+                                parts.push('角色卡失败：' + saveSyncEsc((j && j.message) || ('HTTP ' + r.status)));
+                            }
+                        } catch (e) {
+                            targetOk = false;
+                            parts.push('角色卡网络异常：' + saveSyncEsc(e && e.message));
+                        }
+                    }
+                    if (syncBeads) {
+                        if (mismatchBlocked) {
+                            parts.push('潜龙珠：跳过（档角色不一致保护）');
+                        } else {
+                            try {
+                                const br = await fetch(`${API_BASE}/user-characters/${encodeURIComponent(currentCharacterId)}/qianlong/sync-template?verifySave=1`, {
+                                    method: 'POST',
+                                    headers: getAuthHeaders(),
+                                    body: JSON.stringify({ ownerType: 'playerCharacter', saveId: t.saveId })
+                                });
+                                let bj = null;
+                                try { bj = await br.json(); } catch (_) { bj = null; }
+                                if (br.status === 200 && bj && bj.success && bj.data) {
+                                    const d = bj.data;
+                                    parts.push('潜龙珠：补缺 ' + (d.added || 0) + ' / 刷骨架 ' + (d.refreshed || 0) + ' / 保血肉 ' + (d.preservedFlesh || 0));
+                                } else {
+                                    targetOk = false;
+                                    parts.push('潜龙珠失败：' + saveSyncEsc((bj && bj.message) || ('HTTP ' + br.status)));
+                                }
+                            } catch (e) {
+                                targetOk = false;
+                                parts.push('潜龙珠网络异常：' + saveSyncEsc(e && e.message));
+                            }
+                        }
+                    }
+                    if (targetOk) okCount += 1; else failCount += 1;
+                    appendSaveSyncResultLine('<div style="padding:3px 0;"><strong>' + label + '</strong>：' + parts.join('；') + '</div>');
+                }
+                showToast('多档同步完成：成功 ' + okCount + ' 个存档，跳过/失败 ' + failCount + ' 个', failCount === 0 ? 'success' : 'info');
+            } finally {
+                saveSyncRunning = false;
+                if (runBtn) runBtn.disabled = false;
             }
         }
 

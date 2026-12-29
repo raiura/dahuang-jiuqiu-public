@@ -450,6 +450,7 @@ class SpatialAffinityRule {
         gameId, saveId, ownerType: 'character', ownerId: npcId,
         eventType: { $ne: 'subjective_sensing' },          // 内心独白不外传
         'metadata.tainted': { $ne: true },                 // 1677 事故珠（照 CharacterAgent:418 成法）
+        'metadata.claimsAudit.tainted': { $ne: true },     // 声明审计隔离键（新旧双键并存，不漏转告源）
         'metadata.mirrorOf': { $exists: false },           // 镜像珠不作谈资源（防"遇到谁"链空转）
         // ★D-1 案①（雷 2026-11-23 定音·两案并施）：**交互珠不作谈资**——
         //   「我们聊了」无信息内容，却是 AI 最自然的锚 ⇒ 选了它就只得**编**（真机两轮实证：

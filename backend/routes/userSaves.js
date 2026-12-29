@@ -444,10 +444,12 @@ router.post('/', validateBody(userSaveSchemas.createSave), async (req, res) => {
           }
         }
 
-        // 2. 未指定或未找到时，回退到当前激活的玩家自定义角色
+        // ★TD-20261228-UC-ISO-P0（雷 10:51「按顺序治理、按存档隔离」）：删除「回退全局 isActive 角色」——
+        //   开档未指定 characterId（或指定 ID 查不到角色）时绝不再偷抓账号全局激活角色塞档；
+        //   退回与既有行为一致的「中性未绑角色空快照」（HTTP 状态码契约不变，不误伤不指定角色的工具调用）。
+        //   观测台/世界指南前端开档弹窗已同步改为显式选角传 characterId。
         if (!selectedCharacter) {
-          selectedCharacter = await UserCharacter.findOne({ userId, isActive: true });
-          if (selectedCharacter) charSource = '激活的玩家自定义角色';
+          Logger.info('[创建存档] 未绑定特定玩家角色（不回退全局 isActive 激活角色）');
         }
 
         if (selectedCharacter) {
@@ -623,19 +625,38 @@ router.post('/', validateBody(userSaveSchemas.createSave), async (req, res) => {
     } catch (_) { /* 埋点静默 */ }
 
     // ── TD-B2·B2-10（丙案·E2 定音）：开档物化钩子——模板珠串复制进新档（S43 针后·响应前）。
-    // fire-and-forget 不拖开档响应（照 characters.js TD-A2 钩子先形）；幂等+失败隔离在
-    // materializeTemplateForSave 内建（M3 双源兜底：模板无珠角色现算直产）。
+    // ★TD-20261228-MAT-FAST-RESTORE（雷批物化问题根治·核心优先两段制）：
+    //   实测 Mongoose cast+47 索引写使全量 1.7 万颗需 ~40s，硬等全量拖慢开档；
+    //   ①核心小包（玩家本人+天下+开局势力及成员+同场景排班角色）**await 在开档响应前落库**（开局第 0 秒对话不缺史）；
+    //   ②非核心剩余 owner 后台批量补齐（与核心 owner 严格互斥互补，全量完成后打原 S51-开档物化 针），不阻塞开档；失败均只记痕不拦开档。
     if (gameId) {
+      let coreMatRes = null;
       try {
         const QianlongService = require('../services/qianlongService');
-        QianlongService.materializeTemplateForSave({
+        coreMatRes = await QianlongService.materializeTemplateForSave({
           gameId,
           saveId: String(save._id),
-          gameTime: saveData.worldState?.gameTime || null
-        }).catch(err => Logger.error('[创建存档] 潜龙珠物化失败（非阻塞）:', err.message));
+          gameTime: saveData.worldState?.gameTime || null,
+          materializeScope: 'core'
+        });
       } catch (hookErr) {
-        Logger.error('[创建存档] 潜龙珠物化钩子装配失败（非阻塞）:', hookErr.message);
+        Logger.error('[创建存档] 核心潜龙珠物化失败（非阻塞）:', hookErr.message);
       }
+      // 非核心后台补齐（不 await·与核心 owner 互斥；原 S51-开档物化 全量针在补齐完成时落）
+      (async () => {
+        try {
+          const QianlongService = require('../services/qianlongService');
+          await QianlongService.materializeTemplateForSave({
+            gameId,
+            saveId: String(save._id),
+            gameTime: saveData.worldState?.gameTime || null,
+            materializeScope: 'rest',
+            priorResult: coreMatRes
+          });
+        } catch (restErr) {
+          Logger.error('[创建存档] 非核心潜龙珠后台物化失败（非阻塞）:', restErr.message);
+        }
+      })();
     }
 
     // ── ★TD-20261108-YINGWU-Y4a 件⑤（A5·开档实例）：可见应物 objectInstances 初始化 ──

@@ -306,7 +306,7 @@ class SharedContextBuilder {
             //     ⇒ Q8 不激活（自然阴性）；不在场者本就不进 present ⇒ 不扩到"在途/不在场"。
             //   · 关（显式 0/false，或 NODE_ENV==='test' 未显式开）⇒ **原样传 `characterId`**（单主语义·零回归）。
             //   · 读闸/`_loadCurrentTrip`/`_buildThoughtSourcePlates`/Q8 闸均**一行不改**。
-            agent.perceive({ gameId, saveId, character: char, sceneContext: sceneLayer, playerMessage: message, userCharacter, aiSettings, userId, playerBeads: playerBeadLayer, currentTripCharacterId: SharedContextBuilder._currentTripCharacterIdFor(char, characterId) })
+            agent.perceive({ gameId, saveId, character: char, sceneContext: sceneLayer, playerMessage: message, userCharacter, aiSettings, userId, playerBeads: playerBeadLayer, currentTripCharacterId: SharedContextBuilder._currentTripCharacterIdFor(char, characterId), presentCharacterIds: layerTargets.map(c => String(c?._id || c?.id || c?.characterId || '')).filter(Boolean) })
           )
         );
         characterLayers = perceptions.map(p => ({

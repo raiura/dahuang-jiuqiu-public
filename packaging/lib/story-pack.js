@@ -58,6 +58,7 @@ function prepareSource(source, ObjectId) {
   }
   if (!Array.isArray(source.worldbookEntryIds) || !source.worldbookEntryIds.length) throw new Error('worldbookEntryIds必须显式allowlist');
   if (!Array.isArray(source.settingIds)) throw new Error('settingIds必须是数组（可为空）');
+  if (source.excludedGalleryIds !== undefined && !Array.isArray(source.excludedGalleryIds)) throw new Error('excludedGalleryIds必须是数组');
   const toObjectId = (id) => {
     if (ObjectId && ObjectId.isValid(id)) return [id, new ObjectId(id)];
     return [id];
@@ -108,6 +109,7 @@ async function exportStoryDryRun({ db, source, now = new Date(), redactSecrets =
   const redactions = [];
   const excludedTestDocs = [];
   const excludedNonBookDocs = [];
+  const excludedByConfig = [];
   const droppedFields = [];
   const unmappedFields = [];
   const rebuiltFields = [];
@@ -142,6 +144,10 @@ async function exportStoryDryRun({ db, source, now = new Date(), redactSecrets =
       const redacted = redactSecrets ? redactDocumentSecrets(doc) : { doc, paths: [] };
       if (redacted.paths.length) redactions.push({ collection: plan.name, paths: redacted.paths });
       if (hasTestIdentity(redacted.doc)) { excludedTestDocs.push({ collection: plan.name, id: String(redacted.doc._id || redacted.doc.characterId || redacted.doc.sceneId || redacted.doc.entryId || '') }); continue; }
+      if (plan.name === 'gallery-v2' && (source.excludedGalleryIds || []).some(id => String(id) === asId(redacted.doc._id))) {
+        excludedByConfig.push({ collection: plan.name, id: asId(redacted.doc._id), reason: 'explicit public-story exclusion' });
+        continue;
+      }
       if (plan.name === 'characterschedules' && !redacted.doc.characterId) throw new Error('characterschedules: characterId为空');
       if (plan.name === 'characterschedules' && !String(redacted.doc.characterId || '').startsWith('char_')) {
         excludedNonBookDocs.push({ collection: plan.name, id: String(redacted.doc._id || ''), characterId: String(redacted.doc.characterId || ''), reason: 'non-book character id' });
@@ -187,6 +193,7 @@ async function exportStoryDryRun({ db, source, now = new Date(), redactSecrets =
     redactions,
     excludedTestDocs,
     excludedNonBookDocs,
+    excludedByConfig,
     droppedFields,
     unmappedFields,
     rebuiltFields,

@@ -75,10 +75,86 @@ const ROAD_CLIP = 50000;
  *   事件珠共振臂入参（此刻卦 + 触及爻）——**逐字透传** `recall`；不传 ⇒ 旧行为（天然回滚）。
  * @returns {Promise<Array>} `qianlongService.recall` 的出参（形状受控·逐字透传）
  */
+/**
+ * ★TD-20261227-ROAD-PLANB（方案乙·雷 2026-12-27 23:10「先走乙方案」+ 23:33「基本同意，老档优先保证3516」）：
+ * 来路只拿填了的、没填的略过。数据层骨架不删（仍作下钻脚手架），只在来路适配层过滤未填骨架并设
+ * 有内容框架软上限（yaobian 事件珠与 told 不裁，严格保持原数组相对顺序 ⇒ S52 Top 优先不动）。
+ */
+const ROAD_FRAMEWORK_FLESH_SOFT_CAP = 24;
+const ROAD_PLANB_VERSION = 'planb-v1';
+
+/**
+ * 方案乙纯函数（免 mock 可测）：从 recall 结果中挑出实际应上屏的来路条目。
+ * @param {Array} list
+ * @param {Object} [opts]
+ * @param {Number} [opts.softCap=ROAD_FRAMEWORK_FLESH_SOFT_CAP] - 非 told/非 yaobian 有内容框架项上屏软上限
+ * @returns {{items: Array, stats: {before:Number, after:Number, filteredSkeleton:Number, trimmedOverCap:Number, toldKept:Number, frameContentKept:Number}}}
+ */
+function selectRoadItemsPlanB(list, opts = {}) {
+  const arr = Array.isArray(list) ? list : [];
+  const rawCap = opts && Object.prototype.hasOwnProperty.call(opts, 'softCap') ? opts.softCap : ROAD_FRAMEWORK_FLESH_SOFT_CAP;
+  const softCap = (Number.isInteger(rawCap) && rawCap >= 0) ? rawCap : ROAD_FRAMEWORK_FLESH_SOFT_CAP;
+
+  const items = [];
+  let filteredSkeleton = 0;
+  let trimmedOverCap = 0;
+  let toldKept = 0;
+  let frameContentKept = 0;
+  let frameSeen = 0;
+
+  for (const b of arr) {
+    if (b == null) continue;
+    const isTold = b.source === 'told' || b.eventType === 'told';
+    if (isTold) {
+      toldKept++;
+      items.push(b);
+      continue;
+    }
+    if (b.eventType === 'yaobian') {
+      items.push(b);
+      continue;
+    }
+    // 个人传记框架类：单源复用 QianlongService.isContentFramework 判是否填了内容
+    if (!QianlongService.isContentFramework(b)) {
+      filteredSkeleton++;
+      continue;
+    }
+    frameSeen++;
+    if (frameSeen > softCap) {
+      trimmedOverCap++;
+      continue;
+    }
+    frameContentKept++;
+    items.push(b);
+  }
+
+  return {
+    items,
+    stats: {
+      before: arr.length,
+      after: items.length,
+      filteredSkeleton,
+      trimmedOverCap,
+      toldKept,
+      frameContentKept
+    }
+  };
+}
+
 async function fetchRoad({ gameId, saveId, ownerType, ownerId, gameTime = null, queryText = null, userId = null, limit = null, forgettingFn = null, yaoQuery = null } = {}) {
   const type = ownerResolver.normalizeOwnerType(ownerType);
   if (!gameId || !saveId || !ownerId) return [];
-  return QianlongService.recall({ gameId, saveId, ownerType: type, ownerId: String(ownerId), gameTime, queryText, userId, limit, forgettingFn, yaoQuery });
+  const out = await QianlongService.recall({ gameId, saveId, ownerType: type, ownerId: String(ownerId), gameTime, queryText, userId, limit, forgettingFn, yaoQuery });
+  // ★方案乙手术刀边界：只对个人传记 ownerType（character / playerCharacter）生效；势力/其他 owner 原样透传
+  if (type === OWNER_TYPE_CHARACTER || type === OWNER_TYPE_PLAYER_CHARACTER) {
+    const { items, stats } = selectRoadItemsPlanB(out);
+    try {
+      const { probe } = require('../utils/probeLogger');
+      probe('来路-方案乙', `v=${ROAD_PLANB_VERSION} 角色=${String(ownerId)} 档=${String(saveId).slice(-6)} 原行=${stats.before} 滤骨架=${stats.filteredSkeleton} 超预算截=${stats.trimmedOverCap} 保留=${stats.after} 听说=${stats.toldKept}`);
+    } catch (_) { /* 探针失败静默 */ }
+    return items;
+  }
+  return out;
 }
 
 /**
@@ -280,6 +356,19 @@ function toldSourceNote(b) {
   return (st === '信' || st === '半信' || st === '疑') ? `（来源：${who}·${st}）` : `（来源：${who}）`;
 }
 
+/**
+ * ★TD-20261228-REL-EVENT-FACTION-FLESH（件②b·来路关系尾注单源·判例㉑）：
+ *   关系事件珠带 relationTag/relationTargetName（由 recall 从 relationshipTags 正源派生）⇒ `（关系：tag→名）`；
+ *   普通珠/缺任一键 ⇒ `''`（零字符，旧行逐字不变）。五处来路面同调本函数，禁内联各写。
+ */
+function roadRelationNote(b) {
+  if (!b) return '';
+  const tag = String(b.relationTag || '').trim();
+  const nm = String(b.relationTargetName || '').trim();
+  if (!tag || !nm) return '';
+  return `（关系：${tag}→${nm}）`;
+}
+
 function renderRoadItems(beads, opts = {}) {
   const withFlesh = opts.withFlesh !== false;      // 缺省带血肉（三面口径；standard 面传 false）
   const clip = Number.isInteger(opts.clip) && opts.clip > 0 ? opts.clip : null;
@@ -287,7 +376,7 @@ function renderRoadItems(beads, opts = {}) {
   const out = [];
   for (const b of (Array.isArray(beads) ? beads : [])) {
     if (!b) continue;
-    let line = `${ROAD_ITEM_PREFIX}${roadItemPrefix(b)}${formatRoadLayerTag(b)}·${cut(b.summary || '')}${toldSourceNote(b)}`;
+    let line = `${ROAD_ITEM_PREFIX}${roadItemPrefix(b)}${formatRoadLayerTag(b)}·${cut(b.summary || '')}${toldSourceNote(b)}${roadRelationNote(b)}`;
     if (withFlesh && b.flesh && String(b.flesh).trim()) {
       line += `\n      ${cut(b.flesh).replace(/\n/g, '\n      ')}`;
     }
@@ -370,12 +459,16 @@ module.exports = {
   ROAD_CLIP,
   fetchRoad,
   fetchPlayerRoad,
+  selectRoadItemsPlanB,
+  ROAD_FRAMEWORK_FLESH_SOFT_CAP,
+  ROAD_PLANB_VERSION,
   fetchCrossBeads,
   resolvePlayerOwner,
   renderRoadItems,
   roadItemPrefix,
   formatRoadLayerTag,
   toldSourceNote,
+  roadRelationNote,
   classifyRangeInTrip,
   classifySourceTime,
   attachSourceTimeRefs,

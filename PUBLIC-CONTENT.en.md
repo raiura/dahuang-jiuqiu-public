@@ -26,7 +26,7 @@
 ## Release and portable-package boundaries
 
 - The public Release provides only the **Windows lightweight portable package**: it retains the complete story data, engine, interface, and portable runtime; it **does not include local CG images**. Image references in the story are restored to PicGo external links, and displaying images requires internet access and depends on image-host availability.
-- The public Release **does not attach the full offline portable package** (with local CG, about 945 MB); contact the author or join QQ group **132826396** to request it. Please do not post API keys, saves, or `config\local.env` in the group.
+- The public Release **does not attach the full offline portable package** (with local CG); contact the author or join QQ group **132826396** to request it. Please do not post API keys, saves, or `config\local.env` in the group.
 - The lightweight package does not change the MIT grant for code and documentation, nor the ownership of rights in story/CG creative content; see below and “License and author positions” in the README ([English](README.en.md) / [简体中文](README.md)).
 - Documentation and licenses in the portable package should be distributed with the package: `README.md` / `README.en.md`, `AI-CONFIGURATION.md` / `AI-CONFIGURATION.en.md`, `PUBLIC-CONTENT.md` / `PUBLIC-CONTENT.en.md`, `packaging/说明.txt` / `packaging/说明.en.txt`, `LICENSE`, `THIRD-PARTY-NOTICES.md`, `LICENSES/`, and the release notes.
 
@@ -41,6 +41,6 @@
 
 Each public release is generated as a new clean snapshot from an allowlist only; before release, it undergoes secret scanning, content/copyright review, third-party license verification, independent review, lightweight-package smoke testing, and a rollback record.
 
-This release (`v2026.12.26`, made public on 2026-12-28) is based on the 2026-12-26 code freeze; story data is not re-exported. It adds only the 2026-12-27 documentation / English translations / licensing / lightweight-packaging changes, the portable loopback-listening patch, and the lightweight-package gallery URL migration compatibility fix. It **does not include** the 2026-12-27 main-repository intelspread source-contamination relay fix. Open items such as `P0-Release` are still disclosed in the release notes; this version is not proof that “all public-release acceptance is complete”.
+The current release (`v2026.12.29`, made public on 2026-12-29) is a new snapshot of the public runtime: its code includes the 2026-12-28–12-29 governance of previously blocked chains, and its story data was re-exported read-only from the current database (140 scenes / 118 gallery export records / 11,415 beads / 10 factions; the export explicitly excludes 1 test-only gallery record). `data/world/` remains the 2026-12-26 template snapshot plus `factions.json`, added on 2026-12-28; it does not track the story additions. The `v2026.12.26` Release assets and release notes remain available. Open items, experimental switches, and known limitations are disclosed in the [new release notes](RELEASE-NOTES-20261229.en.md); this version is not proof that every historical acceptance item is complete.
 
 Future updates are reviewed in separate batches; player saves, real user configuration, and internal history do not enter this repository.

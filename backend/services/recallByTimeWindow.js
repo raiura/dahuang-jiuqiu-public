@@ -560,14 +560,15 @@ async function recallSelfChannel({ gameId, saveId, characterId, now, cfg }) {
 
     // 窗口分桶（铁律：只影响呈现取材）
     let windowSkip = false;
-    if (layer === 1) {
+    // ★四路召回单路消融开关（2026-12-29）：recallCurve=false ⇒ 不做时间窗截断与桶满上限（用于测遗忘曲线通道净贡献）
+    if (!cfg.disableWindowCaps && layer === 1) {
       // ★逐日桶表（唯一生效来源）：`chenDayMax[d]`；`d` 超出表长 ⇒ 窗外（走凝练层/共振穿透）。
       const capOfDay = Array.isArray(cfg.chenDayMax) ? cfg.chenDayMax[chenDay] : null;
       if (capOfDay == null) windowSkip = true; // 窗口外辰珠走凝练层/共振穿透，不进窗口呈现
       else if ((counters.chenDay[chenDay] || 0) >= capOfDay) windowSkip = true;
-    } else if (layer === 2) {
+    } else if (!cfg.disableWindowCaps && layer === 2) {
       if (dist < 1 || dist > cfg.dayBeadMaxDistance) windowSkip = true; // 日珠只覆盖 1~`dayBeadMaxDistance` 天前（WIDEN2 起 = 8）
-    } else if (layer >= 3) {
+    } else if (!cfg.disableWindowCaps && layer >= 3) {
       // ★S4：高层桶（月/年/世/运/会/元）统一走"候选计数 + 上限 + 被截清单"
       const stat = statOfLayer(layer);
       stat.total += 1;
@@ -804,10 +805,25 @@ async function recallSelfChannel({ gameId, saveId, characterId, now, cfg }) {
  * - 窗口内命中已在窗口分桶中（按 beadId 去重），不加标记
  * - 今日共振珠（dist=0）不属「旧珠穿透」，留在共振通道（场域共振渲染），不合流
  */
-async function mergeResonancePenetration({ gameId, saveId, characterId, characterName = '', selfBeads, resonanceBeadIds, now }) {
+// P0 共振穿透载荷单变量开关（2026-12-29）：将穿透珠 flesh 中的非息号行按原顺序拼接截断，默认不调用（A 组逐字不变）。
+function buildResonanceFleshExcerpt(flesh, maxLen = 140) {
+  const s = String(flesh || '');
+  if (!s.trim()) return '';
+  const lines = s.split(/\r?\n/).map(l => l.trim()).filter(l => l && !/^第\d+息$/.test(l));
+  return lines.join(' ').slice(0, maxLen);
+}
+
+async function mergeResonancePenetration({ gameId, saveId, characterId, characterName = '', selfBeads, resonanceBeadIds, now, resonanceFlesh = false }) {
   if (!Array.isArray(resonanceBeadIds) || !resonanceBeadIds.length || !now) return selfBeads;
 
   const existing = new Set(selfBeads.map(b => b.beadId));
+  // 已在 selfBeads 的共振命中珠：不重复插条，只合并 recallVia 'res'（供四路来源归因）
+  for (const rawId of resonanceBeadIds) {
+    const rid = String(rawId || '').trim();
+    if (!rid) continue;
+    const ex = selfBeads.find(b => String(b && b.beadId) === rid);
+    if (ex) ex.recallVia = Array.isArray(ex.recallVia) ? (ex.recallVia.includes('res') ? ex.recallVia : [...ex.recallVia, 'res']) : ['res'];
+  }
   // BATCH-E E-5（2026-09-17 实封珠复盘）：旧码只按"是否已在 selfBeads"过滤，`''` 这类**空 ID 会通过**
   // ⇒ `_id:{$in:['']}` 抛 CastError ⇒ 外层 catch 把**整批**穿透珠一起丢掉（静默降级吃掉一批）。
   // ① 入口剔除空/垃圾 ID 并留痕；② 查询失败时退化为只查形状合法的 ObjectId（**一条坏 ID 不得连坐整批**）。
@@ -823,7 +839,7 @@ async function mergeResonancePenetration({ gameId, saveId, characterId, characte
   if (!pending.length) return selfBeads;
 
   try {
-    const SELECT_FIELDS = 'summary spacetime layer yaoProfile.hexagram eventType ownerType ownerId entryId source beadType subjectiveVersions metadata.toldFrom metadata.toldBy metadata.toldByKind metadata.toldHop metadata.claimsAudit.tainted participants metadata.offstage metadata.coupledWith metadata.socialMeta.relatedNPC metadata.relatedNPC';
+    const SELECT_FIELDS = 'summary spacetime layer yaoProfile.hexagram eventType ownerType ownerId entryId source beadType subjectiveVersions metadata.toldFrom metadata.toldBy metadata.toldByKind metadata.toldHop metadata.claimsAudit.tainted participants metadata.offstage metadata.coupledWith metadata.socialMeta.relatedNPC metadata.relatedNPC' + (resonanceFlesh ? ' flesh' : '');
     let hits;
     try {
       hits = await models.ChronicleV2.find({ _id: { $in: pending }, gameId, saveId, 'metadata.claimsAudit.tainted': { $ne: true } })
@@ -881,7 +897,9 @@ async function mergeResonancePenetration({ gameId, saveId, characterId, characte
         ...(bead.metadata && bead.metadata.toldFrom ? { toldMeta: { toldFrom: bead.metadata.toldFrom, ...(typeof bead.metadata.toldHop === 'number' ? { toldHop: bead.metadata.toldHop } : {}) } } : {}),
         // 共振穿透标记：此刻想起，而非一直记得
         recalledByResonance: true,
-        recalledAt: { gameDate: formatGameDate(bead.spacetime), distance: dist }
+        recalledAt: { gameDate: formatGameDate(bead.spacetime), distance: dist },
+        recallVia: ['res'],
+        ...(resonanceFlesh && bead.flesh ? { fleshExcerpt: buildResonanceFleshExcerpt(bead.flesh, 140) } : {})
       });
     }
   } catch (e) {
@@ -919,7 +937,9 @@ async function recallSceneChannel({ gameId, saveId, sceneId, now, cfg }) {
     })
       .sort([['spacetime.year', -1], ['spacetime.month', -1], ['spacetime.day', -1], ['spacetime.hour', -1]])
       .limit(cfg.sceneTodayMax * 4) // 多取防过滤后不足
-      .select('summary objective spacetime layer createdAt')
+      // ★TD-20261228-VOICE-TIMESEQ-2（批2）：补 `entryId`（原来漏选 ⇒ 下方 `String(bead.entryId || bead._id)` 恒退成 Mongo `_id`，
+      //   R2 按真 `entryId` 与 `sceneExperiences` 去重失效）与 `segments/utteranceTypes`（还原被写死「她先开口」覆盖的真实说话人名）
+      .select('summary objective spacetime layer createdAt entryId vrc.dialogue_meta.segments vrc.dialogue_meta.utteranceTypes')
       .lean();
 
     // ★F-42 P2：场景旧事面 tainted 排除计数 + 消费探针（单行、无正文；失败静默）
@@ -951,12 +971,21 @@ async function recallSceneChannel({ gameId, saveId, sceneId, now, cfg }) {
       //   无 now 的降级仍保持“宁召不漏”（不因缺时钟把历史全丢）。
       if (nowDays != null && dist <= 0) continue;
       if (nowDays == null && dist !== 0) continue;
-      const summary = (bead.objective?.summary || bead.summary || '').trim();
+      let summary = (bead.objective?.summary || bead.summary || '').trim();
       if (!summary) continue;
+      // ★TD-20261228-VOICE-TIMESEQ-2：写侧 `initiator==='character'` 硬编码「她先开口：」（`dialogueBeadService`·有测试锁不改写侧），
+      //   导致男性角色（实测叶孤寒）先开口珠 summary 印成「她先开口」⇒ 别的 NPC 读「她」误认成自己（3516 银霜）。
+      //   读侧只改投影对象文本（不改库）：从 `segments[0].speakerName` 还原真实姓名前缀。
+      const segName = String(bead.vrc?.dialogue_meta?.segments?.[0]?.speakerName || bead.vrc?.dialogue_meta?.utteranceTypes?.[0] || '').trim();
+      if (segName && /^[她他]先开口：/.test(summary)) {
+        summary = `${segName}先开口：${summary.replace(/^[她他]先开口：/, '')}`;
+      }
       out.push({
         beadId: String(bead._id || ''),
         entryId: String(bead.entryId || bead._id || ''),
         layer: 1,
+        // ★补 `spacetime`：原来只算了 gameDate 却没把 spacetime 放进对象 ⇒ 下游 `_formatSceneTimeLabel` 恒拿不到值、括注恒空
+        spacetime: bead.spacetime || null,
         gameDate: formatGameDate(bead.spacetime),
         gameHour: bead.spacetime?.hour ?? null,
         summary,
@@ -977,6 +1006,7 @@ async function recallSceneChannel({ gameId, saveId, sceneId, now, cfg }) {
         beadId: String(bead._id || bead.entryId || ''),
         entryId: String(bead.entryId || bead._id || ''),
         layer: bead.layer ?? 2,
+        spacetime: bead.spacetime || null,   // ★TD-20261228-VOICE-TIMESEQ-2：补 spacetime（含降级日聚合珠的日期坐标）
         gameDate: formatGameDate(bead.spacetime),
         gameHour: null,
         summary,
@@ -1022,6 +1052,7 @@ async function recallSceneChannel({ gameId, saveId, sceneId, now, cfg }) {
         entryId: String(bead.entryId || bead._id || ''),
         layer,
         dist: dayDistance(bead.spacetime, nowDays),
+        spacetime: bead.spacetime || null,   // ★TD-20261228-VOICE-TIMESEQ-2：补 spacetime（月/年珠括注同样可渲染）
         gameDate: formatGameDate(bead.spacetime),
         gameHour: null,
         summary,
@@ -1061,7 +1092,11 @@ async function recallByTimeWindow({ gameId, saveId, characterId, characterName =
   // TD-OBS-P0-1（暗卫复审必改）：silent=true 时跳过 recall-window.log 落盘——
   // 观测台只读查询不写证据日志（E-2/E-3 标定锚点只记录生产召回），守住「只读不污染」红线
   const { silent = false } = options;
-  const cfg = { ...WINDOW_V0, ...(options.window || {}) };
+  const NativeRecallChannels = require('./nativeRecallChannels');
+  const sw = NativeRecallChannels.resolveRecallSwitches(options);
+  const cfg = { ...WINDOW_V0, disableWindowCaps: !sw.curve, ...(options.window || {}) };
+  // ★关遗忘曲线时间窗开关（RECALL_CURVE=0）时同步放宽 scanLimit 近窗扫描上限，防「窗宽放开了但扫描仍只给最近 96 颗」假消融
+  // ★v2.1 校准（2026-12-29）：curve 关闭时 selfBeads 不再消费 selfChannel.picked（见下），scanLimit 保持原值以保 counters 观测语义
   // ★TD-20261010-RECALLWIDEN（P2）：legacy 三键（`todayChenMax`/`yesterdayChenMax`/
   //   `beforeYesterdayChenMax`）仍是**老调用方的显式覆盖面**（`:567` 逐字「窗口参数覆盖（P3 标定用）」）——
   //   显式传入 ⇒ 覆盖 `chenDayMax` 的 d0/d1/d2（零契约破坏）；未传 ⇒ 以 `chenDayMax` 表为准
@@ -1081,13 +1116,57 @@ async function recallByTimeWindow({ gameId, saveId, characterId, characterName =
     recallSelfChannel({ gameId, saveId, characterId, now: resolvedNow, cfg }),
     recallSceneChannel({ gameId, saveId, sceneId, now: resolvedNow, cfg })
   ]);
-  const selfBeads = selfChannel.picked;
+  // ★v2.1 真关闭（2026-12-29）：旧版 recallCurve=false 仅放开桶上限并把 recallVia 置 []，导致 376 颗无标签珠全量倾倒（假消融）；
+  //   现改为 curve 关闭时遗忘曲线本人珠通道零产出，selfBeads 只由 res/vec/imp 三路合并填入（每颗珠 recallVia 必非空）。生产默认 sw.curve=true 逐字节不变。
+  const selfBeads = sw.curve ? selfChannel.picked : [];
+  for (const b of selfBeads) b.recallVia = ['curve'];
 
-  await mergeResonancePenetration({
-    gameId, saveId, characterId, characterName, selfBeads,
-    resonanceBeadIds: options.resonanceBeadIds || [],
-    now: resolvedNow
-  });
+  // ② 卦象共振穿透通道（独立开关 RECALL_RES）
+  if (sw.res) {
+    await mergeResonancePenetration({
+      gameId, saveId, characterId, characterName, selfBeads,
+      resonanceBeadIds: options.resonanceBeadIds || [],
+      now: resolvedNow,
+      resonanceFlesh: options.resonanceFlesh != null ? options.resonanceFlesh === true : process.env.RECALL_RES_FLESH === '1'
+    });
+  }
+
+  // ③ 向量召回通道（独立开关 RECALL_VEC · 暗号归向量 · 附 ≤160 字原句摘录）
+  if (sw.vec) {
+    try {
+      const vecItems = await NativeRecallChannels.recallVectorChannel({
+        gameId, saveId, characterId,
+        queryText: options.queryText || '',
+        userId: options.userId || null,
+        now: resolvedNow,
+        limit: options.vectorLimit || 3
+      });
+      NativeRecallChannels.mergeChannelItems(selfBeads, vecItems, 'vec', { attachFlesh: true });
+    } catch (vErr) {
+      Logger.warn('[RecallByTimeWindow] 向量通道合流失败（降级跳过）:', vErr && vErr.message);
+    }
+  }
+
+  // ④ 重要事件独立保底通道（独立开关 RECALL_IMP · 不受月珠近 2 颗上限限制）
+  if (sw.imp) {
+    try {
+      const impItems = await NativeRecallChannels.recallImportantChannel({
+        gameId, saveId, characterId, now: resolvedNow, limit: options.impLimit || 2
+      });
+      NativeRecallChannels.mergeChannelItems(selfBeads, impItems, 'imp');
+    } catch (iErr) {
+      Logger.warn('[RecallByTimeWindow] 重要事件通道合流失败（降级跳过）:', iErr && iErr.message);
+    }
+  }
+
+  // 四路归因汇总针（try/catch · 仅观测不改行为）：curve/res/vec/imp 命中数（含共同命中）与 selfBeads 总数
+  try {
+    const cnt = { curve: 0, res: 0, vec: 0, imp: 0 };
+    for (const b of selfBeads) {
+      for (const t of (Array.isArray(b.recallVia) ? b.recallVia : [])) if (cnt[t] !== undefined) cnt[t]++;
+    }
+    probe('召回-四路', `角色=${characterName || characterId} 开=${sw.curve ? 1 : 0}${sw.res ? 1 : 0}${sw.vec ? 1 : 0}${sw.imp ? 1 : 0} 总=${selfBeads.length} 路命中[curve=${cnt.curve},res=${cnt.res},vec=${cnt.vec},imp=${cnt.imp}]`);
+  } catch (_) { /* 针静默 */ }
 
   // ══════════════════════════════════════════════════════════════════════════════
   // ★★MEMORY-SEG P2（M-1/M-2 · D-2）：她自己的经历珠「长程只读路」（新增读口）
@@ -1202,5 +1281,5 @@ module.exports = {
   WINDOW_V0,
   // 测试挂点
   // ★TD-20260916-QIANLONG-TIMEFIX S1：旧 `totalDays`（第二套换算）**已删除** ⇒ 挂点改名 `toDayAxis`
-  _internals: { toDayAxis, formatGameDate, dayDistance, distanceYearsOf }
+  _internals: { toDayAxis, formatGameDate, dayDistance, distanceYearsOf, buildResonanceFleshExcerpt }
 };

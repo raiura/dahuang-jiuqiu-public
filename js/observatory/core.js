@@ -816,22 +816,53 @@ async function loadSaveList(){
     }
 }
 
+async function loadNewSaveCharacterOptions(){
+    // ★TD-20261228-UC-ISO-P0：观测台新建存档显式加载玩家自定义角色下拉（不预选全局 isActive 角色）
+    var sel = $('newSaveCharacterId');
+    if(!sel) return;
+    sel.innerHTML = '<option value="">-- 请选择扮演角色 --</option>';
+    try{
+        var r = await api('GET', '/user-characters');
+        var list = (r && r.data && r.data.success && Array.isArray(r.data.data)) ? r.data.data : [];
+        list.forEach(function(c){
+            if(!c || !c._id) return;
+            var opt = document.createElement('option');
+            opt.value = String(c._id);
+            opt.textContent = (c.name || '未命名') + (c.title ? '（' + c.title + '）' : '');
+            sel.appendChild(opt);
+        });
+        sel.value = '';   // 保持显式未选占位，须由用户亲手选择
+    }catch(e){
+        log('error', '加载玩家自定义角色列表失败: ' + e.message);
+    }
+}
+
 function showNewSaveModal(){
     $('newSaveModal').style.display = 'flex';
     $('newSaveName').value = '';
     $('newSaveDesc').value = '';
     $('newSaveGameId').value = $('gameId').value || '';
+    var sel = $('newSaveCharacterId');
+    if(sel) sel.innerHTML = '<option value="">-- 请选择扮演角色 --</option>';
+    loadNewSaveCharacterOptions();
     $('newSaveName').focus();
 }
 
 async function confirmNewSave(){
     var name = $('newSaveName').value.trim();
     if(!name){ log('warn', '请输入存档名称'); return; }
-    
+    var selChar = $('newSaveCharacterId');
+    var cid = selChar && selChar.value ? String(selChar.value).trim() : '';
+    if(!cid){
+        log('warn', '请先选择扮演角色（不再默认使用全局激活角色）');
+        return;
+    }
+
     var body = {
         name: name,
         description: $('newSaveDesc').value.trim(),
-        gameId: $('newSaveGameId').value.trim() || null
+        gameId: $('newSaveGameId').value.trim() || null,
+        characterId: cid
     };
     
     log('info', '创建存档: ' + name);

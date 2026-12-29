@@ -101,7 +101,7 @@ class ScriptwriterAgent {
    * @param {String} [params.saveId] - TD-P6C 冷层场景记忆查询需要
    * @returns {Object} { scriptPrompt, crossResonance }
    */
-  static async writeScript({ characterPerceptions, playerMessage = '', sceneContext = {}, gameId = null, saveId = null, prevBeat = null, playerCharacter = null, ledger = null, sceneDialogueAgg = null, cognitionByCharId = null, playerRenown = null, sceneExperiences = null, mainDialogueCharacterId = null, withDirectorClaims = false, withDialogueOnDemandFacts = false, stayPrompt = null, invitePrompt = null }) {
+  static async writeScript({ characterPerceptions, playerMessage = '', sceneContext = {}, gameId = null, saveId = null, prevBeat = null, playerCharacter = null, ledger = null, sceneDialogueAgg = null, cognitionByCharId = null, playerRenown = null, sceneExperiences = null, mainDialogueCharacterId = null, withDirectorClaims = false, withDialogueOnDemandFacts = false, stayPrompt = null, invitePrompt = null, emergenceV2 = null }) {
     // 1. 检测跨角色错卦共振（纯位运算，确定性）
     const crossResonance = this._detectCrossResonance(characterPerceptions);
 
@@ -178,6 +178,23 @@ class ScriptwriterAgent {
       }
     }
 
+    // ★TD-20261228-VOICE-TIMESEQ-2（批2）：跨日传音日结【往日传音】——与 WM 互补（WM 管今日原话，本段管跨日近 8 日日结）。
+    //   场景：传音在昨天、玩家今天赶到见面（3516 银霜 5/9→5/10）时 WM 为空，本段独立存在（不受 voiceWm 是否有值约束）。
+    let __voicePast = null;
+    if (mainDialogueCharacterId && saveId) {
+      try {
+        __voicePast = await require('./voiceDayDigest').buildVoiceDayDigest({
+          saveId,
+          characterId: String(mainDialogueCharacterId),
+          gameTime: sceneContext?.gameTime || null,
+          gameId: gameId || '',
+          face: '剧本师'
+        });
+      } catch (__vdErr) {
+        try { require('../utils/logger').warn('[Scriptwriter] 往日传音日结构建降级（=无段）:', __vdErr.message); } catch (_) { /* 静默 */ }
+      }
+    }
+
     // 2. 撰写剧本（字符串模板拼接，零 AI）
     const scriptPrompt = this._buildScriptPrompt({
       characterPerceptions, playerMessage, sceneContext, crossResonance, coldSceneMemory, playerCharacter, ledger, gameId, saveId,
@@ -190,7 +207,8 @@ class ScriptwriterAgent {
       //   ⇒ 剧本师路径与标准路径**同源同一份**（不重跑召回·不新造取数口）。
       sceneExperiences, objectRecognizers: __objectRecognizers, objectSpread: __objectSpread,
       // ★TD-20261115-VOICE-WM（R-2）：主对话人 id + 异步边界预取产物随参下发（null ⇒ 不落段）
-      mainDialogueCharacterId, voiceWm: __voiceWm,
+      mainDialogueCharacterId, voiceWm: __voiceWm, voicePast: __voicePast,
+      emergenceV2,   // ★TD-20261228-EMERGENCE-DIRECTOR：A/B 显式拉绳透传（null 走总开关）
       // ★F-42 C-lite B5（2026-11-27 P3 返工）：声明契约**只给对话导演链**（dialogueService 传 true）。
       //   本参数缺省 false ⇒ `movementScriptBuilder` 共用 `_buildScriptPrompt` 时 Prompt 逐字不变
       //   （移动链无对应 Gate/剥块，不得被注入契约——否则 AI 会吐机器块而无人剥）。
@@ -205,7 +223,7 @@ class ScriptwriterAgent {
       invitePrompt
     });
 
-    return { scriptPrompt, crossResonance, hasColdMemory: !!coldSceneMemory, voiceWmCount: __voiceWm ? __voiceWm.count : 0 };
+    return { scriptPrompt, crossResonance, hasColdMemory: !!coldSceneMemory, voiceWmCount: __voiceWm ? __voiceWm.count : 0, voicePastCount: __voicePast ? __voicePast.count : 0 };
   }
 
   /**
@@ -399,8 +417,12 @@ ${lines.join('\n')}
     return require('./memoryGalleryFormatter').actionCognitionOf(p);
   }
 
-  static _buildScriptPrompt({ characterPerceptions, playerMessage, sceneContext, crossResonance, coldSceneMemory = '', prevBeat = null, playerCharacter = null, ledger = null, gameId = null, saveId = null, sceneDialogueAgg = null, cognitionByCharId = null, playerRenown = null, sceneExperiences = null, objectRecognizers = null, objectSpread = null, mainDialogueCharacterId = null, voiceWm = null, withDirectorClaims = false, withDialogueOnDemandFacts = false, stayPrompt = null, invitePrompt = null }) {
+  static _buildScriptPrompt({ characterPerceptions, playerMessage, sceneContext, crossResonance, coldSceneMemory = '', prevBeat = null, playerCharacter = null, ledger = null, gameId = null, saveId = null, sceneDialogueAgg = null, cognitionByCharId = null, playerRenown = null, sceneExperiences = null, objectRecognizers = null, objectSpread = null, mainDialogueCharacterId = null, voiceWm = null, voicePast = null, withDirectorClaims = false, withDialogueOnDemandFacts = false, stayPrompt = null, invitePrompt = null, emergenceV2 = null }) {
     const lines = [];
+    // ★TD-20261228-EMERGENCE-DIRECTOR（元册 19 原则二归位）：导演拿草稿底意+神态素材、不代替角色编话。
+    const _v2 = require('./emergenceContract').isEmergenceV2(emergenceV2);
+    let _v2DraftCount = 0;
+    let _v2MoodSuppressed = 0;
     // ★P2B2-FIX S-1：去留决断契约单源（本文件**唯一一次** require——S-1 前它是 gate 内局部 require；
     //   旧锚 b2-8 的"本文件 require 计数 =1"因此仍成立）。缺省 on 即注入；kill(off/0/false) ⇒ 下面各支都不注入（旧 prompt 逐字）。
     const StayMarker = require('./stayMarker');
@@ -662,6 +684,14 @@ ${lines.join('\n')}
       if (p.perception?.rosterSegment) {
         lines.push(String(p.perception.rosterSegment).trim());
       }
+      // ★TD-20261228-REL-EVENT-FACTION-FLESH（件②a/③）：【认识的人】纯关系段与势力内部纪事段——
+      //   条件段（trim 非空才出），与 rosterSegment 同位次族（空间卡之后、此刻/内心之前），无提示词规则句。
+      if (p.perception?.relationSegment && String(p.perception.relationSegment).trim()) {
+        lines.push(String(p.perception.relationSegment).trim());
+      }
+      if (p.perception?.factionChronicleSegment && String(p.perception.factionChronicleSegment).trim()) {
+        lines.push(String(p.perception.factionChronicleSegment).trim());
+      }
       // ★★TD-20261218-KNOWLEDGE-BRIDGE：按需事实三族（对白专属闸；缺省 false ⇒ 移动叙事共用本函数时逐字不变）
       if (withDialogueOnDemandFacts === true) {
         const onDemandSegs = DialoguePromptBuilder._onDemandFactSections(p.perception);
@@ -682,14 +712,44 @@ ${lines.join('\n')}
       // 而是 AI 输出变体——① 把思考层材料【她的记忆】段原样反射进 present（scriptwriter-prompts.log:886）；
       // ② JSON.parse 失败时整串 JSON 塞入 present（原 :1084 · 该行已不存在（本文件今 677 行）·2026-09-21 P2 批核按最近语义锚定 `JSON.parse(rawText)` thoughts 解析（CharacterAgent.js:691））。此处做渲染防御：present 以【开头
       // （反射材料迹象）时跳过该行，由「她方才的内心」（moodHint）兜底——材料不呈现给导演（B2 原则）。
-      if (p.perception?.thoughts?.present && !p.perception.thoughts.present.startsWith('【')) {
-        lines.push(`  此刻：${p.perception.thoughts.present}`);
+      if (!_v2) {
+        if (p.perception?.thoughts?.present && !p.perception.thoughts.present.startsWith('【')) {
+          lines.push(`  此刻：${p.perception.thoughts.present}`);
+        }
+        if (p.perception?.thoughts?.intention) {
+          lines.push(`  心意：${p.perception.thoughts.intention}`);
+        }
+        if (p.perception?.moodHint) {
+          lines.push(`  内心：${p.perception.moodHint}`);
+        }
+      } else {
+        // ★Q1 甲案：恢复「对话草稿」为欲言底意（元册 19 原契约）；可润色/留白，不换题不加料。
+        const _draftTxt = p.perception?.thoughts?.draft;
+        if (_draftTxt && String(_draftTxt).trim() && !String(_draftTxt).startsWith('【')) {
+          lines.push(`  欲言：${String(_draftTxt).trim()}（台词底意：可润色节奏、停顿或留白，不换题、不加草稿外物件与事实）`);
+          _v2DraftCount += 1;
+        }
+        if (p.perception?.thoughts?.present && !p.perception.thoughts.present.startsWith('【')) {
+          lines.push(`  神态：${p.perception.thoughts.present}（供动作神态取材·非台词·心理不直述）`);
+        }
+        if (p.perception?.thoughts?.intention) {
+          lines.push(`  心意：${p.perception.thoughts.intention}`);
+        }
+        // ★Q2 甲案：导演面撤未标层 moodHint（旧月珠/事后独白不顶「上一息/内心」现在时；演员面 moodHint 不动）
+        if (p.perception?.moodHint) _v2MoodSuppressed += 1;
       }
-      if (p.perception?.thoughts?.intention) {
-        lines.push(`  心意：${p.perception.thoughts.intention}`);
-      }
-      if (p.perception?.moodHint) {
-        lines.push(`  内心：${p.perception.moodHint}`);
+      // ★精准补丁透传给导演（由 `isPrecisePatchOn` 独立控制，OFF 零行输出）：同一份日历硬事实与源原句给导演，
+      //   防演员草稿时间写对后导演又按近期珠子改数，或丢掉源暗号细节。
+      const _emgPatchC = require('./emergenceContract');
+      if (_emgPatchC.isPrecisePatchOn() || _emgPatchC.isContactAnchorOn() || _emgPatchC.isSourceEchoOn()) {
+        if (_emgPatchC.isContactAnchorOn() && p.perception?.playerContactAnchorText) {
+          const cleanAnchor = String(p.perception.playerContactAnchorText).replace(/^【时间日历硬锚·程序按接触珠计算】/, '');
+          lines.push(`  时间硬事实（程序按接触珠计算，按问句分清当面见面与传音联络，勿用近期日常珠天数替代）：${cleanAnchor}`);
+        }
+        if (_emgPatchC.isSourceEchoOn() && Array.isArray(p.perception?.sourceEchoLines) && p.perception.sourceEchoLines.length) {
+          lines.push('  旧话溯源（历史原对话原句，可引用其中真实细节，非今日发生之事）：');
+          for (const sl of p.perception.sourceEchoLines.slice(0, 3)) lines.push(`    ${String(sl).trim()}`);
+        }
       }
       // YAO-DIR-01 断流点B 接通（2026-08-24 批次B）：爻位演化行换存档级实算（perception.yaoState.narrativeArc
       // ——CharacterAgent 实算「本命→当前卦」，saveId 严格隔离不串档）；珠上快照退位为降级兜底。
@@ -750,7 +810,7 @@ ${lines.join('\n')}
         //   ★两处**判据不同源于不同面**（导演=编排呈现 / 思考=内心历史），第三人称口径差异属**登记项**、
         //     不是病；登记在 `docs/会典/113-行动域_意图到在场架构章（草案）` §十二。
         //   ★思考层【历史】段本批**不改**（只登记·令 C-3）。
-        const memoryBeads = beads.filter(b => !b.recalledByResonance && (b.isMemory || (b.layer ?? 1) >= 2 || b.eventType === 'experience' || b.eventType === 'action'));
+        const memoryBeads = beads.filter(b => !b.recalledByResonance && (b.isMemory || (b.layer ?? 1) >= 2 || b.eventType === 'experience' || b.eventType === 'action' || (Array.isArray(b.recallVia) && b.recallVia.includes('vec'))));
         // TD-P40P3（2026-08-13 雷定音——先做进去，效果需实测观察）：
         // 月/年层级渲染——素材来自 recallByTimeWindow selfChannel（TD-P40P2 单入口，
         // 月/年珠 summary 已是她的视角 viewpoint，legacy 存量珠 fallback 共享 summary）。
@@ -888,6 +948,22 @@ ${lines.join('\n')}
           }
         } catch (_) { /* 埋点静默·不阻塞主链 */ }
       }
+      // ★TD-20261228-VOICE-TIMESEQ-2：【往日传音】跨日传音日结——**放在 `selfBeads` 闸外独立成段**（无自身经历珠也能出），
+      //   即使今日 voiceWm 为空也独立渲染；同守「只在主对话人块内插」纪律；builder 返 null ⇒ 整段不出（无空壳）。
+      if (voicePast && mainDialogueCharacterId && String(p.characterId || '') === String(mainDialogueCharacterId)) {
+        lines.push(`  ${voicePast.section}`);
+        for (const vpLine of voicePast.lines) lines.push(vpLine);
+        try {
+          const { probe } = require('../utils/probeLogger');
+          probe('传音-往日结-渲染', `面=剧本师 段=往日传音 行数=${voicePast.count}`);
+        } catch (_) { /* 埋点静默 */ }
+        try {
+          require('../utils/promptSourceTrace').logPromptSource({
+            saveId, gameId, characterId: p.characterId,
+            surface: 'director', section: 'voice_day_digest', source: 'voiceDayDigest', count: voicePast.count
+          });
+        } catch (_) { /* 追踪静默 */ }
+      }
       // ★★MEMORY-SEG P2（M-5 · P1 B-1 裁决 (a) · 2026-12-13）：**导演链降级针**——
       //   导演链插入点（`:770 后 / :774 前`）在 `if (p.perception?.selfBeads?.length)` 闸内（**无干净位**，
       //   P1 §三-3 已证）⇒ 本批**取 (a)**：承认「自身记忆块非空」为前置（改门的 (e) 留"导演链重构"另批）。
@@ -950,6 +1026,13 @@ ${lines.join('\n')}
           const oldNewsItems = [];
           let oldNewsUsed = 0;
           let oldNewsDropped = 0;
+          // ★TD-20261228-VOICE-TIMESEQ-2：分句级去重——第一支 L1 对话共享珠与第二支 `degraded_scene_day_*`
+          //   （把同一批 L1 珠按天拼接的降级摘要）会在 `oldNewsBeads` 内重叠，原只按 entryId 对 `sceneExperiences` 去重拦不住。
+          //   按 `；` 拆句去重：已出过的句段不再重印，整句被吃空的条目直接不出（不丢唯一信息、不占预算）。
+          const seenNewsSegs = new Set();
+          // ★TD-20261228-VOICE-TIMESEQ-2 追补：去重键剥离「X先开口：」说话人前缀——否则同一句的「叶孤寒先开口：…」（改名后）
+          //   与降级摘要里未改名的「她先开口：…」会被当成两句并排重印；先出现者（首支 L1 真名版）优先保留。
+          const newsSegKey = (s) => s.replace(/^[^：]{1,16}先开口：/, '先开口:');
           for (const b of oldNewsBeads) {
             const tl = ScriptwriterAgent._formatSceneTimeLabel(b.spacetime, sceneContext?.gameTime);
             // ★TD-20261116-VR-RENDER（批③·雷裁甲案·WATCH-20261116-SCENEMAP 面③-③）：
@@ -960,7 +1043,15 @@ ${lines.join('\n')}
             const vrNote = vrVisitors.length
               ? `（本月造访：${vrVisitors.slice(0, 5).map(v => `${v.name}×${v.count}`).join('·')}）`
               : '';
-            const item = (tl ? `（${tl}）` : '') + b.summary + vrNote;
+            const segs = String(b.summary || '').split('；').map(s => s.trim()).filter(Boolean);
+            const keptSegs = segs.filter(s => {
+              const k = newsSegKey(s);
+              if (seenNewsSegs.has(k)) return false;
+              seenNewsSegs.add(k);
+              return true;
+            });
+            if (!keptSegs.length) continue;   // 整句均为已出片段 ⇒ 不重复占行、不计 dropped
+            const item = (tl ? `（${tl}）` : '') + keptSegs.join('；') + vrNote;
             const add = item.length + (oldNewsItems.length ? 1 : 0);
             if (oldNewsItems.length > 0 && oldNewsUsed + add > OLD_NEWS_RENDER_BUDGET) {
               oldNewsDropped += 1;
@@ -1004,7 +1095,7 @@ ${lines.join('\n')}
         } catch (_) { /* 探针静默 */ }
         lines.push('  来路：');
         for (const b of p.perception.qianlongRoad) {
-          lines.push(`  · ${require('./qianlongRoadService').roadItemPrefix(b)}${require('./qianlongRoadService').formatRoadLayerTag(b)}·${b.summary}${require('./qianlongRoadService').toldSourceNote(b)}${(b.flesh && String(b.flesh).trim())
+          lines.push(`  · ${require('./qianlongRoadService').roadItemPrefix(b)}${require('./qianlongRoadService').formatRoadLayerTag(b)}·${b.summary}${require('./qianlongRoadService').toldSourceNote(b)}${require('./qianlongRoadService').roadRelationNote(b)}${(b.flesh && String(b.flesh).trim())
             ? `\n      ${String(b.flesh).replace(/\n/g, '\n      ')}`
             : ''}${(b.yaoAnchor && typeof b.yaoAnchor.position === 'number')
               ? `\n      （触及·${b.yaoAnchor.name || ('第' + (b.yaoAnchor.position + 1) + '爻')}·显影：${String((b.yaoChange && b.yaoChange.postManifest) || '').replace(/\n/g, '\n      ') || '——'}）`
@@ -1275,6 +1366,11 @@ ${lines.join('\n')}
     // 2026-09-17 F-b（同案）：时间锚条款——往事指称以括注为准·同日不得称昨日/前日·禁为对仗改事实
     // （措辞纪律：不直呼段落锚原名——以「往事场景」类别词指称）
     lines.push('6.5 时间锚：往事场景中场景名后的括注为该事发生的游戏时间——指称往事一律以括注为准；同日之事不得称「昨日/前日」，昨日之事不得称「前日」；不得为对仗或修辞改动时间事实');
+    if (_v2) {
+      // ★TD-20261228-EMERGENCE-DIRECTOR：6.6 物件与凭据锚 + 6.7 内心不互通与台词归属（不动 0~6.5 既有行一字）
+      lines.push('6.6 物件与凭据锚：台词中出现具体物件（食物/酒/礼品/凭证/兵器/信物）、盘查条件或先前约定时，须能在该角色的欲言、玩家输入或带日期的事实段中找到出处；无出处时不得凭空索要物件、设交易条件或捏造约定。场景职业设定（如哨卡盘查）只作氛围与动作背景，不自动构成对玩家的当下要求。');
+      lines.push('6.7 内心不互通与台词归属：各角色的「欲言」「神态」只属于她本人，可用于写她自己的台词与动作；其他角色只能对她已说出口的话和可见动作作反应，不得说出或做出明显读过她内心的表现。对话记录里她已说出口的话可以坚持、回避或收回，不自动等于世界规则已成立。你是编排者不是代笔作者——优先用她的欲言成句，不替她另起话题；她想沉默或只说半句时，允许用动作留白收住，不强行灌满台词。');
+    }
     lines.push('');
 
     // ★★P2B2-FIX S-3：**收束轮【去留素材】**（只在本轮真收束时给；`stayPrompt.material` 由
@@ -1396,6 +1492,13 @@ ${lines.join('\n')}
     if (withDirectorClaims === true && DirectorClaimGate.resolveMode() !== 'off') {
       lines.push(DirectorClaimGate.buildPromptContract());
     }
+
+    // ★TD-20261228-EMERGENCE-DIRECTOR 探针：契约版本与关键喂入计数（每次组装恒打一行·带组标便于 A/B 干净 log 核查）
+    try {
+      const _mainChar = (characterPerceptions || []).find(x => String(x.characterId || '') === String(mainDialogueCharacterId || '')) || characterPerceptions?.[0] || {};
+      require('../utils/probeLogger').probe('导演-输入契约',
+        `契约=${_v2 ? 'V2' : 'V1'} 角色=${_mainChar.characterName || mainDialogueCharacterId || '-'} 欲言数=${_v2DraftCount} 撤旧内心=${_v2MoodSuppressed} 物件锚=${_v2 ? 1 : 0} 精准补丁=${require('./emergenceContract').isPrecisePatchOn() ? 1 : 0}`);
+    } catch (_) { /* 埋点静默 */ }
 
     return lines.join('\n');
   }

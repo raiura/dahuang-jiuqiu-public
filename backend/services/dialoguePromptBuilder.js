@@ -1520,6 +1520,11 @@ class DialoguePromptBuilder {
           // ★★MEMORY-SEG P2（B-4 · 2026-12-13）：她记得的事单独也可开段——
           //   与上面「她的记忆/她的来路单独开段」同一族（门与渲染位同批落，防 N-11 失配模式）。
           || currentCharLayer.perception.rememberedAnchors?.length
+          // ★TD-20261228-VOICE-TIMESEQ-2（门与渲染位同批落·N-11 防御）：只有跨日传音日结时也开【角色感知】段
+          || (sc.voicePast && sc.voicePast.count > 0)
+          // ★TD-20261228-REL-EVENT-FACTION-FLESH：只有关系段/势力内部纪事时同样开【角色感知】（门与渲染位同批落）
+          || currentCharLayer.perception.relationSegment
+          || currentCharLayer.perception.factionChronicleSegment
           // ★★TD-20261218-KNOWLEDGE-BRIDGE：只有按需事实、其余感知全空时也要开段。
           || DialoguePromptBuilder._onDemandFactSections(currentCharLayer.perception).length > 0));
       if (hasPerception) {
@@ -1550,6 +1555,13 @@ class DialoguePromptBuilder {
         //   ★空则不出（rosterFactsService 身份闸+相关闸已判·条件段纪律与 peerSegment 同族）。
         if (currentCharLayer.perception.rosterSegment) {
           parts.push(String(currentCharLayer.perception.rosterSegment).trim());
+        }
+        // ★TD-20261228-REL-EVENT-FACTION-FLESH：纯关系段与势力内部纪事段（紧跟名册后、此刻之前；空则不出）
+        if (currentCharLayer.perception.relationSegment && String(currentCharLayer.perception.relationSegment).trim()) {
+          parts.push(String(currentCharLayer.perception.relationSegment).trim());
+        }
+        if (currentCharLayer.perception.factionChronicleSegment && String(currentCharLayer.perception.factionChronicleSegment).trim()) {
+          parts.push(String(currentCharLayer.perception.factionChronicleSegment).trim());
         }
         // ★★TD-20261218-KNOWLEDGE-BRIDGE：按需事实三族（同源挂载 perception；空则不出；在名册之后、此刻之前）
         const onDemandSegs = DialoguePromptBuilder._onDemandFactSections(currentCharLayer.perception);
@@ -1670,6 +1682,22 @@ class DialoguePromptBuilder {
             });
           } catch (_) { /* 追踪静默 */ }
         }
+        // ★TD-20261228-VOICE-TIMESEQ-2（批2）：【往日传音】跨日传音日结——独立条件块（sc.voiceWm 空也照常出）
+        if (sc.voicePast) {
+          parts.push(sc.voicePast.section);
+          for (const vpLine of sc.voicePast.lines) parts.push(vpLine);
+          try {
+            const { probe } = require('../utils/probeLogger');
+            probe('传音-往日结-渲染', `面=标准 段=往日传音 行数=${sc.voicePast.count}`);
+          } catch (_) { /* 埋点静默 */ }
+          try {
+            require('../utils/promptSourceTrace').logPromptSource({
+              saveId: ctx.saveId || ctx.currentSaveId || '', gameId: ctx.gameId || '',
+              characterId: currentCharLayer.characterId || currentCharId,
+              surface: 'standard', section: 'voice_day_digest', source: 'voiceDayDigest', count: sc.voicePast.count
+            });
+          } catch (_) { /* 追踪静默 */ }
+        }
         // 她的来路（TD-QIANLONG-A V6·standard 面·M1 补面 2026-08-31）：过去态渲染——
         // T1/T4 主验路径=single=standard（T1 实测 promptLen 6553 走 standard-prompts.log 实证·漏此面复测必瞎）。
         // 条目 `  · ` 前缀与她的记忆 `  - [` 可区分（防串计·135 清单 §6.4 同源纪律）。
@@ -1681,7 +1709,7 @@ class DialoguePromptBuilder {
           parts.push('  来路：');
           try { require('../utils/promptSourceTrace').logPromptSource({ saveId: ctx.saveId || ctx.currentSaveId || '', gameId: ctx.gameId || '', characterId: currentCharLayer.characterId || currentCharId, surface: 'standard', section: 'her_road', source: 'recall.qianlongRoad', beads: currentCharLayer.perception.qianlongRoad }); } catch (_) { /* 追踪静默 */ }
           for (const b of currentCharLayer.perception.qianlongRoad) {
-            parts.push(`  · ${require('./qianlongRoadService').roadItemPrefix(b)}${require('./qianlongRoadService').formatRoadLayerTag(b)}·${b.summary}${require('./qianlongRoadService').toldSourceNote(b)}${(b.yaoAnchor && typeof b.yaoAnchor.position === 'number')
+            parts.push(`  · ${require('./qianlongRoadService').roadItemPrefix(b)}${require('./qianlongRoadService').formatRoadLayerTag(b)}·${b.summary}${require('./qianlongRoadService').toldSourceNote(b)}${require('./qianlongRoadService').roadRelationNote(b)}${(b.yaoAnchor && typeof b.yaoAnchor.position === 'number')
               ? `\n      （触及·${b.yaoAnchor.name || ('第' + (b.yaoAnchor.position + 1) + '爻')}·显影：${String((b.yaoChange && b.yaoChange.postManifest) || '').replace(/\n/g, '\n      ') || '——'}）`
               : ''}`);
           }

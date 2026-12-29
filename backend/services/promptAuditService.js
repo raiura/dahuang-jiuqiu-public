@@ -92,6 +92,8 @@ const SENTINEL_RULES = {
     // ★TD-20261115-VOICE-WM（令 §三之补③ R-5）：近日传音（导演）——当日工作记忆段（条件段·空则不出）。
     //   cond 与渲染门同构（WM 命中数>0 ⇒ writeScript 预取有产物 ⇒ 主对话人块内必渲染）
     { id: 'WM-近日传音', name: '近日传音', anchor: '【近日传音】', level: 'C', cond: 'hasVoiceWorkingMemory' },
+    // ★TD-20261228-VOICE-TIMESEQ-2（批2）：往日传音（跨日传音日结）——条件段·cond 与各面注入门同构（hasVoiceDayDigest）
+    { id: 'WM-往日传音', name: '往日传音', anchor: '【往日传音】', level: 'C', cond: 'hasVoiceDayDigest' },
     // 此地旧事（导演）：场景通道故地重游（共享珠客观记忆 + 近日日珠），单行渲染含内容 → contentInline 实内容校验
     { id: 'S-23', name: '此地旧事', anchor: '此地旧事：', level: 'C', cond: 'hasSceneBeads', contentMin: 1, contentInline: true },
     // 共振穿透标记（导演）：recalledByResonance 穿透珠渲染「（此刻想起 X 日前——）」——
@@ -200,6 +202,8 @@ const SENTINEL_RULES = {
     // ★TD-20261115-VOICE-WM（令 §三之补③ R-5）：近日传音（标准）——当日工作记忆段（条件段·空则不出）。
     //   cond 与渲染门同构（WM 命中数>0 ⇒ buildPrompt 预取挂 sc.voiceWm ⇒ 必渲染）
     { id: 'WM-近日传音', name: '近日传音', anchor: '【近日传音】', level: 'C', cond: 'hasVoiceWorkingMemory' },
+    // ★TD-20261228-VOICE-TIMESEQ-2（批2）：往日传音（跨日传音日结）——条件段·cond 与各面注入门同构（hasVoiceDayDigest）
+    { id: 'WM-往日传音', name: '往日传音', anchor: '【往日传音】', level: 'C', cond: 'hasVoiceDayDigest' },
     // TD-QIANLONG-A（2026-08-31）：她的来路（标准）——与 N-24 同形（潜龙珠过去态渲染·standard 面）
     { id: 'N-48', name: '她的来路', anchor: '  来路：', level: 'C', cond: 'hasQianlongRoad', contentMin: 1 },
     // TD-P40P3（2026-08-13）：standard 月/年视角哨点（与导演 S-27/S-28 同构，N-24 哨点锚点同步）
@@ -247,6 +251,8 @@ const SENTINEL_RULES = {
     // ★TD-20261115-VOICE-WM（令 §三之补③ R-5）：近日传音（独白）——当日工作记忆段（条件段·空则不出）。
     //   cond 与注入门同构（voiceWmCount>0 ⇒ 段必在；0=空线/降级 → skipped 不误报）
     { id: 'WM-近日传音', name: '近日传音', anchor: '【近日传音】', level: 'C', cond: 'hasVoiceWorkingMemory' },
+    // ★TD-20261228-VOICE-TIMESEQ-2（批2）：往日传音（跨日传音日结）——条件段·cond 与各面注入门同构（hasVoiceDayDigest）
+    { id: 'WM-往日传音', name: '往日传音', anchor: '【往日传音】', level: 'C', cond: 'hasVoiceDayDigest' },
     // 98-雨谜 刀A TEST 锚（2026-08-30）：独白链天气行哨点——与 S-04/N-04 同族（cond: hasCelestial）。
     // 数据门 hasCelestial=weather 或 celestial.hexagram 任一存在（SubjectiveSensingService audit
     // context 透出，与 weatherLines 注入门同构）；锚点对 ['天气：','天象：'] 任一在场即 present——
@@ -554,7 +560,7 @@ class PromptAuditService {
    */
   static logFullPrompt(logFileName, meta, promptText) {
     try {
-      const file = path.join(__dirname, '..', 'logs', logFileName);
+      const file = require('../utils/logPath').logFilePath(logFileName);   // 支持 DAHUANG_LOG_DIR 干净目录重定向（默认路径不变）
       fs.mkdirSync(path.dirname(file), { recursive: true });
       const metaLines = Object.entries(meta || {}).map(([k, v]) => `${k}: ${v}`).join(' | ');
       const block = `\n${'='.repeat(80)}\n[${new Date().toISOString()}] ${metaLines}\n${'-'.repeat(80)}\n${promptText}\n`;

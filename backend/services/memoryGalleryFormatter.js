@@ -144,15 +144,52 @@ function voiceSuffix(bead, seenVoice = null) {
     let seg = `与${who} ${total} 条·${t.startedBy || '你'}起头`;
     const kl = t.keyLine;
     if (kl && typeof kl.text === 'string' && kl.text) seg += `·要紧一句「${kl.text}」`;
+    // ★TD-20261228-VOICE-TIMESEQ（P1）：additive 追加「你说的末句」（旧专槽无此键或为 null ⇒ 逐字不变）
+    const ykl = t.yourKeyLine;
+    if (ykl && typeof ykl.text === 'string' && ykl.text) seg += `·你说「${ykl.text}」`;
     parts.push(seg);
   }
   if (!parts.length) return '';
   // ★TD-20261125-VOICE-L3：何时 = 专槽 `scope` 优先；缺键 ⇒ 按 `bead.layer` 回落（3=月·4=年·其余=日）。
-  //   ★日层（scope='day' 或 layer<3）⇒ 「昨日」⇒ 与改前**逐字相同**。
+  // ★TD-20261228-VOICE-TIMESEQ（Q5 甲案）：日层仅当 `dist==1`（或未注入 `dist` 的直调兼容）写「昨日」；
+  //   有真实 `dist` 且非 1 ⇒ 按真实相对日（前日/N日前），杜绝非昨日日珠被误标「昨日传音」。
   const _scope = String((mc && mc.scope) || '');
-  const _when = VOICE_SUFFIX_LABEL_BY_SCOPE[_scope]
-    || (Number(bead && bead.layer) >= 4 ? '本年' : (Number(bead && bead.layer) === 3 ? '本月' : '昨日'));
+  const _layer = Number(bead && bead.layer);
+  const _isDayScope = _scope ? _scope === 'day' : !(_layer >= 4 || _layer === 3);
+  let _when;
+  if (_isDayScope) {
+    const _d = Number(bead && bead.dist);
+    if (bead && bead.dist != null && Number.isFinite(_d) && _d !== 1) {
+      _when = _d <= 0 ? '今日' : (_d === 2 ? '前日' : `${_d}日前`);
+    } else {
+      _when = '昨日';
+    }
+  } else {
+    _when = VOICE_SUFFIX_LABEL_BY_SCOPE[_scope]
+      || (_layer >= 4 ? '本年' : '本月');
+  }
   return `（${_when}传音：${parts.join('；')}）`;
+}
+
+/**
+ * ★TD-20261228-VOICE-TIMESEQ（P0-1）：事件时间标签（供判官面与跨日传音日结共用·零嵌套括号）
+ *   日轴唯一来源：`config/time-hierarchy.toGameDayAxis`（与 `recallByTimeWindow.dayDistance` 同一根轴）；
+ *   相对日词复用本文件 `relTimeLabel`；时辰名复用 `utils/hour-name.hourNameOf`（判例㉑·不造第二套）。
+ * @returns {String|null} 无时钟（gameTime 缺年月日）⇒ null（调用方降级不猜）；条目时间缺 ⇒ ''；正常 ⇒ '今日·午时' / '3月2日·67日前'
+ */
+function formatEventWhen(spacetime, gameTime) {
+  if (!gameTime || gameTime.year == null || gameTime.month == null || gameTime.day == null) return null;
+  if (!spacetime || spacetime.year == null || spacetime.month == null || spacetime.day == null) return '';
+  const { toGameDayAxis } = require('../config/time-hierarchy');
+  const { hourNameOf } = require('../utils/hour-name');
+  const dist = toGameDayAxis(gameTime) - toGameDayAxis(spacetime);
+  const hourName = hourNameOf(spacetime.hour);
+  if (dist === 0) return hourName ? `今日·${hourName}` : '今日';
+  if (dist === 1) return hourName ? `昨日·${hourName}` : '昨日';
+  if (dist === 2) return hourName ? `前日·${hourName}` : '前日';
+  const md = `${Number(spacetime.month)}月${Number(spacetime.day)}日`;
+  if (dist < 0) return `${md}·未来坐标`;
+  return `${md}·${relTimeLabel(dist).slice(1, -1)}`;
 }
 
 /** CURRENTTRIP · 来源时序标签（无 ref ⇒ ''，legacy 行逐字不变）。 */
@@ -181,10 +218,16 @@ function formatCurrentTripFact(currentTrip) {
 }
 
 /** 单条记忆行（`  - [` 前缀=帧数审计锚·勿改）；★S-3：骨架占位 ⇒ 整行不出（返回 ''） */
+/** 向量召回原句摘录后缀（共享纯后缀：无 `fleshExcerpt` ⇒ ''，所有既有渲染逐字不变；思考与导演同源） */
+function fleshExcerptSuffix(b) {
+  if (!b || !b.fleshExcerpt) return '';
+  return `（原句：「${String(b.fleshExcerpt).slice(0, 160)}」）`;
+}
+
 function formatMemoryGalleryLine(bead, seenVoice = null) {
   if (isSkeletonFrameworkBead(bead)) return '';
   // ★TD-20261115-VOICE-DAYSEC：`voiceSuffix` 接在 `relationSuffix` 之后（additive·令 §一-1.2）
-  return `  - [${beadLabel(bead)}]${beadWhen(bead)} ${(bead && bead.summary) || ''}${formatSourceTimeSuffix(bead && bead.sourceTimeRef)}${relationSuffix(bead)}${voiceSuffix(bead, seenVoice)}`;
+  return `  - [${beadLabel(bead)}]${beadWhen(bead)} ${(bead && bead.summary) || ''}${fleshExcerptSuffix(bead)}${formatSourceTimeSuffix(bead && bead.sourceTimeRef)}${relationSuffix(bead)}${voiceSuffix(bead, seenVoice)}`;
 }
 
 /**
@@ -237,7 +280,7 @@ function formatHistoryBeads(beads, ctx = {}) {
     const summary = (b && b.summary) || '';
     // ★TD-20261026-RELATION-A（M2）：关系标签同口追加（空 ⇒ 逐字不变）
     // ★TD-20261115-VOICE-DAYSEC：往来节同位追加（additive·空 ⇒ 逐字不变·令 §一-1.2）
-    return (when ? `${when}${summary}` : summary) + formatSourceTimeSuffix(b && b.sourceTimeRef) + relationSuffix(b) + voiceSuffix(b);
+    return (when ? `${when}${summary}` : summary) + fleshExcerptSuffix(b) + formatSourceTimeSuffix(b && b.sourceTimeRef) + relationSuffix(b) + voiceSuffix(b);
   }).join('；');
 }
 
@@ -367,6 +410,8 @@ function actionCognitionOf({
 
 module.exports = {
   relTimeLabel,
+  formatEventWhen,
+  voiceSuffix,   // ★TD-20261228-VOICE-TIMESEQ：导出供锚测直接断言后缀（`formatMemoryGalleryLine` 内部仍同源调用）
   isFrameworkBead,
   isSkeletonFrameworkBead,   // ★S-3：骨架占位谓词（渲染层/取数层共用）
   beadLabel,

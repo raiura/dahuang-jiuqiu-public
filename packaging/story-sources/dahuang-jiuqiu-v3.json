@@ -2,7 +2,7 @@
   "format": "dhjq-story-source",
   "schemaVersion": 1,
   "storyId": "dahuang-jiuqiu",
-  "storyVersion": "2026.12.26-alpha.1",
+  "storyVersion": "2026.12.29-alpha.1",
   "gameId": "dahuang-jiuqiu-v3",
   "minAppVersion": "2.2.0",
   "worldbookEntryIds": [
@@ -17,5 +17,8 @@
   ],
   "settingIds": [
     "mem_1777471113211_9988"
+  ],
+  "excludedGalleryIds": [
+    "bg_dahuang_jiuqiu_qingqiu_luoxing_xijianchi-ai-lab"
   ]
 }

@@ -200,12 +200,14 @@ const GuideAPIClient = {
     /**
      * 创建存档槽
      */
-    async createSlot(name, chapterId) {
+    async createSlot(name, chapterId, characterId) {
         try {
             const gameId = await this.getRealGameId();
             const result = await window.API.post('/user/saves', {
                 name,
                 gameId,
+                // ★TD-20261228-UC-ISO-P0：开档显式传选定扮演的玩家角色 characterId（不再依赖后端全局激活回退）
+                ...(characterId ? { characterId: String(characterId) } : {}),
                 data: { startChapter: chapterId }
             });
             return result;

@@ -67,6 +67,7 @@ router.get('/', async (req, res) => {
 
     let result = null;
     let source = '';
+    let promptValue = '';
 
     if (saveId) {
       // 从存档读取角色卡
@@ -80,16 +81,13 @@ router.get('/', async (req, res) => {
       const fullCharacter = await CharacterService.getUserCharacter(userId, saveId);
       if (fullCharacter) {
         result = fullCharacter.toCharacterCard ? fullCharacter.toCharacterCard() : fullCharacter;
+        // ★UC-ISO P1 第2批：模型 toCharacterCard() 白名单不含 prompt，会截断已合并好的快照 prompt；路由出口显式补回
+        promptValue = (fullCharacter.prompt !== undefined && fullCharacter.prompt !== null) ? fullCharacter.prompt : '';
         source = 'save-via-character-service';
       } else {
-        // 存档实例缺失时，回退到全局激活角色（与 dialogueService.getUserCharacter 保持一致）
-        const character = await UserCharacter.findOne({ userId, isActive: true });
-        if (character) {
-          result = character.toCharacterCard();
-          source = 'save-fallback-global';
-        } else {
-          return ResponseUtil.error(res, '该存档尚未创建角色卡', 404);
-        }
+        // ★TD-20261228-UC-ISO-P0：按档读取不再回退全局激活角色冒充本档玩家（原 save-fallback-global 退役）——
+        //   档内无有效玩家快照时返回 404，由调用方明确感知「该档未设玩家角色」，不注入别的角色。
+        return ResponseUtil.error(res, '该存档尚未创建角色卡', 404);
       }
     } else {
       // 从全局角色模板读取
@@ -101,9 +99,11 @@ router.get('/', async (req, res) => {
           return ResponseUtil.error(res, '尚未创建角色', 404);
         }
         result = first.toCharacterCard();
+        promptValue = first.prompt || '';
         source = 'character-fallback';
       } else {
         result = character.toCharacterCard();
+        promptValue = character.prompt || '';
         source = 'character';
       }
     }
@@ -111,6 +111,7 @@ router.get('/', async (req, res) => {
     Logger.info(`[CharacterCard API] 返回角色卡 source=${source}`);
     ResponseUtil.success(res, {
       ...result,
+      prompt: promptValue,
       _source: source
     });
   } catch (error) {
@@ -202,7 +203,9 @@ router.put('/', async (req, res) => {
                             'factionId', 'factionRole', 'factionTitle'];
       scalarFields.forEach(field => {
         if (updates[field] !== undefined) {
-          uc[field] = updates[field];
+          // ★UC-ISO-P1：统一走 Mongoose 实例 .set()（对已声明键与 uc[field]=v 等价；
+          //   对未声明键 prompt 裸写 uc.prompt 只挂 JS 实例属性不入 _doc 导致不落库，.set() 走内部 setter 真写入）。
+          uc.set(field, updates[field]);
         }
       });
 
@@ -339,12 +342,19 @@ router.put('/', async (req, res) => {
 
       // 标记 data 已修改（Mixed 类型需要手动标记）
       save.markModified('data');
+      // ★UC-ISO-P1：prompt 为未声明路径，显式标记精确路径确保子文档随 save 真实写入 MongoDB（真库 C-4d 读回验证）
+      if (updates.prompt !== undefined) save.markModified('data.userCharacter.prompt');
       await save.save();
 
       result = uc;
     } else {
       // 更新全局角色模板
-      const targetId = characterId || (await UserCharacter.findOne({ userId, isActive: true }))?._id;
+      // ★TD-20261228-UC-ISO-P0：禁止未指定 characterId 时默认改全局 isActive 模板（防误改当前激活角色）——
+      //   更新全局模板必须显式指定要改哪个 UC（前端 savePreset 本就一直传 characterId）。
+      if (!characterId) {
+        return ResponseUtil.error(res, '请指定要更新的角色模板 characterId', 400);
+      }
+      const targetId = characterId;
       if (!targetId) {
         return ResponseUtil.error(res, '未找到要更新的角色', 404);
       }
@@ -468,7 +478,8 @@ router.put('/', async (req, res) => {
           + `两写口=${justCreated ? 'POST+PUT' : '仅PUT'} core=${hasCore ? '有' : '无'} prompt=${hasPrompt ? '有' : '无'}`);
       } catch (_) { /* 埋点静默 */ }
 
-      result = character.toCharacterCard();
+      // ★UC-ISO P1 第2批：toCharacterCard() 不含 prompt，显式带上落库后的 prompt，与存档分支响应对齐
+      result = { ...character.toCharacterCard(), prompt: (character.prompt !== undefined && character.prompt !== null) ? character.prompt : '' };
     }
 
     ResponseUtil.success(res, result, '角色卡更新成功');

@@ -772,7 +772,9 @@ class PromptAssembler {
         if (seenFlesh.has(fleshFull)) continue;
         seenFlesh.add(fleshFull);
         if (fleshParts.length >= 6) break;
-        fleshParts.push(`${fl.ageTag ? `${fl.ageTag}·` : ''}${String(fl.flesh).slice(0, 120)}`);   // 渲染侧再截（digest 已截·双保险）
+        // ★TD-20261228-MAT-FAST-RESTORE（QL-IF-02 小尾巴）：公共血脉行每条带势力名前缀防无头归属混句；
+        //   注意去重判据仍为上方 fleshFull 全文（不含前缀）⇒ A8 跨势力真同文去重语义不变。
+        fleshParts.push(`${f.name ? `${f.name}·` : ''}${fl.ageTag ? `${fl.ageTag}·` : ''}${String(fl.flesh).slice(0, 120)}`);   // 渲染侧再截（digest 已截·双保险）
       }
       if (fleshParts.length >= 6) break;
     }

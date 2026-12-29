@@ -1165,12 +1165,21 @@ const qianlongSchemas = {
     //   · 成对（tag + targetCharId）⇒ 关系珠；**半填 ⇒ 400**（文案逐字保留旧串，护既有回归锚）
     //   · 都不给 ⇒ 纯事件珠（只有 summary+flesh；`detail` 可空）
     //   · 成对时 `detail` 必填（定音②：标签须携带关系细节）
-    const tag = String(value.tag || '').trim();
-    const target = String(value.targetCharId || '').trim();
-    const detail = String(value.detail || '').trim();
-    if (target && !tag) return helpers.message('tag 必填');
-    if (tag && !target) return helpers.message('targetCharId 必填');
-    if (tag && target && !detail) return helpers.message('detail 必填（定音②：标签须携带关系细节）');
+    // ★TD-20261228-XUANGUI-JOI-SCOPE 边界对齐补正（回归 11-17 令文 §二件B「只动 character/playerCharacter 的
+    //   otherwise 支」与红线 3「不给应物/势力/天下大势开 target」原边界）：
+    //   11-17 施工漏加 ownerType 判断，把五类 ownerType 一刀切套进成对规则，导致 object/faction/world 在 Joi 层
+    //   被提前 400，截断了路由层既定的「object 物的事不必指人 / tagWriteOk=null」「faction·world target 可空不禁带、
+    //   带了 target 走对象存在性校验给 targetCharId 不存在」契约（y3 A11①② 两个阴性对照因此预存失败）。
+    //   现仅对 character/playerCharacter（含缺省 ownerType）执行成对三行；其余三类直接放行给路由层既有规则。
+    const ot = value.ownerType || 'character';
+    if (ot === 'character' || ot === 'playerCharacter') {
+      const tag = String(value.tag || '').trim();
+      const target = String(value.targetCharId || '').trim();
+      const detail = String(value.detail || '').trim();
+      if (target && !tag) return helpers.message('tag 必填');
+      if (tag && !target) return helpers.message('targetCharId 必填');
+      if (tag && target && !detail) return helpers.message('detail 必填（定音②：标签须携带关系细节）');
+    }
     return value;
   }),
   updateEventBead: Joi.object({

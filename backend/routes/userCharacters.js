@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { UserCharacter, Faction } = require('../models');
+const { UserCharacter, Faction, UserSave } = require('../models');
 const ResponseUtil = require('../utils/response');
 const Logger = require('../utils/logger');
 const { probe } = require('../utils/probeLogger');
@@ -141,13 +141,8 @@ router.post('/', validateBody(userCharacterSchemas.createUserCharacter), async (
       return ResponseUtil.error(res, '角色名称不能为空', 400);
     }
     
-    // 如果设置为激活，先将其他角色设为非激活
-    if (req.body.isActive) {
-      await UserCharacter.updateMany(
-        { userId },
-        { isActive: false }
-      );
-    }
+    // ★UC-ISO P1 第2批（isActive 编辑副作用退役）：新建不再 updateMany 顶掉同账号其他角色的 isActive 标记；
+    //   isActive 仅为模板库标签（开档/对话/落珠自 P0 起均按档读快照，不读本字段）。显式切换请走 POST /:id/activate。
     
     const createData = {
       userId,
@@ -165,7 +160,7 @@ router.post('/', validateBody(userCharacterSchemas.createUserCharacter), async (
       avatar,
       color: color || '#4CAF50',
       prompt,
-      isActive: req.body.isActive !== undefined ? req.body.isActive : true
+      isActive: req.body.isActive !== undefined ? req.body.isActive : false
     };
 
     // PC-1：势力身份三字段透传（未提交则不写·Schema 默认值兜底：factionId=null/factionTitle=''）
@@ -244,6 +239,52 @@ router.post('/preview', async (req, res) => {
 });
 
 /**
+ * 获取本角色卡模板可同步的目标存档列表（UC-ISO P1 第2批 · 只读 · 按档隔离）
+ * GET /api/user-characters/:id/save-sync-targets
+ *
+ * 只列当前登录用户未软删存档，并标明该档已选定的扮演角色：
+ *   sameCharacter=true  ⇔ 档内 data.userCharacter.characterId 非空且等于本 UC _id；
+ *   sameCharacter=false ⇒ 非同角色档或尚未绑角色的中性/空指针档（前端置灰锁定，防串档/防盲改绑）。
+ * 纯只读、零写库；不返回 acquiredObservation 等档内演化体。
+ */
+router.get('/:id/save-sync-targets', async (req, res) => {
+  try {
+    const userId = req.userId;
+    const uc = await UserCharacter.findOne({ _id: req.params.id, userId }).select('_id name').lean();
+    if (!uc) {
+      return ResponseUtil.error(res, '角色不存在', 404);
+    }
+    const saves = await UserSave.find({ userId, isDeleted: { $ne: true } })
+      .select('name gameId data.userCharacter.characterId data.userCharacter.name updatedAt')
+      .lean();
+    const list = Array.isArray(saves) ? saves.slice() : [];
+    list.sort((a, b) => {
+      const ta = a && a.updatedAt ? (new Date(a.updatedAt).getTime() || 0) : 0;
+      const tb = b && b.updatedAt ? (new Date(b.updatedAt).getTime() || 0) : 0;
+      return tb - ta;
+    });
+    const selfId = String(uc._id);
+    const targets = list.slice(0, 200).map((s) => {
+      const ucInSave = (s && s.data && s.data.userCharacter) || {};
+      const playerCharacterId = ucInSave.characterId ? String(ucInSave.characterId) : '';
+      return {
+        saveId: String(s._id),
+        name: s.name || '未命名存档',
+        gameId: s.gameId || '',
+        playerCharacterId,
+        playerName: ucInSave.name || '',
+        sameCharacter: Boolean(playerCharacterId) && playerCharacterId === selfId,
+        updatedAt: s.updatedAt || null
+      };
+    });
+    return ResponseUtil.success(res, { characterId: selfId, characterName: uc.name || '', targets });
+  } catch (error) {
+    Logger.error('获取角色同步目标存档列表失败:', error);
+    return ResponseUtil.error(res, '获取同步目标存档列表失败: ' + error.message, 500);
+  }
+});
+
+/**
  * 获取单个角色详情
  * GET /api/user-characters/:id
  */
@@ -274,13 +315,7 @@ router.put('/:id', validateBody(userCharacterSchemas.updateUserCharacter), async
   try {
     const userId = req.userId;
     
-    // 如果设置为激活，先将其他角色设为非激活
-    if (req.body.isActive) {
-      await UserCharacter.updateMany(
-        { userId, _id: { $ne: req.params.id } },
-        { isActive: false }
-      );
-    }
+    // ★UC-ISO P1 第2批（isActive 编辑副作用退役）：编辑角色不再连带 updateMany 关闭其他角色标记；body 若带 isActive 只写自身。
     
     const updateData = { ...req.body, updatedAt: new Date() };
     // BUG-2026-0720-V1-LEGACY-POLLUTION: V1→core 自动迁移逻辑已移除（原 buildCoreFromV1）
@@ -538,11 +573,12 @@ router.post('/:id/derive-hexagram', async (req, res) => {
 });
 
 /**
- * 为已有角色排八字命盘（占位接口）
+ * 为已有角色按 birthTime 重排八字命盘
  * POST /api/user-characters/:id/derive-bazi
  *
- * 当前Phase: 仅接受birthTime参数，保存到 mingPan.birthTime，返回"待Phase B实现排盘"
- * Phase B时: 调用 baziEngine.generateBazi() 完成排盘
+ * 真排盘链保持唯一：character.save() → UserCharacter.pre-save → userMingPanGuard
+ * → baziEngine.deriveMingPan。本路由只在写前复用同一引擎校验输入，并在写后核对完整盘；
+ * 不扩成完整 mingPan 响应，不改 Schema/档内同步语义。
  */
 router.post('/:id/derive-bazi', async (req, res) => {
   try {
@@ -558,33 +594,82 @@ router.post('/:id/derive-bazi', async (req, res) => {
       return ResponseUtil.error(res, '角色不存在', 404);
     }
 
-    // 占位：保存出生时间（Phase B 时调用 baziEngine 完成排盘）
-    if (birthTime) {
-      // ★TD-BEADGUARD P2·B2：「缺失→第 1 年」的**第二个来源**（原 `year: birthTime.year || 1`·
-      //   方向与本令的守**正相反**）⇒ 改**显式拒绝**，并复用唯一一处守（不得再自造兜底）。
-      const b2Err = checkBirthYear(birthTime);
-      if (b2Err) {
-        return ResponseUtil.error(res, b2Err, 400);
-      }
-      character.mingPan = character.mingPan || {};
-      character.mingPan.birthTime = {
-        year: Number(birthTime.year),   // B2：不再 `|| 1` 兜底（守已保证 year 合法）
-        month: birthTime.month || 1,
-        day: birthTime.day || 1,
-        hour: birthTime.hour || 0
-      };
-      character._needsBaziDerivation = true;
-      await character.save();
+    if (!birthTime || typeof birthTime !== 'object' || Array.isArray(birthTime)) {
+      return ResponseUtil.error(res, 'birthTime 必填且应为对象 { year, month, day, hour }', 400);
+    }
+    // 年下限沿用唯一写口守；其余字段不许再用 || 1 / || 0 把“缺失”伪装成作者输入。
+    const b2Err = checkBirthYear(birthTime);
+    if (b2Err) {
+      return ResponseUtil.error(res, b2Err, 400);
+    }
+    const requiredFields = ['year', 'month', 'day', 'hour'];
+    const missingFields = requiredFields.filter((key) =>
+      !Object.prototype.hasOwnProperty.call(birthTime, key)
+      || birthTime[key] === null
+      || (typeof birthTime[key] === 'string' && birthTime[key].trim() === '')
+    );
+    if (missingFields.length) {
+      return ResponseUtil.error(res, `birthTime 缺少必填字段：${missingFields.join(', ')}（hour=0 合法，但须显式提供）`, 400);
+    }
+    const invalidTypes = requiredFields.filter((key) => !['number', 'string'].includes(typeof birthTime[key]));
+    if (invalidTypes.length) {
+      return ResponseUtil.error(res, `birthTime 字段须为数字或数字字符串：${invalidTypes.join(', ')}`, 400);
+    }
+
+    // 写前用唯一引擎验证完整输入；失败在任何字段突变/ save 之前 400，避免失败空盘覆盖好盘。
+    const baziEngine = require('../services/baziEngine');
+    // 引擎的 normalizeBirthTime 会把数值 0 经 || 1 归一；因此必须在调用前对原始输入判界。
+    // hour 的合法域含 0；year 下限仍由上方 checkBirthYear 唯一判定，这里只复用引擎上限。
+    const rawRanges = { year: [1, baziEngine.MAX_VALID_BIRTH_YEAR], month: [1, 12], day: [1, 30], hour: [0, 11] };
+    const invalidRanges = requiredFields.filter((key) => {
+      const value = Number(birthTime[key]);
+      const [min, max] = rawRanges[key];
+      return !Number.isFinite(value) || !Number.isInteger(value) || value < min || value > max;
+    });
+    if (invalidRanges.length) {
+      return ResponseUtil.error(res, `birthTime 字段须为整数且在合法范围：${invalidRanges.join(', ')}`, 400);
+    }
+    const { readRealm } = require('../services/userMingPanGuard');
+    const realm = readRealm(character.cultivation);
+    const candidate = baziEngine.deriveMingPan(
+      birthTime, character.gender, baziEngine.getStepYearsByRealm(realm), realm
+    );
+    if (candidate.error || !candidate.bazi) {
+      return ResponseUtil.error(res, `birthTime 字段值无效：${candidate.error || '排盘失败'}`, 400);
+    }
+
+    character.mingPan = character.mingPan || {};
+    character.mingPan.birthTime = {
+      year: Number(birthTime.year),
+      month: Number(birthTime.month),
+      day: Number(birthTime.day),
+      hour: Number(birthTime.hour)
+    };
+    // 历史兼容边界：该布尔在其它写口也只置 true；本批不退役、不借回包伪造“已清除”。
+    character._needsBaziDerivation = true;
+    await character.save();
+
+    const actual = character.mingPan || {};
+    const hasFourPillars = ['year', 'month', 'day', 'hour'].every((key) =>
+      actual.bazi?.[key]?.gan && actual.bazi?.[key]?.zhi
+    );
+    if (!hasFourPillars || !actual.mingGong || !actual.shenGong || actual.daXian?.length !== 12) {
+      return ResponseUtil.error(res, '排盘保存后校验失败：pre-save 未生成完整命盘', 500);
     }
 
     ResponseUtil.success(res, {
       characterId: character._id,
       birthTime: character.mingPan?.birthTime,
-      status: 'placeholder',
-      message: '出生时间已保存，待 Phase B 调用 baziEngine 完成排盘',
+      status: 'derived',
+      message: '出生时间已保存，八字命盘已完成排盘（_needsBaziDerivation 为兼容保留的历史置位）',
       _needsBaziDerivation: character._needsBaziDerivation
     });
   } catch (error) {
+    const castErr = checkBirthTimeCastError(error);
+    if (castErr) {
+      Logger.warn('[UserCharacters API] derive-bazi birthTime 转型失败 ⇒ 400:', castErr);
+      return ResponseUtil.error(res, castErr, 400);
+    }
     Logger.error('排八字失败:', error);
     ResponseUtil.error(res, '排八字失败: ' + error.message, 500);
   }

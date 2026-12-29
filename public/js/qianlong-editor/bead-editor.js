@@ -441,6 +441,10 @@
 
   async function save() {
     const sel = QE.state.selected;
+    // ★2026-12-28 修复（TD-20261228-BEAD-EDITOR-SCOPE 沙盒真跑抓获）：12-22 下方清空保护引用了定义在
+    //   renderSelection 内的局部 isEdit，在 save() 作用域未声明 ⇒ ReferenceError 导致走到此处的事件珠保存全崩；
+    //   按与 :268 完全同源判据在 save() 内显式声明（新建=false、修订=true，语义与原本想表达的一致）。
+    const isEdit = sel.kind === 'evt';
     // ★TD-FACTIONREL-TL4（P1 §二-23）：world 无对象行 ⇒ tag/targetCharId 采集做存在性防护（元素不渲染）
     const tagEl = document.getElementById('qeTag');
     const targetEl = document.getElementById('qeTarget');
@@ -502,13 +506,17 @@
     //   · 半填 ⇒ 拦下并说清"要么都填，要么都空"（不静默补、不静默丢）
     const hasTagField = !!String(payload.tag || '').trim();
     const hasTargetField = !!payload.targetCharId;
-    if (hasTagField !== hasTargetField) {
+    // ★TD-20261228-BEAD-EDITOR-SCOPE（与后端 validators.createEventBead custom 收窄完全同口径）：
+    //   「关系三层成对 + detail 必填」只约束角色关系标签写口（character / playerCharacter，含缺省）；
+    //   object（物的事不必指人·tagWriteOk 恒 null）与 faction/world（对象可空不禁带）放行交后端路由层既定规则。
+    const isRoleTagOwner = !QE.state.ownerType || QE.state.ownerType === 'character' || QE.state.ownerType === 'playerCharacter';
+    if (isRoleTagOwner && hasTagField !== hasTargetField) {
       QE.result(hasTagField
         ? '❌ 未保存：对象必选（与关系标签成对：要么都填，要么都空）'
         : '❌ 未保存：关系标签 tag 必填（与对象成对：要么都填，要么都空）', false);
       return;
     }
-    if (hasTagField && hasTargetField && !payload.detail) {
+    if (isRoleTagOwner && hasTagField && hasTargetField && !payload.detail) {
       QE.result('❌ 未保存：关系细节 detail 必填（定音②：告诉 AI 她们到底什么关系）', false);
       return;
     }

@@ -57,11 +57,34 @@ const GuideChapter = {
             return;
         }
 
-        // 创建存档名称输入弹窗
+        // ★TD-20261228-UC-ISO-P0：章节开档先拉本账号玩家自定义角色列表供显式选角（不再让后端偷塞全局 isActive 角色）
+        let ucOptions = [];
+        try {
+            const ucRes = await window.API.get('/user-characters');
+            if (ucRes && ucRes.success && Array.isArray(ucRes.data)) ucOptions = ucRes.data.filter(c => c && c._id);
+        } catch (e) {
+            console.warn('[GuideChapter] 加载玩家自定义角色失败:', e);
+        }
+        const charOptionsHtml = ucOptions.length
+            ? ucOptions.map(c => `<option value="${String(c._id).replace(/"/g, '')}">${String(c.name || '未命名').replace(/</g, '＜').replace(/>/g, '＞')}${c.title ? '（' + String(c.title).replace(/</g, '＜').replace(/>/g, '＞') + '）' : ''}</option>`).join('')
+            : '<option value="">（暂无玩家自定义角色，请先在自定义角色页创建）</option>';
+
+        // 创建存档名称与扮演角色输入弹窗
         const modal = window.GuideUI?.createModal({
             title: '新建存档',
             content: `
-                <p style="color: #ccc; margin-bottom: 20px;">给这个存档起个名字（可选）:</p>
+                <p style="color: #ccc; margin-bottom: 12px;">选择扮演的玩家自定义角色:</p>
+                <select id="save-character-select" style="
+                    width: 100%;
+                    padding: 10px;
+                    border: 1px solid rgba(138, 109, 59, 0.3);
+                    border-radius: 8px;
+                    background: #22283e;
+                    color: #fff;
+                    font-size: 15px;
+                    margin-bottom: 18px;
+                ">${charOptionsHtml}</select>
+                <p style="color: #ccc; margin-bottom: 12px;">给这个存档起个名字（可选）:</p>
                 <input type="text" id="save-name-input" value="新存档" style="
                     width: 100%;
                     padding: 10px;
@@ -76,10 +99,16 @@ const GuideChapter = {
             onConfirm: async () => {
                 const nameInput = document.getElementById('save-name-input');
                 const name = nameInput?.value || '新存档';
-                
+                const charSelect = document.getElementById('save-character-select');
+                const characterId = charSelect && charSelect.value ? String(charSelect.value) : '';
+                if (!characterId) {
+                    window.GuideUI?.showNotification('请先选择要扮演的玩家自定义角色（未创建角色请先到自定义角色页创建）', 'warning');
+                    return;
+                }
+
                 try {
-                    // 使用后端API创建存档
-                    const save = await window.GuideAPIClient.createSlot(name, chapterId);
+                    // 使用后端API创建存档（显式携带选定的玩家角色 characterId）
+                    const save = await window.GuideAPIClient.createSlot(name, chapterId, characterId);
                     
                     // 关闭弹窗
                     const chapterModal = document.getElementById('chapter-select-modal');

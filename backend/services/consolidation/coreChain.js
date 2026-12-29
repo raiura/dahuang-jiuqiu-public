@@ -475,6 +475,20 @@ module.exports = {
         }
       }
 
+      // ★TD-20261228-VOICE-TIMESEQ（P1-1 · Q3 甲案）：对称增 `yourKeyLine`——你当期已过到达门的最后一条；
+      //   新产专槽**恒写该键**（无则 `null`），读侧以 `hasOwnProperty` 区分「旧槽未产」与「新槽为空」。
+      //   `keyLine`/`herCount`/`yourCount`/`condensedFrom` 口径一字不动。
+      let yourKeyLine = null;
+      if (yourRows.length) {
+        const yp = yourRows[yourRows.length - 1];
+        const yst = yp.spacetime || {};
+        yourKeyLine = {
+          direction: '你→她',
+          hourName: yst.hourName || HOUR_NAMES[yst.hour] || '某时',
+          text: String(yp.flesh || '').replace(/\s+/g, ' ').trim().slice(0, 60)
+        };
+      }
+
       condensedFrom.push(...herRows.map(b => b.entryId).filter(Boolean));
       threads.push({
         threadId: tid,
@@ -482,6 +496,7 @@ module.exports = {
         yourCount: yourRows.length,
         startedBy: firstIsHer ? '她' : '你',
         keyLine,
+        yourKeyLine,
         ...(peerName ? { peerName } : {})
       });
     }

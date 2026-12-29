@@ -197,7 +197,7 @@ class GuideSaveService {
     /**
      * 创建新存档（v2.0 格式）
      */
-    async createSlot(name, startChapterId) {
+    async createSlot(name, startChapterId, characterId) {
         try {
             const chapter = window.ChapterDB?.get(startChapterId);
             if (!chapter) {
@@ -205,39 +205,46 @@ class GuideSaveService {
             }
 
             const gameId = this.getGameId();
-            
-            // v2.1: 读取当前激活的全局 UserCharacter，复制到存档预设
+
+            // ★TD-20261228-UC-ISO-P0：拔除「读取全局激活角色 /user-characters/active 复制到存档」旧逻辑——
+            //   只在显式传入 characterId 时按该 UC 构建含完整先天与 characterId 的快照（不送 V1 死字段）；
+            //   未传 characterId 则不塞任何全局角色（后端亦已去 isActive 回退）。
             let userCharacterPreset = null;
-            try {
-                const activeCharData = await window.API.get('/user-characters/active');
-                if (activeCharData.success && activeCharData.data) {
-                    const char = activeCharData.data;
-                    userCharacterPreset = {
-                        name: char.name,
-                        title: char.title,
-                        gender: char.gender,
-                        age: char.age,
-                        race: char.race,
-                        origin: char.origin,
-                        // M-1（TD-20260918-BATCHM）：UC 壳 `cultivation` 已收口为**对象形** ⇒ 存档次
-                        //   仍按**既有字符串契约**拷贝（读侧 `normalizeCultivation` 两形都兜）
-                        //   `typeof` 判断兼容**存量字符串**文档。
-                        cultivation: char.cultivation && typeof char.cultivation === 'object'
-                            ? char.cultivation.realm : char.cultivation,
-                        avatar: char.avatar,
-                        color: char.color,
-                        appearance: char.appearance,
-                        personality: char.personality,
-                        background: char.background,
-                        goal: char.goal,
-                        abilities: char.abilities,
-                        items: char.items,
-                        prompt: char.prompt
-                    };
-                    console.log('[GuideSaveService] 已复制全局角色到存档预设:', char.name);
+            if (characterId) {
+                try {
+                    const res = await window.API.get('/user-characters/' + encodeURIComponent(String(characterId)));
+                    if (res && res.success && res.data) {
+                        const char = res.data;
+                        userCharacterPreset = {
+                            characterId: String(char._id || characterId),
+                            _schemaVersion: 3,
+                            name: char.name,
+                            title: char.title,
+                            gender: char.gender,
+                            age: char.age,
+                            race: char.race,
+                            origin: char.origin,
+                            location: char.location,
+                            cultivation: char.cultivation,
+                            spiritRoot: char.spiritRoot,
+                            cultivationMethod: char.cultivationMethod,
+                            prompt: char.prompt || '',
+                            avatar: char.avatar,
+                            color: char.color,
+                            factionId: char.factionId || null,
+                            factionRole: char.factionRole,
+                            factionTitle: char.factionTitle || '',
+                            relationshipTags: char.relationshipTags || [],
+                            core: char.core,
+                            congenital: char.congenital,
+                            observationProtocol: char.observationProtocol,
+                            mingPan: char.mingPan
+                        };
+                        console.log('[GuideSaveService] 已按显式选定角色复制到存档预设:', char.name);
+                    }
+                } catch (e) {
+                    console.warn('[GuideSaveService] 读取指定玩家角色失败（不落入全局角色）:', e);
                 }
-            } catch (e) {
-                console.warn('[GuideSaveService] 读取全局角色失败:', e);
             }
             
             // v2.0: 统一使用 SaveManager v2.0 数据格式
@@ -260,7 +267,7 @@ class GuideSaveService {
                     worldbookOverrides: {},
                     variables: {},
                     customData: {},
-                    userCharacter: userCharacterPreset,
+                    ...(userCharacterPreset ? { userCharacter: userCharacterPreset } : {}),
                     // SLG_RESERVED: worldState 字段保留但置空（v1.1 精简版暂停地图/时间引擎）
                     worldState: {
                         gameTime: { day: 1, hour: 8 },
