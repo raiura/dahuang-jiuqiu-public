@@ -1,6 +1,6 @@
 /** P2.5B/P2.6 正式游境窄 API；认证只由 apiRequest 注入，无测试头与浏览器持久化。 */
 
-import { apiRequest } from './api.js?v=84';
+import { apiRequest } from './api.js?v=91';
 
 function unwrap(result) {
     return result?.data || result;

@@ -6,7 +6,7 @@
  * 这里不保存 blueprintId/localRealmId/sealedText/sealed，不接自由文本或 NPC 文本，不写位置/公共珠。
  */
 
-import { apiRequest } from './api.js?v=84';
+import { apiRequest } from './api.js?v=91';
 
 const PASSAGE_ID = 'sword-rift';
 const BLUEPRINT_PASSAGE_ID = 'sword-echo';

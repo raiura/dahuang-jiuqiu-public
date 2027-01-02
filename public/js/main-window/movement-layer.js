@@ -123,15 +123,15 @@
  *     由 CSS 按 `data-mode` 二选一（见 `movement-layer.css` §4）。本模块不写任何 HTML 文字。
  */
 
-import { movementApi } from './api.js?v=84';
-import { state, setState } from './state.js?v=84';
+import { movementApi } from './api.js?v=91';
+import { state, setState } from './state.js?v=91';
 import {
     setLayerMode as setSharedLayerMode,
     writeLayerSnapshot,
     readLayerSnapshot,
     consumeLayerSnapshot
-} from './layer-mode.js?v=84';
-import { playBriefMask } from './scene-transition.js?v=84';
+} from './layer-mode.js?v=91';
+import { playBriefMask } from './scene-transition.js?v=91';
 // ★呈现**不自己写**——逐字显影/加载态全部调对话珠那套现成件
 //   （判例「整个链路都做好了，不要放着不用重新搞一套新的」）。
 //   · setLayerLoading：加载态（对话层与本层共用的**唯一**一份实现）
@@ -151,20 +151,20 @@ import { playBriefMask } from './scene-transition.js?v=84';
 // ★C1.5 遗留不变：**"点正文跳过显影"也不在本模块绑** —— 那枚正文与对话模式是同一个元素，
 //   归 `interactions.js` 那条既有 handler（它先判 `state.typewriterActive` 再 skip）。
 //   故这里**不 import** `skipTypewriter`（导入了却不用 = 死引用，比没写更误导）。
-import { setLayerLoading, advanceDialogue, cancelTypewriter } from './dialogue-service.js?v=84';
+import { setLayerLoading, advanceDialogue, cancelTypewriter } from './dialogue-service.js?v=91';
 // ★★C1.6（§8.5.3-②）：移动回包没有 `vrc` ⇒ 前端把 `segments[].parts` 适配成 vrc 形状，
 //   再由适配器内部调**现成的** `ingestVRC`（归一、舞台、情绪全走对话珠那一套）。
-import { ingestMovementVRC } from './vrc-adapter.js?v=84';
+import { ingestMovementVRC } from './vrc-adapter.js?v=91';
 // 舞台聚焦（说话人高亮）：移动模式只有一个同行者，开层时把焦点交给他/她
-import { updateStageFocus } from './renderer.js?v=84';
+import { updateStageFocus } from './renderer.js?v=91';
 // 玩家设置面板的逐字档位（★移动模式自动继承，不另设一套速度设置）
-import { TYPEWRITER_SPEEDS } from './config.js?v=84';
+import { TYPEWRITER_SPEEDS } from './config.js?v=91';
 import {
     movementSegmentOrigin,
     openMovementDialog,
     closeMovementDialog,
     newClientRequestId
-} from './movement-dialog.js?v=84';
+} from './movement-dialog.js?v=91';
 // ★P2-B（雷 2026-10-19 「这些不用在 main-window.html 里看，这些是观测台内看的东西」）：
 //   本模块**不再 import** `buildMovementSegmentsHtml` —— 那是"各息回看"折叠条的 HTML 生成器，
 //   已随三样开发信息一起撤出玩家界面。★它没有变成死件：地图窗口（`map-window.js`）仍消费它，
@@ -1544,7 +1544,7 @@ async function finishArrival({ submittedInput = '', sealed = true, reason = '', 
     restoreDialogueLayer();
     // ④ 追上后端已发生的迁移（位置/在场角色/场景面/地图广播都在这个既有单点里）
     try {
-        const panels = await import('./panels.js?v=84');
+        const panels = await import('./panels.js?v=91');
         await panels.refreshAfterExternalMove(targetSceneId);
     } catch (error) {
         console.warn('[MovementLayer] 抵达后刷新失败（静默降级）:', error && error.message);
@@ -1899,7 +1899,7 @@ function showRefusal(data, { targetSceneId, targetSceneName }) {
                 hint: '回到选择，换个说法',
                 onSelect: async () => {
                     closeMovementDialog();
-                    const legacy = await import('./movement-dialog.js?v=84');
+                    const legacy = await import('./movement-dialog.js?v=91');
                     legacy.openMovementInviteDialog({
                         targetSceneId,
                         targetSceneName,
@@ -1912,7 +1912,7 @@ function showRefusal(data, { targetSceneId, targetSceneName }) {
                 label: '独自前往',
                 onSelect: async () => {
                     closeMovementDialog();
-                    const panels = await import('./panels.js?v=84');
+                    const panels = await import('./panels.js?v=91');
                     await panels.moveToScene(targetSceneId);
                 }
             },

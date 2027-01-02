@@ -19,6 +19,10 @@ const {
 } = require('../services/dialoguePromptBuilder');
 const normalizeCharacterData = require('../utils/normalizeCharacterData');
 const { fiveElementsFromTrigramElements } = require('../utils/fiveElements');
+const {
+  CANONICAL_STAR_MAP,
+  deriveDefaultStar: deriveCanonicalStar
+} = require('../../public/js/shared/star-canonical-v1');
 
 // ========== Character Card V2.0 Schema ==========
 // 统一使用V2格式，完全替代V1
@@ -115,6 +119,13 @@ const characterSchemaDefinition = {
         enum: ['core', 'important', 'background', 'auto'],
         default: 'auto',
         description: '重要性等级（core/important/background/auto）——驱动凝练队列/轨道/演化优先级；auto=由 NPCImportanceEvaluator 推导'
+      },
+      // 【TD-20261230-MAP-CHARACTER-LAYER-1 · 2026-12-31】大地图角色层显示开关（三态布尔·**不写 default**）
+      // 未设置/缺键 = 跟随规则（importance core/important 显示）；true = 强制显示；false = 强制隐藏。
+      // 唯一可见性派生处：services/worldMapCharacterLayerService.resolveWorldMapVisibility。
+      showOnWorldMap: {
+        type: Boolean,
+        description: '大地图角色层显示开关（未设置=跟随 importance 规则；true 强制显示；false 强制隐藏）'
       }
     }
   },
@@ -782,24 +793,11 @@ const staticMethods = {
 
   // ═══ 命星系统静态方法（Agent-F）═══
 
-  HEXAGRAM_TO_STAR_MAP: {
-    '乾': { name: '北斗第二星·天璇', alias: '巨门', hexagram: '乾', element: '金', nature: '健', position: '西北', brightness: '恒亮' },
-    '坤': { name: '北斗第一星·天枢', alias: '贪狼', hexagram: '坤', element: '土', nature: '顺', position: '中央', brightness: '恒亮' },
-    '震': { name: '北斗第四星·天权', alias: '文曲', hexagram: '震', element: '木', nature: '动', position: '东方', brightness: '隐现' },
-    '巽': { name: '北斗第四星·天权', alias: '文曲', hexagram: '震', element: '木', nature: '入', position: '东南', brightness: '隐现' },
-    '坎': { name: '北斗第七星·摇光', alias: '破军', hexagram: '坎', element: '水', nature: '陷', position: '北方', brightness: '隐现' },
-    '离': { name: '北斗第五星·玉衡', alias: '廉贞', hexagram: '离', element: '火', nature: '丽', position: '南方', brightness: '变星' },
-    '艮': { name: '北斗第六星·开阳', alias: '武曲', hexagram: '艮', element: '土', nature: '止', position: '东北', brightness: '恒亮' },
-    '兑': { name: '北斗第二星·天璇', alias: '巨门', hexagram: '乾', element: '金', nature: '悦', position: '西方', brightness: '恒亮' }
-  },
+  // D1-1：兼容旧读取口，但不再持有第二份星表。
+  HEXAGRAM_TO_STAR_MAP: CANONICAL_STAR_MAP,
 
   deriveDefaultStar(hexagramName) {
-    const map = this.HEXAGRAM_TO_STAR_MAP;
-    if (!hexagramName) return { ...map['坎'] };
-    // 兼容完整卦名（如"坎为水"→取首字"坎"）
-    const trigram = map[hexagramName] ? hexagramName : hexagramName.charAt(0);
-    if (map[trigram]) return { ...map[trigram] };
-    return { ...map['坎'] };
+    return deriveCanonicalStar(hexagramName);
   },
 
   deriveDefaultBond(starName) {
@@ -1035,21 +1033,29 @@ const staticMethods = {
     // BUG-2026-0720-V1-LEGACY-POLLUTION: 移除 V1 顶层字段回退（data.description/personality/scenario/firstMessage/faction/location）
     // V3 角色不再使用 V1 简单描述；core.description/personality/scenario/firstMessage 保留 Schema 定义但不再回退到顶层
     // 如需恢复 V1 兼容，回退到 data.core?.xxx || data.xxx 语法，但注意会重新引入 V1 污染
+    // 【TD-20261230-MAP-CHARACTER-LAYER-1 · 2026-12-31】白名单重建防剥新字段 showOnWorldMap：
+    //   三态透传——只有入参显式为布尔（true/false）才写入该键；缺键/undefined/null 一律**不写键、不补 false**
+    //   （禁止用 `||` 兜底：`false` 会被 `||` 吃掉，同类前科见下方 FACTION-T18 注释）。
+    const rawShowOnWorldMap = data.core?.worldConnection?.showOnWorldMap;
+    const worldConnection = {
+      faction: data.core?.worldConnection?.faction || '',
+      location: data.core?.worldConnection?.location || '',
+      // FACTION-T18（2026-08-20 雷实测抓获）：白名单重建曾只保 faction/location，
+      // 把 rank 与 importance 一起剥掉——rank=日程模板推断源、importance=叙事重要度
+      // 显式标记源（GW-20260817-010 B方案）。剥皮后评估器退化到「势力身份定重要度」
+      // （首领活/成员散修哑火）。此处补回，契约对齐 Schema enum。
+      rank: data.core?.worldConnection?.rank || 'outsider',
+      importance: data.core?.worldConnection?.importance || 'auto'
+    };
+    if (typeof rawShowOnWorldMap === 'boolean') {
+      worldConnection.showOnWorldMap = rawShowOnWorldMap;
+    }
     const core = {
       description: data.core?.description || '',
       personality: data.core?.personality || '',
       scenario: data.core?.scenario || '',
       firstMessage: data.core?.firstMessage || '',
-      worldConnection: {
-        faction: data.core?.worldConnection?.faction || '',
-        location: data.core?.worldConnection?.location || '',
-        // FACTION-T18（2026-08-20 雷实测抓获）：白名单重建曾只保 faction/location，
-        // 把 rank 与 importance 一起剥掉——rank=日程模板推断源、importance=叙事重要度
-        // 显式标记源（GW-20260817-010 B方案）。剥皮后评估器退化到「势力身份定重要度」
-        // （首领活/成员散修哑火）。此处补回，契约对齐 Schema enum。
-        rank: data.core?.worldConnection?.rank || 'outsider',
-        importance: data.core?.worldConnection?.importance || 'auto'
-      }
+      worldConnection
     };
     const activation = {
       keys: data.activation?.keys || data.keys || [],
@@ -1218,15 +1224,12 @@ characterSchema.pre('save', function(next) {
     const congenital = this.congenital;
     if (!congenital || !congenital.objectAnchors) return next();
     const oa = congenital.objectAnchors;
-    const HEXAGRAM_TO_STAR_MAP = {
-      '乾': { name: '北斗第二星·天璇', alias: '巨门', hexagram: '乾', element: '金', nature: '健', position: '西北', brightness: '恒亮' },
-      '坤': { name: '北斗第一星·天枢', alias: '贪狼', hexagram: '坤', element: '土', nature: '顺', position: '中央', brightness: '恒亮' },
-      '震': { name: '北斗第四星·天权', alias: '文曲', hexagram: '震', element: '木', nature: '动', position: '东方', brightness: '隐现' },
-      '巽': { name: '北斗第四星·天权', alias: '文曲', hexagram: '震', element: '木', nature: '入', position: '东南', brightness: '隐现' },
-      '坎': { name: '北斗第七星·摇光', alias: '破军', hexagram: '坎', element: '水', nature: '陷', position: '北方', brightness: '隐现' },
-      '离': { name: '北斗第五星·玉衡', alias: '廉贞', hexagram: '离', element: '火', nature: '丽', position: '南方', brightness: '变星' },
-      '艮': { name: '北斗第六星·开阳', alias: '武曲', hexagram: '艮', element: '土', nature: '止', position: '东北', brightness: '恒亮' },
-      '兑': { name: '北斗第二星·天璇', alias: '巨门', hexagram: '乾', element: '金', nature: '悦', position: '西方', brightness: '恒亮' }
+    // D1-1：pre-save 不再拷表；保留旧分支的 exact-map → upperTrigram → 坎回退顺序。
+    // 保持旧 pre-save 的 exact-map→upperTrigram→坎：双未命中不得再借共享 derive 的首字兼容越级。
+    const derivePreSaveStar = (hexagram, fallback) => {
+      if (CANONICAL_STAR_MAP[hexagram]) return deriveCanonicalStar(hexagram);
+      if (CANONICAL_STAR_MAP[fallback]) return deriveCanonicalStar(fallback);
+      return deriveCanonicalStar('坎');
     };
     const BOND_MAP = {
       '北斗第一星·天枢': '掌心浮现土纹，贪狼星芒映照命宫',
@@ -1240,13 +1243,13 @@ characterSchema.pre('save', function(next) {
     // 优先使用 congenital.hexagram.upperTrigram 推导命星（兼容完整卦名）
     const upperTrigram = congenital.hexagram?.upperTrigram || congenital.hexagram?.name?.charAt(0) || '坎';
     if (!oa.celestial) {
-      const star = HEXAGRAM_TO_STAR_MAP[upperTrigram] || HEXAGRAM_TO_STAR_MAP['坎'];
+      const star = derivePreSaveStar(upperTrigram, '坎');
       oa.celestial = { star, bond: { acquiredAt: '出生时刻', manifestation: BOND_MAP[star.name] || '命星显化，天机初开', strength: 0.5 }, resonance: {}, jupiter: { currentPosition: null, effect: null } };
       return next();
     }
     if (typeof oa.celestial === 'string') {
       const hexagram = oa.celestial.trim() || upperTrigram;
-      const star = HEXAGRAM_TO_STAR_MAP[hexagram] || HEXAGRAM_TO_STAR_MAP[upperTrigram] || HEXAGRAM_TO_STAR_MAP['坎'];
+      const star = derivePreSaveStar(hexagram, upperTrigram);
       const bond = { acquiredAt: '出生时刻', manifestation: BOND_MAP[star.name] || '命星显化，天机初开', strength: 0.5 };
       const { element, hexagram: h } = star;
       const generating = { '金': '水', '水': '木', '木': '火', '火': '土', '土': '金' };
@@ -1263,7 +1266,7 @@ characterSchema.pre('save', function(next) {
       oa.celestial = { star, bond, resonance, jupiter: { currentPosition: null, effect: null } };
     } else if (typeof oa.celestial === 'object' && !oa.celestial.star) {
       const hexagram = oa.celestial.hexagram || oa.celestial.name || upperTrigram;
-      const star = HEXAGRAM_TO_STAR_MAP[hexagram] || HEXAGRAM_TO_STAR_MAP[upperTrigram] || HEXAGRAM_TO_STAR_MAP['坎'];
+      const star = derivePreSaveStar(hexagram, upperTrigram);
       const bond = { acquiredAt: '出生时刻', manifestation: BOND_MAP[star.name] || '命星显化，天机初开', strength: 0.5 };
       const { element, hexagram: h } = star;
       const generating = { '金': '水', '水': '木', '木': '火', '火': '土', '土': '金' };

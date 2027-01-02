@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 // QMZ-20260731-002 F2-1：复用命星系统 StarSchema（与 character.js 同一契约），
-// 原「内联避免循环依赖」顾虑不成立——schemas/celestial.js 只依赖 mongoose
+// 原「内联避免循环依赖」顾虑不成立——schemas/celestial.js 只依赖 mongoose 与无回引的 canonical UMD
 const { StarSchema } = require('./schemas/celestial');
 // M-1（TD-20260918-BATCHM·2026-09-18）：修为 sub-schema + 归一函数与 Character **同源**（判例㉑单一出口）
 const { CultivationSchema, normalizeCultivation } = require('./schemas/cultivation');
@@ -335,7 +335,7 @@ userCharacterSchema.methods._migrateToV3 = function() {
       }
       // celestial 从String迁移到对象（若旧值为String，保留到star.name中）
       // QMZ-20260731-002 F2-4：star 已复用 StarSchema——position/nature/brightness
-      // 默认值由 StarSchema 在文档初始化/保存时自动补齐（北方/陷/恒亮），无需手工填
+      // 默认值由 StarSchema 在文档初始化/保存时自动补齐；D1-1 起七字段统一取 canonical 坎（北方/陷/隐现）
       if (this.congenital.objectAnchors && typeof this.congenital.objectAnchors.celestial === 'string') {
         const oldCelestial = this.congenital.objectAnchors.celestial;
         this.congenital.objectAnchors.celestial = {

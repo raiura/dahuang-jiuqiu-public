@@ -251,7 +251,20 @@ function switchToPage(pageId) {
     } else {
         console.error('[Settings] Page section not found:', 'page-' + pageId);
     }
-    window.history.replaceState(null, null, `?page=${pageId}${window.gameId ? '&id=' + window.gameId : ''}`);
+    // B3 返工（2026-12-30）：时空页切换/启动重写 URL 时保留既有查询参数（如 tab），
+    // 其余页面维持原有 URL 形态不变（避免把时空页签参数带到其它页面）。
+    let pageUrl = `?page=${pageId}${window.gameId ? '&id=' + window.gameId : ''}`;
+    if (pageId === 'time-space') {
+        try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('page', pageId);
+            if (window.gameId) url.searchParams.set('id', window.gameId);
+            pageUrl = url.pathname + url.search + url.hash;
+        } catch (err) {
+            // URL 解析失败时退回原有形态
+        }
+    }
+    window.history.replaceState(null, null, pageUrl);
 
     // 通知工作台组件当前页面变化
     emitPageChanged(pageId);

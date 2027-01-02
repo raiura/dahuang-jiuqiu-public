@@ -2,12 +2,12 @@
  * TD-20261224-TERMINAL-REALM-PROD · 正式终态游境前端。
  * 认证 API 独立、无测试工具闸；正式状态只存 Mongo，刷新后重新读取。
  */
-import { apiRequest } from './api.js?v=84';
-import { state } from './state.js?v=84';
+import { apiRequest } from './api.js?v=91';
+import { state } from './state.js?v=91';
 import {
     readRealmState,
     postRealmAction
-} from './terminal-realm-api.js?v=84';
+} from './terminal-realm-api.js?v=91';
 
 const BLUEPRINT_PARENT_SCENE_ID = 'dahuang/jiuqiu/qingqiu/luoxing/xijianchi';
 const DEFAULT_PASSAGE_KEY = 'sword-echo';
@@ -175,7 +175,7 @@ async function runRealmAction(action, container, context, runtime) {
         const result = await postRealm(action, context);
         renderRealm(container, result);
         bindRealmActions(container, context, runtime);
-        await import('./realm-layer.js?v=84')
+        await import('./realm-layer.js?v=91')
             .then(m => m.adoptRealmActionResult(action, result));
         if (action === 'enter' && result.persistentState === 'activated' && result.generationState === 'running') {
             void pollRealm(container, context, runtime);
@@ -199,7 +199,7 @@ async function pollRealm(container, context, runtime) {
             renderRealm(container, result);
             bindRealmActions(container, context, runtime);
             if (result.persistentState === 'sealed') {
-                await import('./realm-layer.js?v=84')
+                await import('./realm-layer.js?v=91')
                     .then(m => m.adoptRealmActionResult('enter', result));
             }
             return result;
@@ -267,7 +267,7 @@ async function runBlueprintActivate(container, realmContainer, context, runtime)
         const realm = await readState(context);
         renderRealm(realmContainer, realm);
         bindRealmActions(realmContainer, context, runtime);
-        await import('./realm-rail.js?v=84')
+        await import('./realm-rail.js?v=91')
             .then(m => m.refreshRealmRail({ force: true }));
         return record;
     } catch (error) {

@@ -19,7 +19,7 @@
  * ★默认句单源：本文件是前端唯一出处；调用点（interactions / ui-settings / dialogue-service / api）**不得写死字面**。
  */
 
-import { getQuickActions } from './quick-actions.js?v=84';
+import { getQuickActions } from './quick-actions.js?v=91';
 
 // ══════════════════════════════════════════════════════════════════════════
 // 开关（B-8）：能力常量（一行回滚）+ 运行时只关调试口（无 env 可读）
@@ -209,4 +209,45 @@ export function buildClosingActionCandidates(kind, quickActions) {
         ...list.map((text) => ({ value: `quick:${text}`, label: text })),
         { value: 'custom', label: '自定义…' }
     ];
+}
+
+/** ★TD-20270102-CLOSING-FREE-INPUT：现场自由结束输入上限（80 字；与后端单源同值） */
+export const MAX_CLOSING_FREE_INPUT_LEN = 80;
+
+/**
+ * ★现场自由结束输入校验（与后端 validateClosingFreeInput 同规则同顺序）：
+ *   支持括号动作或自然口语；上限 80 字且明示超几字；禁替对方说话/表态；禁指令符。绝不静默截断。
+ */
+export function validateClosingFreeInput(raw) {
+    const maxLength = MAX_CLOSING_FREE_INPUT_LEN;
+    const text = String(raw == null ? '' : raw).trim();
+    if (!text) return { ok: false, code: 'EMPTY', reason: '结束输入为空', text: '', maxLength };
+    if (text.length > maxLength) {
+        return {
+            ok: false,
+            code: 'TOO_LONG',
+            reason: `结束输入已超 ${maxLength} 字上限（当前 ${text.length} 字，超 ${text.length - maxLength} 字），请删减至 ${maxLength} 字内`,
+            text,
+            maxLength
+        };
+    }
+    if (CLOSING_ACTION_FORBIDDEN_SPEAK.some((w) => text.includes(w))) {
+        return {
+            ok: false,
+            code: 'SPEAK_FOR_NPC',
+            reason: '结束输入不能替对方说话、表态或替她做决定（请勿写「她说 / 她点头 / 她答应」等）',
+            text,
+            maxLength
+        };
+    }
+    if (CLOSING_ACTION_FORBIDDEN_TOKENS.some((t) => text.includes(t))) {
+        return {
+            ok: false,
+            code: 'FORBIDDEN_TOKEN',
+            reason: '结束输入不能包含指令符或扮演指令（如 # / [ / ] / 请扮演 / 系统指令）',
+            text,
+            maxLength
+        };
+    }
+    return { ok: true, code: '', reason: '', text, maxLength, inputKind: /^（[\s\S]+）$/.test(text) ? 'action' : 'speech_or_mixed' };
 }

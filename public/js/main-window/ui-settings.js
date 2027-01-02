@@ -4,20 +4,20 @@
  * 参考 stage-settings.js 模式
  */
 
-import { state, setState } from './state.js?v=84';
+import { state, setState } from './state.js?v=91';
 // ★TD-20261019-MOVE-QMZ C1.5：旁白档的**最后一段接线**。
 //   现状：`voice-service.js` 的档位变量在 `init()` 时读一次 `state.uiSettings`
 //   （旁白档 `voiceNarratorEnabled` 早已被读、也早已在 `playSegment` 里分流）⇒
 //   ★缺的不是"档位没有"，而是"翻转开关后没人通知播放器"：旧行为要刷新页面才生效。
 //   ⇒ 这里在 `applyUISettings` 末尾调一次既有的 `refreshSettings()`（本来就 export 的），
 //     不新建通道、不改 voice-service 的判定逻辑。
-import { refreshSettings as refreshVoiceSettings } from './voice-service.js?v=84';
+import { refreshSettings as refreshVoiceSettings } from './voice-service.js?v=91';
 // ★★V-24 P2 W-6（TD-20261214-V24-P2）：快捷动作编辑器 —— 增删改四条（Q4 定音：localStorage，不进存档）。
 //   本面板此前四份全是"开关/滑杆"，这是**第一个列表编辑器**（INV-V24-P1 §5.3 / §八 B-10）；
 //   编辑后立即 `setQuickActions` ⇒ 落盘 + 重绘主窗口动作条（同一份数据，不另存第二份）。
 import {
     getQuickActions, setQuickActions, DEFAULT_QUICK_ACTIONS, MAX_QUICK_ACTIONS, MAX_QUICK_ACTION_LEN
-} from './quick-actions.js?v=84';
+} from './quick-actions.js?v=91';
 // ★★B3（TD-20261214-B3-CLOSELEAVE · 令 B-4/B-5）：结束/邀约动作句编辑器（localStorage 同 V-24 体例：指定快捷动作一条 or 自定义）。
 //   · 提示文案/候选/硬校验/默认句全部住 `closing-action.js`（单源；本文件不写死任何动作句字面）；
 //   · 兜底句不在可编辑面（只在说明里只读列出）。
@@ -25,8 +25,8 @@ import {
     CLOSING_ACTION_HINT, FALLBACK_ACTION, MAX_CLOSING_ACTION_LEN,
     buildClosingActionCandidates, getClosingActionSettings, resolveClosingAction,
     setClosingActionSetting, resetClosingActionSetting
-} from './closing-action.js?v=84';
-import { settingsApi } from './api.js?v=84';
+} from './closing-action.js?v=91';
+import { settingsApi } from './api.js?v=91';
 
 const UI_STORAGE_KEY = 'dhjq.uiSettings';
 let scriptwriterSaveOperation = 0;
@@ -514,8 +514,8 @@ function renderPanel(container) {
     const settings = getSettings();
     container.innerHTML = `
         <div class="stage-settings-panel">
-            <div class="stage-settings-title">界面设置</div>
-
+            <!-- ★TD-20261231-UI-FINAL 批 1：外层 #panel-menu .panel-title 已渲染「← 界面设置」，
+                 内层再写同名标题造成双层重复 ⇒ 去内层（stage-settings-title），与其他菜单子面板层级一致。 -->
             <div class="stage-setting-row">
                 <div class="stage-setting-label">对话栏透明度</div>
                 <div class="stage-setting-desc">调整对话框背景不透明度</div>

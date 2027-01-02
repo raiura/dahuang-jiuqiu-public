@@ -16,8 +16,8 @@
  * 层级：`z-index: 8900`（低于角色志弹窗 9000 ⇒ 弹窗开着时不抢层）。
  */
 
-import { chronicleApi, characterApi } from '../api.js?v=84';
-import { openCharacterChronicle } from './index.js?v=84';
+import { chronicleApi, characterApi } from '../api.js?v=91';
+import { openCharacterChronicle } from './index.js?v=91';
 
 const ROOT_ID = 'char-chron-touch-root';
 const NAV_ITEM_ID = 'nav-character';        // 未读小点的落点（底部导航「角色」）

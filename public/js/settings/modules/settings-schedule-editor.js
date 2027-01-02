@@ -23,9 +23,11 @@
     function syncState() {
         const state = getTimeSpaceState();
         tsGameId = state.tsGameId || null;
-        calendarData = state.calendarData || null;
-        scenesData = state.scenesData || [];
-        charactersList = state.charactersList || [];
+        // 只吸收外部状态里的非空数据；日程编辑器本地预加载的场景/历法/角色列表
+        // 不能被 TimeSpaceState 的空默认值覆盖（否则位置下拉、校验与时辰数会丢数据）
+        if (state.calendarData) calendarData = state.calendarData;
+        if (Array.isArray(state.scenesData) && state.scenesData.length) scenesData = state.scenesData;
+        if (Array.isArray(state.charactersList) && state.charactersList.length) charactersList = state.charactersList;
     }
 
     function getCurrentSaveId() {
@@ -50,9 +52,17 @@
         return div.innerHTML;
     }
 
+    function escapeAttr(text) {
+        return String(text == null ? '' : text)
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
     // ==================== 模块内部状态 ====================
     let scheduleSubTab = 'base';
-    let scheduleSaveIsolation = false;
+    let scheduleSaving = false;
     let editingScheduleData = null;
     let currentScheduleCharacterId = null;
     // A1-3（2026-12-26）：日程未保存修改标记
@@ -93,12 +103,24 @@
 
         container.innerHTML = `
             <div id="scheduleEditorInner">
+                <!-- B2（2026-12-30）：单一保存入口（粘性条）——原基础面板「保存日程」与底部「保存全部日程配置」收敛为一处 -->
+                <div class="schedule-sticky-bar" id="scheduleStickyBar">
+                    <div class="schedule-sticky-main">
+                        <span class="schedule-sticky-title">角色日程配置</span>
+                        <span id="scheduleCurrentCharacterLabel" class="schedule-current-character">未选择角色</span>
+                        <span class="schedule-sticky-hint">基础日程 / 特殊日程 / 创作者锁定 / 关系动态 改动后统一在此保存</span>
+                    </div>
+                    <div class="schedule-sticky-actions">
+                        <button type="button" class="btn btn-primary" data-action="saveScheduleConfig" title="保存当前角色的全部日程配置（四层统一保存）" aria-label="保存日程配置">💾 保存日程配置</button>
+                    </div>
+                </div>
+
                 <!-- 子Tab导航 -->
                 <div class="tabs" style="margin-bottom: 16px; border-bottom: 1px solid var(--border);">
-                    <button class="tab ${scheduleSubTab === 'base' ? 'active' : ''}" data-schedule-tab="base">📋 基础日程</button>
-                    <button class="tab ${scheduleSubTab === 'special' ? 'active' : ''}" data-schedule-tab="special">🎭 特殊日程</button>
-                    <button class="tab ${scheduleSubTab === 'locks' ? 'active' : ''}" data-schedule-tab="locks">🔒 创作者锁定</button>
-                    <button class="tab ${scheduleSubTab === 'relationship' ? 'active' : ''}" data-schedule-tab="relationship">💕 关系动态</button>
+                    <button type="button" class="tab ${scheduleSubTab === 'base' ? 'active' : ''}" data-schedule-tab="base" title="基础日程" aria-label="基础日程">📋 基础日程</button>
+                    <button type="button" class="tab ${scheduleSubTab === 'special' ? 'active' : ''}" data-schedule-tab="special" title="特殊日程" aria-label="特殊日程">🎭 特殊日程</button>
+                    <button type="button" class="tab ${scheduleSubTab === 'locks' ? 'active' : ''}" data-schedule-tab="locks" title="创作者锁定" aria-label="创作者锁定">🔒 创作者锁定</button>
+                    <button type="button" class="tab ${scheduleSubTab === 'relationship' ? 'active' : ''}" data-schedule-tab="relationship" title="关系动态" aria-label="关系动态">💕 关系动态</button>
                 </div>
 
                 <!-- 基础日程面板 -->
@@ -107,9 +129,8 @@
                         <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
                             <h3 class="card-title">12 时辰基础日程</h3>
                             <div style="display:flex;gap:8px;">
-                                <button class="btn btn-sm btn-secondary" data-action="applyScheduleTemplate">📋 应用模板</button>
-                                <button class="btn btn-sm btn-primary" data-action="saveScheduleConfig">💾 保存日程</button>
-                                <button class="btn btn-sm btn-danger" id="deleteScheduleBtn" data-action="deleteCurrentSchedule" style="display:none;">🗑️ 删除日程</button>
+                                <button type="button" class="btn btn-sm btn-secondary" data-action="applyScheduleTemplate" title="从内置模板快速填充当前角色的基础日程" aria-label="应用模板">📋 应用模板</button>
+                                <button type="button" class="btn btn-sm btn-danger" id="deleteScheduleBtn" data-action="deleteCurrentSchedule" style="display:none;" title="删除当前角色的整份日程配置" aria-label="删除日程">🗑️ 删除日程</button>
                             </div>
                         </div>
                         <div class="card-body">
@@ -130,7 +151,7 @@
                     <div class="card">
                         <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
                             <h3 class="card-title">特殊日程（事件覆盖）</h3>
-                            <button class="btn btn-sm btn-primary" data-action="addSpecialSchedule">+ 添加特殊日程</button>
+                            <button type="button" class="btn btn-sm btn-primary" data-action="addSpecialSchedule" title="添加一条特殊日程覆盖规则" aria-label="添加特殊日程">+ 添加特殊日程</button>
                         </div>
                         <div class="card-body">
                             <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">
@@ -146,7 +167,7 @@
                     <div class="card">
                         <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
                             <h3 class="card-title">创作者锁定</h3>
-                            <button class="btn btn-sm btn-primary" data-action="addCreatorLock">+ 添加锁定</button>
+                            <button type="button" class="btn btn-sm btn-primary" data-action="addCreatorLock" title="添加一条创作者锁定" aria-label="添加创作者锁定">+ 添加锁定</button>
                         </div>
                         <div class="card-body">
                             <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">
@@ -162,7 +183,7 @@
                     <div class="card">
                         <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
                             <h3 class="card-title">关系动态覆盖</h3>
-                            <button class="btn btn-sm btn-primary" data-action="addRelationshipModifier">+ 添加关系类型</button>
+                            <button type="button" class="btn btn-sm btn-primary" data-action="addRelationshipModifier" title="添加一种关系动态覆盖" aria-label="添加关系动态">+ 添加关系类型</button>
                         </div>
                         <div class="card-body">
                             <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">
@@ -173,10 +194,6 @@
                     </div>
                 </div>
 
-                <!-- 统一保存 -->
-                <div style="margin-top: 20px; text-align: right;">
-                    <button class="btn btn-primary" data-action="saveScheduleConfig">💾 保存全部日程配置</button>
-                </div>
             </div>
         `;
     }
@@ -196,7 +213,8 @@
         // 不再依赖全局 characters 缓存，始终按当前 gameId + saveId 拉取，
         // 避免切换存档后角色列表未刷新导致编辑到错误存档。
         if (!tsGameId) {
-            populateCharacterSelect([]);
+            charactersList = [];
+            renderCharacterList();
             return;
         }
         try {
@@ -205,21 +223,82 @@
             if (saveId) params.saveId = saveId;
             const result = await window.API.get('/characters', params);
             charactersList = result.success ? (result.data || []) : [];
-            populateCharacterSelect(charactersList);
+            renderCharacterList();
         } catch (err) {
             console.warn('[TimeSpace] Load characters error:', err);
             charactersList = [];
-            populateCharacterSelect([]);
+            renderCharacterList();
         }
     }
 
-    function populateCharacterSelect(chars) {
-        const select = document.getElementById('scheduleCharacterSelect');
-        if (!select) return;
-        const currentVal = select.value;
-        select.innerHTML = '<option value="">请选择角色...</option>' +
-            chars.map(c => `<option value="${escapeHtml(c._id || c.id || '')}">${escapeHtml(c.name || '未命名')}</option>`).join('');
-        if (currentVal) select.value = currentVal;
+    function getCharacterDisplayName(character) {
+        return String((character && character.name) || '未命名');
+    }
+
+    function findCharacterById(characterId) {
+        return charactersList.find(c => (c._id || c.id) === characterId) || null;
+    }
+
+    function updateCurrentCharacterLabel() {
+        const label = document.getElementById('scheduleCurrentCharacterLabel');
+        if (!label) return;
+        if (!currentScheduleCharacterId) {
+            label.textContent = '未选择角色';
+            return;
+        }
+        const current = findCharacterById(currentScheduleCharacterId);
+        const name = getCharacterDisplayName(current || { name: editingScheduleData?.characterName });
+        label.textContent = `当前角色：${name}`;
+    }
+
+    // B2（2026-12-30）：角色搜索 + 可扫列表（前端过滤即可，不新增接口；中文子串与大小写不敏感）
+    function renderCharacterList() {
+        const list = document.getElementById('scheduleCharacterList');
+        const searchInput = document.getElementById('scheduleCharacterSearch');
+        const clearBtn = document.getElementById('scheduleCharacterSearchClear');
+        const countEl = document.getElementById('scheduleCharacterCount');
+        const rawQuery = searchInput ? searchInput.value : '';
+        const query = String(rawQuery || '').trim().toLowerCase();
+        if (clearBtn) clearBtn.style.display = rawQuery ? 'inline-block' : 'none';
+        if (!Array.isArray(charactersList)) charactersList = [];
+        const filtered = query
+            ? charactersList.filter(c => getCharacterDisplayName(c).toLowerCase().includes(query))
+            : charactersList;
+        if (countEl) {
+            countEl.textContent = charactersList.length === 0
+                ? ''
+                : (query ? `显示 ${filtered.length} / ${charactersList.length} 个角色` : `共 ${charactersList.length} 个角色`);
+        }
+        if (!list) return;
+        if (charactersList.length === 0) {
+            list.innerHTML = '<div class="schedule-character-list__hint">暂无可选角色</div>';
+            list.dataset.loaded = 'true';
+            return;
+        }
+        if (filtered.length === 0) {
+            list.innerHTML = `<div class="schedule-character-list__hint">没有匹配「${escapeHtml(query)}」的角色</div>`;
+            list.dataset.loaded = 'true';
+            return;
+        }
+        list.innerHTML = filtered.map((c) => {
+            const id = c._id || c.id || '';
+            const name = getCharacterDisplayName(c);
+            const active = !!id && id === currentScheduleCharacterId;
+            return `<button type="button" class="schedule-character-item${active ? ' active' : ''}" role="option" aria-selected="${active ? 'true' : 'false'}" data-character-id="${escapeAttr(id)}" title="选择角色：${escapeAttr(name)}" aria-label="选择角色：${escapeAttr(name)}">${escapeHtml(name)}</button>`;
+        }).join('');
+        list.dataset.loaded = 'true';
+        updateCurrentCharacterLabel();
+    }
+
+    // 切换角色（UI 入口）：有未保存修改先确认；取消则保持原选择且不加载新角色
+    async function handleScheduleCharacterSelect(characterId) {
+        if (!characterId || characterId === currentScheduleCharacterId) return;
+        if (scheduleDirty) {
+            const ok = confirm('当前角色日程有未保存的修改，切换角色将丢失这些修改。确定继续吗？');
+            if (!ok) return;
+            setScheduleDirty(false);
+        }
+        await onScheduleCharacterChange(characterId);
     }
 
     async function onScheduleCharacterChange(characterId) {
@@ -227,16 +306,21 @@
         currentScheduleCharacterId = characterId;
         const container = document.getElementById('scheduleEditorContainer');
         const emptyState = document.getElementById('scheduleEmptyState');
+        const deleteBtn = document.getElementById('deleteScheduleBtn');
 
         if (!characterId) {
             if (container) container.style.display = 'none';
             if (emptyState) emptyState.style.display = 'block';
+            if (deleteBtn) deleteBtn.style.display = 'none';
             setScheduleDirty(false);
+            updateCurrentCharacterLabel();
+            renderCharacterList();
             return;
         }
 
         if (container) container.style.display = 'block';
         if (emptyState) emptyState.style.display = 'none';
+        updateCurrentCharacterLabel();
 
         // 确保场景数据已加载（用于日程中的场景选择下拉框）
         if (scenesData.length === 0 && tsGameId) {
@@ -263,7 +347,8 @@
 
         let schedule = null;
         try {
-            const effectiveSaveId = scheduleSaveIsolation ? getCurrentSaveId() : null;
+            // 按存档隔离日程未启用（Q-B2：保持隐藏并标明未启用，不碰后端），saveId 恒不传
+            const effectiveSaveId = null;
             const result = await getTimeSpaceAPI().getSchedule(characterId, tsGameId, effectiveSaveId);
             if (result.success && result.data) {
                 schedule = result.data;
@@ -272,15 +357,23 @@
             console.warn('[TimeSpace] Load schedule error:', err);
         }
 
-        // 缓存编辑数据
-        editingScheduleData = schedule || {
+        // 缓存编辑数据（四层结构缺失时补默认值，不丢已存数据）
+        const fallback = {
             characterId,
-            characterName: charactersList.find(c => (c._id || c.id) === characterId)?.name || '',
+            characterName: findCharacterById(characterId)?.name || '',
             baseSchedule: {},
             specialSchedules: [],
             creatorLocks: [],
             relationshipModifiers: {}
         };
+        const editable = schedule ? { ...schedule } : fallback;
+        if (!editable.characterId) editable.characterId = characterId;
+        if (!editable.characterName) editable.characterName = fallback.characterName;
+        if (!editable.baseSchedule) editable.baseSchedule = {};
+        if (!Array.isArray(editable.specialSchedules)) editable.specialSchedules = [];
+        if (!Array.isArray(editable.creatorLocks)) editable.creatorLocks = [];
+        if (!editable.relationshipModifiers) editable.relationshipModifiers = {};
+        editingScheduleData = editable;
 
         renderScheduleBaseGrid();
         renderSpecialSchedules();
@@ -288,12 +381,13 @@
         renderRelationshipModifiers();
 
         // 根据是否已存在日程显示/隐藏删除按钮
-        const deleteBtn = document.getElementById('deleteScheduleBtn');
         if (deleteBtn) {
             deleteBtn.style.display = schedule ? 'inline-block' : 'none';
         }
         // A1-3（2026-12-26）：新角色日程已加载，清除未保存标记
         setScheduleDirty(false);
+        updateCurrentCharacterLabel();
+        renderCharacterList();
     }
 
 // ★F-8（2026-10-03·雷点名「地图有距离后，日程地点选择不能再是一个平铺下拉列表——极其难编辑也易出错」）：
@@ -341,6 +435,158 @@ function buildSceneOptionsGrouped() {
     return html;
 }
 
+    // ==================== 场景地点卡（TD-20261230-SETTINGS-SCENE-PICKER） ====================
+    // 三处地点共用「当前地点卡 + 选择地点按钮」；底层隐藏原生 select 继续承载 buildSceneOptionsGrouped() 产物与值语义。
+    function getSceneIndexMap() {
+        const map = new Map();
+        for (const s of (Array.isArray(scenesData) ? scenesData : [])) {
+            if (s && s.sceneId) map.set(s.sceneId, s);
+        }
+        return map;
+    }
+
+    function resolveScenePath(scene, indexMap) {
+        if (!scene) return '';
+        const map = indexMap || getSceneIndexMap();
+        if (scene.parentRef) {
+            const chain = [];
+            const seen = new Set();
+            let cur = map.get(scene.parentRef);
+            while (cur && !seen.has(cur.sceneId) && chain.length < 30) {
+                seen.add(cur.sceneId);
+                chain.unshift(cur.sceneName || cur.sceneId);
+                cur = cur.parentRef ? map.get(cur.parentRef) : null;
+            }
+            if (chain.length) return chain.join(' › ');
+        }
+        return scene.parentPath || '';
+    }
+
+    function resolveSceneDisplay(sceneId, indexMap) {
+        if (!sceneId) return { name: '', path: '' };
+        const map = indexMap || getSceneIndexMap();
+        const scene = map.get(sceneId);
+        if (!scene) return { name: sceneId, path: '' };
+        return { name: scene.sceneName || scene.sceneId, path: resolveScenePath(scene, map) };
+    }
+
+    function updateSceneLocationFieldDisplay(field, indexMap) {
+        if (!field) return;
+        const select = field.querySelector('select');
+        const nameEl = field.querySelector('.scene-location-name');
+        const pathEl = field.querySelector('.scene-location-path');
+        if (!select || !nameEl) return;
+        const id = select.value || '';
+        if (!id) {
+            nameEl.textContent = field.dataset.sceneLocationEmpty || '未选择地点';
+            nameEl.classList.add('is-empty');
+            if (pathEl) {
+                pathEl.textContent = '';
+                pathEl.style.display = 'none';
+            }
+            return;
+        }
+        const display = resolveSceneDisplay(id, indexMap);
+        nameEl.textContent = display.name;
+        nameEl.classList.remove('is-empty');
+        if (pathEl) {
+            pathEl.textContent = display.path ? ('所属：' + display.path) : '';
+            pathEl.style.display = display.path ? '' : 'none';
+        }
+    }
+
+    function refreshAllSceneLocationDisplays(root) {
+        const scope = root || document;
+        const fields = scope.querySelectorAll('.scene-location-field');
+        if (!fields.length) return;
+        const indexMap = getSceneIndexMap();
+        fields.forEach(field => updateSceneLocationFieldDisplay(field, indexMap));
+    }
+
+    function resolveInitialSceneParentId(sceneId) {
+        const list = Array.isArray(scenesData) ? scenesData : [];
+        const byId = new Map(list.map(s => [s.sceneId, s]));
+        if (sceneId) {
+            const current = byId.get(sceneId);
+            if (current) {
+                if (current.parentRef && byId.has(current.parentRef)) return current.parentRef;
+                if (current.parentPath && byId.has(current.parentPath)) return current.parentPath;
+                // 根场景无父级：它只在根层自身可选，重新打开定位到根层，使当前值可见并可重选
+                if (!current.parentRef && !current.parentPath) return current.sceneId;
+            }
+        }
+        // 无值（或父级不可用）时从「九丘」开始（depth 2），找不到再退根节点
+        const jiuqiu = list.find(s => s.depth === 2 && (s.sceneName === '九丘' || String(s.sceneId || '').endsWith('/jiuqiu')))
+            || list.find(s => s.sceneName === '九丘')
+            || list.find(s => s.depth === 2)
+            || list.find(s => !s.parentRef)
+            || null;
+        return jiuqiu ? (jiuqiu.sceneId || '') : '';
+    }
+
+    function writeScheduleSceneLocation(field, sceneId) {
+        const select = field && field.querySelector('select');
+        if (!select) return;
+        const next = sceneId || '';
+        // 同值确认不算改动：不派发 change、不标脏（反核观察①）
+        if (select.value === next) {
+            updateSceneLocationFieldDisplay(field);
+            return;
+        }
+        select.value = next;
+        updateSceneLocationFieldDisplay(field);
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function openScheduleScenePicker(triggerEl) {
+        const field = triggerEl && triggerEl.closest ? triggerEl.closest('.scene-location-field') : null;
+        if (!field) return;
+        const select = field.querySelector('select');
+        if (!select) return;
+        if (!window.ScenePicker || typeof window.ScenePicker.open !== 'function') {
+            showTsToast('场景选择器未加载', 'error');
+            return;
+        }
+        syncState();
+        const allScenes = Array.isArray(scenesData) ? scenesData : [];
+        const allowClear = field.dataset.sceneLocationAllowClear === 'true';
+        const currentId = select.value || '';
+        window.ScenePicker.open({
+            allScenes,
+            candidates: allScenes,
+            selectedId: currentId,
+            initialParentId: resolveInitialSceneParentId(currentId),
+            triggerEl,
+            modalId: 'schedule-scene-picker-modal',
+            idPrefix: 'schedule-scene-picker',
+            classPrefix: 'scene-picker',
+            dataPrefix: 'scenepicker',
+            title: '选择地点',
+            closeLabel: '关闭地点选择',
+            upText: '← 返回上级',
+            confirmText: '✓ 选这里',
+            hintText: '点击卡片上的地点，再按「选这里」',
+            emptyText: '这里没有可继续进入的地点',
+            parentSubText: '进入此区域 →',
+            showClear: allowClear,
+            clearText: '清空（不变）',
+            resolvePath: (scene) => resolveScenePath(scene),
+            onConfirm: (sceneId) => writeScheduleSceneLocation(field, sceneId),
+            onClear: () => writeScheduleSceneLocation(field, '')
+        });
+    }
+
+    function bindSceneModalLocationPickers(rootEl) {
+        if (!rootEl || rootEl.dataset.scenePickerBound) return;
+        rootEl.dataset.scenePickerBound = '1';
+        rootEl.addEventListener('click', (e) => {
+            const pickBtn = e.target.closest('[data-action="pickSceneLocation"]');
+            if (!pickBtn || !rootEl.contains(pickBtn)) return;
+            e.preventDefault();
+            openScheduleScenePicker(pickBtn);
+        });
+    }
+
     function renderScheduleBaseGrid() {
         const tbody = document.querySelector('#scheduleTable tbody');
         if (!tbody) return;
@@ -376,10 +622,17 @@ function buildSceneOptionsGrouped() {
                         <div style="font-size: 11px; color: var(--text-secondary);">索引 ${i}</div>
                     </td>
                     <td>
-                        <select class="form-select schedule-location" style="min-width: 140px;">
-                            <option value="">请选择场景...</option>
-                            ${sceneOptions}
-                        </select>
+                        <div class="scene-location-field" data-scene-location-field="base" data-scene-location-empty="未选择地点">
+                            <div class="scene-location-card">
+                                <div class="scene-location-name is-empty">未选择地点</div>
+                                <div class="scene-location-path" style="display:none;"></div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-secondary scene-location-pick" data-action="pickSceneLocation" title="选择地点" aria-label="选择地点">🗺 选择地点</button>
+                            <select class="form-select schedule-location scene-location-native" style="display:none;" aria-hidden="true" tabindex="-1">
+                                <option value="">请选择场景...</option>
+                                ${sceneOptions}
+                            </select>
+                        </div>
                     </td>
                     <td><input type="text" class="form-input schedule-activity" value="${escapeHtml(hd.activity || '')}" placeholder="活动描述" style="width: 120px;"></td>
                     <td>
@@ -401,6 +654,7 @@ function buildSceneOptionsGrouped() {
                 if (sel) sel.value = hd.location;
             }
         });
+        refreshAllSceneLocationDisplays(tbody);
     }
 
     // ===== 特殊日程编辑器 =====
@@ -425,8 +679,8 @@ function buildSceneOptionsGrouped() {
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
                     <div style="font-weight:600;color:#818cf8;">${escapeHtml(s.name || `特殊日程 ${idx + 1}`)}</div>
                     <div style="display:flex;gap:8px;">
-                        <button class="btn btn-sm btn-secondary" data-action="editSpecialSchedule" data-schedule-idx="${idx}">编辑</button>
-                        <button class="btn btn-sm btn-danger" data-action="deleteSpecialSchedule" data-schedule-idx="${idx}">删除</button>
+                        <button type="button" class="btn btn-sm btn-secondary" data-action="editSpecialSchedule" data-schedule-idx="${idx}" title="编辑特殊日程：${escapeAttr(s.name || `特殊日程 ${idx + 1}`)}" aria-label="编辑特殊日程">编辑</button>
+                        <button type="button" class="btn btn-sm btn-danger" data-action="deleteSpecialSchedule" data-schedule-idx="${idx}" title="删除特殊日程：${escapeAttr(s.name || `特殊日程 ${idx + 1}`)}" aria-label="删除特殊日程">删除</button>
                     </div>
                 </div>
                 <div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">
@@ -452,6 +706,7 @@ function buildSceneOptionsGrouped() {
         });
         editingScheduleData.specialSchedules = specials;
         renderSpecialSchedules();
+        setScheduleDirty(true);
         editSpecialSchedule(specials.length - 1);
     }
 
@@ -471,7 +726,16 @@ function buildSceneOptionsGrouped() {
             overrideHtml += `
                 <tr data-special-hour="${i}">
                     <td>${hourName}</td>
-                    <td><select class="form-select special-loc" style="min-width:120px;"><option value="">不变</option>${sceneOptions}</select></td>
+                    <td>
+                        <div class="scene-location-field" data-scene-location-field="override" data-scene-location-empty="不变" data-scene-location-allow-clear="true">
+                            <div class="scene-location-card">
+                                <div class="scene-location-name is-empty">不变</div>
+                                <div class="scene-location-path" style="display:none;"></div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-secondary scene-location-pick" data-action="pickSceneLocation" title="选择地点" aria-label="选择地点">🗺 选择地点</button>
+                            <select class="form-select special-loc scene-location-native" style="display:none;" aria-hidden="true" tabindex="-1"><option value="">不变</option>${sceneOptions}</select>
+                        </div>
+                    </td>
                     <td><input type="text" class="form-input special-act" value="${escapeHtml(ov.activity || '')}" placeholder="不变" style="width:100px;"></td>
                     <td>
                         <select class="form-select special-interact" style="width:110px;">
@@ -495,6 +759,7 @@ function buildSceneOptionsGrouped() {
                     row.querySelector('.special-loc').value = ov.location;
                 }
             }
+            refreshAllSceneLocationDisplays(document.getElementById('specialScheduleModalOverlay'));
         }, 0);
 
         const modalHtml = `
@@ -538,13 +803,14 @@ function buildSceneOptionsGrouped() {
         `;
 
         if (typeof ModalManager !== 'undefined') {
-            ModalManager.open({
+            const openedModal = ModalManager.open({
                 id: 'specialScheduleModalOverlay',
                 html: modalHtml,
                 size: 'lg',
                 context: { idx },
                 onSave: ({ idx }) => saveSpecialSchedule(idx)
             });
+            if (openedModal && openedModal.content) bindSceneModalLocationPickers(openedModal.content);
         } else {
             console.warn('[TimeSpace] ModalManager 未加载，无法打开特殊日程对话框');
         }
@@ -597,15 +863,20 @@ function buildSceneOptionsGrouped() {
             priority
         };
 
+        setScheduleDirty(true);
         closeSpecialScheduleModal();
         renderSpecialSchedules();
         showTsToast('特殊日程已更新，保存后生效', 'success');
     }
 
     function deleteSpecialSchedule(idx) {
-        if (!confirm('确定删除这条特殊日程吗？')) return;
+        const special = editingScheduleData?.specialSchedules?.[idx];
+        if (!special) return;
+        const name = special.name || `特殊日程 ${idx + 1}`;
+        if (!confirm(`确定删除特殊日程「${name}」吗？`)) return;
         editingScheduleData.specialSchedules.splice(idx, 1);
         renderSpecialSchedules();
+        setScheduleDirty(true);
     }
 
     // ===== 创作者锁定编辑器 =====
@@ -630,8 +901,8 @@ function buildSceneOptionsGrouped() {
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                     <div style="font-weight:600;color:#e74c3c;">📅 ${escapeHtml(lock.date || '')} · ${(lock.hours || []).map(h => `时辰${h}`).join(', ')}</div>
                     <div style="display:flex;gap:8px;">
-                        <button class="btn btn-sm btn-secondary" data-action="editCreatorLock" data-lock-idx="${idx}">编辑</button>
-                        <button class="btn btn-sm btn-danger" data-action="deleteCreatorLock" data-lock-idx="${idx}">删除</button>
+                        <button type="button" class="btn btn-sm btn-secondary" data-action="editCreatorLock" data-lock-idx="${idx}" title="编辑锁定：${escapeAttr(lock.date || '未填日期')}" aria-label="编辑创作者锁定">编辑</button>
+                        <button type="button" class="btn btn-sm btn-danger" data-action="deleteCreatorLock" data-lock-idx="${idx}" title="删除锁定：${escapeAttr(lock.date || '未填日期')}" aria-label="删除创作者锁定">删除</button>
                     </div>
                 </div>
                 <div style="font-size:13px;color:var(--text-secondary);">${escapeHtml(lock.reason || '无原因')}</div>
@@ -644,6 +915,7 @@ function buildSceneOptionsGrouped() {
         locks.push({ date: '', hours: [], reason: '' });
         editingScheduleData.creatorLocks = locks;
         renderCreatorLocks();
+        setScheduleDirty(true);
         editCreatorLock(locks.length - 1);
     }
 
@@ -726,15 +998,20 @@ function buildSceneOptionsGrouped() {
         }
 
         locks[idx] = { date, hours, reason };
+        setScheduleDirty(true);
         closeCreatorLockModal();
         renderCreatorLocks();
         showTsToast('创作者锁定已更新，保存后生效', 'success');
     }
 
     function deleteCreatorLock(idx) {
-        if (!confirm('确定删除这条锁定记录吗？')) return;
+        const lock = editingScheduleData?.creatorLocks?.[idx];
+        if (!lock) return;
+        const label = `${lock.date || '未填日期'}${lock.reason ? ' · ' + lock.reason : ''}`;
+        if (!confirm(`确定删除锁定记录「${label}」吗？`)) return;
         editingScheduleData.creatorLocks.splice(idx, 1);
         renderCreatorLocks();
+        setScheduleDirty(true);
     }
 
     // ===== 关系动态编辑器 =====
@@ -763,8 +1040,8 @@ function buildSceneOptionsGrouped() {
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                         <div style="font-weight:600;color:#34d399;">${escapeHtml(key)} · 阈值 ${mod.threshold || 0}</div>
                         <div style="display:flex;gap:8px;">
-                            <button class="btn btn-sm btn-secondary" data-action="editRelationshipModifier" data-rel-key="${key}">编辑</button>
-                            <button class="btn btn-sm btn-danger" data-action="deleteRelationshipModifier" data-rel-key="${key}">删除</button>
+                            <button type="button" class="btn btn-sm btn-secondary" data-action="editRelationshipModifier" data-rel-key="${escapeAttr(key)}" title="编辑关系动态：${escapeAttr(key)}" aria-label="编辑关系动态">编辑</button>
+                            <button type="button" class="btn btn-sm btn-danger" data-action="deleteRelationshipModifier" data-rel-key="${escapeAttr(key)}" title="删除关系动态：${escapeAttr(key)}" aria-label="删除关系动态">删除</button>
                         </div>
                     </div>
                     <div style="font-size:13px;color:var(--text-secondary);">覆盖时辰: ${hourCount} 个</div>
@@ -781,6 +1058,7 @@ function buildSceneOptionsGrouped() {
             threshold: 70,
             modifier: {}
         };
+        setScheduleDirty(true);
         renderRelationshipModifiers();
         editRelationshipModifier(type);
     }
@@ -800,7 +1078,16 @@ function buildSceneOptionsGrouped() {
             modifierHtml += `
                 <tr data-rel-hour="${i}">
                     <td>${hourName}</td>
-                    <td><select class="form-select rel-loc" style="min-width:120px;"><option value="">不变</option>${sceneOptions}</select></td>
+                    <td>
+                        <div class="scene-location-field" data-scene-location-field="override" data-scene-location-empty="不变" data-scene-location-allow-clear="true">
+                            <div class="scene-location-card">
+                                <div class="scene-location-name is-empty">不变</div>
+                                <div class="scene-location-path" style="display:none;"></div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-secondary scene-location-pick" data-action="pickSceneLocation" title="选择地点" aria-label="选择地点">🗺 选择地点</button>
+                            <select class="form-select rel-loc scene-location-native" style="display:none;" aria-hidden="true" tabindex="-1"><option value="">不变</option>${sceneOptions}</select>
+                        </div>
+                    </td>
                     <td><input type="text" class="form-input rel-act" value="${escapeHtml(ov.activity || '')}" placeholder="不变" style="width:100px;"></td>
                     <td>
                         <select class="form-select rel-interact" style="width:110px;">
@@ -823,6 +1110,7 @@ function buildSceneOptionsGrouped() {
                     row.querySelector('.rel-loc').value = ov.location;
                 }
             }
+            refreshAllSceneLocationDisplays(document.getElementById('relationshipModalOverlay'));
         }, 0);
 
         const modalHtml = `
@@ -853,13 +1141,14 @@ function buildSceneOptionsGrouped() {
         `;
 
         if (typeof ModalManager !== 'undefined') {
-            ModalManager.open({
+            const openedModal = ModalManager.open({
                 id: 'relationshipModalOverlay',
                 html: modalHtml,
                 size: 'lg',
                 context: { type },
                 onSave: ({ type }) => saveRelationshipModifier(type)
             });
+            if (openedModal && openedModal.content) bindSceneModalLocationPickers(openedModal.content);
         } else {
             console.warn('[TimeSpace] ModalManager 未加载，无法打开关系动态对话框');
         }
@@ -902,20 +1191,59 @@ function buildSceneOptionsGrouped() {
         }
 
         editingScheduleData.relationshipModifiers[type] = { threshold, modifier };
+        setScheduleDirty(true);
         closeRelationshipModal();
         renderRelationshipModifiers();
         showTsToast('关系动态已更新，保存后生效', 'success');
     }
 
     function deleteRelationshipModifier(type) {
-        if (!confirm(`确定删除关系动态 "${type}" 吗？`)) return;
+        const modifier = editingScheduleData?.relationshipModifiers?.[type];
+        if (!modifier) return;
+        const threshold = modifier.threshold != null ? modifier.threshold : 0;
+        if (!confirm(`确定删除关系动态「${type}」（阈值 ${threshold}）吗？`)) return;
         delete editingScheduleData.relationshipModifiers[type];
         renderRelationshipModifiers();
+        setScheduleDirty(true);
     }
 
     // ===== 日程统一保存 =====
+    // B2（2026-12-30）：保存前轻校验——对明显破坏给出提示（确认后仍可保存，不阻断合理输入）
+    function collectUnknownSceneLocations(data) {
+        if (!Array.isArray(scenesData) || scenesData.length === 0) return [];
+        const known = new Set(scenesData.map(scene => scene.sceneId).filter(Boolean));
+        const unknown = new Set();
+        const checkHourData = (hourData) => {
+            const loc = hourData && hourData.location;
+            if (loc && !known.has(loc)) unknown.add(loc);
+        };
+        Object.values(data.baseSchedule || {}).forEach(checkHourData);
+        (data.specialSchedules || []).forEach(s => Object.values(s && s.override || {}).forEach(checkHourData));
+        Object.values(data.relationshipModifiers || {}).forEach(m => Object.values(m && m.modifier || {}).forEach(checkHourData));
+        return Array.from(unknown);
+    }
+
+    function validateScheduleBeforeSave(data) {
+        const issues = [];
+        const unknownLocations = collectUnknownSceneLocations(data);
+        if (unknownLocations.length) {
+            issues.push(`以下位置引用了不在当前场景列表中的场景：${unknownLocations.join('、')}`);
+        }
+        const incompleteLocks = (data.creatorLocks || []).filter(lock =>
+            !lock || !String(lock.date || '').trim() || !(Array.isArray(lock.hours) && lock.hours.length));
+        if (incompleteLocks.length) {
+            issues.push(`有 ${incompleteLocks.length} 条创作者锁定缺少日期或时辰`);
+        }
+        const unnamedSpecials = (data.specialSchedules || []).filter(s => !s || !String(s.name || '').trim());
+        if (unnamedSpecials.length) {
+            issues.push(`有 ${unnamedSpecials.length} 条特殊日程未填写名称`);
+        }
+        return issues;
+    }
+
     async function saveScheduleConfig() {
         syncState();
+        if (scheduleSaving) return;
         if (!tsGameId) {
             showTsToast('请先保存游戏后再配置日程', 'error');
             return;
@@ -925,7 +1253,7 @@ function buildSceneOptionsGrouped() {
             return;
         }
 
-        const charName = charactersList.find(c => (c._id || c.id) === currentScheduleCharacterId)?.name || '';
+        const charName = findCharacterById(currentScheduleCharacterId)?.name || editingScheduleData?.characterName || '';
         const baseSchedule = {};
         const hoursPerDay = calendarData?.timeUnits?.hour?.hoursPerDay || 12;
 
@@ -954,19 +1282,37 @@ function buildSceneOptionsGrouped() {
             relationshipModifiers: editingScheduleData?.relationshipModifiers || {}
         };
 
+        const issues = validateScheduleBeforeSave(data);
+        if (issues.length) {
+            const ok = confirm('保存前请留意：\n· ' + issues.join('\n· ') + '\n\n仍要保存吗？');
+            if (!ok) return;
+        }
+
+        scheduleSaving = true;
         try {
-            const effectiveSaveId = scheduleSaveIsolation ? getCurrentSaveId() : null;
-            const result = await getTimeSpaceAPI().saveSchedule(currentScheduleCharacterId, tsGameId, effectiveSaveId, data);
-            if (result.success) {
+            const result = await getTimeSpaceAPI().saveSchedule(currentScheduleCharacterId, tsGameId, null, data);
+            if (result && result.success) {
                 showTsToast(result.message || '角色日程已保存', 'success');
-                editingScheduleData = result.data;
+                const saved = (result.data && typeof result.data === 'object') ? result.data : {};
+                editingScheduleData = {
+                    ...editingScheduleData,
+                    ...saved,
+                    baseSchedule: saved.baseSchedule || data.baseSchedule,
+                    specialSchedules: Array.isArray(saved.specialSchedules) ? saved.specialSchedules : data.specialSchedules,
+                    creatorLocks: Array.isArray(saved.creatorLocks) ? saved.creatorLocks : data.creatorLocks,
+                    relationshipModifiers: saved.relationshipModifiers || data.relationshipModifiers
+                };
                 setScheduleDirty(false);
+                updateCurrentCharacterLabel();
+                renderCharacterList();
             } else {
-                showTsToast(result.message || '保存失败', 'error');
+                showTsToast((result && result.message) || '保存失败', 'error');
             }
         } catch (err) {
             console.error('[TimeSpace] Save schedule error:', err);
             showTsToast('保存失败：' + (err.message || '网络错误'), 'error');
+        } finally {
+            scheduleSaving = false;
         }
     }
 
@@ -976,26 +1322,29 @@ function buildSceneOptionsGrouped() {
             showTsToast('请先选择角色', 'warning');
             return;
         }
-        const charName = charactersList.find(c => (c._id || c.id) === currentScheduleCharacterId)?.name || '该角色';
-        if (!confirm(`确定要删除 ${charName} 的日程配置吗？此操作不可撤销。`)) return;
+        const charName = findCharacterById(currentScheduleCharacterId)?.name || editingScheduleData?.characterName || '该角色';
+        if (!confirm(`确定要删除角色「${charName}」的日程配置吗？此操作不可撤销。`)) return;
         try {
-            const effectiveSaveId = scheduleSaveIsolation ? getCurrentSaveId() : null;
-            const result = await getTimeSpaceAPI().deleteSchedule(currentScheduleCharacterId, tsGameId, effectiveSaveId);
-            if (result.success) {
+            const result = await getTimeSpaceAPI().deleteSchedule(currentScheduleCharacterId, tsGameId, null);
+            if (result && result.success) {
                 showTsToast('角色日程已删除', 'success');
                 editingScheduleData = null;
                 currentScheduleCharacterId = null;
-                const select = document.getElementById('scheduleCharacterSelect');
-                if (select) select.value = '';
                 const deleteBtn = document.getElementById('deleteScheduleBtn');
                 if (deleteBtn) deleteBtn.style.display = 'none';
                 renderScheduleBaseGrid();
                 renderSpecialSchedules();
                 renderCreatorLocks();
                 renderRelationshipModifiers();
+                const container = document.getElementById('scheduleEditorContainer');
+                if (container) container.style.display = 'none';
+                const emptyState = document.getElementById('scheduleEmptyState');
+                if (emptyState) emptyState.style.display = 'block';
                 setScheduleDirty(false);
+                updateCurrentCharacterLabel();
+                renderCharacterList();
             } else {
-                showTsToast(result.message || '删除失败', 'error');
+                showTsToast((result && result.message) || '删除失败', 'error');
             }
         } catch (err) {
             console.error('[TimeSpace] Delete schedule error:', err);
@@ -1083,11 +1432,11 @@ function buildSceneOptionsGrouped() {
                 }
                 const templateId = selected.value;
                 const mode = document.getElementById('templateApplyMode')?.value || 'fill_empty';
-                const effectiveSaveId = scheduleSaveIsolation ? getCurrentSaveId() : null;
-
+                const effectiveSaveId = null; // 按存档隔离日程未启用（Q-B2）
+                const targetName = findCharacterById(currentScheduleCharacterId)?.name || '';
                 const confirmMsg = mode === 'overwrite'
-                    ? '覆盖模式将替换该角色所有时辰的现有日程，确定继续？'
-                    : `确认应用模板到角色？`;
+                    ? `覆盖模式将替换角色「${targetName}」所有时辰的现有日程，确定继续？`
+                    : `确认应用模板到角色「${targetName}」？`;
                 if (!confirm(confirmMsg)) return;
 
                 try {
@@ -1121,33 +1470,35 @@ function buildSceneOptionsGrouped() {
 
     // ==================== 事件绑定 ====================
     function bindScheduleEditorEvents() {
-        // 日程角色选择
-        const scheduleCharacterSelect = document.getElementById('scheduleCharacterSelect');
-        if (scheduleCharacterSelect) {
-            scheduleCharacterSelect.addEventListener('change', (e) => {
-                const nextCharacterId = e.target.value;
-                // 无变化（或重复绑定）时不重复加载
-                if (nextCharacterId === currentScheduleCharacterId) return;
-                // A1-3（2026-12-26）：切换角色前如存在未保存修改先确认
-                if (scheduleDirty) {
-                    const ok = confirm('当前角色日程有未保存的修改，切换角色将丢失这些修改。确定继续吗？');
-                    if (!ok) {
-                        e.target.value = currentScheduleCharacterId || '';
-                        return;
-                    }
-                    setScheduleDirty(false);
+        // B2（2026-12-30）：角色搜索 + 可扫列表（替代裸下拉）
+        const scheduleCharacterSearch = document.getElementById('scheduleCharacterSearch');
+        if (scheduleCharacterSearch && !scheduleCharacterSearch.dataset.bound) {
+            scheduleCharacterSearch.dataset.bound = '1';
+            scheduleCharacterSearch.addEventListener('input', () => renderCharacterList());
+        }
+        const scheduleCharacterSearchClear = document.getElementById('scheduleCharacterSearchClear');
+        if (scheduleCharacterSearchClear && !scheduleCharacterSearchClear.dataset.bound) {
+            scheduleCharacterSearchClear.dataset.bound = '1';
+            scheduleCharacterSearchClear.addEventListener('click', () => {
+                const input = document.getElementById('scheduleCharacterSearch');
+                if (input) {
+                    input.value = '';
+                    input.focus();
                 }
-                onScheduleCharacterChange(nextCharacterId);
+                renderCharacterList();
+            });
+        }
+        const scheduleCharacterList = document.getElementById('scheduleCharacterList');
+        if (scheduleCharacterList && !scheduleCharacterList.dataset.selectBound) {
+            scheduleCharacterList.dataset.selectBound = '1';
+            scheduleCharacterList.addEventListener('click', (e) => {
+                const item = e.target.closest('[data-character-id]');
+                if (!item) return;
+                handleScheduleCharacterSelect(item.dataset.characterId || '');
             });
         }
 
-        // 日程存档隔离切换
-        const scheduleSaveIsolationToggle = document.getElementById('scheduleSaveIsolationToggle');
-        if (scheduleSaveIsolationToggle) {
-            scheduleSaveIsolationToggle.addEventListener('change', (e) => {
-                onScheduleIsolationChange(e.target.checked);
-            });
-        }
+        // 日程存档隔离开关：Q-B2 定音保持隐藏并标明未启用，不绑定失效死代码路径，不碰后端
 
         // 日程编辑器内部事件委托
         const scheduleEditorInner = document.getElementById('scheduleEditorInner');
@@ -1163,7 +1514,9 @@ function buildSceneOptionsGrouped() {
                 scheduleEditorInner.addEventListener('input', markDirtyOnEdit);
                 scheduleEditorInner.addEventListener('change', markDirtyOnEdit);
             }
-            scheduleEditorInner.addEventListener('click', (e) => {
+            if (!scheduleEditorInner.dataset.tsClickBound) {
+                scheduleEditorInner.dataset.tsClickBound = '1';
+                scheduleEditorInner.addEventListener('click', (e) => {
                 // 子 Tab 切换
                 const tabBtn = e.target.closest('[data-schedule-tab]');
                 if (tabBtn && typeof switchScheduleSubTab === 'function') {
@@ -1174,14 +1527,14 @@ function buildSceneOptionsGrouped() {
                 const actionBtn = e.target.closest('[data-action]');
                 if (!actionBtn) return;
                 const action = actionBtn.dataset.action;
+                // B2（2026-12-30）：不再「一点即标脏」——删除/编辑确认与标脏时机由各动作自身负责
+                // （删除先 confirm，取消既不改数据也不标脏；确认删除/保存弹窗后才标脏）
 
-                // A1-3（2026-12-26）：增删改特殊日程/锁定/关系动态即视为有未保存修改
-                if (action === 'addSpecialSchedule' || action === 'addCreatorLock' || action === 'addRelationshipModifier' ||
-                    action === 'deleteSpecialSchedule' || action === 'deleteCreatorLock' || action === 'deleteRelationshipModifier' ||
-                    action === 'editSpecialSchedule' || action === 'editCreatorLock' || action === 'editRelationshipModifier') {
-                    setScheduleDirty(true);
+                if (action === 'pickSceneLocation') {
+                    const pickField = actionBtn.closest('.scene-location-field');
+                    if (pickField && scheduleEditorInner.contains(pickField)) openScheduleScenePicker(actionBtn);
+                    return;
                 }
-
                 if (action === 'saveScheduleConfig' && typeof saveScheduleConfig === 'function') {
                     saveScheduleConfig();
                     return;
@@ -1238,7 +1591,8 @@ function buildSceneOptionsGrouped() {
                     if (key) deleteRelationshipModifier(key);
                     return;
                 }
-            });
+                });
+            }
         }
     }
 
@@ -1247,7 +1601,6 @@ function buildSceneOptionsGrouped() {
     window.switchScheduleSubTab = switchScheduleSubTab;
     window.loadCharactersForSchedule = loadCharactersForSchedule;
     window.onScheduleCharacterChange = onScheduleCharacterChange;
-    window.onScheduleIsolationChange = onScheduleIsolationChange;
     window.saveScheduleConfig = saveScheduleConfig;
     window.deleteCurrentSchedule = deleteCurrentSchedule;
     window.applyScheduleTemplate = applyScheduleTemplate;
@@ -1259,7 +1612,6 @@ function buildSceneOptionsGrouped() {
         switchScheduleSubTab,
         loadCharactersForSchedule,
         onScheduleCharacterChange,
-        onScheduleIsolationChange,
         saveScheduleConfig,
         deleteCurrentSchedule,
         applyScheduleTemplate,

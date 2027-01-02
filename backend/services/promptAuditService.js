@@ -61,7 +61,12 @@ const SENTINEL_RULES = {
     { id: 'S-08', name: '八字', anchor: '【先天八字】', level: 'O' },
     { id: 'S-09', name: '核心记忆', anchor: '【核心记忆】', level: 'O' },
     { id: 'S-10', name: '角色感知', anchor: '【角色感知】', level: 'M' },
-    { id: 'S-11', name: '独白', anchor: '  内心：', level: 'C', cond: 'hasAnyMoodHint' },
+    // ★2027-01-01 修复 V2 静态假红：V2 契约（导演含 6.7 内心不互通条款）撤「内心：」改「欲言：」，门为「有合法 draft」而非 moodHint。
+    //   保留 V1 主锚与主 cond 供 EMERGENCE_CONTRACT_V2=off 回退与历史离线重放逐字旧判；altVariant 由 audit() 按 prompt 文本特征自动选用。
+    {
+      id: 'S-11', name: '独白', anchor: '  内心：', level: 'C', cond: 'hasAnyMoodHint',
+      altVariant: { marker: '6.7 内心不互通与台词归属', anchor: '  欲言：', cond: 'hasAnyScriptDraft' }
+    },
     { id: 'S-12', name: '跨角色共鸣', anchor: '【跨角色共鸣】', level: 'C', cond: 'hasCrossResonance' },
     { id: 'S-13', name: '冷层场景记忆', anchor: '【冷层场景记忆】', level: 'C', cond: 'hasColdMemory' },
     { id: 'S-14', name: '玩家输入', anchor: '【玩家输入】', level: 'M' },
@@ -83,7 +88,11 @@ const SENTINEL_RULES = {
     // TD-P3P2 工序 P3-2（2026-08-10 雷定音）：contentMin 实内容校验——
     // 锚点「此刻：」为行内锚点（contentInline），只查存在性会放过「此刻：」空壳，
     // 与 U-03 场景段同模式补实内容下限（防 AI 输出变体 length=3 异常空壳过关）。
-    { id: 'S-21', name: '角色实时感知', anchor: '此刻：', level: 'C', cond: 'hasAnyThoughts', contentMin: 10, contentInline: true },
+    // ★2027-01-01 同 S-11：V2 下角色 thoughts.present 以「神态：」渲染（原「此刻：」仅 V1 渲染），门与 V2 渲染门逐字同构（hasAnyScriptPresent）。
+    {
+      id: 'S-21', name: '角色实时感知', anchor: '此刻：', level: 'C', cond: 'hasAnyThoughts', contentMin: 10, contentInline: true,
+      altVariant: { marker: '6.7 内心不互通与台词归属', anchor: '  神态：', cond: 'hasAnyScriptPresent' }
+    },
     // 2026-08-12：SPRINT-39-CONDBEAD 辰珠记忆三件套（TD-P39P2 双链路渲染验收）
     // 她的记忆（导演）：分层渲染（辰珠→日/月/年珠），slice(0,5) 裁剪。
     // 只做存在性检查（C 级）——导演格式「她的记忆：」为空标题行、条目在后续 `  - [卦]...` 行，
@@ -350,7 +359,12 @@ class PromptAuditService {
       };
     }
 
-    for (const rule of rules) {
+    for (const ruleDef of rules) {
+      // 规则变体（如导演 V1/V2 契约段名演进）：最终 prompt 含变体 marker 时以 altVariant 覆盖 anchor/cond 等字段；
+      // 纯审计判定层映射，不修改传入 prompt 一个字节，未声明 altVariant 的规则行为零变化。
+      const rule = (ruleDef.altVariant && ruleDef.altVariant.marker && prompt.includes(ruleDef.altVariant.marker))
+        ? { ...ruleDef, ...ruleDef.altVariant }
+        : ruleDef;
       // ★A-27：显式退役规则不参与“条件满足即缺段”的误报；保留一条 skipped 可见记录。
       if (rule.retired) {
         sentinels.push({

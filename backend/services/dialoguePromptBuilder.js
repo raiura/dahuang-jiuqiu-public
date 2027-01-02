@@ -828,9 +828,9 @@ class DialoguePromptBuilder {
           if (stayPrompt && stayPrompt.isSealRound === true) {
             const originNotice = StayMarker.buildSealOriginNotice(stayPrompt);
             if (originNotice) parts.push(originNotice);
-            // V-28b：收束轮不再要 STAY 块；只有独立判定成功才注素材 +【去留·已定】。
+            // V-28b：收束轮不再要 STAY 块；只有独立判定成功才注【去留·已定】。
+            // ★甲案第 2 件：`material` 素材原文只给判定器，不再同推正文（防未核实地名侧漏导演，与导演 V2 同源）。
             if (stayPrompt.fact) {
-              if (stayPrompt.material) parts.push(stayPrompt.material);
               parts.push(stayPrompt.fact);
             }
           }
@@ -1196,8 +1196,8 @@ class DialoguePromptBuilder {
         if (stayPrompt && stayPrompt.isSealRound === true) {
           const originNotice = StayMarker.buildSealOriginNotice(stayPrompt);
           if (originNotice) parts.push(originNotice);
+          // ★甲案第 2 件：`material` 素材原文只给判定器，不再同推正文（与导演 V2 / 单人支同源）。
           if (stayPrompt.fact) {
-            if (stayPrompt.material) parts.push(stayPrompt.material);
             parts.push(stayPrompt.fact);
           }
         }

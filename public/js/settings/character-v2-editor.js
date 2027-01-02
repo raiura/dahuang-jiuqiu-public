@@ -175,7 +175,7 @@ window.openCharacterModal = function(characterId) {
     s.selectedUpperTrigram = '坎'; s.selectedLowerTrigram = '坎';
 
     const v2Fields = {
-        charDescription:'', charScenario:'', charFirstMessage:'', charFaction:'', charLocation:'', charImportance:'auto',
+        charDescription:'', charScenario:'', charFirstMessage:'', charFaction:'', charLocation:'', charImportance:'auto', charShowOnWorldMap:'',
         charExampleStyle:'', charLinkMode:'MANUAL', charNoteContent:'', charNoteDepth:'0',
         charNoteFrequency:'1', charNoteRole:'system', charPostHistoryEnabled:false, charPostHistory:''
     };
@@ -263,6 +263,12 @@ function populateCharacterFormV2(char) {
         if (impEl) impEl.value = char.core.worldConnection?.importance || 'auto';
     } else {
         var locEl = document.getElementById('charLocation'); if (locEl) locEl.value = char.location || '';
+    }
+    // TD-20261230-MAP-CHARACTER-LAYER-2：大地图头像显示三态回显（严格 === true / === false；未设置/null/缺键/非布尔 → 空串=跟随默认）
+    var sowmEl = document.getElementById('charShowOnWorldMap');
+    if (sowmEl) {
+        var sowmRaw = char.core?.worldConnection?.showOnWorldMap;
+        sowmEl.value = sowmRaw === true ? 'true' : sowmRaw === false ? 'false' : '';
     }
     // TD-FACTION-P2：势力下拉填充+回显（实体 factionId 优先 → legacy 字符串按名匹配 → 散修）
     fcEdPopulateFactionSelect(fcEdResolveSelectValue(char));
@@ -414,11 +420,17 @@ window.saveCharacter = async function() {
     // TD-FACTION-P2：势力下拉读值（双写：factionId/factionRole 实体引用 + worldConnection.faction 字符串保【所属】prompt）
     const fcSel2 = fcEdReadSelection(existingChar);
     // FACTION-T18：rank 保留既有（数据回填脚本写入，编辑器不重写；缺失由后端 Schema 默认 outsider），importance 读下拉
+    // TD-20261230-MAP-CHARACTER-LAYER-2：大地图头像显示三态写入——'true'→true、'false'→false、空串（默认）→null。
+    //   批1 ensureV2Structure 仅显式布尔才写键；空态发 null 使批存（POST /characters/batch，不先 deepMerge）与
+    //   单条 PUT（deepMerge 覆盖旧值）都能真正清除键；绝不把未设置写成 false。
+    const sowmSel = _val('charShowOnWorldMap', '');
+    const showOnWorldMapValue = sowmSel === 'true' ? true : sowmSel === 'false' ? false : null;
     const coreWorld = {
         faction: fcSel2.factionName,
         location: _trim('charLocation'),
         rank: existingCore.worldConnection?.rank,
-        importance: _val('charImportance', 'auto')
+        importance: _val('charImportance', 'auto'),
+        showOnWorldMap: showOnWorldMapValue
     };
     // ★乙案 2026-11-12：favor/trust/mood 已按去数值化宪章退役，编辑器不再有 charFavor/charTrust 输入框。
     //   旧实现在字段缺失时 _int(id, 50) 会把旧值静默重置为 50 —— 这里必须保留既有值（发现的旧坑）。

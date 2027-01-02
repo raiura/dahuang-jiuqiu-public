@@ -33,10 +33,10 @@
 
 ## 当前发布
 
-- **公开发布**：**2026-12-29**（Gitee 本仓 Release，标签 `v2026.12.29`）。
-- **基线**：**2026-12-29 代码快照**，纳入 2026-12-28～12-29 对原阻断链路的治理；`appVersion 2.2.0`，`storyVersion 2026.12.29-alpha.1`。
-- **本版要点**：玩家身份按档隔离、信息传播来路与传闻边界、流式备份防 OOM、新档物化两段制；千目凝珠传音时序、四路原生召回、Y-B7 判爻与导演契约 V2；星落镇新增 9 个场景及配套日程迁移。故事数据由当前数据库只读重新导出，**场景 140 / 珠 11,415 / 图库导出 118 条（安装态 108 个图位）/ 10 势力**。详见 [RELEASE-NOTES-20261229.md](RELEASE-NOTES-20261229.md)。
-- **旧版保留**：`v2026.12.26` 的 Release、轻量包与 [旧发行说明](RELEASE-NOTES-20261226.md) 均保留，不覆盖。
+- **公开发布**：**2027-01-02**（Gitee 本仓 Release，标签 `v2027.01.02`）。
+- **基线**：**2027-01-02 代码快照**；`appVersion 2.2.0`，`storyVersion 2027.01.02-alpha.1`。
+- **本版要点**：时令/历法与日程编辑器重做、通用场景选择器、查看档下拉、角色名录容器、大地图角色层；玩家可自由输入结束语（≤80 字）并“结束并前往”；角色心境徽记、八表情与银霜 v3 立绘/表情接线、星落镇 9 个场景 CG；独白用名法与导演 V2 神态写台词约束；四层史书喂法 V2、名册在籍分层、关系珠对输入修复与向量默认 1024/401 熔断；象数 D1 命星默认出口与 decisionJudge 公共标签接入。故事数据由当前数据库只读重新导出：**场景 140 / 珠 11,418 / 图库导出 127 条（安装态 117 个图位）/ 10 势力**。详见 [RELEASE-NOTES-20270102.md](RELEASE-NOTES-20270102.md)。
+- **旧版保留**：`v2026.12.29`、`v2026.12.26` 的 Release、轻量包与旧发行说明（[12-29](RELEASE-NOTES-20261229.md)、[12-26](RELEASE-NOTES-20261226.md)）均保留，不覆盖。
 - **公开 Release 提供**：Windows **轻量便携包**（去 CG；故事与界面保留，图片走 PicGo 外链，需要联网）。
 - **完整离线便携包**（含本地 CG）**不随公开 Release 附件提供**。需要请联系作者，或加入 QQ 群 **132826396**；群内请勿发送 API Key、存档或 `config\local.env`。
 
@@ -46,7 +46,7 @@
 
 ## 普通用户怎么运行
 
-Windows 轻量便携包发布在本仓 [Releases](https://gitee.com/light40boy/dahuang-jiuqiu-public/releases/tag/v2026.12.29)；发布说明见 [RELEASE-NOTES-20261229.md](RELEASE-NOTES-20261229.md)（[English](RELEASE-NOTES-20261229.en.md)）。旧版 `v2026.12.26` 的 [发行说明](RELEASE-NOTES-20261226.md) 同时保留。下载并**完整解压**后运行：
+Windows 轻量便携包发布在本仓 [Releases](https://gitee.com/light40boy/dahuang-jiuqiu-public/releases/tag/v2027.01.02)；发布说明见 [RELEASE-NOTES-20270102.md](RELEASE-NOTES-20270102.md)（[English](RELEASE-NOTES-20270102.en.md)）。旧版 `v2026.12.29` / `v2026.12.26` 的发行说明（[12-29](RELEASE-NOTES-20261229.md)、[12-26](RELEASE-NOTES-20261226.md)）同时保留。下载并**完整解压**后运行：
 
 ```text
 start-dahuang.cmd
@@ -60,13 +60,13 @@ start-dahuang.cmd
 
 便携使用说明见 [packaging/说明.txt](packaging/说明.txt)；AI 密钥与模型配置见 [AI API 配置指南](AI-CONFIGURATION.md)（[English](AI-CONFIGURATION.en.md)）。
 
-## 从旧包升级（12-24 / 12-26 → 12-29，保留存档）
+## 从旧包升级（12-24 / 12-26 / 12-29 → 2027.01.02，保留存档）
 
 1. 先运行旧目录的 `stop-dahuang.cmd`，备份旧目录的 `data` 与 `config`。
 2. 把轻量包完整解压到一个**新的普通目录**。
 3. 把旧目录的 `data` **整个**复制到新目录，并把旧目录的 **`run\story-install.json`** 复制到新目录的同位置（它让新包走“升级导入”而不是全新首装）。
 4. 不要整目录覆盖新包的 `config`：保留新包的 `config\portable.json`；旧 `config\local.env` 可保留（其中是本机 JWT / 密钥）。
-5. 启动新包。首次启动会把故事数据升级到 `storyVersion 2026.12.29-alpha.1`，原先的存档与运行字段会保留。升级后从旧存档继续玩。
+5. 启动新包。首次启动会把故事数据升级到 `storyVersion 2027.01.02-alpha.1`，原先的存档与运行字段会保留。升级后从旧存档继续玩。
 6. **如果旧目录没有 `run\story-install.json`，请不要复制旧 `data`**，直接用全新解压的本包。
 7. 升级前保留旧目录，确认新包可用后再决定去留。
 
@@ -108,7 +108,7 @@ node packaging/check-public-requires.js
 | `data/world/` | 大荒九丘公开世界模板**快照（子集）**，不是完整运行库 |
 | 根目录 HTML | 山门、主界面、设置与编辑入口 |
 
-`data/world/` 包含公开的 2026-12-26 世界模板快照（1 游戏 / 31 角色 / 130 场景 / 7 世界书 / 10 角色日程 / 2 历法 / 116 图库记录（109 个唯一图片 URL）/ 3 应物 / **10 势力**）。其中 `factions.json` 于 2026-12-28 自当前 MongoDB 原始文档补入，其余文件保持 12-26 快照；它与 Release 便携包里的完整故事导出不是同一份数据。安装后的运行库来自本次 Release 包内故事（10 势力 / 11,415 珠 / 140 场景 / 32 角色 / 8 世界书 / 5 应物 / 28 日程 / 108 个图库图位；导出清单 118 条含同图别名）。本次故事新增 9 个星落镇场景；导出时已排除 1 条实测专用图库记录，避免其覆盖公开图库名。`data/world/` 快照未同步这些新增内容。本体数据说明见源码仓 `data/world/README.md`（[English](https://gitee.com/light40boy/dahuang-jiuqiu-public/blob/master/data/world/README.en.md)）；便携包内不含该目录。
+`data/world/` 包含公开的 2026-12-26 世界模板快照（1 游戏 / 31 角色 / 130 场景 / 7 世界书 / 10 角色日程 / 2 历法 / 116 图库记录（109 个唯一图片 URL）/ 3 应物 / **10 势力**）。其中 `factions.json` 于 2026-12-28 自当前 MongoDB 原始文档补入，其余文件保持 12-26 快照；它与 Release 便携包里的完整故事导出不是同一份数据。安装后的运行库来自本次 Release 包内故事（10 势力 / 11,418 珠 / 140 场景 / 32 角色 / 8 世界书 / 5 应物 / 28 日程 / 117 个图库图位；导出清单 127 条含同图别名）。本次故事更新了银霜 v3 立绘与八表情、9 个星落镇场景 CG 接线，并补 3 条陆苍雪潜龙珠（附 3 枚关系标签）；`data/world/` 快照未同步这些内容。本体数据说明见源码仓 `data/world/README.md`（[English](https://gitee.com/light40boy/dahuang-jiuqiu-public/blob/master/data/world/README.en.md)）；便携包内不含该目录。
 
 ## 公开边界与长期维护
 

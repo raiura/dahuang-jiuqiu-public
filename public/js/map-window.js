@@ -484,6 +484,10 @@ var MapWindow = {
         self.state.saveId = saveId || '';
         self.state.gameId = gameId;
 
+        // ★TD-20261231-UI-FINAL 批 2：顶栏「🌏 九丘总览」快捷回世界图按钮（addEventListener 绑定，无内联 onclick）
+        var worldBtn = document.getElementById('mapWorldBtn');
+        if (worldBtn) worldBtn.addEventListener('click', function() { self.switchView('world'); });
+
         // 检测 iframe 模式：隐藏原生关闭按钮和标题栏，由父页面控制
         if (window.self !== window.top) {
             var nativeCloseBtn = document.getElementById('mapCloseBtn');
@@ -543,6 +547,10 @@ var MapWindow = {
                 })
                 .catch(function() { /* 降级：旧 world 视图 */ });
 
+            // ★TD-20261230-MAP-CHARACTER-LAYER-3：角色层 init（懒取：进入 world 才取数）
+            if (window.MapCharacterLayer) MapCharacterLayer.init({ canvas: document.getElementById('mapCanvas'), gameId: self.state.gameId, saveId: self.state.saveId });
+            if (window.MapCharacterHints) MapCharacterHints.init({ canvas: document.getElementById('mapCanvas'), gameId: self.state.gameId, saveId: self.state.saveId });
+
             // 根据当前场景自动定位到最近的有意义的区域视图
             var currentSceneId = self.state.currentSceneId;
             if (currentSceneId) {
@@ -567,6 +575,8 @@ var MapWindow = {
             } else {
                 self.switchView('world');
             }
+            // ★批 2：开图取 1 次角色数据（落在城图/区域也取；world 已由 show() 发出则内部 no-op；切层复用缓存）
+            if (window.MapCharacterHints) MapCharacterHints.ensureLoaded('open');
             self.updateHeader();
 
             if (window.MapChannel) {
@@ -577,6 +587,7 @@ var MapWindow = {
                     self.updateHeader();
                     self.renderWeather();
                     self.renderCanvas();
+                    if (window.MapCharacterLayer) MapCharacterLayer.refresh('time-advanced');
                     // ── HJVP2.3 Z1 活链案（TD 定音栏 2 默认·修正 M5）：时辰推进后重拉场景列表（带新 hour），
                     // 节点小字/详情侧栏随后端 currentAtmosphere 快照翻新；失败静默保留现值（快照降级窗口）。
                     var hour = (self.state.worldTime && self.state.worldTime.hour);
@@ -607,6 +618,7 @@ var MapWindow = {
                     self.animateMovePath(fromId, payload.toSceneId);
                     self.updateHeader();
                     self.renderCanvas();
+                    if (window.MapCharacterLayer) MapCharacterLayer.refresh('scene-moved');
                 });
 
                 window.MapChannel.subscribe('celestial-updated', function(payload) {
@@ -637,6 +649,7 @@ var MapWindow = {
         this.state.currentView = view;
         this.state.currentRegionId = regionId;
         this.state.selectedNodeId = '';
+        this.updateWorldButton();
         this.renderCanvas();
         this.renderBackground();
         this.renderBreadcrumb();
@@ -696,6 +709,7 @@ var MapWindow = {
 
         // ★P2-γ-1：离开城市卡片层时清理（切 world/region、卡片/节点图互切）
         if (window.CityView && typeof window.CityView.close === 'function') window.CityView.close();
+        if (window.MapCharacterHints) MapCharacterHints.hide();
         var mapContainer = document.querySelector('.map-container');
         if (mapContainer) mapContainer.classList.remove('city-mode');
 
@@ -729,6 +743,7 @@ var MapWindow = {
                 flatToggle.style.display = (flatSidebar && flatSidebar.classList.contains('hidden')) ? 'block' : 'none';
                 canvas.appendChild(flatToggle);
                 self.refreshCanvasStyles();
+                if (window.MapCharacterLayer) MapCharacterLayer.show({ canvas: canvas, worldMap: self.state.worldMap, scenes: self.state.scenes });
                 return;
             }
         }
@@ -758,17 +773,27 @@ var MapWindow = {
                         children: cityChildren,
                         currentSceneId: self.state.currentSceneId
                     });
-                    if (opened) return;
+                    if (opened) {
+                        if (window.MapCharacterHints) MapCharacterHints.showCity({ canvas: canvas, scenes: self.state.scenes });
+                        if (window.MapCharacterLayer) MapCharacterLayer.hide();
+                        return;
+                    }
                 }
             }
 
             // 卡片视图：当前区域是终止层（isCutoff=true），用卡片网格替代地图连线
             if (regionScene && regionScene.isCutoff === true) {
                 self.renderCardGrid(nodes);
+                if (window.MapCharacterLayer) MapCharacterLayer.hide();
                 return;
             }
         }
 
+        if (window.MapCharacterLayer) MapCharacterLayer.hide();
+        // ★TD-20261231-UI-FINAL 批 1：区域节点图同平铺世界图范式——未选中节点时先收起左侧栏（空白占位常驻压节点）；
+        //   点节点 renderSidebar 会解除 hidden，下方 ☰ 按钮按 hidden 状态显隐可再展开。
+        var regionSidebar = document.getElementById('mapSidebar');
+        if (regionSidebar && !self.state.selectedNodeId) regionSidebar.classList.add('hidden');
         canvas.innerHTML = '';
         var toggleBtn = document.createElement('button');
         toggleBtn.id = 'sidebarToggleBtn';
@@ -792,6 +817,7 @@ var MapWindow = {
 
         self.renderConnections(nodes, cw, ch);
         self.renderLegend(nodes); // W-C1 C5-2：图例随画布重渲染（只重写 #mapLegend 自身 innerHTML，容器在 #mapCanvas 外不受重写影响）
+        if (self.state.currentView === 'region' && window.MapCharacterHints) MapCharacterHints.showRegion({ canvas: canvas, regionId: self.state.currentRegionId || '', scenes: self.state.scenes });
     },
 
     // ══ W-C1 C5 疆域图例（#mapLegend · map-footer 常驻条）═══════════════════════
@@ -1291,7 +1317,22 @@ var MapWindow = {
         var timeEl = document.getElementById('mapHeaderTime');
         var locEl = document.getElementById('mapHeaderLocation');
         if (timeEl) timeEl.textContent = '🗓️ ' + timeStr + ' | 🌤️ ' + (this.state.weather || '晴');
-        if (locEl) locEl.textContent = '📍 当前：' + (this.state.currentSceneId || '未知');
+        if (locEl) {
+            // ★TD-20261231-UI-FINAL 批 1：顶栏显示场景名（查 state.scenes；缺失回落原 sceneId），不再裸露原始 id 路径
+            var curId = this.state.currentSceneId || '';
+            var curScene = curId && this.state.scenes
+                ? this.state.scenes.find(function(s) { return s && s.sceneId === curId; })
+                : null;
+            var locName = (curScene && curScene.sceneName) ? curScene.sceneName : (curId || '未知');
+            locEl.textContent = '📍 当前：' + locName;
+        }
+    },
+
+    // ★TD-20261231-UI-FINAL 批 2：顶栏快捷回世界图按钮显隐（world 隐藏，非 world 显示）
+    updateWorldButton: function() {
+        var btn = document.getElementById('mapWorldBtn');
+        if (!btn) return;
+        btn.style.display = (this.state.currentView === 'world') ? 'none' : '';
     },
 
     renderBreadcrumb: function() {

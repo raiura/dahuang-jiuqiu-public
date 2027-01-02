@@ -3,17 +3,17 @@
  * 根据存档与世界状态更新顶部 HUD
  */
 
-import { state, setState, isSealingLocked, sealingWaitedMs, isDialogueOpen, hasHerInvitePending } from './state.js?v=84';
+import { state, setState, isSealingLocked, sealingWaitedMs, isDialogueOpen, hasHerInvitePending } from './state.js?v=91';
 // ★★V-25 W-2（TD-20261214-V25-INVITEFIX）：在场可邀判据**唯一实现** = `presentCharacters()`（movement-dialog 导出）；
 //   本文件「邀她同行」显隐直接复用，不自拼第二份"谁在场"（与 quick-actions 同纪律）。
-import { presentCharacters } from './movement-dialog.js?v=84';
+import { presentCharacters } from './movement-dialog.js?v=91';
 // ★2026-10-10（`TD-20261010-VOICE-TOKEN-UI`）：`getWorldState` / `getGameTime` **提为公共模块** ——
 //   ★本文件原有一份，而 `panels.js` / `time-axis.js` **各写了一遍逐字相同的实现**
 //     （`worldState.gameTime || worldState.time || {}`）⇒ ★按本仓「不重复实现」纪律收敛到一处。
-import { getWorldState, getGameTime } from './game-time.js?v=84';
-import { worldApi } from './api.js?v=84';
-import { updateTimeAxis } from './time-axis.js?v=84';
-import { refreshParticles, readQiConcentration } from './particle-background.js?v=84';
+import { getWorldState, getGameTime } from './game-time.js?v=91';
+import { worldApi } from './api.js?v=91';
+import { updateTimeAxis } from './time-axis.js?v=91';
+import { refreshParticles, readQiConcentration } from './particle-background.js?v=91';
 
 const ELEMENT_MAP = {
     wood: '木',
@@ -227,7 +227,7 @@ function maybeRestoreDialogueOnBoot() {
         return;
     }
     dialogueBootChecked = true;
-    import('./dialogue-service.js?v=84')
+    import('./dialogue-service.js?v=91')
         .then((m) => m.restoreActiveDialogueFromServer(state.saveId))
         .catch((e) => console.warn('[HUD] 恢复 open 对话失败（静默·逃生读口不阻断）:', e && e.message));
 }
@@ -245,7 +245,7 @@ function maybeRestoreSealingOnBoot() {
     if (sealingBootChecked) return;
     if (!state.save) return; // 存档尚未拉取 ⇒ 下次 updateHUD 再试（仍不新增请求）
     sealingBootChecked = true;
-    import('./dialogue-service.js?v=84')
+    import('./dialogue-service.js?v=91')
         .then(m => m.restoreSealingFromSave(state.save))
         .catch(e => console.warn('[HUD] 封珠锁刷新恢复失败（静默）:', e.message));
 }

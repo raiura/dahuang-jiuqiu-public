@@ -62,8 +62,34 @@ function _approxSuffix(d) {
   return '';
 }
 
+/**
+ * M2（主干治理总纲）：清洗源回溯展示文本——剥 `第N息`/`第N息（XX视角）` 机器壳，
+ * 仅将说话人行首标签 `玩家:`/`玩家：` 归一为 `playerName`（不替换正文里的「玩家」普通词）。
+ */
+function _cleanSourceExcerpt(raw, playerName = '') {
+  let s = String(raw || '').replace(/\s+/g, ' ').trim();
+  s = s.replace(/第\s*\d+\s*息(?:[（(][^）)]{0,20}视角[）)])?/g, ' ').replace(/\s+/g, ' ').trim();
+  const pn = String(playerName || '').trim();
+  if (pn) {
+    s = s.replace(/(^|\s)玩家\s*(?=[:：])/g, (m, p1) => `${p1}${pn}`);
+  }
+  return s;
+}
+
+/** M2：按句末标点整句截断，避免硬切 maxLen 切出半截词；无合适句末时以省略号明示节选 */
+function _truncateAtSentence(s, maxLen = 260) {
+  const str = String(s || '').trim();
+  if (str.length <= maxLen) return str;
+  const head = str.slice(0, maxLen);
+  const re = /[。！？!?…][」”’）)]?/g;
+  let m, lastEnd = 0;
+  while ((m = re.exec(head)) !== null) lastEnd = m.index + m[0].length;
+  if (lastEnd >= 60) return head.slice(0, lastEnd);
+  return head.trimEnd() + '…';
+}
+
 /** 计算接触日历锚文案（给演员/导演共用同一份硬事实：当面与传音分开给） */
-async function buildPlayerContactAnchor({ saveId, characterId, gameId, gameTime, playerCharId = '' }) {
+async function buildPlayerContactAnchor({ saveId, characterId, gameId, gameTime, playerCharId = '', playerName = '' } = {}) {
   const noneRet = { text: '', daysSince: null };
   if (!saveId || !characterId || !gameTime || gameTime.year == null || gameTime.month == null || gameTime.day == null) {
     return noneRet;
@@ -86,6 +112,8 @@ async function buildPlayerContactAnchor({ saveId, characterId, gameId, gameTime,
   const ff = (ctx && ctx.faceFact) || null;
   const vf = (ctx && ctx.voiceFact) || null;
 
+  // ★M2（输入指称用名法）：指代玩家一律用玩家名（缺省性别中性的「玩家」），不再写死男性代词「他」
+  const pDisp = String(playerName || '').trim() || '玩家';
   const spanText = (f, kindLabel) => {
     if (f && f.daysSince != null) {
       const d = f.daysSince;
@@ -93,7 +121,7 @@ async function buildPlayerContactAnchor({ saveId, characterId, gameId, gameTime,
         ? `上次${kindLabel}是在 ${f.lastDateLabel}，距今已隔 ${d} 个游戏日${_approxSuffix(d)}`
         : `上次${kindLabel}距今已隔 ${d} 个游戏日${_approxSuffix(d)}`;
     }
-    return `此前没有与他${kindLabel}的可考记录（不要编造从未发生的相见细节）`;
+    return `此前没有与${pDisp}${kindLabel}的可考记录（不要编造从未发生的相见细节）`;
   };
 
   let body = '';
@@ -102,14 +130,14 @@ async function buildPlayerContactAnchor({ saveId, characterId, gameId, gameTime,
     const vLine = spanText(vf, '传音联络');
     const dFace = ff && ff.daysSince != null ? ff.daysSince : null;
     body = `今天是 ${Number(gameTime.month)}月${Number(gameTime.day)}日。① ${fLine}；② ${vLine}。`
-      + '用法规矩：他问「多久没见 / 从当面告别到今天隔几天」，只按①当面间隔算；他问「多久没联系 / 上次传音」，只按②传音间隔算。'
-      + '先分清他问的是哪件事，不要把上一次传音当成上一次见面，也不要拿近期摸物件、洗茶碗等日常珠的相对天数替代。';
+      + `用法规矩：${pDisp}问「多久没见 / 从当面告别到今天隔几天」，只按①当面间隔算；${pDisp}问「多久没联系 / 上次传音」，只按②传音间隔算。`
+      + `先分清${pDisp}问的是哪件事，不要把上一次传音当成上一次见面，也不要拿近期摸物件、洗茶碗等日常珠的相对天数替代。`;
   } else {
     // 兼容旧调用方/mock 只给 contactFact 的形状（仍去掉一刀切绝对句，改用双口径判据说明）
     const base = cf.daysSince != null
       ? `上一次接触距今已隔 ${cf.daysSince} 个游戏日${_approxSuffix(cf.daysSince)}`
-      : '此前没有接触的可考记录';
-    body = `今天是 ${Number(gameTime.month)}月${Number(gameTime.day)}日。${base}。判时间先分清他问的是「当面告别/多久没见」还是「上次联络/传音」，不要拿近期日常珠天数替代。`;
+      : `此前没有与${pDisp}接触的可考记录`;
+    body = `今天是 ${Number(gameTime.month)}月${Number(gameTime.day)}日。${base}。判时间先分清${pDisp}问的是「当面告别/多久没见」还是「上次联络/传音」，不要拿近期日常珠天数替代。`;
   }
 
   const text = `【时间日历硬锚·程序按接触珠计算】${body}`;
@@ -123,7 +151,7 @@ async function buildPlayerContactAnchor({ saveId, characterId, gameId, gameTime,
 }
 
 /** 问句源对话原句回溯（只查历史对话与 ≥7 天历史传音，不查重复触景动作与近 7 天传音） */
-async function recallSourceDialogueByQuery({ saveId, characterId, gameId, playerMessage, gameTime, limit = 3 }) {
+async function recallSourceDialogueByQuery({ saveId, characterId, gameId, playerMessage, gameTime, limit = 3, playerName = '' } = {}) {
   const cid = String(characterId || '');
   if (!saveId || !cid || !playerMessage) return { lines: [], matchedCount: 0 };
   const terms = extractQueryTerms(playerMessage);
@@ -140,6 +168,10 @@ async function recallSourceDialogueByQuery({ saveId, characterId, gameId, player
   const regex = new RegExp(terms.map(esc).join('|'));
   const query = {
     saveId, ...gameIdFilter,
+    // ★M2（根型 3 隔离侧门）：本段原句会同时注入思考层【旧事原话回溯】与导演【旧话溯源】，
+    //   必须与主召回/来路同口径排除声明审计 taint（双键兼容，L-06 成法），杜绝前门隔离、侧窗放生。
+    'metadata.tainted': { $ne: true },
+    'metadata.claimsAudit.tainted': { $ne: true },
     $or: [
       { eventType: 'dialogue', ownerType: 'character', ownerId: cid, $or: [{ flesh: regex }, { summary: regex }] },
       { eventType: 'message', $or: [{ 'messageMeta.threadId': `char:${cid}` }], flesh: regex }
@@ -178,10 +210,15 @@ async function recallSourceDialogueByQuery({ saveId, characterId, gameId, player
     if (seenHeads.has(head)) continue;
     seenHeads.add(head);
     const hourTxt = HOUR_NAMES[item.st.hour] || '';
-    picked.push(`  · [${item.st.month}月${item.st.day}日${hourTxt ? '·' + hourTxt : ''}] ${item.txt.slice(0, 260)}`);
+    // ★M2：仅在展示渲染层做剥机器壳 + 说话人标签真名化 + 整句截断（检索与打分仍用未改原文 txt，零行为偏移）
+    const cleanTxt = _truncateAtSentence(_cleanSourceExcerpt(item.txt, playerName), 260);
+    picked.push(`  · [${item.st.month}月${item.st.day}日${hourTxt ? '·' + hourTxt : ''}] ${cleanTxt}`);
     if (picked.length >= limit) break;
   }
   return { lines: picked, matchedCount: picked.length, terms };
 }
 
-module.exports = { extractQueryTerms, buildPlayerContactAnchor, recallSourceDialogueByQuery };
+module.exports = {
+  extractQueryTerms, buildPlayerContactAnchor, recallSourceDialogueByQuery,
+  _cleanSourceExcerpt, _truncateAtSentence
+};

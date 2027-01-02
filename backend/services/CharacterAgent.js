@@ -785,21 +785,47 @@ class CharacterAgent {
     // 存量兜底：旧珠无 subjectiveVersions → 单入口返回 null → fallback 直读 subjective.reasoning（双兼容）。
     // 【截断登记 P3-20260810】moodHint 信息量 50000→500 属有意摘要化，P2 验收实测导演段无感知劣化。
     const ChronicleQueryEngineV2 = require('./chronicleQueryEngineV2');
-    const subjVersion = await ChronicleQueryEngineV2.querySubjectiveVersion({
-      gameId, saveId, characterId
-    });
-    // 2026-07-29: 导演模式需要完整角色感知，取消人为截断（统一上限 50000）
-    const moodHint = subjVersion?.viewpoint
-      || (await ChronicleV2.findOne({
-        gameId, saveId,
-        ownerType: 'character', ownerId: characterId,
-        eventType: 'subjective_sensing',
-        'metadata.tainted': { $ne: true },
-        // 2026-12-25 L-06 补功课：兼容排除声明审计 tainted 键（与 querySubjectiveVersion 同口径）
-        'metadata.claimsAudit.tainted': { $ne: true }
-      }).sort({ createdAt: -1 }).select('subjective.reasoning createdAt').lean())
-        ?.subjective?.reasoning?.substring(0, 50000)
-      || '';
+    // ★M1（2027-01-01 主干治理总纲 · 根型 2 时间层位断点）：初值 moodHint 只取本人 L1（layer=1）且游戏时间 <= gameTime 的内心。
+    //   原调用不传 layer → 单入口按 layer:-1 把 L3 月视角（含旧名「李命」/「这个月…」）排在 L1 独白前，再以「上一息感受」喂思考层。
+    //   此处只改初值取数坐标，不改下方 prompt 模板字符串；sceneContext 缺有效 gameTime 的旧测试夹具保持旧路径逐字不变。
+    const _moodGt = sceneContext?.gameTime || null;
+    const _moodCeiling = ChronicleQueryEngineV2.buildGameTimeCeilingFilter(_moodGt);
+    let moodHint = '';
+    if (_moodCeiling) {
+      const subjL1 = await ChronicleQueryEngineV2.querySubjectiveVersion({
+        gameId, saveId, characterId,
+        layer: 1, gameTime: _moodGt, includeMemorySummary: true
+      });
+      moodHint = (subjL1 && typeof subjL1.viewpoint === 'string' && subjL1.viewpoint.trim()) ? subjL1.viewpoint : '';
+      if (!moodHint) {
+        // 存量 L1 独白兼容兜底：同样只限 L1 subjective_sensing + 游戏时间上限 + 游戏时间排序，绝不跨层回月珠
+        const fbL1 = await ChronicleV2.findOne({
+          gameId, saveId,
+          ownerType: 'character', ownerId: characterId,
+          layer: 1, eventType: 'subjective_sensing',
+          'metadata.tainted': { $ne: true },
+          'metadata.claimsAudit.tainted': { $ne: true },
+          ..._moodCeiling
+        }).sort(ChronicleQueryEngineV2.GAME_TIME_DESC_SORT).select('subjective.reasoning createdAt spacetime').lean();
+        moodHint = fbL1?.subjective?.reasoning?.substring(0, 50000) || '';
+      }
+    } else {
+      const subjVersion = await ChronicleQueryEngineV2.querySubjectiveVersion({
+        gameId, saveId, characterId
+      });
+      // 2026-07-29: 导演模式需要完整角色感知，取消人为截断（统一上限 50000）
+      moodHint = subjVersion?.viewpoint
+        || (await ChronicleV2.findOne({
+          gameId, saveId,
+          ownerType: 'character', ownerId: characterId,
+          eventType: 'subjective_sensing',
+          'metadata.tainted': { $ne: true },
+          // 2026-12-25 L-06 补功课：兼容排除声明审计 tainted 键（与 querySubjectiveVersion 同口径）
+          'metadata.claimsAudit.tainted': { $ne: true }
+        }).sort({ createdAt: -1 }).select('subjective.reasoning createdAt').lean())
+          ?.subjective?.reasoning?.substring(0, 50000)
+        || '';
+    }
 
     // 5. 组装感知结果（跨角色珠子不查询——由剧本师判断是否需要引入）
     const perception = {
@@ -1144,52 +1170,88 @@ class CharacterAgent {
     //   位次 = 【场景】之后、【疆域/地理】之前（语义：「这是什么地方 → 此刻还有谁在 → 她与他们什么关系」）。
     //   ★只读不写·空则不出·失败降级空段（摘掉本块即回滚）。
     let peerSegment = '';
-    try {
-      peerSegment = await require('./npcPeerSegmentService').buildNpcPeerSegment({
-        character, saveId, gameId,
-        selfCharacterId: character?.characterId || character?._id?.toString?.() || '',
-        sceneId: sceneContext?.currentScene || sceneContext?.sceneId || '',
-        // ★TD-20261228-REL-EVENT-FACTION-FLESH（件①·根因修复）：原误写 selfName: characterName（本函数局部变量名为 name，
-        //   characterName 在外层 perceive 作用域）⇒ 参数求值抛 ReferenceError 并被下方 catch 静默吞掉，
-        //   致思考层【此刻在场】+【她认识的人】自 11-19 起 100% 恒空（真机 301/301 条思考 prompt 实证）。
-        selfName: name,
-        // ★2026-12-29 同场互认同源（周老大首轮「没这个人」根因）：透传导演同批权威在场名单，消灭人锚刷新时差
-        presentCharacterIds: Array.isArray(presentCharacterIds) ? presentCharacterIds : null,
-      });
-    } catch (e) {
-      // 降级仍空段不阻塞，但失败必须有声（判例「静默 catch 养死代码」）
-      Logger.warn(`[CharacterAgent] ${name} 同场/关系段构建失败（降级空段）:`, e && e.message);
-    }
-    // ★TD-INTELSPREAD-F2（名册按需载入·雷 2026-11-23 定音）：【同宗名册】——
-    //   身份闸（她的 factionId 成员可读·外人无名册）+ 相关闸（本论输入提及的在册人才给·
-    //   名单收窄由对话内容天然完成）+ 骨架闸（名册内容本身只有骨架·详情只在本⼈珠串）。
-    //   ★位次 = peerSegment 之后（语义序：这是什么地方 → 此刻还有谁在 → 她与他们什么关系 → 她所在势力的名册）；
-    //   ★只读不写·空则不出·失败降级空段·单模块可回滚（摘掉本块即恢复）。
     let rosterSegment = '';
-    try {
-      rosterSegment = await require('./rosterFactsService').buildRosterSegment({
-        character, saveId,
-        playerMessage: typeof playerMessage === 'string' ? playerMessage : ''
-      });
-    } catch (e) { /* 降级空段·不阻塞感知 */ }
-    // ★TD-INTELSPREAD-F2（接线修正）：名册段**挂 perception**——material 只到思考层（`:970`），
-    //   standard/导演两面的【角色感知】由 dialoguePromptBuilder/ScriptwriterAgent 从 perception 字段渲染。
-    perception.rosterSegment = rosterSegment || '';
-    // ★TD-20261228-REL-EVENT-FACTION-FLESH（件②a + 件③）：导演/standard 专属纯关系段（思考层已由上方 peerSegment
-    //   提供【她认识的人】，material 不重复拼）+ 势力内部纪事段（本族 factionId 身份闸 + renown≠true 内部史，思考与导演双挂）。
     let relationSegment = '';
-    try {
-      relationSegment = await require('./npcPeerSegmentService').buildRelationSegment({ character });
-    } catch (relSegErr) {
-      Logger.warn(`[CharacterAgent] ${name} 关系段构建失败（降级空段）:`, relSegErr && relSegErr.message);
-    }
-    perception.relationSegment = relationSegment || '';
     let factionChronicleSegment = '';
-    try {
-      factionChronicleSegment = await require('./factionQianlongService').buildFactionChronicleSegment({ character, saveId, gameId });
-    } catch (facSegErr) {
-      Logger.warn(`[CharacterAgent] ${name} 势力纪事段构建失败（降级空段）:`, facSegErr && facSegErr.message);
+    let worldKnownSection = '';
+    let nonExhaustiveNote = '';
+    // ★四层史书喂法 v3：legacy 拼装原样收进局部闭包；KNOWLEDGE_FEED_V2=off 或 V2 预计算异常时整体回退 legacy
+    const buildLegacySegments = async () => {
+      peerSegment = '';
+      try {
+        peerSegment = await require('./npcPeerSegmentService').buildNpcPeerSegment({
+          character, saveId, gameId,
+          selfCharacterId: character?.characterId || character?._id?.toString?.() || '',
+          sceneId: sceneContext?.currentScene || sceneContext?.sceneId || '',
+          selfName: name,
+          presentCharacterIds: Array.isArray(presentCharacterIds) ? presentCharacterIds : null,
+        });
+      } catch (e) {
+        Logger.warn(`[CharacterAgent] ${name} 同场/关系段构建失败（降级空段）:`, e && e.message);
+      }
+      rosterSegment = '';
+      try {
+        rosterSegment = await require('./rosterFactsService').buildRosterSegment({
+          character, saveId,
+          playerMessage: typeof playerMessage === 'string' ? playerMessage : ''
+        });
+      } catch (e) { /* 降级空段·不阻塞感知 */ }
+      relationSegment = '';
+      try {
+        relationSegment = await require('./npcPeerSegmentService').buildRelationSegment({ character });
+      } catch (relSegErr) {
+        Logger.warn(`[CharacterAgent] ${name} 关系段构建失败（降级空段）:`, relSegErr && relSegErr.message);
+      }
+      factionChronicleSegment = '';
+      try {
+        factionChronicleSegment = await require('./factionQianlongService').buildFactionChronicleSegment({ character, saveId, gameId });
+      } catch (facSegErr) {
+        Logger.warn(`[CharacterAgent] ${name} 势力纪事段构建失败（降级空段）:`, facSegErr && facSegErr.message);
+      }
+    };
+
+    if (process.env.KNOWLEDGE_FEED_V2 === 'off') {
+      await buildLegacySegments();
+    } else {
+      try {
+        const models = require('../models');
+        let recentTurns = [], personDirectory = [], entityNames = [];
+        try {
+          const sq = require('./knowledgeRelevance').softQuery;
+          const dlgRows = await sq(() => models.Dialogue.find({ saveId }).sort({ createdAt: -1 }).limit(3).select('message userMessage createdAt').lean(), 150, []);
+          recentTurns = (Array.isArray(dlgRows) ? dlgRows : []).slice().reverse().map(d => ({ text: String(d?.message || d?.userMessage || '') })).filter(x => x.text);
+        } catch (_) { recentTurns = []; }
+        try {
+          const sq = require('./knowledgeRelevance').softQuery;
+          const [charDocs, facDocs] = await Promise.all([
+            sq(() => models.Character.find({ gameId }).select('_id name').limit(300).lean(), 150, []),
+            sq(() => models.Faction.find({ gameId }).select('name').lean(), 150, [])
+          ]);
+          personDirectory = (Array.isArray(charDocs) ? charDocs : []).map(c => ({ id: String(c._id), name: c.name })).filter(x => x.name);
+          entityNames = (Array.isArray(facDocs) ? facDocs : []).map(f => f.name).filter(Boolean);
+        } catch (_) { personDirectory = []; entityNames = []; }
+
+        const selfSceneId = sceneContext?.currentScene || sceneContext?.sceneId || '';
+        const kf = await require('./knowledgeFeedComposer').composeKnowledgeFeed({
+          character, gameId, saveId, gameTime: sceneContext?.gameTime || null, sceneContext,
+          playerMessage: typeof playerMessage === 'string' ? playerMessage : '',
+          recentTurns, personDirectory, entityNames,
+          presentCharacterIds: Array.isArray(presentCharacterIds) ? presentCharacterIds : null,
+          selfSceneId, qianlongRoad: Array.isArray(perception?.qianlongRoad) ? perception.qianlongRoad : []
+        });
+        peerSegment = kf.peerSegment;
+        rosterSegment = kf.rosterSegment;
+        relationSegment = kf.relationSegment;
+        factionChronicleSegment = kf.factionChronicleSegment;
+        worldKnownSection = kf.worldKnownSegment ? `\n${kf.worldKnownSegment}` : '';
+        nonExhaustiveNote = kf.nonExhaustiveNote || '';
+      } catch (kfErr) {
+        Logger.warn(`[CharacterAgent] ${name} V2 知识预计算失败（回退 legacy 拼装）:`, kfErr && kfErr.message);
+        await buildLegacySegments();
+      }
     }
+    perception.rosterSegment = rosterSegment || '';
+    perception.relationSegment = relationSegment || '';
     perception.factionChronicleSegment = factionChronicleSegment || '';
     const factionChronicleSection = factionChronicleSegment ? `\n${factionChronicleSegment}` : '';
     // 潜龙珠来路段（TD-QIANLONG-A V6·感知面·四渲染面之一）：过去态在【历史】后——
@@ -1344,10 +1406,12 @@ class CharacterAgent {
     const historySection = historyText ? `\n【历史】${historyText}` : '';
     const currentTripText = require('./memoryGalleryFormatter').formatCurrentTripFact(perception?.currentTrip);
     const currentTripPrefix = currentTripText ? `${currentTripText}\n` : '';
+    // ★M1 配套：moodHint 初值非空时逐字节保持原模板；初值为空（如无 L1 内心的观外自转角色）不出孤立【XX的记忆】空头标题
+    const _moodMemoryPrefix = (perception.moodHint || '').trim() ? `【${name}的记忆】${(perception.moodHint || '').substring(0, 50000)}\n` : '';
     const material = hasBeads
-      ? `${currentTripPrefix}【${name}的记忆】${(perception.moodHint || '').substring(0, 50000)}\n${sceneLine}${sceneDescLine}${peerSegment}${rosterSegment}${factionChronicleSection}${spatialCardSection}${placeFactsSection}${mentionedPlacesSection}${mentionedRouteSection}${mentionedWorldFactsSection}${recentBeatsSection}${historySection}${qianlongRoadSection}${crossBeadsSection}`
+      ? `${currentTripPrefix}${_moodMemoryPrefix}${sceneLine}${sceneDescLine}${peerSegment}${rosterSegment}${factionChronicleSection}${spatialCardSection}${placeFactsSection}${mentionedPlacesSection}${mentionedRouteSection}${mentionedWorldFactsSection}${recentBeatsSection}${historySection}${qianlongRoadSection}${crossBeadsSection}${worldKnownSection}${nonExhaustiveNote}`
       : `${currentTripPrefix}${sceneLine}${sceneDescLine}${peerSegment}${rosterSegment}${factionChronicleSection}${spatialCardSection}${placeFactsSection}${mentionedPlacesSection}${mentionedRouteSection}${mentionedWorldFactsSection}${recentBeatsSection}
-【${name}正在】${activity || '静立'}（当前日程）${qianlongRoadSection}${crossBeadsSection}`;
+【${name}正在】${activity || '静立'}（当前日程）${qianlongRoadSection}${crossBeadsSection}${worldKnownSection}${nonExhaustiveNote}`;
 
     // S48 消费针（TD-QIANLONG-A V7·感知面·条件针：有段才记零噪音）
     try {
@@ -1481,10 +1545,12 @@ class CharacterAgent {
         const SDR = require('./sourceDialogueRecall');
         const gt = sceneContext?.gameTime || null;
         const pCharId = (playerCharacter && (playerCharacter.characterId || playerCharacter._id)) ? String(playerCharacter.characterId || playerCharacter._id) : '';
+        // ★M2：取玩家真名供接触锚与源回溯标签用名（复用已有 playerCharacter，零新增查库）
+        const pName = String(playerCharacter?.name || playerCharacter?.characterName || playerCharacter?.userName || '').trim();
         const charId = String(character?._id || character?.id || '');
         const [anchorRes, echoRes] = await Promise.all([
-          _anchorOn ? SDR.buildPlayerContactAnchor({ saveId, characterId: charId, gameId, gameTime: gt, playerCharId: pCharId }) : Promise.resolve({ text: '', daysSince: null }),
-          _echoOn ? SDR.recallSourceDialogueByQuery({ saveId, characterId: charId, gameId, playerMessage, gameTime: gt }) : Promise.resolve({ lines: [], matchedCount: 0, terms: [] })
+          _anchorOn ? SDR.buildPlayerContactAnchor({ saveId, characterId: charId, gameId, gameTime: gt, playerCharId: pCharId, playerName: pName }) : Promise.resolve({ text: '', daysSince: null }),
+          _echoOn ? SDR.recallSourceDialogueByQuery({ saveId, characterId: charId, gameId, playerMessage, gameTime: gt, playerName: pName }) : Promise.resolve({ lines: [], matchedCount: 0, terms: [] })
         ]);
         if (anchorRes.text && perception) perception.playerContactAnchorText = anchorRes.text;
         if (echoRes.lines.length && perception) perception.sourceEchoLines = echoRes.lines;
@@ -1548,11 +1614,20 @@ ${provenancePrompt || '不要解释，不要分段，严格按 JSON 输出：\n{
     }
 
     // 显式使用用户 AI 设置（DEBT-09 教训：不走默认云端预设）
+    // ★FIX3-COT（2027-01-01 主干问题3 · 根因修）：原 aiConfig 只拷 apiKey/apiUrl/model 漏传 chainOfThought ⇒
+    //   ModelProvider 不发 thinking 参数、DeepSeek 服务端默认开启推理链：①推理链在沉重人设意象狂奔触发平台审核
+    //   把正文置空（E4 AI_SAFETY_BLOCKED 误伤短对话）；②CoT 吃掉 500 maxTokens 致 JSON 截断（会典 135 伴生案）。
+    //   口径（对齐 factionRelCondenseService 等短 JSON 任务关 CoT 成法，同时尊重用户显式开启）：仅显式 enabled===true 透传开，缺省一律关。
+    //   注：E4 安全拦截判据本身（modelProvider content空+finish_reason=stop）为雷定音契约，本批不动。
+    const _thoughtCot = (aiSettings?.chainOfThought && aiSettings.chainOfThought.enabled === true)
+      ? { enabled: true, ...(aiSettings.chainOfThought.effort ? { effort: aiSettings.chainOfThought.effort } : {}) }
+      : { enabled: false };
     const aiConfig = aiSettings ? {
       apiKey: aiSettings.apiKey,
       apiUrl: aiSettings.apiUrl,
-      model: aiSettings.modelName || aiSettings.model
-    } : {};
+      model: aiSettings.modelName || aiSettings.model,
+      chainOfThought: _thoughtCot
+    } : { chainOfThought: { enabled: false } };
 
     // TD-QMZ-1677FIX FIX-4：思考层检查点日志（并入档案库）——成功/失败/超时均落盘
     // 问题B②：补 aiConfig/timeout/errorCode/httpStatus——可区分「无 key fallback」vs「真请求失败」

@@ -658,6 +658,26 @@ async function attachOutOfRangeWarning(beadOut, { gameId, saveId, ownerType, own
  * @GET /api/characters/:id/qianlong?saveId=xxx
  * 出生档案（框架珠+事件珠 分层分组 + 标签索引）
  */
+// ★四层史书 v3 B7（只读·登录闸·不依赖 :id）：整档模板物化缺口盘点（模板有 qianlong 而档内 qianlong=0 的角色）
+//   静态路径注册在所有 /:id 路由之前，防参数路由吞掉 'materialization-gaps'。
+router.get('/materialization-gaps/list', qianlongAuthGuard, async (req, res) => {
+  try {
+    const saveId = String(req.query.saveId || '').trim();
+    if (!saveId || saveId === '__template__') return ResponseUtil.error(res, 'saveId 必填且须为真实档', 400);
+    let gameId = String(req.query.gameId || '').trim();
+    if (!gameId) {
+      const sv = await UserSave.findById(saveId).select('gameId').lean().catch(() => null);
+      gameId = String(sv?.gameId || '').trim();
+    }
+    if (!gameId) return ResponseUtil.error(res, '存档不存在或缺 gameId', 404);
+    const out = await QianlongService.listOwnerMaterializationGaps({ gameId, saveId });
+    return ResponseUtil.success(res, out);
+  } catch (err) {
+    Logger.error('[QianlongRoute] GET materialization-gaps 失败:', err);
+    return ResponseUtil.error(res, '物化缺口盘点失败: ' + err.message, 500);
+  }
+});
+
 router.get('/:id/qianlong', qianlongAuthGuard, async (req, res) => {
   try {
     // ★P2-2：owner 解析单入口（改前：`Character.findById` 写死 ⇒ 玩家角色必 404）
@@ -1589,7 +1609,7 @@ router.post('/:id/qianlong/sync-template', qianlongAuthGuard, validateBody(qianl
     }
     const { gameId } = await gameIdOf(owner, req, v);   // ★P2-12：返回值改 `{gameId,state}`（本端点无 400 文案·行为不变）
     const result = await QianlongService.syncTemplateToSave({
-      gameId, saveId, ownerId: owner.ownerId, ownerType: owner.ownerType
+      gameId, saveId, ownerId: owner.ownerId, ownerType: owner.ownerType, dryRun: req.body?.dryRun === true
     });
     return ResponseUtil.success(res, result);
   } catch (err) {

@@ -1,4 +1,4 @@
-import { state } from './state.js?v=84';
+import { state } from './state.js?v=91';
 
 /**
  * 舞台动态站位引擎

@@ -427,3 +427,17 @@
     font-size: 12px;
     text-align: center;
 }
+
+/* 批3（TD-20261230-FRONTEND-SB3）：角色行式列表（保留 .char-thumb[data-id] 为行内小头像；详情卡区块复用 panels.css 原样式） */
+.dir-item .char-row-thumb {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+    border-width: 1px;
+}
+
+.char-detail-host {
+    min-width: 0;
+    min-height: 0;
+}

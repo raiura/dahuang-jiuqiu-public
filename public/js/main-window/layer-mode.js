@@ -4,7 +4,7 @@
  * active realm 的刷新事实来自后端 terminal_realms.view，本模块不碰浏览器持久化。
  */
 
-import { state } from './state.js?v=84';
+import { state } from './state.js?v=91';
 
 export const LAYER_MODES = Object.freeze(['dialogue', 'movement', 'realm']);
 
@@ -42,7 +42,7 @@ export function setLayerMode(mode) {
         document.body.classList.toggle('realm-mode', next === 'realm');
     }
     if (typeof document !== 'undefined') {
-        import('./hud.js?v=84').then(m => m.updateHUD()).catch(() => {});
+        import('./hud.js?v=91').then(m => m.updateHUD()).catch(() => {});
     }
     return next;
 }

@@ -8,11 +8,13 @@
  * - 不负责位置计算（由 stage-layout.js 提供）
  */
 
-import { PLACEHOLDER_AVATAR } from './config.js?v=84';
+import { PLACEHOLDER_AVATAR } from './config.js?v=91';
 // DESIGN-20260922-TOUCHMOOD 批1（锚 C）：心境徽记与对话情绪标签**共用**情绪「唯一出处」，勿再造第二套回退
-import { resolveVisibleEmotion, moodEmoji } from './emotion-source.js?v=84';
+import { resolveVisibleEmotion } from './emotion-source.js?v=91';
+// TD-20270101-CG-EMOTION-SINGLE：头顶心境徽记图标（单枚；左上角情绪纹已按 2027-01-01 定音下线）
+import { buildMoodBadgeIconMarkup } from './emotion-stripe.js?v=91';
 // DESIGN-20260922-TOUCHMOOD §十三/§十五：假骨骼六爻**横向分带**（触碰）——与心境徽记同属「按需读数」面
-import { TOUCH_POINTS, hitTestTouchBand, buildTouchText, evidenceForYao, summarizeEvidence } from './touch-points.js?v=84';
+import { TOUCH_POINTS, hitTestTouchBand, buildTouchText, evidenceForYao, summarizeEvidence } from './touch-points.js?v=91';
 
 // ═══ DESIGN-20260922-TOUCHMOOD · 触碰侦察（埋点 · 雷 2026-09-22「做好埋点」）═══
 // 照 `renderer.js` 的 `logCGEvent` 先例：**console 针 + localStorage 账本**（双手 · 防回归）。
@@ -398,17 +400,20 @@ export class StageManager {
     // ==================== 内部方法 ====================
 
     _resolveInitialCG(character) {
+        // TD-20261231-CG-EMOTION-FE：首图优先取 VRC 动态情绪（renderer.normalizeCharacter 透出的 vrcEmotion），
+        // 缺省再回落既有 character.emotion；消掉重渲染建槽时先闪 calm 的问题。
+        const initialEmotion = character.vrcEmotion || character.emotion || '';
         // 优先使用 visual.emotionCGs 高清情绪 CG（生产库角色数据存储在 visual 下）
         const visualCGs = character.visual?.emotionCGs;
         if (visualCGs && typeof visualCGs === 'object') {
-            const key = this._mapEmotionToKey(character.emotion);
+            const key = this._mapEmotionToKey(initialEmotion);
             const cg = visualCGs[key] || visualCGs.calm || visualCGs[Object.keys(visualCGs)[0]];
             if (cg) return cg;
         }
         // 兼容旧数据：顶层 emotionCGs
         const emotionCGs = character.emotionCGs;
         if (emotionCGs && typeof emotionCGs === 'object') {
-            const key = this._mapEmotionToKey(character.emotion);
+            const key = this._mapEmotionToKey(initialEmotion);
             const cg = emotionCGs[key] || emotionCGs.calm || emotionCGs[Object.keys(emotionCGs)[0]];
             if (cg) return cg;
         }
@@ -442,7 +447,7 @@ export class StageManager {
         //     而**不是**放宽判据（设计稿 §9.4 修正 11）。
         // ★口径：只读 VRC 八键情绪，**不读 `mood`**——后者全仓无运行时写口，恒为「平静」的死值（设计稿 §2.1）。
         const moodKey = this._moodKeyFor(character.vrcEmotion);
-        const emotionHtml = `<div class="emotion-icon emotion-mood-tag" data-emotion="${moodKey}" title="她的心境（最近一次可见）">${moodEmoji(moodKey)}</div>`;
+        const emotionHtml = `<div class="emotion-icon emotion-mood-tag" data-emotion="${moodKey}" title="她的心境（最近一次可见）">${buildMoodBadgeIconMarkup(moodKey)}</div>`;
 
         // 缘相光晕
         const auraClass = this._getAuraClass(character.yuanxiang ?? character.resonance ?? 0.5);
@@ -491,11 +496,25 @@ export class StageManager {
                 <!-- 六爻横向分带（TOUCH_POINTS 渲染；说明见上方 JS 注释）
                      ★判定承在**身体带**上（大矩形已 pointer-events:none）⇒ 根除"矩形互吞" -->
                 <div class="character-bodyband">${touchPointsHtml}</div>
-                <img class="char-avatar" data-character-id="${character.id}" src="${avatar}" alt="${character.name}" loading="lazy" onerror="this.src='${PLACEHOLDER_AVATAR}'" />
+                <img class="char-avatar" data-character-id="${character.id}" src="${avatar}" alt="${character.name}" loading="lazy" />
             </div>
             <div class="character-name-label" title="点击切换聚焦">${character.name}</div>
             <div class="resonance-dots">${dots}</div>
         `;
+
+        // ── 首图/换图容错（TD-20261231-CG-EMOTION-FE）──
+        // ★去掉内联 onerror 回落占位（慢网/失败不闪 PLACEHOLDER）：换图只经 renderer 预加载成功后替换 src，
+        //   失败不动 img.src ⇒ 旧图保留；仅「首图从未成功加载过」允许一次性占位兜底（此时无旧图可留）。
+        const avatarImg = el.querySelector('.char-avatar');
+        if (avatarImg) {
+            avatarImg.addEventListener('load', () => { avatarImg.dataset.cgLoaded = '1'; });
+            avatarImg.addEventListener('error', () => {
+                if (avatarImg.dataset.cgLoaded === '1') return;            // 已有旧图：保留，不回落占位
+                if (avatarImg.dataset.cgFallbackApplied === '1') return;   // 占位自身再失败：不递归
+                avatarImg.dataset.cgFallbackApplied = '1';
+                avatarImg.src = PLACEHOLDER_AVATAR;
+            });
+        }
 
         // ── 身体带 = 触碰：带内取归一化 y ⇒ 就近归爻（★x 由身体带几何保证·全高无死区） ──
         // ★判定**不挂**在 `.character-figure`（45vw 大矩形）上——实测相邻矩形重叠 61px，
@@ -566,7 +585,7 @@ export class StageManager {
 
         // 复用主窗口既有 toast 路径（动态 import 避循环依赖·照 interactions.js:655 先例）
         // ★物证只进**提示**，不进**填入文案**——填入的是"我"说的话，不该夹带她的档案（见 buildTouchText）
-        import('./menu-panel.js?v=84')
+        import('./menu-panel.js?v=91')
             .then(m => m.showToast(`你触到了${name}的【${point.yao}·${point.bodyCoordinate}】${evidenceLine}`, 'info'))
             .catch(() => {});
 
@@ -596,18 +615,22 @@ export class StageManager {
      * 【根因】徽记只在 `_createSlot` 建槽时渲染一次；之后 VRC 情绪变了只换**立绘 CG**（`loadGalleryCGs`），
      *   徽记 DOM 再无人刷新 ⇒ 她演了一整场，头顶那枚表情还停在开场那个。
      *
+     * ★TD-20270101-CG-EMOTION-SINGLE：`moodIntensity` 形参保留但不再消费（情绪纹已下线；徽记不按强度缩放）。
      * ★调用时机铁律：必须在 `loadGalleryCGs` 里**先于** CG 冷却/占用判断调用 ——
      *   徽记是廉价的，**不吃 CG 的 1.5s 冷却**；否则连续对话时徽记恰会被冷却期**冻住**（正是本 bug 的形状）。
      */
-    updateMoodBadge(characterId, visibleEmotion) {
-        const tag = this.slots.get(characterId)?.el?.querySelector('.emotion-mood-tag');
+    updateMoodBadge(characterId, visibleEmotion, moodIntensity = null) {
+        const slot = this.slots.get(characterId);
+        const tag = slot?.el?.querySelector('.emotion-mood-tag');
         if (!tag) return;
         const key = this._moodKeyFor(visibleEmotion);
-        if (tag.dataset.emotion === key) return;   // 幂等：同键不写（省 DOM 抖动）
+        if (tag.dataset.emotion === key) return;   // 幂等：同键不写（省 DOM 抖动）／情绪没变不重复出纹
         tag.dataset.emotion = key;
-        tag.textContent = moodEmoji(key);
+        // TD-20270101-CG-EMOTION-SINGLE：换 img 节点即让 CSS「引子 + 轻量循环」从引子重播（情绪切换才换图重播）
+        tag.innerHTML = buildMoodBadgeIconMarkup(key);
         // 埋点：与触碰共用同一侦察账本（`[触碰-侦察]`·可 grep·`__dumpTouchJournal()` 可看）
         logTouchEvent('mood-refresh', { charId: characterId, emotionKey: key });
+        // ★moodIntensity 形参保留但不再消费（情绪纹已下线、徽记不按强度缩放）；不改 renderer 透传链
     }
 
     /**

@@ -389,7 +389,7 @@ class AIConfigResolver {
                 apiKey: fallbackConfig.apiKey,
                 apiUrl: fallbackConfig.apiUrl || 'https://api.siliconflow.cn/v1/embeddings',
                 model: fallbackConfig.model || 'BAAI/bge-large-zh-v1.5',
-                dimensions: fallbackConfig.dimensions || 768
+                dimensions: fallbackConfig.dimensions || 1024
             };
         }
 
@@ -435,7 +435,7 @@ class AIConfigResolver {
                 apiKey: process.env.SILICONFLOW_API_KEY,
                 apiUrl: process.env.SILICONFLOW_EMBEDDING_URL || 'https://api.siliconflow.cn/v1/embeddings',
                 model: 'BAAI/bge-large-zh-v1.5',
-                dimensions: 768
+                dimensions: 1024
             };
         }
 
@@ -486,7 +486,7 @@ class AIConfigResolver {
                         apiKey: _g.apiKey,
                         apiUrl: process.env.SILICONFLOW_EMBEDDING_URL || 'https://api.siliconflow.cn/v1/embeddings',
                         model: 'BAAI/bge-large-zh-v1.5',
-                        dimensions: 768
+                        dimensions: 1024
                     };
                 }
             } catch (e) {

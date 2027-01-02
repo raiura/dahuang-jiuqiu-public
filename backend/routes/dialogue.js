@@ -622,6 +622,27 @@ router.get('/active', async (req, res) => {
  * P2-CB：支持 closeReason / pendingDestination / monologues
  * Body: { gameId, saveId, closeReason?, pendingDestination?, monologues? }
  */
+/**
+ * ★TD-20270102-CLOSING-FREE-INPUT（方案甲 · 纯只读预检）：从玩家自由结束输入解析明确异地目的地。
+ * 零写库、零推辰、不调 AI、不置锁；供前端在点「结束」且输入非空时先确认是否需要「结束并前往」。
+ */
+router.post('/resolve-closing-destination', async (req, res) => {
+  try {
+    const { gameId, freeText, currentSceneId } = req.body || {};
+    const resolvedGameId = gameId
+      ? ((await GameService.findByIdOrSlug(gameId))?._id?.toString?.() || gameId)
+      : null;
+    const r = await DialogueService.resolveClosingFreeDestination(freeText, {
+      gameId: resolvedGameId,
+      currentSceneId: currentSceneId ? String(currentSceneId) : null
+    });
+    return ResponseUtil.success(res, r, 'ok');
+  } catch (e) {
+    Logger.warn('[Dialogue] /resolve-closing-destination 异常（按无匹配降级，不阻断结束）:', e && e.message);
+    return ResponseUtil.success(res, { matched: false, sceneId: null, sceneName: '', extractedPlace: '', ambiguousPlace: '' }, 'ok');
+  }
+});
+
 router.post('/close', async (req, res) => {
   // ★★DIALOGSEAL-P2B（令 §一-6）：封珠链开始前置锁 ⇒ 下方 `finally` 必清（异常路径也清）。
   let sealArmed = false;
@@ -645,7 +666,7 @@ router.post('/close', async (req, res) => {
     const {
       gameId, saveId, closeReason, pendingDestination, monologues, playerInvite,
       manualSealRound, mode, characterId, useScriptwriterMode, requestId,
-      syntheticMessage
+      syntheticMessage, closingFreeText
     } = req.body;
     const userId = req.userId;
     const isManualSeal = manualSealRound === true;
@@ -653,6 +674,23 @@ router.post('/close', async (req, res) => {
 
     if (!gameId || !saveId) {
       return ResponseUtil.error(res, 'gameId 和 saveId 为必填参数', 400);
+    }
+
+    // ★TD-20270102-CLOSING-FREE-INPUT：现场自由结束输入前置闸（在任何锁/AI/写库前 400 明示原因，绝不静默回落默认句）
+    if (closingFreeText != null && closingFreeText !== '') {
+      if (typeof closingFreeText !== 'string') {
+        return ResponseUtil.error(res, '结束输入格式不正确（应为文本）', 400, { code: 'CLOSING_FREE_INPUT_INVALID', maxLength: 80 });
+      }
+      if (closingFreeText.trim() !== '') {
+        const chk = DialogueService.validateClosingFreeInput(closingFreeText);
+        if (!chk || chk.ok !== true) {
+          return ResponseUtil.error(res, (chk && chk.reason) || '结束输入未通过校验', 400, {
+            code: 'CLOSING_FREE_INPUT_INVALID',
+            reason: (chk && chk.reason) || '未通过校验',
+            maxLength: (chk && chk.maxLength) || 80
+          });
+        }
+      }
     }
 
     // ★★DIALOGSEAL-P2B（检查点②·再封珠）：已有 sealing 锁 ⇒ 409（同一时刻只许一条封珠链）。
@@ -804,7 +842,9 @@ router.post('/close', async (req, res) => {
         // ★★P5J I-4（additive）：本轮玩家邀约（仅在入口闸放行后存在；缺省 null ⇒ 收束轮逐字旧行为）。
         //   `dialogueService.runManualSealRound` 只在 judge 开启且邀约在场时把它转成
         //   `internalOptions.inviteAsk`（仅邀约在场才加键 ⇒ M-1a 深比锚保绿）。
-        playerInvite: safePlayerInvite
+        playerInvite: safePlayerInvite,
+        // ★TD-20270102-CLOSING-FREE-INPUT：仅非空字符串时条件传键，未传时入参对象逐字旧形状
+        ...(typeof closingFreeText === 'string' && closingFreeText.trim() ? { closingFreeText } : {})
       });
     }
 
@@ -842,9 +882,24 @@ router.post('/close', async (req, res) => {
           stayCharacterId: sealRoundResult.stayCharacterId,
           stayBlockStatus: sealRoundResult.stayBlockStatus,
           inviteIntent: sealRoundResult.inviteIntent,
+          // ★FIX1-CLOSING（2027-01-01）：仅当收束轮真产出非空 AI 条目时透传给 closeDialogue 并珠；
+          //   items 为空/失败回退 ⇒ 不传此键（closeDialogue 零新增写库，逐字旧行为）。
+          ...(Array.isArray(sealRoundResult.items) && sealRoundResult.items.some(p => p && typeof p !== 'string' && String(p.content || '').trim())
+            ? { closingRoundItems: sealRoundResult.items } : {}),
           // ★★P5J I-4（additive·缺省不传 ⇒ 旧行为逐字）：她的邀约判定（accept/decline/counter/缺块）。
           //   `closeDialogue` 只消费判定结果，不重判；kill/无邀约 ⇒ 本键不存在。
-          ...(sealRoundResult.inviteAnswer ? { inviteAnswer: sealRoundResult.inviteAnswer } : {})
+          ...(sealRoundResult.inviteAnswer ? { inviteAnswer: sealRoundResult.inviteAnswer } : {}),
+          // ★TD-20270102-CLOSING-FREE-INPUT：玩家亲笔自由结束段一并透传给 FIX1 并珠块（仅非空才传，不带则旧形状逐字）
+          ...(sealRoundResult.closingPlayerText ? {
+            closingPlayerText: sealRoundResult.closingPlayerText,
+            closingPlayerName: await (async () => {
+              try {
+                const CharacterService = require('../services/characterService');
+                const uc = await CharacterService.getUserCharacter(userId, saveId);
+                return String(uc && (uc.name || uc.characterName) || '').trim() || '玩家';
+              } catch (_) { return '玩家'; }
+            })()
+          } : {})
         } : {})
       } : {})
     });

@@ -572,7 +572,7 @@
                  因为 `playerchar-relation-ui.test.js` 的 C10 钉把"关系网 panel → AI 对话设定"**切片**
                  且断言该切片内行内 on* 处理函数**恰为** addRelationRow/handleRelationChange/removeRelationRow
                  （切片外不受此约束）。本 panel 用 window.open 独立页打开编辑器——
-                 **不内嵌 `<script src>`**（本页**仅一条显式例外外链** `shared/constitution-editor.js`（近身应物正本·D7e 构型·雷 2026-11-17 裁 α）·其余仍禁·设计稿 §1.8）。
+                 **限制外链脚本**：仅准显式白名单（D1-1 canonical、D7e 近身应物正本、birth-time-guide）·其余仍禁·设计稿 §1.8。
                  判据（TP-1）：点此按钮 ⇒ 打开的是**该玩家角色**的珠串（不是 NPC 的·不 404）。 -->
             <div class="panel" style="margin-top: 20px;">
                 <div class="panel-header" style="margin-bottom:10px;">
@@ -595,7 +595,7 @@
                      选择器**首项 =「📜 模板层（正源·所有档共享）」且默认选中**（D7）——未显式选档 ⇒ 目标 = 模板层
                      （**可编**·与 NPC 同姿态）；显式选具体档 ⇒ 只读**对照**。入口 URL 两态（A.3）：
                      模板层**不带** `save`/`verifySave`；具体档带 `&save=<档>&verifySave=1`（+`&saveName=` 供徽记用档名）。
-                     页面内联 JS 实现（**不内嵌 `<script src>`**·本页**仅一条显式例外外链** `shared/constitution-editor.js`（近身应物正本·D7e 构型·雷 2026-11-17 裁 α）·其余仍禁 = 硬纪律）。 -->
+                      页面内联 JS 实现（**限制外链脚本**：仅准显式白名单（D1-1 canonical、D7e 近身应物正本、birth-time-guide）·其余仍禁 = 硬纪律）。 -->
                 <div class="help-text" style="margin-top:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <label for="playerBeadSaveSelect" style="margin:0;">🎯 编辑目标：</label>
                     <select class="form-select" id="playerBeadSaveSelect" style="max-width:280px; margin:0;">
@@ -1001,7 +1001,7 @@
          *   ★**三处同源**（判例㉑）：摘要 / 入口 / 「正在编辑」一律读 `playerBeadSaveId()`（**唯一读口**）。
          *   ★陈旧自愈（照 PC-3c 硬约束 3）：**只有**"列表成功且该档确不在列表中"才清键；
          *     列表请求失败（网络异常 / 5xx / 401）**一律不清键**（否则一次抖动就抹掉玩家的显式选择）。
-         * ★**不内嵌 `<script src>`**（本页**仅一条显式例外外链** `shared/constitution-editor.js`（近身应物正本·D7e 构型·雷 2026-11-17 裁 α）·其余仍禁·§1.8 硬纪律）⇒ 选择器用**页面内联 JS**。
+         * ★**限制外链脚本**：仅准显式白名单（D1-1 canonical、D7e 近身应物正本、birth-time-guide）·其余仍禁·§1.8 硬纪律 ⇒ 选择器用**页面内联 JS**。
          *
          * ★P2-14·D-1（P3-f 复核 §1.4 抓获·雷定音「D-1 走显式标记」）：**玩家侧两处都带 `verifySave=1`**
          *   （**摘要** fetch + **入口** URL）—— 与编辑器 `api.js` 的 `linkQuery` 合起来**三处同源**（判例㉑）：
@@ -3341,24 +3341,17 @@
         // 象物锚点 + 命星系统（从 settings/character-v2-editor.js 移植）
         // ═══════════════════════════════════════════
 
-        const HEXAGRAM_TO_STAR_MAP = {
-            '乾': { name: '北斗第一星·天枢', alias: '贪狼', hexagram: '乾', element: '金', nature: '健', position: '东方', brightness: '恒亮' },
-            '坤': { name: '北斗第四星·天权', alias: '文曲', hexagram: '坤', element: '土', nature: '顺', position: '中央', brightness: '恒亮' },
-            '震': { name: '北斗第三星·天玑', alias: '禄存', hexagram: '震', element: '木', nature: '动', position: '东方', brightness: '恒亮' },
-            '巽': { name: '北斗第五星·玉衡', alias: '廉贞', hexagram: '巽', element: '木', nature: '入', position: '东南', brightness: '变星' },
-            '坎': { name: '北斗第七星·摇光', alias: '破军', hexagram: '坎', element: '水', nature: '陷', position: '北方', brightness: '恒亮' },
-            '离': { name: '北斗第六星·开阳', alias: '武曲', hexagram: '离', element: '火', nature: '丽', position: '南方', brightness: '恒亮' },
-            '艮': { name: '北斗第六星·开阳', alias: '武曲', hexagram: '艮', element: '土', nature: '止', position: '东北', brightness: '恒亮' },
-            '兑': { name: '北斗第二星·天璇', alias: '巨门', hexagram: '乾', element: '金', nature: '悦', position: '西方', brightness: '恒亮' }
-        };
-
         const ELEMENT_GENERATES_FRONTEND = { '金': '水', '水': '木', '木': '火', '火': '土', '土': '金' };
         const ELEMENT_OVERCOMES_FRONTEND = { '金': '木', '木': '土', '土': '水', '水': '火', '火': '金' };
 
         function deriveDefaultCelestial(hexagramName) {
             const fullName = (hexagramName || '坎').trim();
-            const hexagram = HEXAGRAM_TO_STAR_MAP[fullName] ? fullName : fullName.charAt(0);
-            const star = HEXAGRAM_TO_STAR_MAP[hexagram] || HEXAGRAM_TO_STAR_MAP['坎'];
+            // D1-1：调用时才取 UMD；缺载显式失败，不静默回退本页旧表。
+            const canonical = window.DHStarCanonicalV1;
+            if (!canonical || typeof canonical.deriveDefaultStar !== 'function') {
+                throw new Error('D1-1 命星 canonical 缺载：DHStarCanonicalV1 未加载（请先加载 public/js/shared/star-canonical-v1.js）');
+            }
+            const star = canonical.deriveDefaultStar(fullName);
             const myGen = ELEMENT_GENERATES_FRONTEND[star.element];
             const myOver = ELEMENT_OVERCOMES_FRONTEND[star.element];
             const overMe = Object.entries(ELEMENT_OVERCOMES_FRONTEND).find(function(_ref) { return _ref[1] === star.element; });
@@ -3608,6 +3601,8 @@
             setTimeout(() => toast.classList.remove('show'), 3000);
         }
     </script>
+<!-- D1-1 定音例外：命星七字段唯一来源；与既有白名单外链并列，其余外链仍禁。 -->
+<script src="/public/js/shared/star-canonical-v1.js"></script>
 <script src="/public/js/shared/constitution-editor.js?v=1"></script>
 <script src="/public/js/shared/birth-time-guide.js?v=1"></script>
 <script>

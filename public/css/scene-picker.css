@@ -1,0 +1,299 @@
+/**
+ * scene-picker.css - 通用层级场景选择器（TD-20261230-SETTINGS-SCENE-PICKER）
+ * 默认命名空间 .scene-picker-*；世界入口继续使用既有 world-entrance.css 的 .wg-pickmap-* 样式，视觉不变。
+ * z-index 2100：高于 settings ModalManager 的 2000（日程弹窗内再开选点弹窗为二级模态）。
+ */
+.scene-picker-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(4, 4, 14, 0.74);
+}
+
+.scene-picker-dialog {
+    width: min(1080px, 96vw);
+    height: min(88vh, 760px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid rgba(138, 109, 59, 0.45);
+    border-radius: 16px;
+    background: #15152a;
+    color: var(--text-primary, #e8e8e8);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+
+.scene-picker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(138, 109, 59, 0.22);
+}
+
+.scene-picker-title {
+    margin: 0;
+    font-size: 18px;
+    color: var(--primary-light, #d4a574);
+}
+
+.scene-picker-close {
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary, #a0a0a0);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 2px 8px;
+}
+
+.scene-picker-close:hover {
+    color: var(--text-primary, #e8e8e8);
+}
+
+.scene-picker-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+.scene-picker-crumb {
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary, #c8b08f);
+    cursor: pointer;
+    padding: 2px 4px;
+    font-size: 12px;
+}
+
+.scene-picker-crumb:hover {
+    color: var(--primary-light, #d4a574);
+    text-decoration: underline;
+}
+
+.scene-picker-crumb.is-current {
+    color: var(--text-primary, #e8e8e8);
+    cursor: default;
+    text-decoration: none;
+}
+
+.scene-picker-sep {
+    color: rgba(160, 160, 160, 0.6);
+}
+
+.scene-picker-canvas {
+    position: relative;
+    flex: 1;
+    min-height: 320px;
+    margin: 12px 16px 0;
+    overflow: auto;
+    border: 1px solid rgba(138, 109, 59, 0.22);
+    border-radius: 12px;
+    background-color: rgba(8, 8, 24, 0.72);
+    background-image: linear-gradient(rgba(138, 109, 59, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(138, 109, 59, 0.08) 1px, transparent 1px);
+    background-size: 36px 36px;
+}
+
+.scene-picker-pin {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    max-width: 210px;
+    z-index: 1;
+}
+
+.scene-picker-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    max-width: 200px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(138, 109, 59, 0.32);
+    background: rgba(28, 28, 48, 0.95);
+    color: var(--text-primary, #e8e8e8);
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.scene-picker-node:hover,
+.scene-picker-node:focus-visible {
+    border-color: var(--primary-light, #d4a574);
+    outline: none;
+}
+
+.scene-picker-node.is-candidate {
+    color: #f1d9b1;
+    border-color: rgba(212, 165, 116, 0.68);
+    background: rgba(65, 48, 30, 0.9);
+}
+
+.scene-picker-node.is-current {
+    box-shadow: 0 0 0 2px rgba(212, 165, 116, 0.45);
+}
+
+.scene-picker-node.is-pending {
+    background: rgba(138, 109, 59, 0.55);
+    border-color: var(--primary-light, #d4a574);
+    box-shadow: 0 0 0 2px rgba(212, 165, 116, 0.55);
+}
+
+.scene-picker-node.is-parent {
+    border-style: dashed;
+    color: var(--text-secondary, #b7b7c8);
+}
+
+.scene-picker-node-name {
+    display: block;
+}
+
+.scene-picker-node-badges,
+.scene-picker-preview .scene-picker-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+}
+
+.scene-picker-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    border: 1px solid rgba(138, 109, 59, 0.45);
+    color: var(--text-secondary, #a0a0a0);
+}
+
+.scene-picker-node-badges .scene-picker-badge {
+    padding: 1px 5px;
+    font-size: 10px;
+}
+
+.scene-picker-node-sub {
+    font-size: 11px;
+    color: var(--text-secondary, #a0a0a0);
+}
+
+.scene-picker-drill {
+    border: 1px solid rgba(138, 109, 59, 0.4);
+    border-radius: 999px;
+    background: rgba(20, 20, 38, 0.95);
+    color: var(--text-secondary, #c8b08f);
+    font-size: 11px;
+    padding: 2px 8px;
+    cursor: pointer;
+}
+
+.scene-picker-drill:hover,
+.scene-picker-drill:focus-visible {
+    color: var(--primary-light, #d4a574);
+    border-color: var(--primary-light, #d4a574);
+    outline: none;
+}
+
+.scene-picker-canvas.is-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    align-content: start;
+    gap: 12px;
+    padding: 16px;
+}
+
+.scene-picker-canvas.is-grid .scene-picker-pin {
+    position: static;
+    transform: none;
+    width: 100%;
+    max-width: none;
+}
+
+.scene-picker-canvas.is-grid .scene-picker-node {
+    width: 100%;
+    max-width: none;
+}
+
+.scene-picker-empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text-secondary, #a0a0a0);
+}
+
+.scene-picker-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 20px 16px;
+}
+
+.scene-picker-preview {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-secondary, #a0a0a0);
+}
+
+.scene-picker-preview strong {
+    color: var(--primary-light, #d4a574);
+    font-size: 15px;
+}
+
+.scene-picker-preview-path {
+    font-size: 11px;
+    opacity: 0.78;
+    word-break: break-all;
+}
+
+.scene-picker-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+    .scene-picker-modal {
+        padding: 10px;
+    }
+
+    .scene-picker-dialog {
+        width: 100%;
+        height: 92vh;
+    }
+
+    .scene-picker-canvas {
+        min-height: 260px;
+        margin: 10px 10px 0;
+    }
+
+    .scene-picker-footer {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .scene-picker-actions {
+        justify-content: flex-end;
+    }
+
+    .scene-picker-node {
+        max-width: 150px;
+        padding: 6px 8px;
+        font-size: 12px;
+    }
+}

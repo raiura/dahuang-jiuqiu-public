@@ -1,8 +1,8 @@
 /** P2.6 自由输入后的确定性非模态游境提示；发现权威只在后端 discovery 集合。 */
 
-import { state } from './state.js?v=84';
-import { requestRealmHint } from './terminal-realm-api.js?v=84';
-import { enterRealm, getActiveRealm } from './realm-layer.js?v=84';
+import { state } from './state.js?v=91';
+import { requestRealmHint } from './terminal-realm-api.js?v=91';
+import { enterRealm, getActiveRealm } from './realm-layer.js?v=91';
 
 let sequence = 0;
 let selectedDimension = '';

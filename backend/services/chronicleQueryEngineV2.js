@@ -3632,9 +3632,44 @@ class ChronicleQueryEngineV2 {
    * @param {Number} [params.layer=null] 限定层（1=hour 独白 / 2=day 凝练），不传取最新
    * @param {Boolean} [params.excludeTainted=true] 排除 tainted 污染珠（TD-QMZ-1677FIX 问题A⑤
    *   源石幻觉安全策略——迁移前散读均有 tainted 排除，单入口必须继承，防幻觉再注入）
+   * @param {Object} [params.gameTime=null] ★M1（2027-01-01 主干治理总纲）：可选游戏时钟上限。
+   *   缺省（null 或年月日非有限数字）时查询条件与排序**逐字保持旧行为**；传入有效 gameTime 时：
+   *   仅取 `spacetime` 不晚于该游戏时刻（年/月/日/时辰数值比较）且视角非空的珠，并按 `spacetime` 游戏时间倒序。
+   * @param {Boolean} [params.includeMemorySummary=false] 仅在 gameTime 有效模式下生效：当珠无 `viewpoint`
+   *   但有非空 `memory.summary`（L1 对话珠的第一人称记忆形态）时以 `memory.summary` 补作 `viewpoint` 返回，
+   *   并在返回值标 `sourceField`；默认 false 不补。
    * @returns {Promise<Object|null>} { viewpoint, emotion, memoryTriggered, hexagramShift, moodDelta, layer, createdAt } | null
    */
-  static async querySubjectiveVersion({ gameId, saveId, characterId, layer = null, excludeTainted = true }) {
+
+  /** M1 共享：游戏时间轴倒序排序（与 buildGameTimeCeilingFilter 配套，单一真源防两份排序漂移） */
+  static get GAME_TIME_DESC_SORT() {
+    return { 'spacetime.year': -1, 'spacetime.month': -1, 'spacetime.day': -1, 'spacetime.hour': -1, createdAt: -1 };
+  }
+
+  /**
+   * M1 共享：构建「spacetime 不晚于 gameTime」的 Mongo 过滤片段（{ $or: [...] } | null）。
+   * 返回 null 表示 gameTime 缺/年月日非有限数字（调用方须走旧行为分支）。
+   * 数值范围条件自带 BSON 类型分桶：非数字/缺字段的 spacetime 不会误命中未来或空壳珠。
+   */
+  static buildGameTimeCeilingFilter(gameTime) {
+    if (!gameTime || gameTime.year == null || gameTime.month == null || gameTime.day == null) return null;
+    const y = Number(gameTime.year), m = Number(gameTime.month), d = Number(gameTime.day);
+    if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return null;
+    const h = gameTime.hour != null ? Number(gameTime.hour) : NaN;
+    const branches = [
+      { 'spacetime.year': { $lt: y } },
+      { 'spacetime.year': y, 'spacetime.month': { $lt: m } },
+      { 'spacetime.year': y, 'spacetime.month': m, 'spacetime.day': { $lt: d } }
+    ];
+    if (Number.isFinite(h)) {
+      branches.push({ 'spacetime.year': y, 'spacetime.month': m, 'spacetime.day': d, 'spacetime.hour': { $lte: h } });
+    } else {
+      branches.push({ 'spacetime.year': y, 'spacetime.month': m, 'spacetime.day': d });
+    }
+    return { $or: branches };
+  }
+
+  static async querySubjectiveVersion({ gameId, saveId, characterId, layer = null, excludeTainted = true, gameTime = null, includeMemorySummary = false } = {}) {
     if (!gameId || !saveId || !characterId) {
       Logger.warn('[ChronicleQueryEngineV2.querySubjectiveVersion] 缺少 gameId/saveId/characterId');
       return null;
@@ -3654,11 +3689,37 @@ class ChronicleQueryEngineV2 {
       query['metadata.claimsAudit.tainted'] = { $ne: true };
     }
 
-    const bead = await models.ChronicleV2.findOne(query)
-      .sort({ layer: -1, createdAt: -1 })
-      .select(`subjectiveVersions.${characterId} createdAt layer`)
-      .lean();
+    // ★M1：gameTime 模式（思考层「上一息」初值专用）——层位由调用方 layer 参数限定（思考层传 1），
+    //   加游戏时间上限门与非空视角门，按游戏时间倒序；缺省不传 gameTime 时以下两分支与旧版逐字一致。
+    const ceilingFrag = ChronicleQueryEngineV2.buildGameTimeCeilingFilter(gameTime);
+    const chain = (q, sortSpec, selectStr) => models.ChronicleV2.findOne(q).sort(sortSpec).select(selectStr).lean();
+    if (ceilingFrag) {
+      const vpPath = `subjectiveVersions.${characterId}.viewpoint`;
+      const nonEmptyBranches = [{ [vpPath]: { $type: 'string', $ne: '' } }];
+      if (includeMemorySummary) {
+        nonEmptyBranches.push({ [`subjectiveVersions.${characterId}.memory.summary`]: { $type: 'string', $ne: '' } });
+      }
+      query.$and = [ceilingFrag, { $or: nonEmptyBranches }];
+      const bead = await chain(query, ChronicleQueryEngineV2.GAME_TIME_DESC_SORT, `subjectiveVersions.${characterId} createdAt layer spacetime`);
+      if (!bead?.subjectiveVersions?.[characterId]) return null;
+      const sv = bead.subjectiveVersions[characterId];
+      let viewpoint = typeof sv.viewpoint === 'string' ? sv.viewpoint : '';
+      let sourceField = 'viewpoint';
+      if (!viewpoint.trim() && includeMemorySummary && sv.memory && typeof sv.memory.summary === 'string') {
+        viewpoint = sv.memory.summary;
+        sourceField = 'memory.summary';
+      }
+      return {
+        ...sv,
+        viewpoint,
+        sourceField,
+        layer: bead.layer,
+        createdAt: bead.createdAt,
+        spacetime: bead.spacetime || null
+      };
+    }
 
+    const bead = await chain(query, { layer: -1, createdAt: -1 }, `subjectiveVersions.${characterId} createdAt layer`);
     if (!bead?.subjectiveVersions?.[characterId]) return null;
 
     // 组装返回：版本对象 + 来源珠定位（layer/createdAt 供调用方判断新旧混读）

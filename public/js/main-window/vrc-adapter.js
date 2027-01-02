@@ -17,10 +17,10 @@
  * 关系变化由 Chronicle V2 叙事化记录 + 缘相标签承载。
  */
 
-import { renderParticles, readQiConcentration } from './particle-background.js?v=84';
-import { renderCharacters } from './renderer.js?v=84';
-import { resolveBackdropCG } from './gallery-service.js?v=84';
-import { setState, state } from './state.js?v=84';
+import { renderParticles, readQiConcentration } from './particle-background.js?v=91';
+import { renderCharacters } from './renderer.js?v=91';
+import { resolveBackdropCG } from './gallery-service.js?v=91';
+import { setState, state } from './state.js?v=91';
 
 // ─── 公开 API ─────────────────────────────────────────────
 
@@ -329,6 +329,10 @@ function _applyCharacterStates(characters) {
             slot: vrcChar.slot || 'auto',
             emotion: vrcChar.base_emotion || 'calm',
             expression: vrcChar.expression || vrcChar.base_emotion || 'calm',
+            // TD-20261231-CG-EMOTION-FE：透出后端既有 mood_intensity（0~1）供情绪纹缩放；缺失为 null
+            moodIntensity: (typeof vrcChar.mood_intensity === 'number' && Number.isFinite(vrcChar.mood_intensity))
+                ? vrcChar.mood_intensity
+                : null,
             // FIX: 后端字段为 dialogue_focus，不是 isFocus
             dialogueFocus: vrcChar.dialogue_focus || false
         };

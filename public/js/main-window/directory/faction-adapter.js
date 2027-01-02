@@ -8,10 +8,10 @@
  *   - 搜索：名 / 首领 / 类型；列表精简行；二级详情四区：概况 / 关系一览 / 谱系 / 成员
  *   - 依赖方向：panels.js → faction-adapter.js → {directory-shell, directory-core, directory-store} + ../api.js
  */
-import { apiRequest } from '../api.js?v=84';
-import { createViewMemory, PINNED_GROUP_KEY } from './directory-core.js?v=84';
-import { directoryStore, keyFor } from './directory-store.js?v=84';
-import { createDirectoryShell } from './directory-shell.js?v=84';
+import { apiRequest } from '../api.js?v=91';
+import { createViewMemory, PINNED_GROUP_KEY } from './directory-core.js?v=91';
+import { directoryStore, keyFor } from './directory-store.js?v=91';
+import { createDirectoryShell } from './directory-shell.js?v=91';
 
 export const FACTION_TYPE_ORDER = ['宗门', '国家', '城市', '帮派', '类型未定'];
 export const FACTION_TYPE_ORDER_MAP = { 宗门: 1, 国家: 2, 城市: 3, 帮派: 4, 类型未定: 5 };

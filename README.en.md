@@ -35,10 +35,10 @@ This repository contains only **publishable engineering code and documentation, 
 
 ## Current release
 
-- **Public release**: **2026-12-29** (Gitee Release of this repository, tag `v2026.12.29`).
-- **Baseline**: **2026-12-29 code snapshot**, including the 2026-12-28–12-29 governance of previously blocked chains; `appVersion 2.2.0`, `storyVersion 2026.12.29-alpha.1`.
-- **Highlights**: per-save player identity isolation; source boundaries for information propagation and hearsay; streaming backup without OOM; two-stage opening materialization; voice timing, four-channel native recall, Y-B7 yao verdict coordinates and Director Contract V2; 9 new Xingluo Town scenes and matching schedule moves. Story data was re-exported read-only from the current database: **140 scenes / 11,415 beads / 118 gallery export records (108 installed image slots) / 10 factions**. See [RELEASE-NOTES-20261229.en.md](RELEASE-NOTES-20261229.en.md).
-- **Previous release retained**: the `v2026.12.26` Release, its lightweight ZIP and [old release notes](RELEASE-NOTES-20261226.en.md) remain available and are not overwritten.
+- **Public release**: **2027-01-02** (Gitee Release of this repository, tag `v2027.01.02`).
+- **Baseline**: **2027-01-02 code snapshot**; `appVersion 2.2.0`, `storyVersion 2027.01.02-alpha.1`.
+- **Highlights**: reworked time-space/calendar and schedule editors, shared scene picker, author-view save selector, roster container and world-map character layer; free-form closing text (≤80 characters) with “end and go”; character mood emblem, eight emotions, Yinshuang v3 portrait/expressions, and CG for 9 Xingluo Town scenes; name-based inner-monologue labels, Director V2 constraints on turning demeanor into spoken lines; four-layer history feed V2, roster by in-book status, relationship-pair input fixes, vector default 1024 and 401 circuit breaker; Xiangshu D1 star default outlet and decisionJudge labels. Story data was re-exported read-only from the current database: **140 scenes / 11,418 beads / 127 gallery export records (117 installed image slots) / 10 factions**. See [RELEASE-NOTES-20270102.en.md](RELEASE-NOTES-20270102.en.md).
+- **Previous releases retained**: the `v2026.12.29` and `v2026.12.26` Releases, their lightweight ZIPs and [12-29](RELEASE-NOTES-20261229.en.md) / [12-26](RELEASE-NOTES-20261226.en.md) release notes remain available and are not overwritten.
 - **Provided by the public Release**: the Windows **lightweight portable package** (without CG; the story and UI are retained; images use PicGo external links and require internet access).
 - **The full offline portable package** (with local CG) **is not provided as a public Release attachment**. To obtain it, contact the author or join QQ group **132826396**; please do not post API keys, saves, or `config\local.env` in the group.
 
@@ -48,7 +48,7 @@ The project uses the MIT License; see [LICENSE](LICENSE) for the full text. **Fo
 
 ## How regular users run it
 
-The Windows lightweight portable package is published on this repository's [Releases](https://gitee.com/light40boy/dahuang-jiuqiu-public/releases/tag/v2026.12.29) page. For release notes, see [RELEASE-NOTES-20261229.en.md](RELEASE-NOTES-20261229.en.md) ([简体中文](RELEASE-NOTES-20261229.md)). The [release notes for the previous v2026.12.26](RELEASE-NOTES-20261226.en.md) are also retained. Download and **fully extract** it, then run:
+The Windows lightweight portable package is published on this repository's [Releases](https://gitee.com/light40boy/dahuang-jiuqiu-public/releases/tag/v2027.01.02) page. For release notes, see [RELEASE-NOTES-20270102.en.md](RELEASE-NOTES-20270102.en.md) ([简体中文](RELEASE-NOTES-20270102.md)). Previous [v2026.12.29](RELEASE-NOTES-20261229.en.md) and [v2026.12.26](RELEASE-NOTES-20261226.en.md) release notes are also retained. Download and **fully extract** it, then run:
 
 ```text
 start-dahuang.cmd
@@ -62,13 +62,13 @@ After startup, the browser should open `http://127.0.0.1:3100`; if it does not o
 
 For portable usage instructions, see [packaging/说明.en.txt](packaging/说明.en.txt) ([简体中文](packaging/说明.txt)); for AI keys and model configuration, see the [AI API Configuration Guide](AI-CONFIGURATION.en.md) ([简体中文](AI-CONFIGURATION.md)).
 
-## Upgrading from an older package (12-24 / 12-26 → 12-29, keeping saves)
+## Upgrading from an older package (12-24 / 12-26 / 12-29 → 2027.01.02, keeping saves)
 
 1. First run `stop-dahuang.cmd` in the old directory, and back up the old directory's `data` and `config`.
 2. Extract the lightweight package completely into a **new regular directory**.
 3. Copy the old directory's `data` **in full** into the new directory, and copy **`run\story-install.json`** from the old directory to the same location in the new directory (it makes the new package perform an “upgrade import” rather than a fresh first install).
 4. Do not overwrite the new package's `config` directory as a whole: keep the new package's `config\portable.json`; the old `config\local.env` may be kept (it contains the local JWT / keys).
-5. Start the new package. On first startup, story data is upgraded to `storyVersion 2026.12.29-alpha.1`; existing saves and runtime fields are preserved. Continue playing from your old save after the upgrade.
+5. Start the new package. On first startup, story data is upgraded to `storyVersion 2027.01.02-alpha.1`; existing saves and runtime fields are preserved. Continue playing from your old save after the upgrade.
 6. **If the old directory has no `run\story-install.json`, do not copy the old `data`**; use the freshly extracted package directly.
 7. Keep the old directory until the new package is confirmed working, then decide whether to keep or remove it.
 
@@ -110,7 +110,7 @@ To configure AI, read the [AI API Configuration Guide](AI-CONFIGURATION.en.md) (
 | `data/world/` | Public world-template **snapshot (subset)** of Dahuang Jiuqiu, not the complete runtime database |
 | Root HTML | Mountain Gate landing page, main interface, settings, and editing entry points |
 
-`data/world/` contains the public 2026-12-26 world-template snapshot (1 game / 31 characters / 130 scenes / 7 worldbooks / 10 character schedules / 2 calendars / 116 gallery records (109 unique image URLs) / 3 responsive objects (应物) / **10 factions**). `factions.json` was added on 2026-12-28 from the current MongoDB raw documents; the other files remain the 12-26 snapshot. It is not the same dataset as the complete story export in the Release portable package. After installation, the runtime database comes from the story inside this Release package (10 factions / 11,415 beads / 140 scenes / 32 characters / 8 worldbooks / 5 responsive objects / 28 schedules / 108 gallery image slots; the export manifest has 118 records with same-image aliases). This story adds 9 Xingluo Town scenes; the export explicitly excludes 1 test-only gallery record so it cannot overwrite a public gallery name. The `data/world/` snapshot does not include these story additions. For details on the data itself, see the source repository's [`data/world/README.en.md`](https://gitee.com/light40boy/dahuang-jiuqiu-public/blob/master/data/world/README.en.md) ([简体中文](https://gitee.com/light40boy/dahuang-jiuqiu-public/blob/master/data/world/README.md)); this directory is not included in the portable package.
+`data/world/` contains the public 2026-12-26 world-template snapshot (1 game / 31 characters / 130 scenes / 7 worldbooks / 10 character schedules / 2 calendars / 116 gallery records (109 unique image URLs) / 3 responsive objects (应物) / **10 factions**). `factions.json` was added on 2026-12-28 from the current MongoDB raw documents; the other files remain the 12-26 snapshot. It is not the same dataset as the complete story export in the Release portable package. After installation, the runtime database comes from the story inside this Release package (10 factions / 11,418 beads / 140 scenes / 32 characters / 8 worldbooks / 5 responsive objects / 28 schedules / 117 gallery image slots; the export manifest has 127 records with same-image aliases). This story updates Yinshuang v3 portrait/eight expressions, CG wiring for 9 Xingluo Town scenes, and adds 3 Lu Cangxue qianlong beads (with 3 relationship tags); the `data/world/` snapshot does not include these updates. For details on the data itself, see the source repository's [`data/world/README.en.md`](https://gitee.com/light40boy/dahuang-jiuqiu-public/blob/master/data/world/README.en.md) ([简体中文](https://gitee.com/light40boy/dahuang-jiuqiu-public/blob/master/data/world/README.md)); this directory is not included in the portable package.
 
 ## Public scope and long-term maintenance
 

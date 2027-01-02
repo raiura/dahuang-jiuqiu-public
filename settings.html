@@ -6,7 +6,8 @@
     <title>大荒九丘 - AI设置中心</title>
     <!-- V3 公共 CSS 基线层：变量 / reset / 工具类 -->
     <link rel="stylesheet" href="public/css/core/core.css">
-    <link rel="stylesheet" href="public/css/settings.css">
+    <link rel="stylesheet" href="public/css/settings.css?v=20261230-timespace-b3">
+    <link rel="stylesheet" href="public/css/scene-picker.css?v=20261230-scenepicker">
     <link rel="stylesheet" href="public/css/settings-workbench-layout.css">
     <link rel="stylesheet" href="public/css/settings-world-guide.css">
     <link rel="stylesheet" href="public/css/settings-character-editor.css">
@@ -219,6 +220,15 @@
                 <!-- A1-5（2026-12-26）：存档上下文只读提示条（读 #saveSelector / currentSaveId，不可改档） -->
                 <div class="ts-save-context" id="timeSpaceSaveContext" role="status" aria-live="polite" title="时空配置实际读写的存档（只读提示）">当前操作存档：读取中…</div>
 
+                <!-- 2026-12-30 雷定音：作者视图「查看档」下拉——只切换本面板读取的 saveId，不改游戏当前档、不改存档数据 -->
+                <div class="ts-view-save-bar admin-only" id="timeSpaceViewSaveBar">
+                    <label class="ts-view-save-label" for="timeSpaceViewSaveSelect">查看档</label>
+                    <select id="timeSpaceViewSaveSelect" class="ts-view-save-select" title="只切换本面板（时空配置）查看的存档，不改变游戏当前存档，不修改任何存档数据" aria-describedby="timeSpaceViewSaveHint">
+                        <option value="__template__">📜 书籍模板（作者正源）</option>
+                    </select>
+                    <span class="ts-view-save-hint" id="timeSpaceViewSaveHint">只切换本面板查看的存档 · 不改游戏当前档</span>
+                </div>
+
                 <!-- A1-1（2026-12-26）：默认加 active，首开不再空白（原缺 active 被 .tab-content{display:none} 隐藏） -->
                 <div class="tab-content active" id="timeSpaceTabContent">
                     <!-- 时空体系面板（合并历法 + 皇极） -->
@@ -228,48 +238,65 @@
                         </div>
                     </div>
 
-                    <!-- 场景管理面板 -->
+                    <!-- 场景管理面板（B3 2026-12-30：入口卡——场景统计 + 跳转地图编辑器；不再渲染只读表与不可达操作列） -->
                     <div id="ts-panel-scenes" class="ts-tab-panel" style="display: none;">
-                        <div class="page-actions" style="margin-bottom: 20px; display: flex; justify-content: space-between;">
-                            <button class="btn btn-primary" data-action="openSceneEditor">+ 在地图编辑器中创建</button>
-                            <button class="btn btn-secondary" data-action="openSceneEditor">
-                                🗺️ 进入地图编辑器
-                            </button>
-                        </div>
-                        <div class="card">
+                        <div class="card scene-entry-card" id="sceneEntryCard">
                             <div class="card-body">
-                                <div class="table-container">
-                                    <table class="table" id="scenesTable">
-                                        <thead>
-                                            <tr><th>场景ID</th><th>名称</th><th>上级区域</th><th>准入模式</th><th>操作</th></tr>
-                                        </thead>
-                                        <tbody></tbody>
-                                    </table>
+                                <div class="scene-entry-card__head">
+                                    <div class="scene-entry-card__icon" aria-hidden="true">🗺️</div>
+                                    <div>
+                                        <h3 class="scene-entry-card__title">场景管理</h3>
+                                        <p class="scene-entry-card__desc">编辑与新建请到地图编辑器中进行。</p>
+                                    </div>
                                 </div>
-                                <div id="scenesEmptyState" class="empty-state" style="display: none;">
-                                    <div class="empty-icon">🗺️</div>
-                                    <div class="empty-title">暂无场景</div>
-                                    <div class="empty-desc">点击"在地图编辑器中创建"添加第一个空间节点</div>
+                                <div class="scene-entry-stats" id="sceneEntryStats" role="status" aria-live="polite">
+                                    <div class="scene-entry-stat">
+                                        <span class="scene-entry-stat__num" id="sceneStatTotal">—</span>
+                                        <span class="scene-entry-stat__label">场景总数</span>
+                                    </div>
+                                    <div class="scene-entry-stat">
+                                        <span class="scene-entry-stat__num" id="sceneStatStart">—</span>
+                                        <span class="scene-entry-stat__label">起始场景</span>
+                                    </div>
+                                    <div class="scene-entry-stat">
+                                        <span class="scene-entry-stat__num" id="sceneStatOpen">—</span>
+                                        <span class="scene-entry-stat__label">开放进入</span>
+                                    </div>
+                                    <div class="scene-entry-stat">
+                                        <span class="scene-entry-stat__num" id="sceneStatRestricted">—</span>
+                                        <span class="scene-entry-stat__label">受限进入</span>
+                                    </div>
+                                </div>
+                                <div class="scene-entry-card__hint" id="sceneEntryHint">正在读取场景统计…</div>
+                                <div class="scene-entry-card__actions">
+                                    <button class="btn btn-primary" id="openSceneEditorBtn" data-action="openSceneEditor">🗺️ 进入地图编辑器</button>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 角色日程面板 -->
+                    <!-- 角色日程面板（B2 2026-12-30：搜索框 + 可扫列表替代裸下拉；未选角色保持空态） -->
                     <div id="ts-panel-schedules" class="ts-tab-panel" style="display: none;">
-                        <div class="form-group" style="margin-bottom: 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                            <label class="form-label" style="margin: 0;">选择角色</label>
-                            <select class="form-select" id="scheduleCharacterSelect" data-schedule-change="character" style="flex: 1; min-width: 160px;">
-                                <option value="">请选择角色...</option>
-                            </select>
-                            <!-- A1-4（2026-12-26）：按存档隔离日程暂未启用（实现未接通，修复须先核后端），只隐藏并标明未启用 -->
-                            <label class="toggle-switch" id="scheduleSaveIsolationToggleWrap" title="按存档隔离日程（未启用）" style="display: none;" hidden>
-                                <input type="checkbox" id="scheduleSaveIsolationToggle" data-schedule-change="isolation" disabled>
-                                <span class="toggle-slider"></span>
-                            </label>
-                            <span id="scheduleIsolationHint" style="font-size: 12px; color: var(--text-secondary);">按存档隔离日程：未启用（该角色日程对所有存档生效）</span>
-                            <!-- A1-3（2026-12-26）：日程未保存修改标记 -->
-                            <span id="scheduleDirtyIndicator" class="ts-dirty-indicator" style="display: none;">● 有未保存的修改</span>
+                        <div class="schedule-character-picker" id="scheduleCharacterPicker">
+                            <div class="schedule-character-picker__head">
+                                <label class="form-label" for="scheduleCharacterSearch" style="margin: 0;">选择角色</label>
+                                <span id="scheduleCharacterCount" class="schedule-character-count"></span>
+                                <!-- A1-4（2026-12-26）：按存档隔离日程暂未启用（实现未接通，修复须先核后端），只隐藏并标明未启用 -->
+                                <label class="toggle-switch" id="scheduleSaveIsolationToggleWrap" title="按存档隔离日程（未启用）" style="display: none;" hidden>
+                                    <input type="checkbox" id="scheduleSaveIsolationToggle" data-schedule-change="isolation" disabled>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                                <span id="scheduleIsolationHint" style="font-size: 12px; color: var(--text-secondary);">按存档隔离日程：未启用（该角色日程对所有存档生效）</span>
+                                <!-- A1-3（2026-12-26）：日程未保存修改标记 -->
+                                <span id="scheduleDirtyIndicator" class="ts-dirty-indicator" style="display: none;">● 有未保存的修改</span>
+                            </div>
+                            <div class="schedule-character-picker__search-row">
+                                <input type="search" class="form-input" id="scheduleCharacterSearch" placeholder="搜索角色名（中文片段、大小写不敏感）" aria-label="搜索角色" autocomplete="off">
+                                <button type="button" class="btn btn-sm btn-secondary" id="scheduleCharacterSearchClear" style="display: none;" title="清空角色搜索" aria-label="清空角色搜索">✕ 清空</button>
+                            </div>
+                            <div id="scheduleCharacterList" class="schedule-character-list" role="listbox" aria-label="角色列表" data-loaded="false">
+                                <div class="schedule-character-list__hint">加载角色中…</div>
+                            </div>
                         </div>
                         <div id="scheduleEditorContainer" style="display: none;">
                             <!-- 由 JS 动态注入完整的四层优先级编辑器 -->
@@ -277,7 +304,7 @@
                         <div id="scheduleEmptyState" class="empty-state">
                             <div class="empty-icon">📋</div>
                             <div class="empty-title">请先选择角色</div>
-                            <div class="empty-desc">从下拉菜单选择一个角色来编辑其日程安排（支持基础日程、特殊事件、创作者锁定、关系动态四层优先级）</div>
+                            <div class="empty-desc">在上方搜索并选择一个角色来编辑其日程安排（支持基础日程、特殊事件、创作者锁定、关系动态四层优先级）</div>
                         </div>
                     </div>
 
@@ -859,6 +886,16 @@
                                 <p class="form-hint" style="margin-top:4px;">核心 NPC 建议「核心」——不随势力身份变动而丢失移动珠/凝练。</p>
                             </div>
                             <div class="form-group">
+                                <label class="form-label">大地图头像显示</label>
+                                <!-- TD-20261230-MAP-CHARACTER-LAYER-2：三态下拉（空=跟随叙事重要性/未设置，true=显示，false=隐藏）；不得改成二态 checkbox -->
+                                <select class="form-input" id="charShowOnWorldMap">
+                                    <option value="">跟随叙事重要性（默认）</option>
+                                    <option value="true">显示</option>
+                                    <option value="false">隐藏</option>
+                                </select>
+                                <p class="form-hint" style="margin-top:4px;">未设置时跟随叙事重要性规则显示；显式选择优先生效。</p>
+                            </div>
+                            <div class="form-group">
                                 <label class="form-label">当前位置</label>
                                 <input type="text" class="form-input" id="charLocation" placeholder="例如：藏经阁">
                             </div>
@@ -1438,7 +1475,7 @@
     <!-- Phase 1: 导航和存档模块（SETTINGS-P2-2026-0722: 存档管理页与记忆管理页的渲染脚本已随两页整删） -->
     <script src="public/js/settings/modules/settings-save.js"></script>
     <script src="public/js/settings/modules/settings-player-character.js"></script>
-    <script src="public/js/settings/modules/settings-navigation.js"></script>
+    <script src="public/js/settings/modules/settings-navigation.js?v=20261230-timespace-b3"></script>
 
     <!-- Phase 2: 内容管理模块 -->
     <!-- SETTINGS-P3-2026-0723: settings-world.js 已整删（world-overview 并入 dashboard，逻辑迁入 settings-core.js） -->
@@ -1470,10 +1507,11 @@
     <script src="public/js/settings/ai-config-editor/ai-config-editor-import-export.js"></script>
     <script src="public/js/settings/ai-config-editor/ai-config-editor-test.js"></script>
     
-    <script src="public/js/settings/modules/settings-modal-manager.js"></script>
+    <script src="public/js/settings/modules/settings-modal-manager.js?v=20261230-scenepicker"></script>
     <!-- SETTINGS-P3-2026-0723: settings-huangji-timeline.js 已整删（Chronicle 统计块与时间线预览移出 settings） -->
-    <script src="public/js/settings/modules/settings-time-space.js"></script>
-    <script src="public/js/settings/modules/settings-schedule-editor.js"></script>
+    <script src="public/js/settings/modules/settings-time-space.js?v=20261230-timespace-b3"></script>
+    <script src="public/js/shared/scene-picker.js?v=20261230-scenepicker"></script>
+    <script src="public/js/settings/modules/settings-schedule-editor.js?v=20261230-scenepicker"></script>
     <script src="public/js/settings/settings-domain-manager.js"></script>
     <script src="public/js/settings/settings-activity-bar.js"></script>
     <script src="public/js/settings/settings-primary-sidebar.js"></script>
@@ -1514,12 +1552,14 @@
     <script src="public/js/core/trigram-core.js"></script>
     <script src="public/js/settings/character-editor/character-editor-lorebook.js"></script>
     <script src="public/js/settings/character-editor/character-editor-hexagram.js"></script>
+    <!-- D1-1：共享 canonical 必须先于 NPC celestial 消费脚本加载。 -->
+    <script src="public/js/shared/star-canonical-v1.js"></script>
     <script src="public/js/settings/character-editor/character-editor-celestial.js"></script>
     <script src="public/js/settings/character-editor/character-editor-mingpan.js"></script>
     <script src="public/js/settings/character-editor/character-editor-ai-derive.js"></script>
     <script src="public/js/shared/constitution-editor.js?v=1"></script>
     <script src="public/js/shared/birth-time-guide.js?v=1"></script>
-    <script src="public/js/settings/character-v2-editor.js?v=20261226-charstyle-guard"></script>
+    <script src="public/js/settings/character-v2-editor.js?v=20261230-mapchar-b2"></script>
     <script src="public/js/settings/modules/settings-objects.js"></script>
     <script src="public/js/settings/modules/settings-factions.js"></script>
     <!-- Gallery V2.0 Editor -->

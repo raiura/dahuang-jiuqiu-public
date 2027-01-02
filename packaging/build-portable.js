@@ -53,7 +53,7 @@ async function buildPortablePackage({ outDir, zip = true } = {}) {
     for (const file of ['start-dahuang.cmd', 'stop-dahuang.cmd']) copyFile(path.join(ROOT, file), path.join(output, file));
     // MIT 与第三方许可声明随副本分发；便携包必须自带 LICENSE、THIRD-PARTY-NOTICES 与 LICENSES
     copyFile(path.join(ROOT, 'LICENSE'), path.join(output, 'LICENSE'));
-    for (const file of ['README.md', 'README.en.md', 'AI-CONFIGURATION.md', 'AI-CONFIGURATION.en.md', 'PUBLIC-CONTENT.md', 'PUBLIC-CONTENT.en.md', 'THIRD-PARTY-NOTICES.md', 'RELEASE-NOTES-20261226.md', 'RELEASE-NOTES-20261226.en.md', 'RELEASE-NOTES-20261229.md', 'RELEASE-NOTES-20261229.en.md']) {
+    for (const file of ['README.md', 'README.en.md', 'AI-CONFIGURATION.md', 'AI-CONFIGURATION.en.md', 'PUBLIC-CONTENT.md', 'PUBLIC-CONTENT.en.md', 'THIRD-PARTY-NOTICES.md', 'RELEASE-NOTES-20261226.md', 'RELEASE-NOTES-20261226.en.md', 'RELEASE-NOTES-20261229.md', 'RELEASE-NOTES-20261229.en.md', 'RELEASE-NOTES-20270102.md', 'RELEASE-NOTES-20270102.en.md']) {
       if (fs.existsSync(path.join(ROOT, file))) copyFile(path.join(ROOT, file), path.join(output, file));
     }
     if (fs.existsSync(path.join(ROOT, 'LICENSES'))) copyTree(path.join(ROOT, 'LICENSES'), path.join(output, 'LICENSES'));

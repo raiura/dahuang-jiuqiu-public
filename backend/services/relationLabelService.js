@@ -54,7 +54,7 @@ function _labelGate(label, { names = [] } = {}) {
  * @param {Object} p - { gameId, saveId, bead, userId, origin='yao', subjectName=null }
  * @returns {Promise<{relationLabel,relationEvent,eventKind,relationMeta}|null>}
  */
-async function condenseRelationLabel({ gameId, saveId, bead, userId = null, origin = 'yao', subjectName = null, dryRun = false }) {
+async function condenseRelationLabel({ gameId, saveId, bead, userId = null, origin = 'yao', subjectName = null, dryRun = false, targetName = '' }) {
   // ★M15（2026-11-01）：`dryRun` 是**显式**"不写标签库"契约（pair 链传 true）；
   //   只跳最后的 updateOne，**AI 调用/五道门/relationEvent/relationLabel/relationMeta 一律照旧**（裁决2/6）。
   // ★M13（2026-11-01 · 雷定音甲案同批）：假 entryId（pair 链传 '__relationship_pair__'）不得截尾冒充真珠 ID
@@ -68,22 +68,48 @@ async function condenseRelationLabel({ gameId, saveId, bead, userId = null, orig
 
     // ① targetCharIds → charNames（用名非 ID·铁律）
     const ids = Array.isArray(bead.targetCharIds) ? bead.targetCharIds : [];
-    let names = [];
+    let nameMap = new Map();
     if (ids.length) {
       const chars = await Character.find({ _id: { $in: ids } }).select('_id name').lean();
-      const nm = new Map(chars.map(c => [String(c._id), c.name || '']));
-      names = ids.map(String).map(id => nm.get(id) || '').filter(Boolean);
+      nameMap = new Map((chars || []).map(c => [String(c._id), c.name || '']));
     }
+    // ★2027-01-02 pair 缺口 C 修复：M17 把玩家/UC 纳入 targetCharIds，只查 Character 会漏掉玩家名（target=空）；
+    //   仅对 Character 未解析到的 id 补查 UserCharacter，softQuery 兜底（未 mock/断连环境 200ms 内降级空集，不阻塞不抛）。
+    const missingIds = ids.filter(id => !nameMap.get(String(id)));
+    if (missingIds.length) {
+      const UserCharacter = require('../models').UserCharacter;
+      if (UserCharacter && typeof UserCharacter.find === 'function') {
+        const kr = require('./knowledgeRelevance');
+        const ucDocs = await kr.softQuery(() => UserCharacter.find({ _id: { $in: missingIds } }).select('_id name').lean(), 200, []);
+        for (const u of (Array.isArray(ucDocs) ? ucDocs : [])) { if (u && u.name) nameMap.set(String(u._id), u.name); }
+      }
+    }
+    const names = ids.map(String).map(id => nameMap.get(String(id)) || '').filter(Boolean);
 
     // ② AI 裁决（正向开放集：这是不是一次关系性事件；机器只守负向封闭集）
     const AIConfigResolver = require('../utils/aiConfigResolver');
     const settings = await AIConfigResolver.getUserAISettings(userId);
     if (!settings || !settings.apiKey) { _p('结果=skip 原因=no_ai' + tag); return null; }
     const mp = require('./modelProvider');
-    const prompt = {
+    const isPair = origin === 'pair';
+    const subName = String(subjectName || '').trim();
+    const pairTargetName = String(targetName || '').trim() || String(nameMap.get(String(ids[0] || '')) || '').trim();
+    if (isPair && (!subName || !pairTargetName)) {
+      _p('结果=skip 原因=pair_name_missing' + tag);
+      return null;
+    }
+    const yaoPrompt = {
       system: '你是大荒九丘的关系凝练师。读一段角色经历，判断其中**有没有发生一次关系性事件**——即是否**建立/改变/解除/承担**了两人之间的关系（如拜师、收徒、相救、护卫、结盟、决裂、托付、引荐、替她挡下……）。**关系本身就是事件**：如「替对方挡下一剑」「拜入其门下，成为记名弟子」「救下对方」。铁律：①**不写双方名字**（注入侧已给主体与对方）；②只写**这件事**（动宾式：发生了什么），不写「同场/同处/对话」这类中性状态；★**relationEvent 一律写动宾式一句话**：**句首不得用「她/他/我/他们/她们/对方/这/那」**（否则会被既有代词主语门拒）；不得写双方名字；用「对方」指称另一方（**不作句首**）；不写场景/天气/情绪描写，只写发生了什么；③不编造经历里没有的关系；④≤40字；⑤纯自身/日常/无关系事件输出 {"has_relation":false,"eventKind":"无"}。',
       user: '经历：' + String(bead.summary).slice(0, 300) + (names.length ? '\n相关角色(参考·以内容为准)：' + names.join('、') : '') + '\n输出 JSON: {"has_relation":bool,"relationEvent":"<一句·动宾式·句首非代词·不写名>","eventKind":"建立|变更|解除|承担|无","relationLabel":"<可选·由事件派生的称谓·不写名>","relationType":"...","targetCharName":"...","involved":["名1","名2"]}'
     };
+
+    // ★2027-01-02 pair 专用 Prompt（不改 yao 单珠口径）：修 M12 删「同场」时误把双方名也删光、prompt.user 只剩 target 名的缺口；
+    //   明确 主体→对方 方向 + 旧关系复述不算本场新建；pair 素材不套 yao 的 300 字截断（外层已做有界首尾窗口）。
+    const pairPrompt = {
+      system: '你是大荒九丘的关系凝练师。给你一段本场对话片段和明确的「主体 → 对方」方向，只判断这一方向在本场有没有发生一次关系性事件（建立/改变/解除/承担了两者的关系）。铁律：①关系本身就是事件（动宾式：主体对对方做了什么/承担了什么），如「主动叫对方进门」「替对方揽下话头」；②只写这件事，不写双方名字，relationEvent 句首不得用「她/他/我/他们/她们/对方/这/那」（否则会被门拒），用「对方」指称另一方且不作句首；③严格按指定方向判断：不得把「对方对主体做的事」或「旁人之间/旁人之间提及的事」倒写成主体做的事；④文中提及的早年旧事、既有师徒/收留关系只是背景，复述旧关系不算本场新建立关系；⑤本场双方未发生新的关系性互动、只是别人在场、或无法从片段确认这一方向的关系变化 ⇒ 输出 {"has_relation":false,"eventKind":"无"}；⑥≤40字，不写场景/天气/情绪描写。',
+      user: '本场对话片段：\n' + String(bead.summary) + '\n判断关系方向：主体「' + subName + '」 → 对方「' + pairTargetName + '」（只判断这一方向；不要判断反方向，也不要把其他人之间的事算进这一对）\n输出 JSON: {"has_relation":bool,"relationEvent":"<一句·动宾式·句首非代词·不写名>","eventKind":"建立|变更|解除|承担|无","relationLabel":"<可选·由事件派生的称谓·不写名>","relationType":"...","targetCharName":"...","involved":["名1","名2"]}'
+    };
+    const prompt = isPair ? pairPrompt : yaoPrompt;
     const res = await mp.condenseEx(prompt, { aiConfig: { ...settings, chainOfThought: { enabled: false } }, temperature: 0.2, maxTokens: 300, chain: 'relation-label' });
     const text = (res && res.text) || '';
     const m = text.match(/\{[\s\S]*\}/);
@@ -105,7 +131,7 @@ async function condenseRelationLabel({ gameId, saveId, bead, userId = null, orig
     const primary = relationEvent || relationLabelRaw;
     if (!primary) { _p('结果=skip 原因=empty_label' + tag); return null; }
     // ★M12-2/裁决6：双方名（target names + 主体名）不得出现在 label/event
-    const forbiddenNames = [...names, subjectName, bead.characterAnchor && bead.characterAnchor.characterName]
+    const forbiddenNames = [...names, subjectName, pairTargetName, bead.characterAnchor && bead.characterAnchor.characterName]
       .map(n => String(n || '').trim()).filter(Boolean);
     const gateEvent = relationEvent ? _labelGate(relationEvent, { names: forbiddenNames }) : null;
     if (gateEvent) { _p('结果=skip 原因=' + gateEvent + tag); return null; }

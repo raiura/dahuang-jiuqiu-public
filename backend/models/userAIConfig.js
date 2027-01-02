@@ -140,7 +140,7 @@ const userAIConfigSchema = new mongoose.Schema({
     apiKey: { type: String, default: '' },
     apiUrl: { type: String, default: 'https://api.siliconflow.cn/v1/embeddings' },
     model: { type: String, default: 'BAAI/bge-large-zh-v1.5' },
-    dimensions: { type: Number, default: 768 }
+    dimensions: { type: Number, default: 1024 }
   },
 
   // AIVOICE · 语音配置（TTS，独立于对话模型的连接块，同构 embeddingConfig·AV-3）

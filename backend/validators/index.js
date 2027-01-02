@@ -1234,7 +1234,8 @@ const qianlongSchemas = {
   syncTemplate: Joi.object({
     ownerType: OWNER_TYPE_FIELD,   // ★P2-2：归谁（缺省 'character'·H-1）
     saveId: Joi.string().required()
-      .messages({ 'any.required': 'saveId 必填（存档隔离）', 'string.empty': 'saveId 必填' })
+      .messages({ 'any.required': 'saveId 必填（存档隔离）', 'string.empty': 'saveId 必填' }),
+    dryRun: Joi.boolean().optional()   // ★四层史书 v3 B7：只算同步计划不写入
   })
   ,
   // TD-B V1·B13：drill-path 钻取路径（M2 签名精简——year 由珠自身 spacetime 推·防前端伪造坐标；

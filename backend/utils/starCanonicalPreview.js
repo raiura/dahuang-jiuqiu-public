@@ -3,34 +3,12 @@
 /**
  * D1-1 命星 canonical v1 · 只读预览（雷 2026-12-28 定音 C+）。
  *
- * 本模块没有运行时调用方，不是现行默认生成出口；只给只读对照与后续另行
- * 定音的出口切换提供唯一候选值表。不得在这里接 DB、Schema、UI、Prompt、
- * resonance、根径或命星事件。canonical 只覆盖 star 七字段。
+ * 共享 UMD 已是 star 七字段的唯一来源；本 read() 仍只做只读对照，不接 DB、
+ * Schema、UI、Prompt、resonance、根径或命星事件，也不改变旧预览返回形状。
  */
 
-const DECISION_ID = 'DECIDE-20261228-XIANGSHU-D1-STAR-CANONICAL';
-const STAR_FIELDS = Object.freeze([
-  'name', 'alias', 'hexagram', 'element', 'nature', 'position', 'brightness'
-]);
-
-const CANONICAL_STAR_MAP = Object.freeze({
-  '乾': Object.freeze({ name: '北斗第二星·天璇', alias: '巨门', hexagram: '乾', element: '金', nature: '健', position: '西北', brightness: '恒亮' }),
-  '坤': Object.freeze({ name: '北斗第一星·天枢', alias: '贪狼', hexagram: '坤', element: '土', nature: '顺', position: '西南', brightness: '恒亮' }),
-  '震': Object.freeze({ name: '北斗第四星·天权', alias: '文曲', hexagram: '震', element: '木', nature: '动', position: '东方', brightness: '隐现' }),
-  '巽': Object.freeze({ name: '北斗第四星·天权', alias: '文曲', hexagram: '巽', element: '木', nature: '入', position: '东南', brightness: '隐现' }),
-  '坎': Object.freeze({ name: '北斗第七星·摇光', alias: '破军', hexagram: '坎', element: '水', nature: '陷', position: '北方', brightness: '隐现' }),
-  '离': Object.freeze({ name: '北斗第五星·玉衡', alias: '廉贞', hexagram: '离', element: '火', nature: '丽', position: '南方', brightness: '变星' }),
-  '艮': Object.freeze({ name: '北斗第六星·开阳', alias: '武曲', hexagram: '艮', element: '土', nature: '止', position: '东北', brightness: '恒亮' }),
-  '兑': Object.freeze({ name: '北斗第二星·天璇', alias: '巨门', hexagram: '兑', element: '金', nature: '悦', position: '西方', brightness: '恒亮' })
-});
-
-// 只登记隐藏星身份；没有强水判据、触发器或默认卦映射。
-const HIDDEN_TIANJI = Object.freeze({
-  name: '北斗第三星·天玑',
-  alias: '禄存',
-  element: '水',
-  brightness: '隐现'
-});
+const shared = require('../../public/js/shared/star-canonical-v1');
+const { DECISION_ID, CANONICAL_STAR_MAP, STAR_FIELDS, HIDDEN_TIANJI } = shared;
 
 function _currentProjection(star) {
   const out = {};
@@ -92,6 +70,7 @@ function hiddenStarIdentity() {
 }
 
 module.exports = {
+  ...shared,
   read,
   hiddenStarIdentity,
   CANONICAL_STAR_MAP,

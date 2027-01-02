@@ -4,12 +4,12 @@
  * 后续可由后端 VRC 命令驱动
  */
 
-import { _mockDialogues_deprecated, PLACEHOLDER_AVATAR } from './config.js?v=84';
-import { state, setState } from './state.js?v=84';
-import { getCharacterCG } from './gallery-service.js?v=84';
-import { scheduleApi } from './api.js?v=84';
-import { computePositions } from './stage-layout.js?v=84';
-import { StageManager } from './stage-manager.js?v=84';
+import { _mockDialogues_deprecated, PLACEHOLDER_AVATAR } from './config.js?v=91';
+import { state, setState } from './state.js?v=91';
+import { getCharacterCG } from './gallery-service.js?v=91';
+import { scheduleApi } from './api.js?v=91';
+import { computePositions } from './stage-layout.js?v=91';
+import { StageManager } from './stage-manager.js?v=91';
 
 const ELEMENT_CLASSES = {
     wood: 'element-wood',
@@ -144,6 +144,8 @@ function normalizeCharacter(char) {
         // DESIGN-20260922-TOUCHMOOD 批1（锚 C）：VRC 动态情绪（八键）**单列透出**，供舞台心境徽记与表情 CG 同源消费。
         // ★不并入上一行的 `emotion`——该字段既有语义零改动；`main.js:217` 的 `c.emotion` 至今无上游（恒 ''）。
         vrcEmotion: state._vrcCharacterStates?.[stableId]?.emotion || '',
+        // TD-20261231-CG-EMOTION-FE：VRC 情绪强度（后端既有 mood_intensity 0~1；缺失 null ⇒ 纹样按 0.5）
+        vrcMoodIntensity: state._vrcCharacterStates?.[stableId]?.moodIntensity ?? null,
         // DESIGN-20260922-TOUCHMOOD §十六（甲案）：透出**六爻身体档案**（`congenital.sixYao`），
         // 供「触碰某一爻 → 读**她那一爻**的物证」——物证是她的身体史，缺则降级不编造（见 touch-points）。
         sixYao: merged.congenital?.sixYao || merged.core?.congenital?.sixYao || null,
@@ -161,11 +163,12 @@ let stageManager = null;
 // VRC 情绪 CG 切换冷却：避免同一角色连续对话时频繁切换
 const CG_SWITCH_COOLDOWN_MS = 1500;  // 生产环境下 1.5s，平衡防闪烁与实时性
 const CG_MATCH_TIMEOUT_MS = 8000;    // 2026-07-30：match 请求超时——挂起不得毒化 pending（此前无超时，一次挂起该角色切换永久失效）
-const CG_DOWNLOAD_WATCHDOG_MS = 20000; // 2026-07-30 picgo 云图库下载看门狗；2026-09-09 放宽 10s→20s（5MB 全尺寸 CG 在码率波动下常 >10s·10s 过严致误触发+cache-buster 卡重试）
+const CG_DOWNLOAD_WATCHDOG_MS = 20000; // 2026-07-30 picgo 云图库下载看门狗；2026-09-09 放宽到 20s（5MB 全尺寸 CG 在码率波动下常超 20s；TD-20261231-CG-EMOTION-FE 起注释/日志按本常量实算秒数）
 const cgSwitchCooldowns = new Map();
 const cgSwitchPending = new Map();   // characterId -> emotion，标记进行中的切换请求
 const cgSwitchDesired = new Map();   // characterId -> emotion，queue-latest：冷却/进行中都记录最新期望，不丢切换
 const cgDeferredTimers = new Map();  // characterId -> timerId，延迟补切去重
+const cgPendingLoads = new Map();    // characterId -> token，最新一次预加载令牌（旧回调作废）
 
 // AIVOICE · CG 表情切换侦察（双手：console + localStorage 持久日志·防回归）
 const CG_JOURNAL_KEY = 'dhjq_cg_journal';
@@ -204,7 +207,8 @@ function setCGSwitchCooldown(characterId) {
  * ① match 请求 8s 超时——挂起的请求不得把 cgSwitchPending 永久置位（此前一次挂起，
  *    该角色后续所有切换全部被「切换进行中」跳过，直到刷新页面）；
  * ② queue-latest——冷却/进行中产生的切换不再丢弃，记录最新期望情绪并延迟补切；
- * ③ 下载看门狗——img.src 设置后 10s 未完成则 cache-buster 重试一次，仍不行保持旧图等下轮。
+ * ③ 下载看门狗（TD-20261231-CG-EMOTION-FE 修正）——预加载 20s 未完成只记录告警、保持旧图继续等；
+ *    **不再用 cache-buster 重设 img.src**（不触发整图从头重下），仍不行保持旧图等下轮。
  */
 function withTimeout(promise, ms, fallback = null) {
     return Promise.race([
@@ -222,24 +226,46 @@ function scheduleDeferredSwitch(char) {
 }
 
 function applyCGWithWatchdog(img, url, charId) {
-    img.src = url;
-    const expected = img.src;  // 记录本次设置的绝对 URL，看门狗只在未被更新的切换覆盖时介入
+    // TD-20261231-CG-EMOTION-FE（慢网修复 · 2026-12-31 用户定音）：
+    // ① 预加载成功后再替换 img.src ⇒ 换图期间保留旧图（不空白、不闪占位）；
+    // ② 预加载失败保留旧图（不回落 PLACEHOLDER）；
+    // ③ 看门狗只观测（按实际常量 20s 写日志），**不再 cache-buster 重设 src** ⇒ 不从头重下；
+    // ④ 令牌制：同一角色新一轮切换到来时，旧预加载回调作废（不覆盖新图）。
+    const token = (cgPendingLoads.get(charId) || 0) + 1;
+    cgPendingLoads.set(charId, token);
+    const isCurrent = () => cgPendingLoads.get(charId) === token && img.isConnected;
+
+    const preloader = new Image();
+    let settled = false;
+    preloader.onload = () => {
+        settled = true;
+        if (!isCurrent()) return;
+        if (preloader.naturalWidth <= 0) return;   // 非有效图：保留旧图
+        if (img.getAttribute('src') !== url) {      // 已有同图不重复赋值（避免无谓重加载）
+            img.src = url;                          // 新图已就绪 ⇒ 此刻才替换
+            logCGEvent('swap', { charId, url });
+        }
+    };
+    preloader.onerror = () => {
+        settled = true;
+        if (!isCurrent()) return;
+        console.warn('[Renderer] CG 预加载失败，保留旧图（不回落占位）:', charId, url);
+        logCGEvent('preload-fail', { charId, url });
+    };
+    preloader.src = url;
+
+    const watchdogSec = Math.round(CG_DOWNLOAD_WATCHDOG_MS / 1000);
     setTimeout(() => {
-        if (img.src !== expected) return;  // 已被更新的切换接管
-        if (img.complete && img.naturalWidth > 0) return;  // 下载完成
-        const retryUrl = url + (url.includes('?') ? '&' : '?') + 'cg_retry=' + Date.now();
-        console.warn('[Renderer] CG 下载看门狗：10s 未完成，cache-buster 重试:', charId);
-        logCGEvent('watchdog-retry', { charId, url });
-        img.src = retryUrl;
-        const expectedRetry = img.src;
-        setTimeout(() => {
-            if (img.src !== expectedRetry) return;
-            if (!img.complete || img.naturalWidth === 0) {
-                console.error('[Renderer] CG 下载看门狗：重试仍未完成，保持旧图等待下次切换:', charId);
-                logCGEvent('watchdog-fail', { charId, url });
-            }
-        }, CG_DOWNLOAD_WATCHDOG_MS);
+        if (!isCurrent() || settled) return;
+        // 超过 20s 仍未完成：只告警、不重启下载（预加载继续自然等待，完成后再替换）
+        console.warn(`[Renderer] CG 下载看门狗：${watchdogSec}s 未完成，保持旧图继续等待（不重启下载）:`, charId);
+        logCGEvent('watchdog-pending', { charId, url, waitedMs: CG_DOWNLOAD_WATCHDOG_MS });
     }, CG_DOWNLOAD_WATCHDOG_MS);
+    setTimeout(() => {
+        if (!isCurrent() || settled) return;
+        console.warn(`[Renderer] CG 下载看门狗：${watchdogSec * 2}s 仍未完成，保持旧图等待下次切换:`, charId);
+        logCGEvent('watchdog-fail', { charId, url, waitedMs: CG_DOWNLOAD_WATCHDOG_MS * 2 });
+    }, CG_DOWNLOAD_WATCHDOG_MS * 2);
 }
 
 function getStageManager() {
@@ -334,12 +360,14 @@ async function loadGalleryCGs(characters) {
         // VRC 情绪优先：后端 VRC 层推导出的角色情绪比静态 char.emotion 更实时
         const vrcState = state._vrcCharacterStates?.[char.id];
         const effectiveEmotion = vrcState?.emotion || char.emotion;
+        // TD-20261231-CG-EMOTION-FE：情绪纹按后端 mood_intensity 缩放（缺省 null ⇒ 模块内归一到 0.5）
+        const moodIntensity = vrcState?.moodIntensity ?? char.vrcMoodIntensity ?? null;
 
         // ★2026-09-22 修复（雷实测：立绘表情变了、头顶徽记不变）：徽记原本只在**建槽**时渲染一次，
         //   此后 VRC 情绪变化只换 CG、徽记无人刷新 ⇒ 在此**紧接着**刷新徽记。
         //   ★★铁律：**必须早于**下面的 CG 冷却/占用判断（`continue`）——徽记廉价、**不吃 1.5s 冷却**；
         //     一旦挪到冷却之后，连续对话时徽记会被冷却冻住（就是本 bug 的形状）。锚：G9。
-        getStageManager()?.updateMoodBadge?.(char.id, effectiveEmotion);
+        getStageManager()?.updateMoodBadge?.(char.id, effectiveEmotion, moodIntensity);
 
         // queue-latest：无论是否被跳过，先记录最新期望情绪（不丢切换）
         cgSwitchDesired.set(char.id, effectiveEmotion);

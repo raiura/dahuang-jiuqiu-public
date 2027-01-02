@@ -9,6 +9,11 @@ import { showConfirm, showAlert } from '../common/custom-dialog.js';
 // 模块级共享状态引用，供 loadSave 等无 globalState 参数的函数解析 canonical gameId
 let smGlobalState = null;
 
+// 存档分页状态（跨删除/改名/跨页重渲染保持当前页码，越界自动收敛）
+const SAVE_PAGE_SIZE_OPTIONS = [10, 20, 50];
+let saveListPage = 1;
+let saveListPageSize = SAVE_PAGE_SIZE_OPTIONS[0];
+
 /**
  * 初始化存档管理器
  * @param {Object} globalState - 共享状态
@@ -21,6 +26,13 @@ export function initSaveManager(globalState) {
     renderSaveList(globalState.saves, container, globalState);
 
     container.addEventListener('click', handleSaveClick);
+    container.addEventListener('change', handleSaveListChange);
+    container.addEventListener('keydown', (e) => {
+        if (e.target?.classList?.contains('wg-page-jump-input') && e.key === 'Enter') {
+            e.preventDefault();
+            applyPageJump(e.target.value);
+        }
+    });
 }
 
 /**
@@ -66,227 +78,40 @@ function escapeAttr(value) {
  * 数据完全来自 state.startScenes（候选 allowlist）+ state.scenes（全量 parentRef/x/y）；
  * 不调用 /world-map、不新造 API、不写库。确认仍只回填既有 #newgame-scene。
  */
+/**
+ * ★TD-20261230-SETTINGS-SCENE-PICKER（方案甲）：出生点选点改接公共组件 window.ScenePicker。
+ * 本函数只做兼容薄包装：传入原 id / class / data 前缀 / 文案 / 徽章渲染 / 按钮类名，
+ * 输出 DOM 结构、id、class、data 属性、文案与聚焦行为与抽取前一致；
+ * 保留 modal._wgPickmapClose 语义与 #newgame-scene 回填契约（由调用方 onSelect 负责）。
+ */
 function openStartPointPicker({ allScenes, candidates, recommendedId, selectedId, triggerEl, onSelect }) {
-    const existingModal = document.getElementById('newgame-startpoint-map-modal');
-    if (existingModal) {
-        if (typeof existingModal._wgPickmapClose === 'function') existingModal._wgPickmapClose();
-        else existingModal.remove();
+    if (!window.ScenePicker || typeof window.ScenePicker.open !== 'function') {
+        console.warn('[SaveManager] 通用场景选择器 ScenePicker 未加载');
+        return null;
     }
-    const allList = Array.isArray(allScenes) ? allScenes : [];
-    const candidateList = Array.isArray(candidates) ? candidates : [];
-    const candidateIds = new Set(candidateList.map(c => c.sceneId).filter(Boolean));
-    const candidateById = new Map(candidateList.map(c => [c.sceneId, c]));
-    const allById = new Map(allList.map(s => [s.sceneId, s]));
-    const rootScene = allList.find(s => !s.parentRef) || allList.find(s => s.depth === 1) || allList[0] || null;
-    const fallbackCandidate = candidateById.get(selectedId)
-        || candidateById.get(recommendedId)
-        || candidateList.find(c => c.isStartScene)
-        || candidateList[0]
-        || null;
-    const fallbackScene = fallbackCandidate ? allById.get(fallbackCandidate.sceneId) : null;
-    let currentParentId = fallbackScene?.parentRef || fallbackCandidate?.parentPath || '';
-    if (!currentParentId) currentParentId = rootScene?.sceneId || '';
-    if (!allById.has(currentParentId)) currentParentId = rootScene?.sceneId || '';
-    let pendingId = null;
-
-    const hasCandidateDescendant = (scene) => candidateList.some(c =>
-        c.sceneId && c.sceneId !== scene.sceneId && c.sceneId.startsWith(scene.sceneId + '/')
-    );
-    const isRelevant = (scene) => candidateIds.has(scene.sceneId) || hasCandidateDescendant(scene);
-
-    const modal = document.createElement('div');
-    modal.id = 'newgame-startpoint-map-modal';
-    modal.className = 'wg-pickmap-modal';
-    modal.innerHTML = `
-        <div class="wg-pickmap-dialog" role="dialog" aria-modal="true" aria-labelledby="newgame-pickmap-title">
-            <div class="wg-pickmap-header">
-                <div>
-                    <h3 class="wg-pickmap-title" id="newgame-pickmap-title">🗺 选择出生点</h3>
-                    <div class="wg-pickmap-breadcrumb" id="newgame-pickmap-breadcrumb"></div>
-                </div>
-                <button type="button" class="wg-pickmap-close" id="newgame-pickmap-close" aria-label="关闭地图选点">✕</button>
-            </div>
-            <div class="wg-pickmap-canvas" id="newgame-pickmap-canvas"></div>
-            <div class="wg-pickmap-footer">
-                <div class="wg-pickmap-preview" id="newgame-pickmap-preview"></div>
-                <div class="wg-pickmap-actions">
-                    <button type="button" class="wg-btn-secondary" id="newgame-pickmap-up">← 返回上级</button>
-                    <button type="button" class="wg-btn-primary" id="newgame-pickmap-confirm" disabled>✓ 选这里</button>
-                </div>
-            </div>
-        </div>`;
-    document.body.appendChild(modal);
-
-    const breadcrumbEl = modal.querySelector('#newgame-pickmap-breadcrumb');
-    const canvasEl = modal.querySelector('#newgame-pickmap-canvas');
-    const previewEl = modal.querySelector('#newgame-pickmap-preview');
-    const upBtn = modal.querySelector('#newgame-pickmap-up');
-    const confirmBtn = modal.querySelector('#newgame-pickmap-confirm');
-    const closeBtn = modal.querySelector('#newgame-pickmap-close');
-
-    const close = () => {
-        document.removeEventListener('keydown', onKey);
-        modal.remove();
-        triggerEl?.focus?.();
-    };
-    modal._wgPickmapClose = close;
-    const onKey = (e) => {
-        if (e.key === 'Escape') {
-            e.stopPropagation();
-            close();
-        }
-    };
-    document.addEventListener('keydown', onKey);
-
-    const renderPreview = () => {
-        const pending = candidateById.get(pendingId);
-        if (!pending) {
-            previewEl.textContent = '点击地图上的可出生地点，再按「选这里」';
-            confirmBtn.disabled = true;
-            return;
-        }
-        previewEl.innerHTML = `
-            <strong>${escapeHtml(pending.sceneName || pending.sceneId)}</strong>
-            <span class="wg-pickmap-preview-path">${escapeHtml(pending.parentPath || '')}</span>
-            <span class="wg-startpoint-badges">${renderStartPointBadges(pending, recommendedId)}</span>`;
-        confirmBtn.disabled = false;
-    };
-
-    const render = () => {
-        canvasEl.classList.remove('is-grid');
-        canvasEl.scrollTop = 0;
-        const chain = [];
-        let cursor = allById.get(currentParentId);
-        const seen = new Set();
-        while (cursor && !seen.has(cursor.sceneId)) {
-            seen.add(cursor.sceneId);
-            chain.unshift(cursor);
-            cursor = cursor.parentRef ? allById.get(cursor.parentRef) : null;
-        }
-        breadcrumbEl.innerHTML = chain.map((s, i) => {
-            const sep = i > 0 ? '<span class="wg-pickmap-sep" aria-hidden="true">›</span>' : '';
-            return i === chain.length - 1
-                ? `${sep}<span class="wg-pickmap-crumb is-current" aria-current="location">${escapeHtml(s.sceneName || s.sceneId)}</span>`
-                : `${sep}<button type="button" class="wg-pickmap-crumb" data-startpoint-crumb="${escapeAttr(s.sceneId)}">${escapeHtml(s.sceneName || s.sceneId)}</button>`;
-        }).join('');
-
-        const parentScene = allById.get(currentParentId);
-        upBtn.disabled = !parentScene?.parentRef;
-        const children = allList.filter(s => s.parentRef === currentParentId && isRelevant(s));
-        if (children.length === 0) {
-            canvasEl.innerHTML = '<div class="wg-pickmap-empty">这里没有可继续进入的地点</div>';
-            renderPreview();
-            return;
-        }
-
-        // local x/y 是同一父级画布坐标：每层按本层 min-max 归一，避免跨层混坐标；
-        // 缺坐标/重合时退化为等距格，不阻断地图选择。
-        const pts = children.map(s => ({ s, x: Number(s.x), y: Number(s.y) }));
-        const numeric = pts.every(p => Number.isFinite(p.x) && Number.isFinite(p.y));
-        const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
-        const minX = Math.min(...xs), maxX = Math.max(...xs);
-        const minY = Math.min(...ys), maxY = Math.max(...ys);
-        const useCoords = numeric && (maxX > minX || maxY > minY);
-        const at = (p, i) => {
-            if (!useCoords) return { left: 12 + (i % 4) * 25, top: 18 + Math.floor(i / 4) * 25 };
-            return {
-                left: 8 + ((p.x - minX) / (maxX - minX || 1)) * 84,
-                top: 8 + ((p.y - minY) / (maxY - minY || 1)) * 84
-            };
-        };
-        canvasEl.innerHTML = pts.map((p, i) => {
-            const s = p.s;
-            const candidate = candidateById.get(s.sceneId);
-            const isCandidate = !!candidate;
-            const hasChildren = allList.some(c => c.parentRef === s.sceneId && isRelevant(c));
-            const pos = at(p, i);
-            const nodeCls = [
-                'wg-pickmap-node',
-                isCandidate ? 'is-candidate' : 'is-parent',
-                s.sceneId === selectedId ? 'is-current' : '',
-                s.sceneId === pendingId ? 'is-pending' : ''
-            ].filter(Boolean).join(' ');
-            const attr = isCandidate
-                ? `data-startpoint-candidate="${escapeAttr(s.sceneId)}"`
-                : `data-startpoint-parent="${escapeAttr(s.sceneId)}"`;
-            const badges = isCandidate
-                ? `<span class="wg-pickmap-node-badges">${renderStartPointBadges(candidate, recommendedId)}</span>`
-                : '<span class="wg-pickmap-node-sub">进入此区域 →</span>';
-            return `
-                <div class="wg-pickmap-pin" style="left:${pos.left}%;top:${pos.top}%">
-                    <button type="button" class="${nodeCls}" ${attr}>
-                        <span class="wg-pickmap-node-name">${escapeHtml(s.sceneName || s.sceneId)}</span>
-                        ${badges}
-                    </button>
-                    ${hasChildren && isCandidate ? `<button type="button" class="wg-pickmap-drill" data-startpoint-parent="${escapeAttr(s.sceneId)}">下级 →</button>` : ''}
-                </div>`;
-        }).join('');
-        // 坐标型绝对定位会随窄屏/密集层出界或互相盖住（P3 首轮）：量真实 bbox，
-        // 任一出界或重叠就退到可滚动的自适应网格（仍可逐层导航/选择，不牺牲可用性）。
-        const c = canvasEl.getBoundingClientRect();
-        const rects = [...canvasEl.querySelectorAll('.wg-pickmap-node, .wg-pickmap-drill')]
-            .map(el => el.getBoundingClientRect());
-        let needsGrid = rects.some(r =>
-            r.left < c.left - 0.5 || r.right > c.right + 0.5 || r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5
-        );
-        if (!needsGrid) {
-            for (let i = 0; i < rects.length && !needsGrid; i += 1) {
-                for (let j = i + 1; j < rects.length; j += 1) {
-                    const a = rects[i], b = rects[j];
-                    if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5
-                        && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) {
-                        needsGrid = true;
-                        break;
-                    }
-                }
-            }
-        }
-        if (needsGrid) canvasEl.classList.add('is-grid');
-        renderPreview();
-    };
-
-    canvasEl.addEventListener('click', (e) => {
-        const candidateBtn = e.target.closest('[data-startpoint-candidate]');
-        if (candidateBtn && canvasEl.contains(candidateBtn)) {
-            const id = candidateBtn.dataset.startpointCandidate;
-            if (candidateIds.has(id)) {
-                pendingId = id;
-                render();
-            }
-            return;
-        }
-        const parentBtn = e.target.closest('[data-startpoint-parent]');
-        if (parentBtn && canvasEl.contains(parentBtn)) {
-            currentParentId = parentBtn.dataset.startpointParent;
-            pendingId = null;
-            render();
-        }
+    return window.ScenePicker.open({
+        allScenes,
+        candidates,
+        recommendedId,
+        selectedId,
+        triggerEl,
+        onConfirm: onSelect,
+        modalId: 'newgame-startpoint-map-modal',
+        idPrefix: 'newgame-pickmap',
+        classPrefix: 'wg-pickmap',
+        dataPrefix: 'startpoint',
+        title: '🗺 选择出生点',
+        closeLabel: '关闭地图选点',
+        upText: '← 返回上级',
+        confirmText: '✓ 选这里',
+        hintText: '点击地图上的可出生地点，再按「选这里」',
+        emptyText: '这里没有可继续进入的地点',
+        parentSubText: '进入此区域 →',
+        btnSecondaryClass: 'wg-btn-secondary',
+        btnPrimaryClass: 'wg-btn-primary',
+        badgeWrapClass: 'wg-startpoint-badges',
+        renderBadges: (scene) => renderStartPointBadges(scene, recommendedId)
     });
-    breadcrumbEl.addEventListener('click', (e) => {
-        const crumb = e.target.closest('[data-startpoint-crumb]');
-        if (crumb && breadcrumbEl.contains(crumb)) {
-            currentParentId = crumb.dataset.startpointCrumb;
-            pendingId = null;
-            render();
-        }
-    });
-    upBtn.addEventListener('click', () => {
-        const parentId = allById.get(currentParentId)?.parentRef;
-        if (parentId && allById.has(parentId)) {
-            currentParentId = parentId;
-            pendingId = null;
-            render();
-        }
-    });
-    confirmBtn.addEventListener('click', () => {
-        if (!pendingId || !candidateIds.has(pendingId)) return;
-        onSelect(pendingId);
-        close();
-    });
-    closeBtn.addEventListener('click', close);
-    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
-    render();
-    closeBtn.focus();
 }
 
 /**
@@ -488,10 +313,12 @@ async function startNewGame(globalState) {
 }
 
 /**
- * 渲染存档列表
+ * 渲染存档列表（分页）
  */
 function renderSaveList(saves, container, globalState) {
-    if (!saves || saves.length === 0) {
+    const list = Array.isArray(saves) ? saves : [];
+    if (list.length === 0) {
+        saveListPage = 1;
         container.innerHTML = `
             <div class="wg-empty-state">
                 <span class="wg-empty-icon">💾</span>
@@ -504,7 +331,13 @@ function renderSaveList(saves, container, globalState) {
         return;
     }
 
-    const html = saves.map(save => {
+    const total = list.length;
+    const totalPages = Math.max(1, Math.ceil(total / saveListPageSize));
+    saveListPage = Math.min(Math.max(1, saveListPage), totalPages);
+    const startIndex = (saveListPage - 1) * saveListPageSize;
+    const pageSaves = list.slice(startIndex, startIndex + saveListPageSize);
+
+    const html = pageSaves.map(save => {
         const scene = save.currentScene || {};
         const sceneImage = scene.image || scene.background || '';
         const sceneIcon = scene.icon || '📍';
@@ -539,13 +372,113 @@ function renderSaveList(saves, container, globalState) {
         </div>
     `}).join('');
 
-    container.innerHTML = `<div class="wg-save-list">${html}</div>`;
+    container.innerHTML = `
+        <div class="wg-save-list-scroll">
+            <div class="wg-save-list">${html}</div>
+        </div>
+        ${renderSavePagination(total, totalPages)}
+    `;
 }
 
 /**
- * 处理存档卡片点击
+ * 计算页码按钮序列：页数少全显；页数多保留首尾与当前页前后各 1 页，中间省略号折叠
+ */
+function buildPageTokens(current, totalPages) {
+    if (totalPages <= 7) {
+        return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    const pages = new Set([1, totalPages, current - 1, current, current + 1]);
+    const sorted = [...pages].filter(n => n >= 1 && n <= totalPages).sort((a, b) => a - b);
+    const tokens = [];
+    for (let i = 0; i < sorted.length; i += 1) {
+        if (i > 0 && sorted[i] - sorted[i - 1] > 1) tokens.push('ellipsis');
+        tokens.push(sorted[i]);
+    }
+    return tokens;
+}
+
+function renderSavePagination(total, totalPages) {
+    const tokens = buildPageTokens(saveListPage, totalPages);
+    const pageButtons = tokens.map(token => token === 'ellipsis'
+        ? '<span class="wg-page-ellipsis" aria-hidden="true">…</span>'
+        : `<button type="button" class="wg-page-btn${token === saveListPage ? ' active' : ''}" data-page-action="goto" data-page="${token}" ${token === saveListPage ? 'aria-current="page"' : ''}>${token}</button>`
+    ).join('');
+    const sizeOptions = SAVE_PAGE_SIZE_OPTIONS.map(size =>
+        `<option value="${size}" ${size === saveListPageSize ? 'selected' : ''}>${size} 条/页</option>`
+    ).join('');
+
+    return `
+        <div class="wg-pagination" role="navigation" aria-label="存档分页">
+            <div class="wg-pagination-info">
+                <span>共 ${total} 个存档 · 第 ${saveListPage}/${totalPages} 页</span>
+                <select class="wg-select-world wg-page-size-select" aria-label="每页显示存档数">${sizeOptions}</select>
+            </div>
+            <div class="wg-pagination-controls">
+                <button type="button" class="wg-page-btn" data-page-action="prev" ${saveListPage <= 1 ? 'disabled' : ''}>上一页</button>
+                ${pageButtons}
+                <button type="button" class="wg-page-btn" data-page-action="next" ${saveListPage >= totalPages ? 'disabled' : ''}>下一页</button>
+                <label class="wg-page-jump">跳至 <input type="number" class="wg-page-jump-input" min="1" max="${totalPages}" placeholder="${saveListPage}" aria-label="跳转页码"> 页</label>
+            </div>
+        </div>
+    `;
+}
+
+function rerenderSaves() {
+    const container = document.getElementById('tab-saves');
+    if (container && smGlobalState) {
+        renderSaveList(smGlobalState.saves, container, smGlobalState);
+    }
+}
+
+function goToSavePage(page) {
+    const total = Array.isArray(smGlobalState?.saves) ? smGlobalState.saves.length : 0;
+    const totalPages = Math.max(1, Math.ceil(total / saveListPageSize));
+    const next = Math.min(Math.max(1, Number(page) || 1), totalPages);
+    if (next === saveListPage) {
+        // 页码未变时仅重置滚动到本页顶部
+        const scroller = document.querySelector('#tab-saves .wg-save-list-scroll');
+        if (scroller) scroller.scrollTop = 0;
+        return;
+    }
+    saveListPage = next;
+    rerenderSaves();
+}
+
+function applyPageJump(rawValue) {
+    const page = parseInt(String(rawValue).trim(), 10);
+    if (!Number.isFinite(page)) return;
+    goToSavePage(page);
+}
+
+function handlePageAction(action, pageStr) {
+    if (action === 'prev') goToSavePage(saveListPage - 1);
+    else if (action === 'next') goToSavePage(saveListPage + 1);
+    else if (action === 'goto') goToSavePage(Number(pageStr));
+}
+
+function handleSaveListChange(e) {
+    if (e.target.classList?.contains('wg-page-size-select')) {
+        const size = Number(e.target.value);
+        if (SAVE_PAGE_SIZE_OPTIONS.includes(size) && size !== saveListPageSize) {
+            saveListPageSize = size;
+            saveListPage = 1;
+            rerenderSaves();
+        }
+    } else if (e.target.classList?.contains('wg-page-jump-input')) {
+        applyPageJump(e.target.value);
+    }
+}
+
+/**
+ * 处理存档卡片与分页点击
  */
 async function handleSaveClick(e) {
+    const pageBtn = e.target.closest('[data-page-action]');
+    if (pageBtn && !pageBtn.disabled) {
+        handlePageAction(pageBtn.dataset.pageAction, pageBtn.dataset.page);
+        return;
+    }
+
     const card = e.target.closest('.wg-save-card');
     if (!card) return;
 
@@ -561,7 +494,7 @@ async function handleSaveClick(e) {
             renameSave(saveId, card);
             break;
         case 'copy':
-            await copySave(saveId, card);
+            await copySave(saveId);
             break;
         case 'delete': {
             const confirmed = await showConfirm('确定删除此存档吗？删除后可点击「撤销删除」恢复。', {
@@ -594,14 +527,42 @@ function loadSave(saveId) {
 /**
  * 复制存档
  */
-async function copySave(saveId, cardElement) {
+async function copySave(saveId) {
     try {
         await saveApi.duplicate(saveId);
         showNotification('存档已复制');
-        // 刷新页面
-        setTimeout(() => location.reload(), 500);
+        saveListPage = 1;
+        await refreshSavesFromServer();
     } catch (err) {
         showError('复制存档失败：' + err.message);
+    }
+}
+
+/**
+ * 不刷新整页重新拉取存档列表，原地更新共享数组并重渲染当前页
+ */
+async function refreshSavesFromServer() {
+    if (!smGlobalState) {
+        location.reload();
+        return;
+    }
+    try {
+        const gameId = smGlobalState.currentGame?._id
+            || smGlobalState.currentGame?.id
+            || smGlobalState.currentGameId;
+        const res = await saveApi.list({ gameId });
+        const data = res?.data || res;
+        const next = Array.isArray(data) ? data : (data?.saves || []);
+        if (!Array.isArray(next)) throw new Error('存档列表格式异常');
+        if (Array.isArray(smGlobalState.saves)) {
+            smGlobalState.saves.splice(0, smGlobalState.saves.length, ...next);
+        } else {
+            smGlobalState.saves = next;
+        }
+        rerenderSaves();
+    } catch (err) {
+        console.warn('[SaveManager] 刷新存档列表失败，回退整页刷新:', err);
+        location.reload();
     }
 }
 
@@ -671,13 +632,13 @@ function setCardDeleted(cardElement, deleted) {
             deleteTimers.delete(saveId);
             try {
                 await saveApi.delete(saveId);
-                cardElement.remove();
-                showNotification('存档已彻底删除');
-                // 检查是否为空
-                const list = document.querySelector('.wg-save-list');
-                if (list && list.children.length === 0) {
-                    location.reload();
+                const saves = smGlobalState?.saves;
+                if (Array.isArray(saves)) {
+                    const idx = saves.findIndex(s => (s._id || s.id) === saveId);
+                    if (idx >= 0) saves.splice(idx, 1);
                 }
+                rerenderSaves();
+                showNotification('存档已彻底删除');
             } catch (err) {
                 showError('彻底删除存档失败：' + err.message);
                 // 失败后保留撤销入口，允许用户继续操作
@@ -731,6 +692,8 @@ function renameSave(saveId, cardElement) {
         }
         try {
             await saveApi.update(saveId, { name: newName });
+            const target = (smGlobalState?.saves || []).find(s => (s._id || s.id) === saveId);
+            if (target) target.name = newName;
             input.replaceWith(nameEl);
             nameEl.textContent = newName;
             showNotification('存档已改名');

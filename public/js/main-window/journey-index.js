@@ -21,10 +21,10 @@
  * @module journey-index
  */
 
-import { movementApi } from './api.js?v=84';
-import { state } from './state.js?v=84';
-import { PLACEHOLDER_AVATAR } from './config.js?v=84';
-import { buildMovementSegmentsHtml } from './movement-dialog.js?v=84';
+import { movementApi } from './api.js?v=91';
+import { state } from './state.js?v=91';
+import { PLACEHOLDER_AVATAR } from './config.js?v=91';
+import { buildMovementSegmentsHtml } from './movement-dialog.js?v=91';
 
 const OVERLAY_ID = 'journey-index-overlay';
 const BTN_ID = 'dialogue-journey-index';

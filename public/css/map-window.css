@@ -45,6 +45,20 @@
 }
 .map-back-btn:hover { background: rgba(255,255,255,0.2); }
 .map-back-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+/* ★TD-20261231-UI-FINAL 批 2：顶栏「🌏 九丘总览」快捷回世界图按钮（仅非 world 层显示；风格同 .map-back-btn，宽度自适应） */
+.map-world-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #d0d0e0;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 6px 14px;
+    border-radius: 4px;
+    transition: background 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.map-world-btn:hover { background: rgba(255,255,255,0.2); }
 .map-close { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; }
 
 .map-body {

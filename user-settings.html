@@ -114,7 +114,7 @@
                     <div class="form-group">
                         <label class="form-label">模型名称</label>
                         <select id="embModel" class="form-control">
-                            <option value="BAAI/bge-large-zh-v1.5">BAAI/bge-large-zh-v1.5 (768维，中文最优)</option>
+                            <option value="BAAI/bge-large-zh-v1.5">BAAI/bge-large-zh-v1.5 (1024维，中文)</option>
                             <option value="BAAI/bge-m3">BAAI/bge-m3 (1024维，多语言)</option>
                             <option value="text-embedding-3-small">OpenAI text-embedding-3-small (1536维)</option>
                             <option value="text-embedding-3-large">OpenAI text-embedding-3-large (3072维)</option>
@@ -140,7 +140,7 @@
                 <div class="form-row">
                     <div class="form-group" style="max-width: 200px;">
                         <label class="form-label">向量维度</label>
-                        <input type="number" id="embDimensions" class="form-control" value="768" min="128" max="4096">
+                        <input type="number" id="embDimensions" class="form-control" value="1024" min="128" max="4096">
                         <small>必须与所选模型的实际维度一致</small>
                     </div>
 
@@ -272,7 +272,7 @@
     <script src="public/js/settings/ai-config-editor/ai-config-editor-test.js?v=20261223b"></script>
 
     <!-- 第5层：用户设置 UI 逻辑 -->
-    <script src="public/js/settings/modules/settings-user.js?v=20261223b"></script>
+    <script src="public/js/settings/modules/settings-user.js?v=20270102a"></script>
 
     <!-- 第6层：认证 -->
     <!-- 2026-08-24 修复：auth-helpers.js 是 ES module（main-window import 依赖），普通 script 加载=export SyntaxError → 改 module 类型；

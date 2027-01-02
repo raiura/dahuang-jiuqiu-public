@@ -56,7 +56,9 @@
     align-items: center;
     padding: 8px 0;
     gap: 4px;
-    overflow-y: auto;
+    /* B3（2026-12-30）：改为 visible，避免 overflow 裁剪绝对定位的右键/提示 tooltip
+       （原 overflow-y: auto 与 .activity-bar__tooltip 的 left: calc(100% + 8px) 冲突） */
+    overflow: visible;
     z-index: 110;
 }
 
@@ -380,6 +382,12 @@
     flex: 1;
     overflow: auto;
     padding: 12px 16px;
+}
+
+/* ==================== B3（2026-12-30）：时空域隐藏右/下面板（其它域行为不变） ==================== */
+body[data-settings-domain="time-space"] .right-panel,
+body[data-settings-domain="time-space"] .bottom-panel {
+    display: none;
 }
 
 /* ==================== 隐藏旧侧边栏 ==================== */

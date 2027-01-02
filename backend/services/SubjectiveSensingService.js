@@ -459,6 +459,17 @@ class SubjectiveSensingService {
     //   另开一段（工作记忆·不进长廊）。三面共用唯一 builder `voiceWorkingMemory`（本面不自己写查询）。
     //   R-10：gameTime 就地自取（`:373-377` 的 now 是长廊块内局部量·不跨块借用——照 :425-427 先例）。
     //   R-1：gameTime 取不到 ⇒ builder 返 null ⇒ 不落段不落针（无态不记·降级不阻塞独白主链）。
+    // ★S1（2026-12-31 雷定音「输入指称用名法」· 会典135 §〇-6）：独白输入材料用名字指定谁是谁，
+    //   不用反向「你/她」。仅独白面构造 labels 传给传音段 builder，其他面缺省行为不变。
+    let voiceLabels = null;
+    try {
+      const ucDirectName = userCharacter && (userCharacter.name || userCharacter.characterName);
+      const saveUcForLabel = (await _getSaveDoc())?.data?.userCharacter || null;
+      const pNameForLabel = String(ucDirectName || (saveUcForLabel && (saveUcForLabel.name || saveUcForLabel.characterName)) || '').trim();
+      const cNameForLabel = String(name || '').trim();
+      if (pNameForLabel && cNameForLabel) voiceLabels = { charName: cNameForLabel, playerName: pNameForLabel };
+    } catch (_) { voiceLabels = null; }
+
     let voiceWmLine = '';
     let voiceWmCount = 0;
     try {
@@ -470,7 +481,7 @@ class SubjectiveSensingService {
           wmNow = wmSaveDoc?.data?.worldState?.gameTime || null;
         } catch (_) { /* gameTime 取不到 ⇒ builder 降级 null（R-1：不落段不落针） */ }
         const voiceWm = await require('./voiceWorkingMemory').buildVoiceWorkingMemory({
-          saveId, characterId: wmCharId, gameTime: wmNow, face: '独白'
+          saveId, characterId: wmCharId, gameTime: wmNow, face: '独白', labels: voiceLabels
         });
         if (voiceWm) {
           voiceWmCount = voiceWm.count;
@@ -506,7 +517,7 @@ class SubjectiveSensingService {
           vpNow = vpSaveDoc?.data?.worldState?.gameTime || null;
         } catch (_) { /* gameTime 取不到 ⇒ builder 降级 null */ }
         const voicePast = await require('./voiceDayDigest').buildVoiceDayDigest({
-          saveId, characterId: vpCharId, gameTime: vpNow, gameId: gameId || '', face: '独白'
+          saveId, characterId: vpCharId, gameTime: vpNow, gameId: gameId || '', face: '独白', labels: voiceLabels
         });
         if (voicePast && voicePast.count > 0) {
           voicePastCount = voicePast.count;

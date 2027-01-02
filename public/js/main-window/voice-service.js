@@ -11,8 +11,8 @@
  * 段加载顺序：speakerName→state.characters 匹配→visual.voice.voiceId → 无→后端 defaultVoice
  *   → 无/失败→原生 SpeechSynthesis → 静音（Y5 fallback 链）。
  */
-import { state, setState } from './state.js?v=84';
-import { voiceApi } from './api.js?v=84';
+import { state, setState } from './state.js?v=91';
+import { voiceApi } from './api.js?v=91';
 
 // 情绪 → 自然语言风格指令（AV-5·P0 兜底；参考用——**权威应用方为后端 voice.js**·voice-service 只透传原始 emotion）
 // 注：曾误用 MiMo 中文行内标签 `(开心)`（设计文档未实证），MiMo 不认→当字面读出→"语音混乱"。

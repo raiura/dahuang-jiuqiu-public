@@ -498,17 +498,40 @@ async function getFactionInternalFlesh({ gameId, saveId = null, factionId, cap =
 }
 
 /**
- * ★TD-20261228-REL-EVENT-FACTION-FLESH（件③·成员感知段单源拼装）：
- *   按 character.factionId 身份闸取本族内部纪事拼段（【<势力名>·势力纪事】）——
- *   无 factionId / 势力不存在 / 散修势力（isRogueCollective）/ 无内容 ⇒ ''（空则不出，不写空壳、不加指令句）。
- * @param {{character?:Object, saveId?:String, gameId?:String}} p
- * @returns {Promise<String>}
+ * C 层两槽纯选槽（四层史书喂法 v3 · B4）：
+ *   源流槽 sourceCap 条（时间最早代表）+ 相关槽 relatedCap 条（scoreFn ≥ minScore，同分时间近优先）；
+ *   返回展示序由远及近，总数 ≤ cap（超 cap 优先保源流与高分相关）。
  */
-async function buildFactionChronicleSegment({ character, saveId = '', gameId = '' } = {}) {
+function selectFactionExcerpt(items, { cap = 3, sourceCap = 1, relatedCap = 2, minScore = 2, scoreFn = null } = {}) {
+  const list = (Array.isArray(items) ? items : []).filter(x => x && String(x.flesh || '').trim());
+  const sorted = [...list].sort((a, b) => (Number(a._t) || 0) - (Number(b._t) || 0));
+  const src = sorted.slice(0, Math.max(0, sourceCap));
+  const used = new Set(src.map(x => x.flesh.trim()));
+  const scored = [];
+  for (const it of sorted) {
+    if (used.has(it.flesh.trim())) continue;
+    let sc = 0;
+    try { sc = scoreFn ? Number(scoreFn(it)) || 0 : 0; } catch (_) { sc = 0; }
+    if (sc >= minScore) scored.push({ it, sc });
+  }
+  scored.sort((a, b) => (b.sc - a.sc) || ((Number(b.it._t) || 0) - (Number(a.it._t) || 0)));
+  const rel = scored.slice(0, Math.max(0, relatedCap)).map(x => x.it).sort((a, b) => (Number(a._t) || 0) - (Number(b._t) || 0));
+  const merged = [...src, ...rel];
+  return merged.slice(0, Math.max(0, cap));
+}
+
+/**
+ * ★TD-20261228-REL-EVENT-FACTION-FLESH（件③·成员感知段单源拼装）：
+ *   按 character.factionId 身份闸取本族内部纪事拼段（【<势力名>·势力纪事】）。
+ * ★四层史书喂法 v3（B4）：显式传 relevanceSignals 时改走“未截断候选池 + 源流1/相关≤2 软选槽”；
+ *   不传 relevanceSignals 时保持原 getFactionInternalFlesh(cap:3) 行为逐字不变（保护既有测试与未接线调用）。
+ */
+async function buildFactionChronicleSegment({ character, saveId = '', gameId = '', relevanceSignals = null } = {}) {
   const factionId = String((character && character.factionId) || '').trim();
   const selfName = (character && (character.name || character.characterName)) || '';
   let lines = [];
   let factionName = '';
+  let srcCount = 0, relCount = 0;
   try {
     if (factionId && gameId) {
       const models = require('../models');
@@ -518,7 +541,39 @@ async function buildFactionChronicleSegment({ character, saveId = '', gameId = '
         : null;
       if (f && !f.isRogueCollective && f.name) {
         factionName = String(f.name);
-        lines = await getFactionInternalFlesh({ gameId, saveId, factionId, cap: 3, clip: 120 });
+        if (!relevanceSignals) {
+          lines = await getFactionInternalFlesh({ gameId, saveId, factionId, cap: 3, clip: 120 });
+        } else {
+          const { toTotalYears } = require('../config/time-hierarchy');
+          const kr = require('./knowledgeRelevance');
+          const q = {
+            gameId,
+            ownerType: 'faction',
+            ownerId: String(factionId),
+            qianlong: true,
+            layerType: { $in: ['epoch', 'cycle', 'era'] },
+            flesh: { $exists: true, $nin: ['', null] },
+            renown: { $ne: true }
+          };
+          if (saveId) q.saveId = saveId;
+          const rawPool = await models.ChronicleV2.find(q).select('summary flesh spacetime').limit(100).lean();
+          const seen = new Set();
+          const pool = [];
+          for (const b of (Array.isArray(rawPool) ? rawPool : [])) {
+            const fm = String((b && b.flesh) || '').trim();
+            if (!fm || seen.has(fm)) continue;
+            seen.add(fm);
+            pool.push({ ageTag: b.ageTag || '', flesh: fm.slice(0, 120), summary: b.summary || '', _fm: fm, _t: toTotalYears(b.spacetime || {}) });
+          }
+          const personNames = Array.isArray(relevanceSignals.personNames) ? relevanceSignals.personNames : [];
+          const sel = selectFactionExcerpt(pool, {
+            cap: 3, sourceCap: 1, relatedCap: 2, minScore: 2,
+            scoreFn: (it) => kr.scoreTextCandidate({ text: `${it.summary || ''} ${it._fm || it.flesh}`, signals: relevanceSignals, personNames }).total
+          });
+          srcCount = sel.length && sel[0]._t === (pool.length ? Math.min(...pool.map(p => Number(p._t) || 0)) : 0) ? 1 : 0;
+          relCount = Math.max(0, sel.length - srcCount);
+          lines = sel.map(x => ({ ageTag: x.ageTag, flesh: x.flesh }));
+        }
       }
     }
   } catch (e) {
@@ -528,7 +583,7 @@ async function buildFactionChronicleSegment({ character, saveId = '', gameId = '
   }
   try {
     const { probe } = require('../utils/probeLogger');
-    probe('势力纪事-注入', `角色=${selfName || '-'} 势力=${factionName || '-'} 行数=${lines.length}`);
+    probe('势力纪事-注入', `角色=${selfName || '-'} 势力=${factionName || '-'} 行数=${lines.length}${relevanceSignals ? ` 源流=${srcCount} 相关=${relCount}` : ''}`);
   } catch (_) { /* 探针静默 */ }
   if (!factionName || !lines.length) return '';
   const body = lines.map(l => `  · ${l.ageTag ? `${l.ageTag}·` : ''}${l.flesh}`).join('\n');
@@ -539,6 +594,7 @@ module.exports = {
   getFactionPast,
   getFactionPastDigest,
   getFactionInternalFlesh,
+  selectFactionExcerpt,
   buildFactionChronicleSegment,
   TRIGGER_LABEL,   // ★TRIGGER_LABEL 加性导出（TD-20261017-WORLDFACTS：worldFactsService 近事渲染复用·判例㉑ 单入口·行为零变化）
   _projectFactionEventEvidence,

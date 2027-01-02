@@ -1560,7 +1560,7 @@ async function materializeTemplateForSave({ gameId, saveId, gameTime, materializ
  *       不再被当"缺"而双份）。事件珠不认亲（同层同标可有多颗不同事）。
  * @returns {Promise<{added, refreshed, preservedFlesh, adopted}>}
  */
-async function syncTemplateToSave({ gameId, saveId, ownerId, ownerType }) {
+async function syncTemplateToSave({ gameId, saveId, ownerId, ownerType, dryRun = false }) {
   const models = require('../models');
   const owner = ownerResolver.normalizeOwnerType(ownerType);   // ★P2-1：缺省 'character'（H-1）
   if (!gameId || !saveId || saveId === TEMPLATE_SAVE_ID || !ownerId) {
@@ -1606,7 +1606,7 @@ async function syncTemplateToSave({ gameId, saveId, ownerId, ownerType }) {
         ? byKin.get(t.layerType + '|' + (t.ageTag || '')) : null);
     const match = twin || kin;
     if (!match) {
-      await ChronicleService.record({
+      if (!dryRun) await ChronicleService.record({
         gameId, saveId,
         layer: t.layer, layerType: t.layerType, spacetime: t.spacetime,
         ownerType: owner, ownerId,
@@ -1639,7 +1639,7 @@ async function syncTemplateToSave({ gameId, saveId, ownerId, ownerType }) {
     }
     // ★认亲归谱（kin 命中 ⇒ 档内珠从此记 materializedFrom·下次同步走 byMat 主路）
     if (kin) {
-      await models.ChronicleV2.updateOne({ _id: kin._id }, { $set: { materializedFrom: t.entryId } });
+      if (!dryRun) await models.ChronicleV2.updateOne({ _id: kin._id }, { $set: { materializedFrom: t.entryId } });
       adopted++;
     }
     // ★N-2 补修（2026-09-28·雷实测）：**作者声明 `renown` 随同步收敛**——但**只在实际不同时写**
@@ -1661,7 +1661,7 @@ async function syncTemplateToSave({ gameId, saveId, ownerId, ownerType }) {
       //   （match 在内存·直接判）：模板血肉下发到空血肉珠（否则模板层写的血肉永远到不了"已有骨架"的档——
       //   雷 09-24 实测「档内看不到血肉」的正因之一）；档内已有 flesh ⇒ 不动（E4 档内自演化优先不松）。
       const twinFleshless = !match.flesh || !String(match.flesh).trim();
-      await models.ChronicleV2.updateOne({ _id: match._id }, {
+      if (!dryRun) await models.ChronicleV2.updateOne({ _id: match._id }, {
         $set: {
           summary: t.summary, spacetime: t.spacetime, ageTag: t.ageTag, layer: t.layer,
           ...(twinFleshless && t.flesh ? { flesh: t.flesh } : {}),
@@ -1681,14 +1681,14 @@ async function syncTemplateToSave({ gameId, saveId, ownerId, ownerType }) {
       // ★TD-20260928-ACTORS（N-2d·第 10 段·★**本支是存量 6 档副本的唯一出口**）：`actorPatch` 在此**必须**一并落，
       //   否则「涉及人物」在非 pristine 副本上永不收敛（只写 renownPatch 就是本批最贵的漏法·P1 §四-A-3）。
       const declarePatch = { ...renownPatch, ...actorPatch };
-      if (Object.keys(declarePatch).length) {
+      if (!dryRun && Object.keys(declarePatch).length) {
         await models.ChronicleV2.updateOne({ _id: match._id }, { $set: declarePatch });
       }
       preservedFlesh++;   // E4：档内填肉优先·不刷
     }
   }
   const { probe } = require('../utils/probeLogger');
-  if (added || refreshed || preservedFlesh) {
+  if (!dryRun && (added || refreshed || preservedFlesh)) {
     // ★认亲带量（2026-09-24）：**仅在有认亲时追加**「 认亲=N」（缺省零回归·判例㉓——旧针文逐字不变）
     const adoptNote = adopted ? ` 认亲=${adopted}` : '';
     // ★TL-6（W5·令 §一「world 显示名炸点修复」）：`modelForOwnerType('world')` **无集合可查**（返 null·
@@ -1717,7 +1717,7 @@ async function syncTemplateToSave({ gameId, saveId, ownerId, ownerType }) {
       probe('S51-同步对账', `档=${saveId} 角色=${ownerResolver.displayNameOf(owner, ch) || ownerId} 补缺=${added} 刷骨架=${refreshed} 保血肉=${preservedFlesh}${adoptNote}`);
     }
   }
-  return { added, refreshed, preservedFlesh, adopted };   // ★2026-09-24：adopted=认亲归谱数（可选键·旧消费方不读不受影响）
+  return { added, refreshed, preservedFlesh, adopted, ...(dryRun ? { dryRun: true } : {}) };   // ★2026-09-24：adopted=认亲归谱数（可选键·旧消费方不读不受影响）
 }
 
 /**
@@ -2500,6 +2500,35 @@ async function ensureObjectTemplateBeads({ gameId, gameTime, force = false, orig
   return { gameId, objects: objects.length, results };
 }
 
+
+/**
+ * 只读盘点：某档内「模板有 qianlong 珠但档内 qianlong=0」的角色 owner 清单（四层史书喂法 v3 · B7）
+ * 不查 players、不写库、不触发任何模板自动补齐（仅供作者面板预览后手动走 sync-template）。
+ */
+async function listOwnerMaterializationGaps({ gameId, saveId } = {}) {
+  if (!gameId || !saveId || saveId === TEMPLATE_SAVE_ID) return { gameId, saveId, count: 0, rows: [] };
+  const models = require('../models');
+  const [tplAgg, saveAgg] = await Promise.all([
+    models.ChronicleV2.aggregate([
+      { $match: { gameId, saveId: TEMPLATE_SAVE_ID, ownerType: 'character', qianlong: true } },
+      { $group: { _id: '$ownerId', n: { $sum: 1 }, yaobian: { $sum: { $cond: [{ $eq: ['$eventType', 'yaobian'] }, 1, 0] } } } }
+    ]),
+    models.ChronicleV2.aggregate([
+      { $match: { gameId, saveId, ownerType: 'character', qianlong: true } },
+      { $group: { _id: '$ownerId', n: { $sum: 1 } } }
+    ])
+  ]);
+  const saveMap = new Map((Array.isArray(saveAgg) ? saveAgg : []).map(x => [String(x._id), Number(x.n) || 0]));
+  const missing = (Array.isArray(tplAgg) ? tplAgg : []).filter(x => x && x._id && (saveMap.get(String(x._id)) || 0) === 0);
+  const ids = missing.map(x => String(x._id));
+  const docs = ids.length ? await models.Character.find({ _id: { $in: ids } }).select('name').lean() : [];
+  const nameOf = new Map((Array.isArray(docs) ? docs : []).map(d => [String(d._id), d.name]));
+  const rows = missing
+    .map(x => ({ ownerId: String(x._id), name: nameOf.get(String(x._id)) || '', templateBeads: Number(x.n) || 0, templateYaobian: Number(x.yaobian) || 0, saveBeads: 0 }))
+    .sort((a, b) => (a.name || a.ownerId).localeCompare(b.name || b.ownerId));
+  return { gameId, saveId, count: rows.length, rows };
+}
+
 module.exports = {
   computeAgeProfile,
   inferTopLayer,
@@ -2545,6 +2574,7 @@ module.exports = {
   _computeCoreOwnerKeys,
   planMaterializeRole,
   syncTemplateToSave,
+  listOwnerMaterializationGaps,
   toFlatSpacetime,
   buildYaoProfileFromSelection,
   TEMPLATE_SAVE_ID,

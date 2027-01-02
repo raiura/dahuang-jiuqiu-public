@@ -48,7 +48,9 @@
         closeModal(id);
 
         const overlay = document.createElement('div');
-        overlay.className = 'modal-overlay';
+        // TD-20261230-SETTINGS-SCENE-PICKER 实测发现：settings.css 的 .modal-overlay 默认 opacity:0/visibility:hidden，
+        // 需 .show 才可见；此处补齐（原实现漏了，特殊日程/关系动态等弹窗此前不可见）。
+        overlay.className = 'modal-overlay show';
         overlay.id = id;
         overlay.dataset.modalOverlay = 'true';
         overlay.style.display = 'flex';

@@ -3,7 +3,7 @@
  * 统一 fetch、token 注入、错误处理
  */
 
-import { getToken, getUserId } from './auth-helpers.js?v=84';
+import { getToken, getUserId } from './auth-helpers.js?v=91';
 
 const API_BASE = '/api';
 
@@ -202,7 +202,7 @@ export const userCharacterApi = {
 export function buildCloseDialogueBody({
     gameId, saveId, closeReason = 'natural', pendingDestination = null, monologues = [],
     playerInvite = null, manualSealRound = false, sealRoundContext = null,
-    requestId = null, syntheticMessage = null
+    requestId = null, syntheticMessage = null, closingFreeText = null
 } = {}) {
     return {
         gameId,
@@ -218,8 +218,10 @@ export function buildCloseDialogueBody({
             characterId: sealRoundContext.characterId || undefined,
             useScriptwriterMode: sealRoundContext.useScriptwriterMode === true
         } : {}),
-        // ★★B3（令 B-4/B-3）：玩家所选/自定义动作句；不合法/缺省 ⇒ 不发（后端校验 + 回落默认句）
-        ...(typeof syntheticMessage === 'string' && syntheticMessage.trim() ? { syntheticMessage: syntheticMessage.trim() } : {})
+        // ★TD-20270102-CLOSING-FREE-INPUT：现场自由结束输入（非空优先于预设模板句；缺省时旧 syntheticMessage 逻辑逐字不变）
+        ...(typeof closingFreeText === 'string' && closingFreeText.trim()
+            ? { closingFreeText: closingFreeText.trim() }
+            : (typeof syntheticMessage === 'string' && syntheticMessage.trim() ? { syntheticMessage: syntheticMessage.trim() } : {}))
     };
 }
 
@@ -247,6 +249,13 @@ export const dialogueApi = {
             // ★T-7：超时只在显式传入时生效（手动封珠传 120s；其余调用方不传 ⇒ 旧行为）
             ...(Number(timeoutMs) > 0 ? { timeoutMs: Number(timeoutMs) } : {}),
             body: JSON.stringify(buildCloseDialogueBody(closeOptions))
+        }),
+
+    // ★TD-20270102-CLOSING-FREE-INPUT：自由结束输入的目的地只读预检（零写库、零推辰、不调 AI）
+    resolveClosingDestination: ({ gameId, saveId, freeText, currentSceneId }) =>
+        apiRequest('/dialogue/resolve-closing-destination', {
+            method: 'POST',
+            body: JSON.stringify({ gameId, saveId, freeText, currentSceneId })
         }),
 
     getHistory: (saveId, { gameId, limit = 50, offset = 0, date } = {}) => {

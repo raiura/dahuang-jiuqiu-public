@@ -4,19 +4,19 @@
  * terminal 自由输入只到固定 continue；explore 只走自己的真实 AI opening/turn/seal。
  */
 
-import { state, setState } from './state.js?v=84';
-import { displayDialogueItem, advanceDialogue } from './dialogue-service.js?v=84';
-import { setLayerMode } from './layer-mode.js?v=84';
+import { state, setState } from './state.js?v=91';
+import { displayDialogueItem, advanceDialogue } from './dialogue-service.js?v=91';
+import { setLayerMode } from './layer-mode.js?v=91';
 import {
     postRealmAction,
     readActiveRealm,
     readRealmState,
     realmContextFields
-} from './terminal-realm-api.js?v=84';
+} from './terminal-realm-api.js?v=91';
 import {
     snapshotDialogueLayer,
     restoreDialogueLayer
-} from './movement-layer.js?v=84';
+} from './movement-layer.js?v=91';
 
 export const REALM_TERMINAL_REPLY = '此处已到尽头。可回看旧痕，或沿原路返回。';
 
@@ -102,7 +102,7 @@ function queueCurrentRealmPage(startIndex = 0) {
 
 function showRealmError(message) {
     const text = String(message || '游境互动失败，请稍后重试');
-    import('./menu-panel.js?v=84').then(m => m.showToast(text, 'error')).catch(() => {});
+    import('./menu-panel.js?v=91').then(m => m.showToast(text, 'error')).catch(() => {});
 }
 
 function applyRealmControls() {
@@ -139,7 +139,7 @@ function setBusy(on) {
     realmBusy = !!on;
     setState({ _realmLoading: realmBusy });
     applyRealmControls();
-    import('./hud.js?v=84').then(m => m.updateHUD()).catch(() => {});
+    import('./hud.js?v=91').then(m => m.updateHUD()).catch(() => {});
 }
 
 export function getActiveRealm() {
@@ -147,7 +147,7 @@ export function getActiveRealm() {
 }
 
 export function showRealmParentToast() {
-    import('./menu-panel.js?v=84')
+    import('./menu-panel.js?v=91')
         .then(m => m.showToast('游境中请先离开，再移动或推进时辰', 'info'))
         .catch(() => {});
 }

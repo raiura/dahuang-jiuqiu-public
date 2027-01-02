@@ -1,13 +1,13 @@
 /** P2.5B/P2.6 左侧六观／游境窄轨。六观点击只读已缓存公开观签；动作才调用 observe/explore/enter。 */
 
-import { state } from './state.js?v=84';
+import { state } from './state.js?v=91';
 import {
     availableRealms,
     readRealmSigns,
     observeRealm,
     exploreRealm
-} from './terminal-realm-api.js?v=84';
-import { enterRealm, getActiveRealm } from './realm-layer.js?v=84';
+} from './terminal-realm-api.js?v=91';
+import { enterRealm, getActiveRealm } from './realm-layer.js?v=91';
 
 let bound = false;
 let contextKey = '';

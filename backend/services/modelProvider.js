@@ -729,12 +729,13 @@ ${lines}
       return null;
     }
 
-    // ★TD-20261228-EMERGENCE-DIRECTOR（追补月层收口）：V2 下不再用「首现必用当前名」强压素材内称呼——
-    //   素材内已出现的玩家称呼优先沿用（全月统一同一指代），只有素材指代不明时才用现名补充，杜绝日/月两层异名劈裂。
+    // ★TD-20261228-EMERGENCE-DIRECTOR（追补月层收口）原旨：全月统一同一指代、不把同一人说成两个人。
+    // ★M5（2027-01-01 主干治理总纲）修订：统一的方向是归一到存档正名（playerIdentity.name），而非盲跟素材内旧名/类别词——
+    //   素材里的「玩家」「殿下」或历史旧名凡指玩家本人者一律归一到正名，正名来自存档 userCharacter.name（UC-ISO）。
     const _emgV2 = require('./emergenceContract').isEmergenceV2(options.emergenceV2);
     const playerBlock = _emgV2
       ? (playerIdentity?.name
-        ? `【玩家指代说明】若下方【这个月的事件日】视角中已写明对玩家的称呼（如某名字），本段回望须**沿用同一称呼、视为同一人**，不要另换名字把同一人说成两个人；素材确实没出现玩家名字时才用「${playerIdentity.name}」指代。本段不另造玩家言行。`
+        ? `【玩家身份】${playerIdentity.name}（玩家指代说明：下方【这个月的事件日】视角素材中若出现对玩家的称呼，如「玩家」「殿下」或其他历史旧名，凡指玩家本人者均归一为同一人「${playerIdentity.name}」；本段回望涉及玩家时统一用名字「${playerIdentity.name}」指代，不用「他/她」模糊代词，也不另换名字把同一人说成两个人。素材未涉及玩家言行时不另造玩家言行。）`
         : '')
       : (playerIdentity?.name
         ? `【玩家身份】${playerIdentity.name}（${playerIdentity.gender || '未知'}，本命卦：${playerIdentity.hexagram || '未知'}）——与她对话的那个人。涉及他时用名字「${playerIdentity.name}」指代（首现必用名），不用「他/她」模糊指代。素材中「玩家」即 ${playerIdentity.name}。`

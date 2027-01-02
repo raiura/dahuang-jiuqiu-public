@@ -3,7 +3,7 @@
  * Phase 4：场景 / 角色 / 经历 / 设置 面板内容填充
  */
 
-import { state, setState, isDialogueOpen } from './state.js?v=84';
+import { state, setState, isDialogueOpen } from './state.js?v=91';
 // ★★DLGLOCK L-5（TD-20261214-DLGLOCK §一 · 丙案）：对话展开中移动入口改为「结束并前往」。
 //   `endDialogueAndGo` = 预检 → 确认 → 手动收束轮封珠 → 原移动 的**唯一**编排口；
 //   `showDialogueMoveTimeLockToast` = L-4 统一提示（唯一文案，见 dialogue-service.js）。
@@ -11,9 +11,9 @@ import { state, setState, isDialogueOpen } from './state.js?v=84';
 import {
     endDialogueAndGo,
     showDialogueMoveTimeLockToast
-} from './dialogue-service.js?v=84';
+} from './dialogue-service.js?v=91';
 // ★2026-10-10（`TD-20261010-VOICE-TOKEN-UI`）：`getGameTime` 提为公共模块（★不重复实现）
-import { getGameTime } from './game-time.js?v=84';
+import { getGameTime } from './game-time.js?v=91';
 import {
     apiRequest,
     characterApi,
@@ -22,26 +22,28 @@ import {
     chronicleApi,
     settingsApi,
     saveApi
-} from './api.js?v=84';
-import { TYPEWRITER_SPEEDS } from './config.js?v=84';
-import { renderCharacters, triggerYaoChangeBlink, refreshOpeningNarration } from './renderer.js?v=84';
-import { loadStageSettingsPanel } from './stage-settings.js?v=84';
+} from './api.js?v=91';
+import { TYPEWRITER_SPEEDS } from './config.js?v=91';
+import { renderCharacters, triggerYaoChangeBlink, refreshOpeningNarration } from './renderer.js?v=91';
+import { loadStageSettingsPanel } from './stage-settings.js?v=91';
 // ★2026-12-23 轻量版：最近一次主回答 token 用量（只读本地展示缓存，不参与业务判据）
-import { readLastAiUsage } from './ai-usage-store.js?v=84';
+import { readLastAiUsage } from './ai-usage-store.js?v=91';
 // ★G3（TD-20261025-AICFG-G3）：弹层预设切换需 toast（复用既有 showToast，不另造提示件）
-import { renderMainMenu, resetMenuView, showToast } from './menu-panel.js?v=84';
-import { playSceneTransition } from './scene-transition.js?v=84';
-import { watchWorldSettling } from './world-settlement.js?v=84';
-import { updateHUD, refreshCelestialData } from './hud.js?v=84';
-import { handleHeartbeatEvents } from './heartbeat-handler.js?v=84';
+import { renderMainMenu, resetMenuView, showToast } from './menu-panel.js?v=91';
+import { playSceneTransition } from './scene-transition.js?v=91';
+import { watchWorldSettling } from './world-settlement.js?v=91';
+import { updateHUD, refreshCelestialData } from './hud.js?v=91';
+import { handleHeartbeatEvents } from './heartbeat-handler.js?v=91';
 // MASTER-20260915-CHARCHRONICLE 批一：角色志（深读层）模块——
 // 长文渲染函数已迁入 character-chronicle/render.js；本面板只留"当下快照"所需的两个摘要函数。
 // 依赖方向单向：panels.js → character-chronicle/*（模块内禁反向 import 本文件）。
-import { renderYaoLines, renderHoutianSummary } from './character-chronicle/render.js?v=84';
-import { openCharacterChronicle } from './character-chronicle/index.js?v=84';
+import { renderYaoLines, renderHoutianSummary } from './character-chronicle/render.js?v=91';
+import { openCharacterChronicle } from './character-chronicle/index.js?v=91';
 // 批1（TD-20261219-FRONTEND-SB1）：共用名录容器 · 势力适配器（依赖方向单向：panels.js → directory/faction-adapter.js）
-import { createFactionDirectory } from './directory/faction-adapter.js?v=84';
-import { renderPublicSixViews, mountTerminalRealmLive } from './terminal-realm-live.js?v=84';
+import { createFactionDirectory } from './directory/faction-adapter.js?v=91';
+// 批3（TD-20261230-FRONTEND-SB3）：共用名录容器 · 角色适配器（依赖方向单向：panels.js → directory/character-adapter.js）
+import { createCharacterDirectory, mergeCharacterRoster } from './directory/character-adapter.js?v=91';
+import { renderPublicSixViews, mountTerminalRealmLive } from './terminal-realm-live.js?v=91';
 
 // ===== 工具函数 =====
 
@@ -313,7 +315,7 @@ export function loadMenuPanel() {
  * @returns {Promise<void>}
  */
 function openMovementInviteDialogFor(targetSceneId, targetSceneName) {
-    return import('./movement-dialog.js?v=84')
+    return import('./movement-dialog.js?v=91')
         .then(m => m.openMovementInviteDialog({
             targetSceneId,
             targetSceneName: targetSceneName || '',
@@ -502,7 +504,7 @@ export async function loadScenePanel() {
             parentSceneId: sceneId
         });
         // 左轨与场景面板共用当前公开 Scene；available 只在上下文变化或 view 事件时重取。
-        void import('./realm-rail.js?v=84')
+        void import('./realm-rail.js?v=91')
             .then(m => m.refreshRealmRail({ force: false }))
             .catch(error => console.warn('[Panels] 游境轨刷新失败:', error?.message || error));
 
@@ -534,7 +536,7 @@ export async function loadScenePanel() {
                 const adjacent = adjacentScenes.find(s => (s.sceneId || s.id) === targetSceneId);
                 const targetSceneName = adjacent?.sceneName || adjacent?.name || '';
                 if (state.layerMode === 'realm' || state._realmLoading) {
-                    import('./realm-layer.js?v=84').then(m => m.showRealmParentToast()).catch(() => {});
+                    import('./realm-layer.js?v=91').then(m => m.showRealmParentToast()).catch(() => {});
                     return;
                 }
                 // ★V-22d：对话中 ⇒ **只提示**（spy 口径：`endDialogueAndGo`/弹窗/预检/封珠 全零调用）。
@@ -637,7 +639,7 @@ export async function moveToScene(targetSceneId) {
     if (!state.saveId || !targetSceneId) return;
     // P2.5B D1：统一业务入口先于对话丙案与 playSceneTransition；realm 中直调同样零写。
     if (state.layerMode === 'realm' || state._realmLoading) {
-        import('./realm-layer.js?v=84').then(m => m.showRealmParentToast()).catch(() => {});
+        import('./realm-layer.js?v=91').then(m => m.showRealmParentToast()).catch(() => {});
         return;
     }
     if (isDialogueOpen()) {
@@ -820,7 +822,12 @@ export async function refreshAfterExternalMove(targetSceneId = '') {
 }
 
 // ===== 角色面板 =====
-
+// 批3（TD-20261230-FRONTEND-SB3）：角色栏迁入共用名录容器（directory/character-adapter.js）。
+//   - 一级：行式全量列表（玩家角色置顶 + 按势力分组 + 搜索 + 同场景/重要度置顶）；不做认识度门控、不藏人
+//   - 二级：点行进入详情页；现有详情卡各区块原样迁入（.character-portrait / .selected-character-card）
+//   - 写口与外链层原样保留：W-1/W-2（#constitution-edit-btn → DHConstitution.open）、
+//     W-3（本文件顶部 document 级 click 委托）、L-1（#char-chron-entry → openCharacterChronicle 独立弹窗）
+//   - 玩家角色只读：点它只看详情，不动 state.currentCharacterId（对话对象）
 export async function loadCharacterPanel() {
     const container = document.querySelector('#panel-character .panel-body');
     if (!container) return;
@@ -835,83 +842,87 @@ export async function loadCharacterPanel() {
             return;
         }
 
-        const result = await characterApi.list({ gameId, saveId });
-        const characters = result?.data?.data || result?.data || [];
-        // ★2026-11-14（雷：「可以看 NPC 角色，结果看不到自己」——设计遗漏）：
-        //   玩家自己的角色**不在** `characters`（那是 NPC 集合），而在**档内** `data.userCharacter`。
-        //   此处把她作为**第一位**并入角色栏：只读查看（点它只切面板选中，
-        //   **不动 `state.currentCharacterId`**，因此不会把"自己"变成对话对象）。
-        try {
-            const saveRes = saveId ? await saveApi.get(saveId) : null;
-            const saveBody = saveRes?.data?.data || saveRes?.data || saveRes || {};
-            const uc = saveBody.userCharacter || null;
-            if (uc && uc.characterId) {
-                // ★记住"我是谁"：端详的认出者恒为玩家角色（不随面板选中变化）
-                setState({ playerCharacterId: String(uc.characterId) });
-                const playerSceneName = (state.currentScene && (state.currentScene.name || state.currentScene.sceneName)) || '你所在之处';
-                characters.unshift({
-                    _id: String(uc.characterId),
-                    id: String(uc.characterId),
-                    name: uc.name || '我的角色',
-                    isPlayerCharacter: true,
-                    congenital: uc.congenital || {},
-                    yuanxiang: 1,
-                    title: uc.title || '',
-                    avatar: uc.avatar || '',       // ★玩家头像/立绘（uc 里自带，不传就空白）
-                    color: uc.color || '',
-                    currentLocationName: playerSceneName,   // ★不用"未知位置"：自己当然知道自己在哪
-                });
+        const playerSceneName = (state.currentScene && (state.currentScene.name || state.currentScene.sceneName)) || '你所在之处';
+        const context = {
+            gameId,
+            saveId,
+            currentSceneId: state.currentSceneId || '',
+            playerSceneName
+        };
+        const directory = createCharacterDirectory(context, {
+            onRosterLoaded(raw, ctx) {
+                try {
+                    const merged = mergeCharacterRoster(raw, ctx);
+                    // ★玩家角色身份锚：端详的认出者恒为玩家角色（不随面板选中变化）
+                    if (merged.playerCharacterId) {
+                        setState({ playerCharacterId: String(merged.playerCharacterId) });
+                    }
+                    // 缓存全部角色基础信息（不覆盖舞台 state.characters，避免不在场角色误入舞台）
+                    const cache = new Map(state.characterCache);
+                    for (const ch of merged.characters) {
+                        const id = ch && (ch._id || ch.id || ch.characterId);
+                        if (id) cache.set(String(id), ch);
+                    }
+                    setState({ characterCache: cache });
+                    // 默认选中第一个，或保持之前选中（旧行为）
+                    let selectedId = state.selectedCharacterId;
+                    if (!selectedId || !merged.characters.find(c => String(c && (c._id || c.id)) === String(selectedId))) {
+                        const first = merged.characters[0];
+                        selectedId = first ? (first._id || first.id) : null;
+                        if (selectedId) setState({ selectedCharacterId: String(selectedId) });
+                    }
+                } catch (e) {
+                    console.warn('[Panels] 角色名录内存态同步失败（静默降级）:', e.message);
+                }
+            },
+            thumbStyle(item) {
+                const name = (item && item.name) || '无名';
+                const id = item && item.id;
+                const cached = (state.characterCache && typeof state.characterCache.get === 'function' && id)
+                    ? state.characterCache.get(String(id))
+                    : null;
+                const rawChar = cached || item || {};
+                const portraitUrl = getCharacterPortraitUrl(rawChar, rawChar.emotion || '平静') || getCharacterAvatarGradient(name);
+                return isImageUrl(portraitUrl)
+                    ? "background-image:url('" + portraitUrl + "');background-size:350% auto;background-position:center 12%"
+                    : 'background:' + portraitUrl;
+            },
+            renderDetail(item, detailEl) {
+                renderCharacterPanelContent(detailEl, item && item.id);
             }
-        } catch (e) {
-            console.warn('[Panels] 玩家角色并入角色栏失败（静默降级）:', e.message);
-        }
-        if (characters.length === 0) {
-            container.innerHTML = '<div class="panel-empty">暂无角色</div>';
-            return;
-        }
-
-        // 缓存全部角色基础信息（不覆盖舞台 state.characters，避免不在场角色误入舞台）
-        const cache = new Map(state.characterCache);
-        for (const c of characters) {
-            const id = c._id || c.id || c.characterId;
-            if (id) cache.set(id, c);
-        }
-        setState({ characterCache: cache });
-
-        // 默认选中第一个，或保持之前选中
-        let selectedId = state.selectedCharacterId;
-        if (!selectedId || !characters.find(c => (c._id || c.id) === selectedId)) {
-            selectedId = characters[0]._id || characters[0].id;
-            setState({ selectedCharacterId: selectedId });
-        }
-
-        await renderCharacterPanelContent(container, characters, selectedId);
+        });
+        await directory.mount(container);
     } catch (error) {
         console.error('[Panels] 加载角色面板失败:', error);
         container.innerHTML = '<div class="panel-error">角色加载失败</div>';
     }
 }
 
-async function renderCharacterPanelContent(container, characters, selectedId) {
-    const thumbsHtml = characters.map(c => {
-            const id = c._id || c.id;
-            const name = c.name || '无名';
-            const portraitUrl = getCharacterPortraitUrl(c, c.emotion || '平静') || getCharacterAvatarGradient(name);
-            const isImage = isImageUrl(portraitUrl);
-            const avatarStyle = isImage
-                ? `background-image:url('${portraitUrl}');background-size:350% auto;background-position:center 12%`
-                : `background:${portraitUrl}`;
-            return `<div class="char-thumb${c.isPlayerCharacter ? ' is-player' : ''}${id === selectedId ? ' active' : ''}" data-id="${id}" style="${avatarStyle}" title="${c.isPlayerCharacter ? '我的角色（只读查看·不改对话对象）' : ''}">${name.charAt(0)}${c.isPlayerCharacter ? '<span class="char-thumb-self">我</span>' : ''}</div>`;
-        }).join('');
+// 批3：二级详情页渲染（原 renderCharacterPanelContent 的详情卡区块原样迁入；不再输出头像网格）
+async function renderCharacterPanelContent(detailContainer, selectedId) {
+    if (!detailContainer || !selectedId) return;
+    const detailId = String(selectedId);
+    const token = (Number(detailContainer.__charDetailToken) || 0) + 1;
+    detailContainer.__charDetailToken = token;
+    const isStale = () => detailContainer.__charDetailToken !== token || detailContainer.isConnected === false;
 
-    // 获取选中角色详情
-    let detail = characters.find(c => (c._id || c.id) === selectedId) || {};
+    // 选中态写内存（旧行为）；玩家角色亦同——不触碰 state.currentCharacterId（对话对象）
+    setState({ selectedCharacterId: detailId });
+
+    // 获取选中角色详情（兜底基 = 列表/缓存原始数据；玩家角色详情 404 时走既有回落）
+    let detail = {};
     try {
-        const detailResult = await characterApi.get(selectedId, { saveId: state.saveId });
+        if (state.characterCache && typeof state.characterCache.get === 'function') {
+            detail = state.characterCache.get(detailId) || {};
+        }
+    } catch (_) { detail = {}; }
+    try {
+        const detailResult = await characterApi.get(detailId, { saveId: state.saveId });
         detail = detailResult?.data || detailResult || detail;
     } catch (e) {
         console.warn('[Panels] 获取角色详情失败，使用列表数据:', e.message);
     }
+    if (isStale()) return;
 
     const name = detail.name || '无名';
     const stateInfo = detail.state || detail._state || {};
@@ -977,8 +988,9 @@ async function renderCharacterPanelContent(container, characters, selectedId) {
     try {
         const panelResult = await chronicleApi.experiencesPanel(state.gameId, {
             saveId: state.saveId,
-            characterId: selectedId
+            characterId: detailId
         });
+        if (isStale()) return;
         panelData = panelResult?.data || {};
         if (panelData.houtian) houtianData = panelData.houtian;
     } catch (e) {
@@ -990,8 +1002,9 @@ async function renderCharacterPanelContent(container, characters, selectedId) {
     let constitutionText = '';
     let constitutionItems = [];
     try {
-        if (state.saveId && selectedId) {
-            const r = await saveApi.constitution(state.saveId, selectedId);
+        if (state.saveId && detailId) {
+            const r = await saveApi.constitution(state.saveId, detailId);
+            if (isStale()) return;
             constitutionText = String(r?.data?.text || r?.text || '').trim();
             constitutionItems = Array.isArray(r?.data?.items) ? r.data.items : [];
         }
@@ -1034,12 +1047,13 @@ async function renderCharacterPanelContent(container, characters, selectedId) {
             </button>
     `;
 
-    container.innerHTML = `
+
+    if (isStale()) return;
+    detailContainer.innerHTML = `
         <div class="character-portrait">
             <div class="portrait-bg" style="${portraitBgStyle}"></div>
             <div class="portrait-name-tag">${escapeHtml(name)}</div>
         </div>
-        <div class="character-list">${thumbsHtml}</div>
         <div class="selected-character-card">
             <div class="char-card-header">
                 <div class="char-card-avatar" style="${cardAvatarStyle}">${name.charAt(0)}</div>
@@ -1084,7 +1098,7 @@ async function renderCharacterPanelContent(container, characters, selectedId) {
 
     // 角色志入口（深读层）——把在手的角色详情与经历数据透传；批二起另传 gameId/saveId
     // 供弹窗内「经历/独白」页签懒加载（变爻页签仍零请求）
-    const entryBtn = container.querySelector('#char-chron-entry');
+    const entryBtn = detailContainer.querySelector('#char-chron-entry');
     if (entryBtn) {
         entryBtn.addEventListener('click', () => {
             openCharacterChronicle({
@@ -1098,28 +1112,19 @@ async function renderCharacterPanelContent(container, characters, selectedId) {
     }
 
     // ★D7d（Y-6 体质格·编辑入口）：游戏内角色面板（上下文最全：当前档+角色）
-    const constEditBtn = container.querySelector('#constitution-edit-btn');
+    const constEditBtn = detailContainer.querySelector('#constitution-edit-btn');
     if (constEditBtn) {
         constEditBtn.addEventListener('click', () => {
             if (!window.DHConstitution) { console.warn('[Panels] 体质编辑器未加载'); return; }
             window.DHConstitution.open({
                 gameId: state.gameId,
                 saveId: state.saveId,
-                characterId: selectedId,
+                characterId: detailId,
                 characterName: name,
-                onSaved: () => renderCharacterPanelContent(container, characters, selectedId)
+                onSaved: () => renderCharacterPanelContent(detailContainer, detailId)
             });
         });
     }
-
-    // 绑定角色切换
-    container.querySelectorAll('.char-thumb').forEach(thumb => {
-        thumb.addEventListener('click', async () => {
-            const id = thumb.dataset.id;
-            setState({ selectedCharacterId: id });
-            await renderCharacterPanelContent(container, characters, id);
-        });
-    });
 }
 
 // ===== 势力面板（TD-MAINFACTION-20260910·玩家视角三闸门） =====

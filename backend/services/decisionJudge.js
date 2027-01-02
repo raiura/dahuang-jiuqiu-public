@@ -355,8 +355,34 @@ async function collectInputs({ gameId, saveId, characterId, beadId, changedYao =
       const stateHex = Array.isArray(lines) && lines.length === 6
         ? (HoutianStateEngine.nameFromLines(lines) || '') : '';
       const stateAcquired = st?.acquiredHexagram?.name || '';
-      const { getEffectiveHexagram } = require('./dialoguePromptBuilder');
-      const baseHex = getEffectiveHexagram(decisionCharacter) || '';
+      // D1-4：baseHex / basis / source 共用同一规范化 candidate 链；只记实际中标支，不按卦名反推。
+      const normalizeCharacterData = require('../utils/normalizeCharacterData');
+      const normalizedCharacter = normalizeCharacterData(decisionCharacter) || {};
+      const baseCandidates = [
+        { hex: normalizedCharacter.acquiredHexagram, basis: 'acquired', source: 'decisionJudge:character.acquiredHexagram' },
+        { hex: normalizedCharacter.acquired?.currentHexagram, basis: 'acquired', source: 'decisionJudge:character.acquired.currentHexagram' },
+        {
+          hex: normalizedCharacter.congenital?.hexagram?.name,
+          basis: 'natal',
+          source: decisionCharacter?.congenital
+            ? 'decisionJudge:character.congenital.hexagram.name'
+            : 'decisionJudge:character.core.congenital.hexagram.name'
+        }
+      ];
+      const baseCandidate = baseCandidates.find((candidate) => !!candidate.hex) || null;
+      const baseHex = baseCandidate?.hex || '';
+      let selectedBasis = null;
+      let selectedSource = null;
+      if (stateHex) {
+        selectedBasis = 'houtian';
+        selectedSource = 'decisionJudge:characterState.houtian.manifestationBaseline.lines';
+      } else if (stateAcquired) {
+        selectedBasis = 'acquired';
+        selectedSource = 'decisionJudge:characterState.acquiredHexagram.name';
+      } else if (baseCandidate) {
+        selectedBasis = baseCandidate.basis;
+        selectedSource = baseCandidate.source;
+      }
       // fromCharacter OLDBUG4 后缺真卦不再伪造坎；这里仍先判候选，无真卦不读。
       if (!stateHex && !stateAcquired && !baseHex) return null;
       const YaoProfileBuilder = require('./yaoProfileBuilder');
@@ -377,7 +403,20 @@ async function collectInputs({ gameId, saveId, characterId, beadId, changedYao =
           identityBasis = 'derived:congenital.hexagram';
         }
       }
-      const field = xiangshuField.read({ profile, at: gt, source: 'decisionJudge:characterState', identityDisplay });
+      const field = xiangshuField.read({
+        profile,
+        at: gt,
+        source: selectedSource,
+        identityDisplay,
+        subjectRef: {
+          kind: 'character',
+          id: String(characterId),
+          gameId: String(gameId),
+          saveId: String(saveId)
+        },
+        basis: selectedBasis,
+        timeBasis: 'production-current'
+      });
       // 卦名候选 truthy 也可能不可解（self=null/missing）——此时按 fail-open 不出气运。
       if (!field || !field.self) return null;
       // I4a/I1c 可见探针（只 facts/展示，不参与判定）：真机实测用；无 true hex 时不打。
@@ -385,7 +424,8 @@ async function collectInputs({ gameId, saveId, characterId, beadId, changedYao =
       const hourText = field.timing?.hourElement || '-';
       const hourRel = field.timing?.hourRelation || '-';
       const season = field.timing?.seasonStrength?.level || '-';
-      _probe('象数-决策', `角色=${who} 卦=${field.self.hexagram?.name || '-'}/${field.self.palaceElement || '-'} 时辰=${hourText}/${hourRel} 时令=${season} 缺=${field.missing?.length ? field.missing.join(',') : '-'} 源=${field.provenance?.source || '-'}`);
+      _probe('象数-决策', `角色=${who} 卦=${field.self.hexagram?.name || '-'}/${field.self.palaceElement || '-'} 时辰=${hourText}/${hourRel} 时令=${season} 缺=${field.missing?.length ? field.missing.join(',') : '-'} 源=${field.provenance?.source || '-'}`
+        + ` subject=${JSON.stringify(field.labels?.subjectRef || null)} basis=${field.labels?.basis || '-'} timeBasis=${field.labels?.asOf?.timeBasis || '-'}`);
       if (field.identityDisplay?.fiveElements) {
         const f = field.identityDisplay.fiveElements;
         _probe('象数-身份', `角色=${who} 五行=金${f.metal} 木${f.wood} 水${f.water} 火${f.fire} 土${f.earth} 源=${identityBasis || 'caller-supplied'}`);

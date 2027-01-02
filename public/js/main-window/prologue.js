@@ -10,9 +10,9 @@
  * 纯函数（shouldPlayPrologue / resolvePrologueScreens / findEmotionCG）零 DOM 依赖，置顶导出供钉。
  */
 
-import { saveApi, characterApi } from './api.js?v=84';
-import { state } from './state.js?v=84';
-import { TYPEWRITER_SPEEDS, DEFAULT_TYPEWRITER_SPEED } from './config.js?v=84';
+import { saveApi, characterApi } from './api.js?v=91';
+import { state } from './state.js?v=91';
+import { TYPEWRITER_SPEEDS, DEFAULT_TYPEWRITER_SPEED } from './config.js?v=91';
 
 /**
  * ★**缺配置时的兜底**（★**非硬编码依赖**·判：保留）：

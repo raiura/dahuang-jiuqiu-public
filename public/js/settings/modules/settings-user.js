@@ -447,7 +447,7 @@ function loadEmbeddingConfigUI(config) {
     document.getElementById('embModel').value = config.model || 'BAAI/bge-large-zh-v1.5';
     document.getElementById('embApiUrl').value = config.apiUrl || 'https://api.siliconflow.cn/v1/embeddings';
     document.getElementById('embApiKey').value = config.apiKey || '';
-    document.getElementById('embDimensions').value = config.dimensions || 768;
+    document.getElementById('embDimensions').value = config.dimensions || 1024;
 }
 
 function getEmbeddingConfigFromUI() {
@@ -462,7 +462,7 @@ function getEmbeddingConfigFromUI() {
         model: model,
         apiUrl: document.getElementById('embApiUrl').value.trim(),
         apiKey: document.getElementById('embApiKey').value.trim(),
-        dimensions: parseInt(document.getElementById('embDimensions').value) || 768
+        dimensions: parseInt(document.getElementById('embDimensions').value) || 1024
     };
 }
 
@@ -519,7 +519,7 @@ document.addEventListener('DOMContentLoaded', function() {
             embModelCustom.style.display = this.value === 'custom' ? 'block' : 'none';
             // 自动填充推荐维度
             const dims = {
-                'BAAI/bge-large-zh-v1.5': 768,
+                'BAAI/bge-large-zh-v1.5': 1024,
                 'BAAI/bge-m3': 1024,
                 'text-embedding-3-small': 1536,
                 'text-embedding-3-large': 3072

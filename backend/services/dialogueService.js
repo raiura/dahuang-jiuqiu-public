@@ -209,6 +209,47 @@ function validateClosingAction(raw) {
   return { ok: true, reason: '', text };
 }
 
+/** ★TD-20270102-CLOSING-FREE-INPUT：现场自由结束输入上限（80 字；与模板预设 ≤20 字路分离，绝不静默截断） */
+const MAX_CLOSING_FREE_INPUT_LEN = 80;
+
+/**
+ * 现场自由结束输入校验（支持括号动作或自然口语道别；不做强制括号包装，原文透传给 AI 作玩家输入）。
+ * 规则顺序：空 → 超80字（明示当前字数与超几字） → 替对方说话/表态 → 指令符。
+ */
+function validateClosingFreeInput(raw) {
+  const maxLength = MAX_CLOSING_FREE_INPUT_LEN;
+  const text = String(raw == null ? '' : raw).trim();
+  if (!text) return { ok: false, code: 'EMPTY', reason: '结束输入为空', text: '', maxLength };
+  if (text.length > maxLength) {
+    return {
+      ok: false,
+      code: 'TOO_LONG',
+      reason: `结束输入已超 ${maxLength} 字上限（当前 ${text.length} 字，超 ${text.length - maxLength} 字），请删减至 ${maxLength} 字内`,
+      text,
+      maxLength
+    };
+  }
+  if (CLOSING_ACTION_FORBIDDEN_SPEAK.some((w) => text.includes(w))) {
+    return {
+      ok: false,
+      code: 'SPEAK_FOR_NPC',
+      reason: '结束输入不能替对方说话、表态或替她做决定（请勿写「她说 / 她点头 / 她答应」等）',
+      text,
+      maxLength
+    };
+  }
+  if (CLOSING_ACTION_FORBIDDEN_TOKENS.some((t) => text.includes(t))) {
+    return {
+      ok: false,
+      code: 'FORBIDDEN_TOKEN',
+      reason: '结束输入不能包含指令符或扮演指令（如 # / [ / ] / 请扮演 / 系统指令）',
+      text,
+      maxLength
+    };
+  }
+  return { ok: true, code: '', reason: '', text, maxLength, inputKind: /^（[\s\S]+）$/.test(text) ? 'action' : 'speech_or_mixed' };
+}
+
 /**
  * ★★B-1/B-3/B-5/B-6/B-7：三路收束「合成输入」的**唯一选句函数**（结束 / 邀约 / 兜底）。
  *   规则（按优先级）：
@@ -221,7 +262,8 @@ function validateClosingAction(raw) {
  * @returns {{text:String, custom:Boolean, verdict:'过'|'拒'|'回落', reason:String}}
  */
 function resolveClosingSyntheticMessage({
-  syntheticMessage = null, inviteRequested = false, origin = 'player_end', inviteDestination = ''
+  syntheticMessage = null, inviteRequested = false, origin = 'player_end', inviteDestination = '',
+  closingFreeText = null
 } = {}) {
   const isTimeout = origin === 'timeout';
   const killed = !isClosingActionEnabled();
@@ -240,6 +282,14 @@ function resolveClosingSyntheticMessage({
     : (killed ? MANUAL_SEAL_LEGACY_SYNTHETIC_MESSAGE : MANUAL_SEAL_SYNTHETIC_MESSAGE);
   // kill ⇒ 旧行为：不发自定义、默认句回旧句（B3-7）
   if (killed) return { text: fallbackText, custom: false, verdict: '回落', reason: '' };
+  // ★TD-20270102-CLOSING-FREE-INPUT：现场自由结束输入（优先于预设模板句；缺省 null 时下方旧分支逐字不变）
+  if (closingFreeText != null && String(closingFreeText).trim() !== '') {
+    const checked = validateClosingFreeInput(closingFreeText);
+    if (checked.ok) {
+      return { text: checked.text, custom: true, isFreeInput: true, inputKind: checked.inputKind, verdict: '过', reason: '' };
+    }
+    return { text: fallbackText, custom: false, isFreeInput: false, verdict: '拒', reason: checked.reason };
+  }
   // 玩家所选/自定义句（缺省/空白 ⇒ 回落默认）
   if (syntheticMessage != null && String(syntheticMessage).trim() !== '') {
     const checked = validateClosingAction(syntheticMessage);
@@ -2811,7 +2861,9 @@ class DialogueService {
    * @param {Object} p `{gameId, currentSceneId}`
    * @returns {Promise<Object|null>} 同一对象
    */
-  static async _resolveStayDestination(stayIntent, { gameId = null, currentSceneId = null } = {}) {
+  static async _resolveStayDestination(stayIntent, {
+    gameId = null, currentSceneId = null, nextSceneId = null, nextSceneName = null
+  } = {}) {
     if (!stayIntent || typeof stayIntent !== 'object') return stayIntent || null;
     if (stayIntent.stay !== false) { stayIntent.resolvedSceneId = null; return stayIntent; }
     stayIntent.resolvedSceneId = null;
@@ -2819,10 +2871,27 @@ class DialogueService {
     stayIntent.toSceneId = null;
     const name = stayIntent.toSceneName == null ? '' : String(stayIntent.toSceneName).trim();
     if (!name) return stayIntent;
+    const curId = currentSceneId == null ? '' : String(currentSceneId).trim();
+    const nextIdStr = nextSceneId == null ? '' : String(nextSceneId).trim();
+
+    // ★甲案第 2 件（nextSceneId 直通）：程序已从日程查出精确的下一辰 sceneId——
+    //   判定器给的地名与下一辰地名规范化一致、且该下一辰≠当前房间时，直接绑定该程序侧精确 id，
+    //   不再把手里已有的 id 丢掉去赌字符串反查（陆苍雪案例：`宗主大殿` 反查 no-scene 实证）。
+    if (nextIdStr && nextIdStr !== curId && nextSceneName) {
+      const normPlace = (s) => String(s || '').replace(/[\s·・]/g, '');
+      if (normPlace(nextSceneName) === normPlace(name)) {
+        stayIntent.resolvedSceneId = nextIdStr;
+        stayIntent.toSceneId = nextIdStr;
+        return stayIntent;
+      }
+    }
+
     try {
       const match = await this._resolveDestinationSceneId(name, { gameId, currentSceneId });
       const hit = (match && match.sceneId) ? String(match.sceneId) : null;
-      if (hit) {
+      // ★甲案第 2 件（原地非离场去向）：反查命中的就是当前房间时，不作为「离开目的地」写入
+      //   （避免生成「去向已经程序核实：本房间」的自相矛盾事实段）。
+      if (hit && hit !== curId) {
         stayIntent.resolvedSceneId = hit;
         stayIntent.toSceneId = hit;
       }
@@ -2862,7 +2931,7 @@ class DialogueService {
     probeState = true
   } = {}) {
     // ★F-8（2026-12-14）：`activeCount` = 在办行动条数（additive；失败/无 ⇒ 0）——探针 `在办数=` 与邀约素材同口。
-    const fields = { nextSceneName: '', sameScene: null, costChen: null, activeText: '无', activeCount: 0 };
+    const fields = { nextSceneId: '', nextSceneName: '', sameScene: null, costChen: null, activeText: '无', activeCount: 0 };
     // ① 下一辰日程（queryNextHourSchedule·与 scope `_nextScene` 同口同参；失败 ⇒ 空）
     let nextSceneId = '';
     try {
@@ -2878,6 +2947,8 @@ class DialogueService {
         nextSceneId = String((next && next.sceneId) || '');
       }
     } catch (_) { nextSceneId = ''; }
+    // ★甲案第 2 件（2027-01-01）：把程序已查到的精确下一辰 sceneId 一并带出，供 _resolveStayDestination 直通核验
+    fields.nextSceneId = nextSceneId;
     // ② 场景中文名（判官同口 SceneNameResolver；sync 优先、async 兜底；失败 ⇒ 空）
     if (nextSceneId) {
       let name = '';
@@ -2987,7 +3058,12 @@ class DialogueService {
     }
     const sourceRound = Number.isFinite(Number(roundIndex)) ? Number(roundIndex) : null;
     const stayIntent = Object.assign({}, normalized, { source: '独立', sourceRound });
-    await this._resolveStayDestination(stayIntent, { gameId, currentSceneId });
+    const stayBuiltFields = (built && built.fields && typeof built.fields === 'object') ? built.fields : {};
+    await this._resolveStayDestination(stayIntent, {
+      gameId, currentSceneId,
+      nextSceneId: stayBuiltFields.nextSceneId || null,
+      nextSceneName: stayBuiltFields.nextSceneName || null
+    });
     const unresolvedName = (!judge.stay && !stayIntent.resolvedSceneId)
       ? String(stayIntent.toSceneName || '').trim() : '';
     const rawReason = String(judge.reason == null ? '' : judge.reason);
@@ -3673,6 +3749,11 @@ class DialogueService {
             //   ⇒ ★S-21 的"眼睛"从未睁开（"测试全绿而读数恒废"）。
             //   ★值源 = `facts.hasAnyThoughts`（**不重算** ⇒ 与 buildPrompt 数据门同源·与 `hasPrologueRecap` 同法）。
             hasAnyThoughts: facts.hasAnyThoughts,
+            // ★FIX2b（2027-01-01 S-11/S-21 V2 变体门）：值与 ScriptwriterAgent V2 渲染门逐字同构（:728 欲言 / :732 神态）——
+            //   欲言：draft 非空且不 startsWith('【')；神态：present 非空且不 startsWith('【')。
+            //   故意只放 context 白名单、不塞进 auditFacts 对象（保持 auditFacts 契约形状不变，三-e 元测试兼容）。
+            hasAnyScriptDraft: layers.some(l => { const d = l.perception?.thoughts?.draft; return !!(d && String(d).trim() && !String(d).startsWith('【')); }),
+            hasAnyScriptPresent: layers.some(l => { const pr = l.perception?.thoughts?.present; return !!(pr && !String(pr).startsWith('【')); }),
             hasXiangResonance: facts.hasXiangResonance,
             // N-11 判定与渲染门对齐（TD-DUALPATH P1-方案A 2026-08-11：渲染条件由 length>1
             // 放宽为 >=1 并补思考层渲染——单人场景也注入角色感知；哨点条件同步放宽，
@@ -3697,6 +3778,9 @@ class DialogueService {
             //   本 context 是【白名单逐字段挑】（同 hasPrologueRecap/hasAnyThoughts 两起"未挑即 undefined ⇒ 恒 skipped"血案），
             //   ⇒ 必须同批挑；值源 = `facts.hasVoiceWorkingMemory`（两路径 auditFacts 各按本链真值给·不重算）
             hasVoiceWorkingMemory: facts.hasVoiceWorkingMemory,
+            // ★2027-01-01 补漏挑（传音支脉加 WM-往日传音 哨点后漏挑白名单，致该哨点线上恒 skipped 并带红 prologue-recap 三-e/四-c/四-d）：
+            //   与上方 hasVoiceWorkingMemory 同法：值源取 auditFacts 已备的 facts.hasVoiceDayDigest，不重算；未备时 false 不冒充未知。
+            hasVoiceDayDigest: facts.hasVoiceDayDigest === true,
             // ★★MEMORY-SEG P2（D-14 · 三件套之③「白名单」 · 2026-12-13）：S-58/N-50 的 cond 键——
             //   `auditFacts` 两处已备（导演/标准各按本链真值）⇒ 本 context 是**白名单逐字段挑**，
             //   未挑即 `undefined` ⇒ 哨点恒 skipped（同 hasPrologueRecap/hasAnyThoughts 两次血案）。
@@ -4522,6 +4606,10 @@ class DialogueService {
                   playerMessage: message,
                   aiResponse: aiText,
                   userId,
+                  // 2026-12-31 B 小修（TD-20261231-MONOLOGUE-ATTR）：补传玩家卡，让 12-25 已定的
+                  // 【对话气血】玩家段真名标签生效（原只读入参 userCharacter，此处漏传致回退「玩家」，
+                  // 与底部【玩家】真名锚双轨）。仅接线，不裁剪/收敛【对话气血】段数与正文。
+                  userCharacter,
                   aiSettings: settings,
                   // TD-YAOENGINE-CONTEXT-AGG（Q6）：独白气血上限复用 contextRounds
                   contextRounds,
@@ -5022,11 +5110,9 @@ class DialogueService {
     timeoutMs = null, backoffMs = null, requestId = null,
     sealOrigin = 'player_end', syntheticMessage = null, deferHistory = false,
     // ★★P5J I-4（additive · TD-20261214-P5JUDGE）：玩家邀约（仅本批新增；缺省 null ⇒ 旧行为逐字）。
-    //   · 形状 = `routes/dialogue.js` 入口闸校验过的 `{characterId, sceneId:String|null, toSceneName:String|null}`；
-    //   · 只在 `inviteAnswerMarker.isEnabled()` 且邀约在场时转成 `internalOptions.inviteAsk`
-    //     （**仅邀约在场才加键**——`v19-manual-close tests:608` 的 internalOptions 深比锚）；
-    //   · kill/缺省 ⇒ 不加键 ⇒ 收束轮 prompt/回包逐字旧行为（I-8）。
-    playerInvite = null
+    playerInvite = null,
+    // ★TD-20270102-CLOSING-FREE-INPUT：现场自由结束输入（缺省 null ⇒ 旧行为逐字不变；不写入 internalOptions 守 M-1a 锚）
+    closingFreeText = null
   } = {}) {
     const startedAt = Date.now();
     const elapsed = () => Date.now() - startedAt;
@@ -5064,7 +5150,8 @@ class DialogueService {
       ? String(playerInvite.toSceneName || '').trim()
       : '';
     const synthResolved = resolveClosingSyntheticMessage({
-      syntheticMessage, inviteRequested, origin, inviteDestination
+      syntheticMessage, inviteRequested, origin, inviteDestination,
+      ...(closingFreeText != null ? { closingFreeText } : {})
     });
     const synthMessage = synthResolved.text;
     const probePoint = (point, line) => {
@@ -5256,6 +5343,10 @@ class DialogueService {
           // ★V-22 H-4（additive）：收束话是否已入史（false ⇒ 封珠照常、只是历史面板看不到这条）
           historyWritten,
           ...(deferHistory === true ? { historyPayload } : {}),
+          // ★TD-20270102-CLOSING-FREE-INPUT：仅在真采用玩家自由输入时透传原文供 closeDialogue 并珠（旧调用不加键）
+          ...(synthResolved && synthResolved.isFreeInput === true && synthResolved.verdict === '过'
+            ? { closingPlayerText: String(synthMessage || '').trim() }
+            : {}),
           elapsedMs: elapsed()
         };
       }
@@ -6125,27 +6216,62 @@ class DialogueService {
         q.parentRef = current.parentRef;
       }
       const scenes = await Scene.find(q).select('sceneId sceneName depth').lean();
+      // ★甲案第 2 件（候选池补一跳子房间 + 按 sceneId 去重合并）：
+      //   原 q 只查「聚落/当前父级直属一层」——漏了①当前建筑自身子房间（q 查的是父级，非 current.sceneId）
+      //   ②隔一层的房间（如洗剑池 `…/luoxing/xijianchi` → 宗主大殿 `…/luoxing/zongmendadian/zongzhudadian`）。
+      //   补查这些一级节点的下级 `parentRef`（含 current 自身，只要 current 在 q 内即自动带上它的子房间），
+      //   并按 sceneId 去重，防两次查询重叠或测试桩重复返回导致假 multi-match。
+      const sceneMap = new Map();
+      for (const s of (Array.isArray(scenes) ? scenes : [])) {
+        if (s && s.sceneId && !sceneMap.has(String(s.sceneId))) sceneMap.set(String(s.sceneId), s);
+      }
+      if (sceneMap.size > 0) {
+        try {
+          const childQ = { ...(gameId ? { gameId } : {}), parentRef: { $in: [...sceneMap.keys()] } };
+          const childScenes = await Scene.find(childQ).select('sceneId sceneName depth').lean();
+          for (const s of (Array.isArray(childScenes) ? childScenes : [])) {
+            if (s && s.sceneId && !sceneMap.has(String(s.sceneId))) sceneMap.set(String(s.sceneId), s);
+          }
+        } catch (_) { /* 第二跳失败不致命：仍用第一跳候选 */ }
+      }
       // ★★D-6 · M6（TD-20261026-D6 / P1.5-20261027）：**候选集先滤地点**（域不是目的地）。
       //   ★P1.5 判据：`depth>=4`（与 `SceneTopologyService.isStandableDepth` 同源；d1–3=域）。
       //   ★测试桩兼容：既有 S2 套件 mock 的 Scene 文档无 depth ⇒ 视作地点（不滤），
       //     生产模型恒有 depth（88/88 已验证）。
       const SceneTopologyService = require('./sceneTopologyService');
-      const candidateScenes = (Array.isArray(scenes) ? scenes : []).filter(Boolean);
+      const candidateScenes = [...sceneMap.values()].filter(Boolean);
       const placeIdSet = new Set(candidateScenes
         .filter(s => s.sceneId && (!Number.isInteger(s.depth) || SceneTopologyService.isStandableDepth(s.depth)))
         .map(s => s.sceneId));
       const strip = raw.replace(/(那边|这边|这里|那里|里面|里头|里|中|内|上|下|边|外|处)$/g, '');
       const hit = [];
+      const exactHit = [];
       let domainNameHit = false;
       for (const s of candidateScenes) {
         if (!s || !s.sceneId) continue;
         const n = String((s && s.sceneName) || '').trim();
         if (!n) continue;
+        if (n === raw && placeIdSet.has(s.sceneId)) exactHit.push(String(s.sceneId));
         const byName = n === raw || n.includes(raw) || raw.includes(n);
         const bySuffix = strip && strip.length >= 1 && n.endsWith(strip);
         if (!byName && !bySuffix) continue;
         if (placeIdSet.has(s.sceneId)) hit.push(String(s.sceneId));
         else domainNameHit = true;              // ★D-6：名字命中但那是"域"（depth<4）⇒ 记 domain，不选
+      }
+      // ★甲案第 2 件（唯一精确同名优先）：双向 includes 会让全名被子建筑/父建筑同时命中
+      //   （如 `野味轩·一楼大堂` 被 `raw.includes('野味轩')` 拖入父建筑 ⇒ 假 multi-match）。
+      //   若地点候选里恰有 1 个 `sceneName === raw` 的精确同名地点 ⇒ 直接取它；无精确同名时维持原 fail-closed。
+      const uniqueExact = [...new Set(exactHit)];
+      if (uniqueExact.length === 1) return { sceneId: uniqueExact[0] };
+      // ★甲案第 2 件补（真实库消歧实测）：同一聚落下常有多家酒楼各有「一楼大堂」（野味轩·一楼大堂、
+      //   闻香识味楼·一楼大堂等）。短名多命中且无唯一精确同名时，若当前场景自身或当前建筑内部
+      //   恰有 1 个命中（sceneId===current.sceneId 或以 `current.sceneId + '/'` 为前缀），优先取本建筑内这个，
+      //   不在多酒楼之间跨店瞎选；本建筑内 0 个或多个 ⇒ 维持 fail-closed（multi-match / no-scene）。
+      const uniqueHitIds = [...new Set(hit)];
+      if (uniqueHitIds.length > 1 && current && current.sceneId) {
+        const selfId = String(current.sceneId);
+        const localHits = uniqueHitIds.filter(id => id === selfId || id.startsWith(selfId + '/'));
+        if (localHits.length === 1) return { sceneId: localHits[0] };
       }
       if (hit.length === 1) return { sceneId: hit[0] };
       if (hit.length > 1) return { sceneId: null, reason: 'multi-match' };
@@ -6155,6 +6281,86 @@ class DialogueService {
       Logger.warn('[resolvePendingDestination] 场景反查失败（按 no-scene 不弹）:', e.message);
       return { sceneId: null, reason: 'no-scene' };
     }
+  }
+
+  /**
+   * ★TD-20270102-CLOSING-FREE-INPUT（方案甲 · 纯只读、零 AI、零写库）：
+   * 从玩家自由结束输入中识别「明确想去某异地」的地名候选并复用 `_resolveDestinationSceneId` 反查。
+   * 纪律（宁缺毋滥）：
+   *  · 只有候选反查后**恰好命中 1 个不同且 ≠ 当前场景**的真实 sceneId 才 `matched:true`；
+   *  · 提取到明确地名候选但未唯一命中 ⇒ `ambiguousPlace` 非空（前端明示玩家「未确认目的地，不自动移动」）；
+   *  · 纯动作/纯道别或仅回当前所在房间 ⇒ `ambiguousPlace: ''`（普通原地收束，不报歧义）。
+   */
+  static async resolveClosingFreeDestination(freeText, { gameId = null, currentSceneId = null } = {}) {
+    const rawInput = String(freeText || '').trim();
+    const emptyOut = { matched: false, sceneId: null, sceneName: '', extractedPlace: '', ambiguousPlace: '' };
+    if (!rawInput) return emptyOut;
+
+    let text = rawInput.replace(/^[（(\s]+|[）)\s]+$/g, '').replace(/[「」『』“”"']/g, '').trim();
+    // 先遮蔽非去向复合词（回头/回想/回应等），防止裸「回」把动作残片当地名
+    text = text.replace(/回头|回想|回忆|回应|回来|回答|回信|回话/g, ' ');
+    const candSet = [];
+    const re = /(?:返回|回到|回|去|前往|赴)([^，,。！？；、\s（）()]{1,15})/g;
+    let m = null;
+    while ((m = re.exec(text)) !== null) {
+      const seg = String(m[1] || '').trim();
+      if (!seg) continue;
+      // 防动作残片首字（注意「一楼/一号厅」的「一」是数词地名，不作单字排除，只排「一下/一阵」等量词残片）
+      if (/^(?:一下|一阵|一会儿|又|便|就|才|都|也|还|再|正|刚|把|被|让|从|向|往|这|那|了)/.test(seg)) continue;
+      const core = seg.replace(/(?:休息|看看|瞧瞧|办事|练剑|议事|打坐|一趟|一下|那边|这边|片刻)$/, '').trim();
+      for (const c of [core, seg]) {
+        const t = String(c || '').trim();
+        if (t.length >= 2 && !candSet.includes(t)) candSet.push(t);
+      }
+    }
+    if (!candSet.length) return emptyOut;
+
+    const firstCandidate = candSet[0];
+    const hitSceneIds = new Set();
+    for (const cand of candSet) {
+      try {
+        // ★用类名直调不依赖 this：防外部解构函数裸调导致 this 丢失被 catch 吞成 0 命中
+        const r = await DialogueService._resolveDestinationSceneId(cand, { gameId, currentSceneId });
+        if (r && r.sceneId) hitSceneIds.add(String(r.sceneId));
+      } catch (_) { /* 单项反查失败跳过 */ }
+    }
+    const curId = currentSceneId == null ? '' : String(currentSceneId);
+    const otherIds = [...hitSceneIds].filter(id => !curId || id !== curId);
+
+    if (otherIds.length === 1 && hitSceneIds.size === 1) {
+      const sceneId = otherIds[0];
+      // ★TD-20270102-CLOSING-FREE-INPUT 在线回归修复：绝不用 `SNR.resolveSync(...) || await SNR.resolve(...)`——
+      //   sceneNameResolver.resolveSync 冷缓存返回真值兜底串「某处」，会把异步查库的 resolve() 永远短路掉！
+      //   先直读 Scene 表 sceneName（本就在 scenes 里匹配出来的 sceneId，单查一次最稳），再回退异步 SNR.resolve，
+      //   且显式排除「某处」，最终回退玩家原文候选词 firstCandidate（绝不向确认卡吐「某处」或拼音 sceneId）。
+      let sceneName = '';
+      try {
+        const { Scene } = require('../models');
+        const qScene = { sceneId };
+        if (gameId) qScene.gameId = gameId;
+        let doc = await Scene.findOne(qScene).lean();
+        if (!doc || !doc.sceneName) doc = await Scene.findOne({ sceneId }).lean();
+        sceneName = String(doc && doc.sceneName || '').trim();
+      } catch (_) { sceneName = ''; }
+      if (!sceneName || sceneName === '某处') {
+        try {
+          const SNR = require('./sceneNameResolver');
+          const nm = String(await SNR.resolve(gameId, sceneId) || '').trim();
+          if (nm && nm !== '某处') sceneName = nm;
+        } catch (_) {}
+      }
+      if (!sceneName || sceneName === '某处') sceneName = firstCandidate;
+      return { matched: true, sceneId, sceneName, extractedPlace: firstCandidate, ambiguousPlace: '' };
+    }
+    const onlyCurrent = hitSceneIds.size > 0 && otherIds.length === 0;
+    return {
+      matched: false,
+      sceneId: null,
+      sceneName: '',
+      extractedPlace: firstCandidate,
+      ambiguousPlace: onlyCurrent ? '' : firstCandidate,
+      ...(onlyCurrent ? { sameAsCurrent: true } : {})
+    };
   }
 
   /**
@@ -6340,6 +6546,8 @@ DialogueService.CLOSING_ACTION_ENV_KILL = CLOSING_ACTION_ENV_KILL;
 DialogueService.MAX_CLOSING_ACTION_LEN = MAX_CLOSING_ACTION_LEN;
 DialogueService.isClosingActionEnabled = isClosingActionEnabled;
 DialogueService.validateClosingAction = validateClosingAction;
+DialogueService.validateClosingFreeInput = validateClosingFreeInput;
+DialogueService.MAX_CLOSING_FREE_INPUT_LEN = MAX_CLOSING_FREE_INPUT_LEN;
 DialogueService.resolveClosingSyntheticMessage = resolveClosingSyntheticMessage;
 /**
  * ★★V-26 J1：独立判定传输的**测试接缝**（默认 null ⇒ 生产走 `callAIAPI` 窄覆盖调用）。

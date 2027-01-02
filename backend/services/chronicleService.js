@@ -222,6 +222,9 @@ class ChronicleService {
       qianlong: data.qianlong || undefined,
       ageTag: data.ageTag || undefined,
       targetCharIds: data.targetCharIds || undefined,
+      // ★2027-01-02：schema 已有 relationLabel/relationMeta（chronicle-v2.js:267），补 _buildBead 白名单透传（原漏 ⇒ record 静默丢弃）
+      relationLabel: data.relationLabel !== undefined ? data.relationLabel : undefined,
+      relationMeta: data.relationMeta !== undefined ? data.relationMeta : undefined,
       materializedFrom: data.materializedFrom || undefined,   // TD-B2·B2-03：物化溯源锚（丙案·档内副本→模板 entryId）
       // ★TD-20260927-RENOWN（N-2·§四-丙 **第 7 段**）：作者钦定「此事必传」白名单透传——
       //   ★缺本段 ⇒ 路由传了也被**静默丢弃**（判例㉒ 形态：HTTP 200 + 珠照落 + 标记不在）。

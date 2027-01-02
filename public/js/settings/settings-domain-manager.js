@@ -50,6 +50,14 @@
 
     function emitDomainChanged(domainName, domain) {
         const payload = { domain: domainName, title: domain && domain.title };
+        // B3（2026-12-30）：把当前域写到 body，供工作台壳按域隐藏右/下面板（仅 time-space 生效）
+        try {
+            if (typeof document !== 'undefined' && document.body) {
+                document.body.dataset.settingsDomain = domainName || '';
+            }
+        } catch (err) {
+            // 忽略
+        }
         if (global.settingsEventBus && typeof global.settingsEventBus.emit === 'function') {
             global.settingsEventBus.emit('settings:domainChanged', payload);
         }

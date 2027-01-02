@@ -12,21 +12,21 @@
  * ★只收不发：传音是**她的话**；玩家回话走**对话珠**链（不新造一套 ⇒ 不污染对话链）。
  */
 
-import { apiRequest } from './api.js?v=84';
-import { state } from './state.js?v=84';
-import { showToast } from './menu-panel.js?v=84';
+import { apiRequest } from './api.js?v=91';
+import { state } from './state.js?v=91';
+import { showToast } from './menu-panel.js?v=91';
 // ★2026-10-08（`TD-20261008-VOICE-BEAD` B7）：时间洞与种类标签的**纯函数区**（零后端·零判定）
-import { buildBubbleModel, mergeThread, threadActivityKey } from './message-present.js?v=84';
+import { buildBubbleModel, mergeThread, threadActivityKey } from './message-present.js?v=91';
 // ★批2（TD-20261224-FRONTEND-SB2）：传音栏迁入共用名录容器（只消费只读适配器；写口仍在本文件）
-import { createMessageDirectory } from './directory/message-adapter.js?v=84';
+import { createMessageDirectory } from './directory/message-adapter.js?v=91';
 // ★2026-10-10（`TD-20261010-VOICE-TOKEN-UI`）：
 //   「交换传音号」入口 —— ★**复用既有读口**，不新造：
 //     · 在场的人 = `sceneApi.characters`（`api.js:304-314`·★`heartbeat-handler.js:15` 逐字
 //       "使用点已全部进唯一入口"）⇒ ★本处**只读**、不碰 `refreshStageCharacters` 的渲染口径。
-import { sceneApi } from './api.js?v=84';
+import { sceneApi } from './api.js?v=91';
 // ★★2026-10-10：时间取值走**公共模块**（★不写第四份 —— `hud.js`/`panels.js`/`time-axis.js`
 //   原有三份逐字相同的实现，已一并收敛到 `game-time.js`）。
-import { getGameTime } from './game-time.js?v=84';
+import { getGameTime } from './game-time.js?v=91';
 
 const POLL_MS = 30000;
 let _timer = null;

@@ -5,18 +5,6 @@
 (function(global) {
     'use strict';
 
-    // ========== 命星系统常量（Agent-F/G 前端适配）==========
-    const HEXAGRAM_TO_STAR_MAP = {
-        '乾': { name: '北斗第二星·天璇', alias: '巨门', hexagram: '乾', element: '金', nature: '健', position: '西北', brightness: '恒亮' },
-        '坤': { name: '北斗第一星·天枢', alias: '贪狼', hexagram: '坤', element: '土', nature: '顺', position: '中央', brightness: '恒亮' },
-        '震': { name: '北斗第四星·天权', alias: '文曲', hexagram: '震', element: '木', nature: '动', position: '东方', brightness: '隐现' },
-        '巽': { name: '北斗第四星·天权', alias: '文曲', hexagram: '震', element: '木', nature: '入', position: '东南', brightness: '隐现' },
-        '坎': { name: '北斗第七星·摇光', alias: '破军', hexagram: '坎', element: '水', nature: '陷', position: '北方', brightness: '隐现' },
-        '离': { name: '北斗第五星·玉衡', alias: '廉贞', hexagram: '离', element: '火', nature: '丽', position: '南方', brightness: '变星' },
-        '艮': { name: '北斗第六星·开阳', alias: '武曲', hexagram: '艮', element: '土', nature: '止', position: '东北', brightness: '恒亮' },
-        '兑': { name: '北斗第二星·天璇', alias: '巨门', hexagram: '乾', element: '金', nature: '悦', position: '西方', brightness: '恒亮' }
-    };
-
     const ELEMENT_GENERATES_FRONTEND = { '金': '水', '水': '木', '木': '火', '火': '土', '土': '金' };
     const ELEMENT_OVERCOMES_FRONTEND = { '金': '木', '木': '土', '土': '水', '水': '火', '火': '金' };
 
@@ -73,8 +61,13 @@
      */
     function deriveDefaultCelestial(hexagramName) {
         const fullName = (hexagramName || '坎').trim();
-        const hexagram = HEXAGRAM_TO_STAR_MAP[fullName] ? fullName : fullName.charAt(0);
-        const star = HEXAGRAM_TO_STAR_MAP[hexagram] || HEXAGRAM_TO_STAR_MAP['坎'];
+        // D1-1：调用时才取 UMD，页面/vm 加载不触碰全局；缺载必须响亮，不回退旧表。
+        const canonical = global.DHStarCanonicalV1;
+        if (!canonical || typeof canonical.deriveDefaultStar !== 'function') {
+            throw new Error('D1-1 命星 canonical 缺载：DHStarCanonicalV1 未加载（请先加载 public/js/shared/star-canonical-v1.js）');
+        }
+        const star = canonical.deriveDefaultStar(fullName);
+        const hexagram = star.hexagram;
         const myGen = ELEMENT_GENERATES_FRONTEND[star.element];
         const myOver = ELEMENT_OVERCOMES_FRONTEND[star.element];
         const genMe = Object.entries(ELEMENT_GENERATES_FRONTEND).find(([, v]) => v === star.element)?.[0];

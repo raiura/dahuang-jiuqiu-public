@@ -54,7 +54,7 @@ function _dayKeyOf(st) {
  * @param {Number} [p.maxDays] - 最多日数（缺省 5）
  * @param {Object} [p._seams] - 测试注入缝 `{ queryMessages, queryDayBeads, condenseDay }`（生产不传）
  */
-async function buildVoiceDayDigest({ saveId, characterId, gameTime, gameId = '', face = '', days = DEFAULT_VOICE_DAY_WINDOW, maxDays = DEFAULT_VOICE_DAY_MAX_DAYS, _seams = null } = {}) {
+async function buildVoiceDayDigest({ saveId, characterId, gameTime, gameId = '', face = '', days = DEFAULT_VOICE_DAY_WINDOW, maxDays = DEFAULT_VOICE_DAY_MAX_DAYS, _seams = null, labels = null } = {}) {
   const cid = String(characterId || '');
   if (!saveId || !cid) return null;
   const effDays = Number(days);
@@ -159,6 +159,11 @@ async function buildVoiceDayDigest({ saveId, characterId, gameTime, gameId = '',
       return engine._condenseMessageBeads({ saveId, gameId: resolvedGameId || gameId || '', ownerId: cid, year, month, day, scope: 'day' });
     };
 
+  // ★S1（2026-12-31 雷定音「输入指称用名法」）：仅独白面传 labels；缺省逐字保持旧「你/她」。
+  const useNames = !!(labels && String(labels.charName || '').trim() && String(labels.playerName || '').trim());
+  const charLbl = useNames ? String(labels.charName).trim() : '她';
+  const playerLbl = useNames ? String(labels.playerName).trim() : '你';
+
   let fromStore = 0;
   let recomputed = 0;
   const lines = [];
@@ -187,8 +192,8 @@ async function buildVoiceDayDigest({ saveId, characterId, gameTime, gameId = '',
     const yourCount = Number(t.yourCount) || 0;
     const kl = t.keyLine;
     const ykl = t.yourKeyLine;
-    const yourPart = (ykl && ykl.text) ? `你${yourCount}条·末句「${ykl.text}」` : (yourCount > 0 ? `你${yourCount}条` : '');
-    const herPart = (kl && kl.text) ? `她${herCount}条·要紧句「${kl.text}」` : (herCount > 0 ? `她${herCount}条` : '');
+    const yourPart = (ykl && ykl.text) ? `${playerLbl}${yourCount}条·末句「${ykl.text}」` : (yourCount > 0 ? `${playerLbl}${yourCount}条` : '');
+    const herPart = (kl && kl.text) ? `${charLbl}${herCount}条·要紧句「${kl.text}」` : (herCount > 0 ? `${charLbl}${herCount}条` : '');
     const sides = [yourPart, herPart].filter(Boolean);
     if (!sides.length) continue;
 
@@ -197,7 +202,9 @@ async function buildVoiceDayDigest({ saveId, characterId, gameTime, gameId = '',
   }
 
   if (!lines.length) return null;
-  const section = '【往日传音】—— 过去几天你与她的传音日结（新的在前）';
+  const section = useNames
+    ? `【往日传音】—— 过去几天${charLbl}与${playerLbl}的传音日结（新的在前）`
+    : '【往日传音】—— 过去几天你与她的传音日结（新的在前）';
 
   try {
     require('../utils/probeLogger').probe(

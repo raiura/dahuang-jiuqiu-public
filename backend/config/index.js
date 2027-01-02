@@ -42,7 +42,7 @@ const config = {
   // 注意：dimensions 以实际调用 API 返回维度为准
   embedding: {
     model: process.env.EMBEDDING_MODEL || 'BAAI/bge-large-zh-v1.5',
-    dimensions: parseInt(process.env.EMBEDDING_DIMENSIONS, 10) || 768,
+    dimensions: parseInt(process.env.EMBEDDING_DIMENSIONS, 10) || 1024,
     apiUrl: process.env.SILICONFLOW_EMBEDDING_URL || 'https://api.siliconflow.cn/v1/embeddings',
     apiKey: process.env.SILICONFLOW_API_KEY || '',
     maxRetries: parseInt(process.env.EMBEDDING_MAX_RETRIES, 10) || 3,
@@ -138,7 +138,7 @@ config.embedding.inferDimensions = function() {
     return config.embedding.dimensions;
   }
   // 否则从映射表推断
-  return MODEL_DIMENSION_MAP[model] || 768;
+  return MODEL_DIMENSION_MAP[model] || 1024;
 };
 
 // 启动时自动推断并校验（校验失败仅记录 error，使用默认维度继续启动）

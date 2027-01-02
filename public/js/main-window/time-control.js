@@ -7,13 +7,13 @@
  *   HUD 侧（`hud.js applyDialogueOpenLock`）真禁用 `#time-axis-expanded [data-advance]` 三按钮。
  */
 
-import { state, setState, isDialogueOpen } from './state.js?v=84';
-import { saveApi } from './api.js?v=84';
-import { updateHUD, refreshCelestialData } from './hud.js?v=84';
-import { loadScenePanel } from './panels.js?v=84';
-import { watchWorldSettling } from './world-settlement.js?v=84';
-import { handleHeartbeatEvents } from './heartbeat-handler.js?v=84';
-import { showDialogueMoveTimeLockToast } from './dialogue-service.js?v=84';
+import { state, setState, isDialogueOpen } from './state.js?v=91';
+import { saveApi } from './api.js?v=91';
+import { updateHUD, refreshCelestialData } from './hud.js?v=91';
+import { loadScenePanel } from './panels.js?v=91';
+import { watchWorldSettling } from './world-settlement.js?v=91';
+import { handleHeartbeatEvents } from './heartbeat-handler.js?v=91';
+import { showDialogueMoveTimeLockToast } from './dialogue-service.js?v=91';
 
 function getAdvanceButtons() {
     return document.querySelectorAll('#time-axis-expanded [data-advance]');
@@ -46,7 +46,7 @@ export async function advanceTime(hours) {
 
     // realm 不推进公共时辰；即使绕过 CSS/HUD 直调，也在任何写请求前截断。
     if (state.layerMode === 'realm' || state._realmLoading) {
-        import('./realm-layer.js?v=84').then(m => m.showRealmParentToast()).catch(() => {});
+        import('./realm-layer.js?v=91').then(m => m.showRealmParentToast()).catch(() => {});
         return;
     }
 

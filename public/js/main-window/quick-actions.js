@@ -18,8 +18,8 @@
  *   两者都在 `.dialogue-box` 内（收起态跟着 `.dialogue-box` 一起隐）。
  */
 
-import { state, isSealingLocked, isDialogueOpen } from './state.js?v=84';
-import { presentCharacters } from './movement-dialog.js?v=84';
+import { state, isSealingLocked, isDialogueOpen } from './state.js?v=91';
+import { presentCharacters } from './movement-dialog.js?v=91';
 
 // ══════════════════════════════════════════════════════════════════════════
 // 开关（W-8）：能力本体住**代码常量**（一行回滚）+ **env 只关**

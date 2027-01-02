@@ -93,9 +93,11 @@ The page currently recommends SiliconFlow by default. Create and enter your own 
 - Base URL: `https://api.siliconflow.cn/v1/embeddings` (**must be the full endpoint, including the trailing `/embeddings`**).
 - Click **「🔌 测试连接」** (Test connection); after it succeeds, click **「💾 保存向量配置」** (Save embedding configuration).
 
-> **Dimension note**: The current page version may still display or auto-fill the old default value `768` in the dimension field. For `BAAI/bge-large-zh-v1.5`, change it manually to **1024** before saving; when choosing `BAAI/bge-m3`, also enter **1024**. The dimension must match the model's actual output, or vector validation will fail.
+> **Dimension note**: The current default dimension is **1024**. If an old configuration or page still shows `768`, change it manually to **1024** before saving; both `BAAI/bge-large-zh-v1.5` and `BAAI/bge-m3` use **1024**. The dimension must match the model's actual output, or vector validation will fail.
 >
 > **URL note**: The embedding model and chat model use different Base URL conventions. The embedding endpoint **does not automatically append `/embeddings`**; enter the full endpoint directly. Entering a root address such as `/v1` will fail. Free credits, billing, and availability are subject to the provider's current rules.
+>
+> **Auth-failure circuit breaker**: If the embedding endpoint returns 401/403, the same endpoint and model will pause repeated requests for about **60 seconds**; other 4xx errors (except 408 timeout and 429 rate limit) are not retried with pointless backoff either. On 401/403, check the key, permissions, quota, and endpoint first, then test again after correcting them.
 
 When **「启用向量检索」** (Enable vector retrieval) is turned off, the current implementation falls back to keyword-only matching.
 
@@ -116,7 +118,7 @@ Character voice is enabled only after you tick **「启用语音配音」** (Ena
 | Symptom | Check first |
 |:--|:--|
 | API key not configured | Have you entered and saved the key? `***` only indicates a saved, masked state. |
-| 401 / 403 | Is the key correct, enabled, and does it have permission and quota? |
+| 401 / 403 | Is the key correct, enabled, and does it have permission and quota? Embedding 401/403 triggers a ~60-second auth circuit breaker; correct the key and wait briefly before retesting. |
 | Model does not exist / 400 | Does the model ID exactly match the provider's console? Is the default recommended model available to your account? |
 | 404 | Is the chat Base URL correct, does it duplicate `/v1`, or is it actually a web page address? Does the embedding Base URL lack the trailing `/embeddings`? |
 | Timeout | Local network, provider status, and proxy; try again later. |

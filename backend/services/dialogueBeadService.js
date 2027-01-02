@@ -1369,23 +1369,49 @@ class DialogueBeadService {
       sharedBead.vrc?.dialogue_meta?.roundCount, sharedBead.vrc?.dialogue_meta?.maxRounds
     );
 
-    if (atCeiling) {
-      Logger.info(`[DialogueBeadService.appendRound] 已达 ${maxRounds} 息封顶，自动封珠`);
-      // QMZ-20260811-004 闭环：9 息封顶自动封珠必须透传 P2 提取的独白摘要与去向，
-      // 否则 monologueRefs/pendingDestination 全空（手动封珠经前端回传正常，自动封珠丢参）。
-      // ★V-19 P2b-2 件 b3：本轮的**去留决断**同批透传（段 2.7 读；缺省 null ⇒ 旧路径逐字）。
-      const closeRes = await this.closeDialogue({
-        gameId, saveId, userId, pendingDestination, monologues, stayIntent, stayCharacterId, stayBlockStatus
-      });
-      // ★★DIALOGSEAL-P2A · B-2（判例㉑ 单口径）：封顶路径**不吞** closeDialogue 的任何字段——
-      //   B-1 形状①/②的 sharedEntryId / sealed / closedEntryIds / advanceResult / crossedDay 全透传，
-      //   只加 `autoSealed:true` 标（= 本轮由 9 息封顶**自动**封珠，区别于手动 /close）。
-      //   调用方 `dialogueService.js` 据 sharedEntryId 判"本轮落库成功"（:3126），并把
-      //   sealed/autoSealed/advanceResult 带下去；旧实现只回 closeRes 且缺 sharedEntryId ⇒ V-9。
-      //   closeDialogue 返回 null（真无会话/异常兜底）时保持 null 语义，不伪造对象形状。
-      return closeRes ? { ...closeRes, autoSealed: true } : closeRes;
-    }
+    // ★★G4-d（2027-01-01 · 甲案四件套第 1 件）：**第 9 息先入账、再封珠**（普通轮与封顶轮共用唯一写入体）。
+    //   病（REPORT-20270101-YINRUI-GO-NO-DEST §六）：旧 `if (atCeiling)` 在下方普通轮写入代码之前就
+    //   `closeDialogue` 并 `return` ⇒ 触发封顶的第 9 轮整轮正文/segments/flesh/roundCount 被跳过，
+    //   封后珠 roundCount 停在 8、正文止第 8 息，辰凝与声明审计都读不到第 9 轮。
+    const writeRes = await this._writeRoundContent({
+      gameId, saveId, userId, userMessage, aiResponse, speakers, presentCharacters,
+      thoughtsByCharId, directorMode, memoryAnchors, dialogueChain,
+      sharedBead, characterBeads, roundIndex, maxRounds
+    });
+    if (!atCeiling) return writeRes.result;
 
+    // 入账时发现共享珠已被并发封珠（phase=CLOSED ⇒ matchedCount=0）：不重复 closeDialogue、不二次推辰。
+    if (!writeRes.written) return writeRes.result;
+
+    Logger.info(`[DialogueBeadService.appendRound] 已达 ${maxRounds} 息封顶，第 ${roundIndex} 息已入账，自动封珠`);
+    // QMZ-20260811-004 闭环：9 息封顶自动封珠必须透传 P2 提取的独白摘要与去向，
+    // 否则 monologueRefs/pendingDestination 全空（手动封珠经前端回传正常，自动封珠丢参）。
+    // ★V-19 P2b-2 件 b3：本轮的**去留决断**同批透传（段 2.7 读；缺省 null ⇒ 旧路径逐字）。
+    const closeRes = await this.closeDialogue({
+      gameId, saveId, userId, pendingDestination, monologues, stayIntent, stayCharacterId, stayBlockStatus,
+      // ★G4-d：本轮已入账（珠内 roundCount 已是 roundIndex），closeDialogue 段 2.7 的 stayCeiling 若再按
+      //   prevRound+1 算会得出 10/9 ⇒ 显式传本轮真实序号；其余调用方缺省 null 走旧口径逐字不变。
+      sealRoundIndexOverride: roundIndex
+    });
+    // ★★DIALOGSEAL-P2A · B-2（判例㉑ 单口径）：封顶路径**不吞** closeDialogue 的任何字段——
+    //   B-1 形状①/②的 sharedEntryId / sealed / closedEntryIds / advanceResult / crossedDay 全透传，
+    //   只加 `autoSealed:true` 标（= 本轮由 9 息封顶**自动**封珠，区别于手动 /close）。
+    //   调用方 `dialogueService.js` 据 sharedEntryId 判"本轮落库成功"（:3126），并把
+    //   sealed/autoSealed/advanceResult 带下去；旧实现只回 closeRes 且缺 sharedEntryId ⇒ V-9。
+    //   closeDialogue 返回 null（真无会话/异常兜底）时保持 null 语义，不伪造对象形状。
+    return closeRes ? { ...closeRes, autoSealed: true } : closeRes;
+  }
+
+  /**
+   * ★G4-d 抽取的普通轮入账唯一实现（appendRound 普通支与 atCeiling 支共用，判例㉑ 不抄两份）。
+   * 只写本轮 segments / utteranceTypes / flesh / summary / roundCount / perceptions（含中途加入者开珠补锚），
+   * 不封珠、不推辰；返回 `{ written, result }`，`written:false` 表示珠已被并发关闭未写入。
+   */
+  static async _writeRoundContent({
+    gameId, saveId, userId, userMessage, aiResponse, speakers = [], presentCharacters = [],
+    thoughtsByCharId = {}, directorMode = null, memoryAnchors = null, dialogueChain = null,
+    sharedBead, characterBeads, roundIndex, maxRounds
+  }) {
     const phase = DIALOGUE_PHASE.APPEND;
     const sharedUtterance = this._extractUtteranceTypes(userMessage, aiResponse, speakers);
 
@@ -1435,8 +1461,8 @@ class DialogueBeadService {
       sharedUpdate
     );
     if (sharedResult.matchedCount === 0) {
-      Logger.warn('[DialogueBeadService.appendRound] 共享珠已被关闭，跳过续珠');
-      return { sharedEntryId: sharedBead.entryId, skipped: true, reason: 'already_closed' };
+      Logger.warn('[DialogueBeadService._writeRoundContent] 共享珠已被关闭，跳过续珠');
+      return { written: false, result: { sharedEntryId: sharedBead.entryId, skipped: true, reason: 'already_closed' } };
     }
 
     // 更新每个已有角色珠；若本轮新增在场角色，为其开新珠
@@ -1519,11 +1545,14 @@ class DialogueBeadService {
 
     Logger.info(`[DialogueBeadService] appendRound 成功: round=${roundIndex}/${maxRounds}`);
     return {
-      sharedEntryId: sharedBead.entryId,
-      characterEntryIds: updatedCharacterBeads,
-      phase,
-      roundCount: roundIndex,
-      maxRounds
+      written: true,
+      result: {
+        sharedEntryId: sharedBead.entryId,
+        characterEntryIds: updatedCharacterBeads,
+        phase,
+        roundCount: roundIndex,
+        maxRounds
+      }
     };
   }
 
@@ -1914,7 +1943,18 @@ class DialogueBeadService {
     //   · accept / 缺块 / 坏块 ⇒ 建幕间（旧行为；缺块**不得静默拒**·I-3）；
     //   · 显式 accept ⇒ **accept 优先于 B**（I-6：`metadata.stay` 不写、B 不参与、打 `邀约-冲突`）。
     //   ★本形参**不写** `metadata.invite`（玩家意向不进她的标记）；只消费、不重判。
-    inviteAnswer = null
+    inviteAnswer = null,
+    // ★FIX1-CLOSING（2027-01-01 主干问题1 · 雷定音）：手动收束轮已成功产出的 AI 成稿条目（内存 {type, content, characterId}[]）。
+    //   仅 `/close` 手动收束成功时传入；缺省 null/空数组 ⇒ 本函数零新增 DB 调用、行为逐字旧样。
+    //   并入时只收 AI 台词与旁白（不把合成的「话头落定」写进玩家台词），不改 roundCount/summary、不推辰。
+    closingRoundItems = null,
+    // ★G4-d（additive 尾参，缺省 null ⇒ 逐字旧口径）：仅 appendRound 自动封顶链在已先把本轮入账后传入
+    //   本轮真实序号（如 9），防止段 2.7 stayCeiling 对已含本轮的 roundCount 再 +1 得 10/9。
+    //   手动 /close、超时兜底、movement 关闭均不传 ⇒ 仍走 isAtDialogueCeiling 原口径。
+    sealRoundIndexOverride = null,
+    // ★TD-20270102-CLOSING-FREE-INPUT（additive 尾参，缺省 null ⇒ 旧 FIX1 行为逐字不变）：玩家现场自由输入的结束动作/话语
+    closingPlayerText = null,
+    closingPlayerName = null
   }) {
     if (!gameId || !saveId) {
       Logger.warn('[DialogueBeadService.closeDialogue] 缺少 gameId/saveId');
@@ -1964,6 +2004,70 @@ class DialogueBeadService {
         sealed: true
       };
     }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // ★FIX1-CLOSING · 收束成稿并珠（抢到关珠互斥锁之后才执行，保证单执行者）
+    //   治「屏幕播了告别、move 也走了，但记忆珠里没有」的记忆黑洞：此前 C-2 在 generateResponse 里
+    //   直接不落珠，连玩家已看到的收束成稿也被漏出记忆。此处保留 C-2「生成阶段不写库/不推辰/不开新珠」，
+    //   仅在正式封珠时把已产出的收束段并入共享珠与各角色副本（metadata.closingSegmentsMerged 防重），
+    //   并同步内存快照，供下方编排账本与后续辰凝/独白【对话气血】新鲜读库一致可见。
+    // ═══════════════════════════════════════════════════════════════════════════
+    const hasClosingAiItems = Array.isArray(closingRoundItems) && closingRoundItems.length > 0;
+    const hasClosingPlayerText = typeof closingPlayerText === 'string' && closingPlayerText.trim().length > 0;
+    if (hasClosingAiItems || hasClosingPlayerText) {
+      try {
+        const speakersForClose = [];
+        for (const [cid, cb] of characterBeads.entries()) {
+          const nm = cb?.characterAnchor?.characterName || cb?.characterAnchor?.name || '';
+          if (nm) speakersForClose.push({ characterId: cid, name: nm });
+        }
+        const closingAiSegs = hasClosingAiItems ? this._buildClosingSegmentsOnly(closingRoundItems, speakersForClose) : [];
+        // ★TD-20270102-CLOSING-FREE-INPUT：玩家亲笔自由结束段放在收束 AI 段之前（时间顺序：玩家先动作/道别 → NPC 回应）
+        const pName = (hasClosingPlayerText && String(closingPlayerName || '').trim()) || '玩家';
+        const pText = hasClosingPlayerText ? String(closingPlayerText).trim() : '';
+        const playerSegs = pText ? [{ speakerId: 'player', speakerName: pName, text: pText }] : [];
+        const closingSegs = [...playerSegs, ...closingAiSegs];
+        if (closingSegs.length > 0) {
+          const closingAiParts = hasClosingAiItems
+            ? closingRoundItems.filter(p => p && typeof p !== 'string' && String(p.content || '').trim())
+            : [];
+          const aiBlockText = closingAiParts.length ? this._aiText(closingAiParts) : '';
+          const closingBodyText = [pText ? `${pName}：${pText}` : '', aiBlockText].filter(Boolean).join('\n');
+          const closingBlock = closingBodyText ? `\n\n收束段\n${closingBodyText}` : '';
+          const targets = [
+            { entryId: sharedBead.entryId, bead: sharedBead },
+            ...Array.from(characterBeads.values()).map(b => ({ entryId: b.entryId, bead: b }))
+          ].filter(t => t.entryId);
+          for (const t of targets) {
+            await ChronicleV2.updateOne(
+              { entryId: t.entryId, 'metadata.closingSegmentsMerged': { $ne: true } },
+              {
+                $set: {
+                  'metadata.closingSegmentsMerged': true,
+                  flesh: `${t.bead.flesh || ''}${closingBlock}`
+                },
+                $push: { 'vrc.dialogue_meta.segments': { $each: closingSegs } }
+              }
+            );
+          }
+          // 同步内存快照（下游读取 sharedBead.segments 的位置随之可见）
+          if (sharedBead.vrc && sharedBead.vrc.dialogue_meta) {
+            sharedBead.vrc.dialogue_meta.segments = [...(sharedBead.vrc.dialogue_meta.segments || []), ...closingSegs];
+            sharedBead.flesh = `${sharedBead.flesh || ''}${closingBlock}`;
+          }
+          for (const cb of characterBeads.values()) {
+            if (cb && cb.vrc && cb.vrc.dialogue_meta) {
+              cb.vrc.dialogue_meta.segments = [...(cb.vrc.dialogue_meta.segments || []), ...closingSegs];
+            }
+          }
+          try { require('../utils/probeLogger').probe('收束段-并珠', `档=${String(saveId).slice(-8)} 珠=${String(sharedBead.entryId).slice(-8)} 段=${closingSegs.length} 珠数=${targets.length} 结果=并入`); } catch (_) {}
+        }
+      } catch (mergeErr) {
+        Logger.warn('[DialogueBeadService.closeDialogue] 收束段并珠失败（不阻断封珠）:', mergeErr.message);
+        try { require('../utils/probeLogger').probe('收束段-并珠', `档=${String(saveId).slice(-8)} 结果=降级 原因=${String(mergeErr.message || '').slice(0, 40)}`); } catch (_) {}
+      }
+    }
+
     // ★M18-4：封珠主链 await 补写人锚（只写 characterBeads.keys()；closeDialogue 形参无 sceneId ⇒ 取共享珠）
     {
       const anchorSceneId = sharedBead?.spacetime?.sceneId || sharedBead?.sceneId || '';
@@ -2317,6 +2421,10 @@ class DialogueBeadService {
     const stayCeiling = isAtDialogueCeiling(
       sharedBead?.vrc?.dialogue_meta?.roundCount, sharedBead?.vrc?.dialogue_meta?.maxRounds
     );
+    // ★防 JS `Number(null)===0` 陷阱：缺省 null/undefined 必须落回 stayCeiling.roundIndex（不能判成有限 0 得轮=0/9）
+    const stayRoundIndexEffective = (sealRoundIndexOverride != null && Number.isFinite(Number(sealRoundIndexOverride)))
+      ? Number(sealRoundIndexOverride)
+      : stayCeiling.roundIndex;
     let stayMeta = null;
     try {
       const StayMarker = require('./stayMarker');
@@ -2332,7 +2440,7 @@ class DialogueBeadService {
             reason: normStay.reason,
             toSceneName: normStay.toSceneName == null ? null : String(normStay.toSceneName),
             resolvedSceneId: (stayIntent && stayIntent.resolvedSceneId != null) ? String(stayIntent.resolvedSceneId) : null,
-            round: Number.isFinite(srcRoundRaw) ? srcRoundRaw : stayCeiling.roundIndex,
+            round: Number.isFinite(srcRoundRaw) ? srcRoundRaw : stayRoundIndexEffective,
             source: srcRaw === '早块' ? '早块' : (srcRaw === '独立' ? '独立' : '收束轮')
           };
         }
@@ -2452,7 +2560,7 @@ class DialogueBeadService {
           stayCharacterId: inviteJudgeAccept ? null : stayCharacterId,
           stayBlockStatus: inviteJudgeAccept ? null : stayBlockStatus,
           inviteIntent: effectiveIntent.intentSource === 'invite' ? effectiveIntent : null,
-          stayRoundIndex: stayRound.roundIndex,
+          stayRoundIndex: stayRoundIndexEffective,
           stayRoundMax: stayRound.maxRounds
         });
         // ★件 b4（②走-有去向）：settle 的**去向**在此接住、**只有段 5 兑现一次**（不双写、不新写口）。
@@ -3187,9 +3295,12 @@ class DialogueBeadService {
         }
       } catch (_) { /* 档位读取失败 ⇒ 放行（不因读库失败误断） */ }
 
-      const text = (Array.isArray(segments) ? segments : [])
+      const rawSegmentsText = (Array.isArray(segments) ? segments : [])
         .map((s) => `${(s && s.speakerName) || ''}：${(s && s.text) || ''}`)
-        .join('\n').trim().slice(0, 1500);
+        .join('\n').trim();
+      // ★2027-01-02 pair 素材窗口修复（实案 3516 开场 300 字全是旧事复述、结尾互动全被切掉）：
+      //   有界窗口 4500 字，超限时保留「开场铺垫 + 结尾走向」两头，不再只留前 1500/300 字。
+      const text = this._pairSegmentsWindow(rawSegmentsText, 4500);
       if (!text) { probe('结果=skip 原因=no_segments 主体=- 对方=- 辰=-'); return; }
       const chen = gameTime
         ? `${gameTime.year}-${gameTime.month}-${gameTime.day}-${gameTime.hour}`
@@ -3214,6 +3325,14 @@ class DialogueBeadService {
   /**
    * ★M2/M3 · 单对（主体→对方）写珠：先查后写（幂等），AI 凝练失败 ⇒ 不写（宁缺不编）。
    */
+  static _pairSegmentsWindow(text, maxChars = 4500) {
+    const s = String(text || '').trim();
+    if (s.length <= maxChars) return s;
+    const headN = Math.floor(maxChars * 0.35);
+    const tailN = Math.max(100, maxChars - headN - 14);
+    return s.slice(0, headN) + '\n……（中段从略）……\n' + s.slice(-tailN);
+  }
+
   static async _writeRelationshipPair({ gameId, saveId, userId, subject, target, segmentsText, gameTime, sceneId, chen, probe }) {
     const ownerResolver = require('./ownerResolver');
     // ★M17-2：ownerType 按 subject 来源选（常量，不写字面量；严禁 'player'）
@@ -3234,6 +3353,7 @@ class DialogueBeadService {
       dryRun: true,
       origin: 'pair',
       subjectName: subject.name,
+      targetName: target.name,
       bead: {
         entryId: '__relationship_pair__',
         summary: `本场对话：\n${segmentsText}`,
@@ -3250,6 +3370,16 @@ class DialogueBeadService {
       ownerType: subjectOwnerType, ownerId: subject.id,
       eventType: 'relationship',
       summary: label,
+      // ★2027-01-02 缺口 D 修复：补传 M12 的 relationLabel 与 relationMeta（此前只写 summary 导致两字段空壳）；
+      //   targetCharId/targetCharName 强制以本对 target 为准（不采信 AI 自由回写错对象名）。
+      relationLabel: res.relationLabel || label,
+      relationMeta: {
+        ...(res.relationMeta || {}),
+        targetCharId: target.id,
+        targetCharName: target.name,
+        relationEvent: res.relationEvent || label,
+        eventKind: res.eventKind || (res.relationMeta && res.relationMeta.eventKind) || '未标'
+      },
       flesh: segmentsText.slice(0, 800),
       targetCharIds: [target.id],
       source: 'system',
@@ -4200,6 +4330,32 @@ class DialogueBeadService {
           speakerName,
           text: part.content || ''
         });
+      }
+    }
+    return segments;
+  }
+
+  /**
+   * FIX1-CLOSING：只构造 AI 侧段落（与 _buildSegments 的字段形状和 speakerId 解析一致），
+   * 不插入合成收束句（「话头落定」不是玩家亲口台词），并防御性剔除玩家标签段与空正文段。
+   */
+  static _buildClosingSegmentsOnly(items, speakers = []) {
+    const speakerIdByName = new Map();
+    if (Array.isArray(speakers)) {
+      for (const s of speakers) {
+        if (s?.name && s?.characterId) speakerIdByName.set(s.name, s.characterId);
+      }
+    }
+    const segments = [];
+    if (Array.isArray(items)) {
+      for (const part of items) {
+        if (!part || typeof part === 'string') continue;
+        const text = String(part.content || '').trim();
+        if (!text) continue;
+        const speakerName = part.type || '旁白';
+        if (speakerName === '玩家') continue;
+        const speakerId = part.characterId || (speakerName === '旁白' ? '旁白' : (speakerIdByName.get(speakerName) || speakerName));
+        segments.push({ speakerId, speakerName, text: part.content });
       }
     }
     return segments;

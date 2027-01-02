@@ -1,0 +1,87 @@
+/* MapCharacterHints · 地图下层角色提示样式（TD-20261231-UI-FINAL 批 2）
+   选择器一律 .map-hint- 前缀；不改 map-window.css 既有节点/卡片规则。 */
+
+.map-hint-node-badge {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(19, 19, 37, 0.94);
+  border: 1px solid rgba(255, 209, 102, 0.75);
+  color: #ffd166;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.map-hint-city-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+
+.map-hint-avatars {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.map-hint-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #232346;
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  box-sizing: border-box;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.map-hint-avatar + .map-hint-avatar {
+  margin-left: -6px;
+}
+
+.map-hint-avatar.map-hint-core { border-color: #ffd166; }
+.map-hint-avatar.map-hint-important { border-color: #b388ff; }
+.map-hint-avatar.map-hint-other { border-color: rgba(255, 255, 255, 0.32); }
+
+.map-hint-avatar-initial {
+  font-size: 11px;
+  font-weight: 700;
+  color: #eaeaff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.map-hint-avatar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 50%;
+}
+
+.map-hint-city-count {
+  flex: 0 0 auto;
+  color: #ffd166;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}

@@ -15,7 +15,7 @@ const { LRUCache } = require('lru-cache');
 //     · 示例（**占位符·勿写进仓**）：`SILICONFLOW_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`
 //     · 想换向量端点/维度再加（可选）：`SILICONFLOW_EMBEDDING_URL=https://api.siliconflow.cn/v1/embeddings`
 //       · `EMBEDDING_MODEL=BAAI/bge-large-zh-v1.5` · `EMBEDDING_DIMENSIONS=1024`
-//     ★维度**别按 `config/index.js:45` 的默认 768 想**：调用请求不传 `dimensions` ⇒ 以**模型原生维度**为准
+//     ★维度**别按旧版 `config/index.js` 曾写的默认 768 想（默认现统一 1024）**：调用请求不传 `dimensions` ⇒ 以**模型原生维度**为准
 //       （见下面 `:180` 的 `inferDimensionsForModel`），`bge-large-zh-v1.5` = **1024**。
 //   ★**现状读数（本批实读）**：`.env` 无此键 · 机器级/用户级均 NOT SET ⇒ 本兜底 `apiKey = ''`
 //     ⇒ 与"解析器返 null"叠加 ⇒ `:184` 抛「Embedding API Key 未配置」（= 象层恒空那一支）。
@@ -220,23 +220,44 @@ class EmbeddingUtil {
             throw new Error('Embedding API Key 未配置');
         }
 
-        const response = await this._callWithRetry(async () => {
-            return axios.post(
-                apiUrl,
-                {
-                    model: model,
-                    input: text.trim(),
-                    encoding_format: 'float'
-                },
-                {
-                    headers: {
-                        'Authorization': `Bearer ${apiKey}`,
-                        'Content-Type': 'application/json'
+        const _ck = `${apiUrl}|${model}`;
+        const _c = EmbeddingUtil._authCircuit.get(_ck);
+        if (_c && _c.until > Date.now()) {
+            const ce = new Error(`Embedding 认证失败熔断中（${Math.max(1, Math.ceil((_c.until - Date.now()) / 1000))}s 内跳过重复无效请求）`);
+            ce.httpStatus = _c.status;
+            ce.circuitOpen = true;
+            throw ce;
+        } else if (_c) {
+            EmbeddingUtil._authCircuit.delete(_ck);
+        }
+
+        let response;
+        try {
+            response = await this._callWithRetry(async () => {
+                return axios.post(
+                    apiUrl,
+                    {
+                        model: model,
+                        input: text.trim(),
+                        encoding_format: 'float'
                     },
-                    timeout: 30000
-                }
-            );
-        });
+                    {
+                        headers: {
+                            'Authorization': `Bearer ${apiKey}`,
+                            'Content-Type': 'application/json'
+                        },
+                        timeout: 30000
+                    }
+                );
+            });
+        } catch (callErr) {
+            const _st = callErr && callErr.response && callErr.response.status;
+            if (_st === 401 || _st === 403) {
+                EmbeddingUtil._authCircuit.set(_ck, { until: Date.now() + 60000, status: _st });
+            }
+            throw callErr;
+        }
+        EmbeddingUtil._authCircuit.delete(_ck);
 
         const vector = response.data?.data?.[0]?.embedding;
         if (!vector || vector.length !== dimensions) {
@@ -397,6 +418,12 @@ class EmbeddingUtil {
                 return await fn();
             } catch (e) {
                 lastError = e;
+                // ★四层史书 v3 B8：4xx 客户端/鉴权错误（除 408 超时、429 限流）重试无意义 ⇒ 立即抛出，不再每次白等 1s+2s
+                const _st = e && e.response && e.response.status;
+                if (_st && _st >= 400 && _st < 500 && _st !== 408 && _st !== 429) {
+                    e.httpStatus = _st;
+                    throw e;
+                }
                 if (i < retries - 1) {
                     const delay = EMBEDDING_CONFIG.retryDelayMs * Math.pow(2, i);
                     Logger.warn(`[Embedding] 第 ${i + 1} 次重试，等待 ${delay}ms`);
@@ -407,6 +434,10 @@ class EmbeddingUtil {
         throw lastError;
     }
 
+    static _resetAuthCircuitForTest() {
+        EmbeddingUtil._authCircuit.clear();
+    }
+
     static _sleep(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
@@ -414,5 +445,6 @@ class EmbeddingUtil {
 
 // 默认使用本地余弦适配器
 EmbeddingUtil._adapter = new LocalVectorAdapter();
+EmbeddingUtil._authCircuit = new Map();
 
 module.exports = EmbeddingUtil;

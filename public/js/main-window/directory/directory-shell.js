@@ -23,7 +23,7 @@ import {
     setMemoryGroupFilter,
     setMemoryQuery,
     toggleMemoryCollapsed
-} from './directory-core.js?v=84';
+} from './directory-core.js?v=91';
 
 function esc(text) {
     return String(text == null ? '' : text)
@@ -198,6 +198,11 @@ export function createDirectoryShell(options = {}) {
         elBack.hidden = false;
         elHeading.textContent = (adapter.getTitle ? adapter.getTitle(item) : '') || '';
         elDetail.innerHTML = adapter.renderDetail ? adapter.renderDetail(item) : '';
+        if (typeof adapter.afterRenderDetail === 'function') {
+            try { adapter.afterRenderDetail(item, elDetail); } catch (err) {
+                if (typeof console !== 'undefined' && console.warn) console.warn('[Directory] 详情渲染钩子失败:', err);
+            }
+        }
         elScroll.scrollTop = 0;
         if (elBack && typeof elBack.focus === 'function') {
             try { elBack.focus({ preventScroll: true }); } catch (_) {

@@ -76,7 +76,7 @@ function _oneLine(flesh) {
  * @param {Number} [p.limit] - 条数上限（缺省 WM_MESSAGE_LIMIT；VOICE_WM_LIMIT 可覆盖）
  * @returns {Promise<{section:String, lines:String[], count:Number}|null>} 空 ⇒ 调用面不写段（不写空壳）
  */
-async function buildVoiceWorkingMemory({ saveId, characterId, gameTime, face = '', limit }) {
+async function buildVoiceWorkingMemory({ saveId, characterId, gameTime, face = '', limit, labels = null }) {
   const cid = String(characterId || '');
   if (!saveId || !cid) return null;                       // 缺参 ⇒ 无态不记（不落针）
   const nowChen = PositionAuthority.chenIndex(gameTime);
@@ -116,13 +116,22 @@ async function buildVoiceWorkingMemory({ saveId, characterId, gameTime, face = '
   if (!kept.length) return null;                          // ★无命中不落针（条件针·无态不记）
 
   const tail = kept.slice(-effLimit);                     // 末 N 条（按时辰升序取尾）
+  // ★S1（2026-12-31 雷定音「输入指称用名法」）：labels 仅由独白面传入（{charName, playerName}），
+  //   把数据行标签换成名字；缺省 null 时逐字保持旧「你/她」（导演/标准/决断零改动）。
+  //   direction 内部仍用 '她'/'你' 供上方到达门判定，仅渲染层换显示名。
+  const useNames = !!(labels && String(labels.charName || '').trim() && String(labels.playerName || '').trim());
+  const charLbl = useNames ? String(labels.charName).trim() : '她';
+  const playerLbl = useNames ? String(labels.playerName).trim() : '你';
   // ★渲染：新的在前（段头自陈）——条目 `  · ` 前缀（R-7 防串计，禁 `  - [`）
   const lines = tail.slice().reverse().map(({ bead, direction }) => {
     const st = bead.spacetime || {};
     const hourName = st.hourName || HOUR_NAMES[st.hour] || '某时';
-    return `  · ${hourName} ${direction}：${_oneLine(bead.flesh)}`;
+    const lbl = direction === '她' ? charLbl : playerLbl;
+    return `  · ${hourName} ${lbl}：${_oneLine(bead.flesh)}`;
   });
-  const section = '【近日传音】—— 今天你与她的传音往来（新的在前）';
+  const section = useNames
+    ? `【近日传音】—— ${charLbl}与${playerLbl}今天的传音往来（新的在前）`
+    : '【近日传音】—— 今天你与她的传音往来（新的在前）';
 
   // ★出口针（R-9）：面=<> 线=char:<cid> 命中=N 未到闸=M 档=<saveId尾8>；埋点必须 try/catch
   try {

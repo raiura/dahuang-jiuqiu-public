@@ -20,8 +20,13 @@
 const Logger = require('../utils/logger');
 
 const SEG_TITLE = '【同宗名册】—— 你所在势力的在册案卷（只载骨架：谁带来的/来自哪里/职位或大变更）';
+// ★四层史书喂法 v3（2027-01-02 用户定音「在籍≠熟识」）：layered 模式专用段头与参数；legacy 段头逐字不动
+const SEG_TITLE_LAYERED = '【同宗名册】—— 你所在势力的在册案卷（册载档案≠私下熟识；此处为总目与相关摘录，未单独列出不代表不在册）';
 const LINE = '  · ';
 const ROSTER_CAP = 5;   // 施工参数（防极端·溢出亮针）
+const ROSTER_EXCERPT_CAP = 3;
+const MIN_PERSON_SCORE = 2;
+const ROSTER_NEGATIVE_LOOKUP = false;
 
 function _probe(point, msg) {
   try { require('../utils/probeLogger').probe(point, msg); } catch (_) { /* 埋点静默 */ }
@@ -36,7 +41,7 @@ function _probe(point, msg) {
  * @param {String} [p.playerMessage] - 本论用户输入（相关闸的判定面）
  * @returns {Promise<String>} 段文本（含段头）·空串 = 不出
  */
-async function buildRosterSegment({ character, saveId = null, playerMessage = '' } = {}) {
+async function buildLegacyRosterSegment({ character, saveId = null, playerMessage = '' } = {}) {
   const selfName = character?.name || character?.characterName || String(character?._id || '');
   try {
     // ① 身份闸：非成员 ⇒ 外人无名册（非全知）
@@ -784,8 +789,222 @@ async function listRoster({ gameId, factionId, saveId = null } = {}) {
   }
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// ★四层史书喂法 v3 · B 层名册三段分层（mode='layered'·2027-01-02）
+//   认识论：在籍 ≠ 私下熟识；没想到 ≠ 不在宗门。
+//   B0 册籍总目（给在册数字不给未熟人名）+ B1 点名查册（报名字查客观档案）+ B2 类别软摘录（相关具名+余量计数）。
+//   与 A 层关系骨架并轨：knownRelationPersonIds 中的人不单列长行，只写 mergeNoteByPersonId 尾注文本。
+//   legacy 模式（缺省）一字不动，独白链与旧锚零回归。
+// ═══════════════════════════════════════════════════════════════════════════
+
+function _rosterRowYear(r) {
+  return Number(r?.spacetime?.year) || 0;
+}
+function _cmpRosterAsc(a, b) {
+  const pa = [a.spacetime?.year, a.spacetime?.month, a.spacetime?.day].map(v => Number(v) || 0);
+  const pb = [b.spacetime?.year, b.spacetime?.month, b.spacetime?.day].map(v => Number(v) || 0);
+  for (let i = 0; i < 3; i++) { if (pa[i] !== pb[i]) return pa[i] - pb[i]; }
+  const ta = a._createdMs || 0, tb = b._createdMs || 0;
+  return ta - tb;
+}
+
+/** 纯函数：按 personId 折叠时间线名册行，组内最新一条为该人当前状态代表行 */
+function foldLatestByPerson(rows) {
+  const byId = new Map();
+  const arr = (Array.isArray(rows) ? rows : []).map((r, i) => ({
+    ...r,
+    personId: String(r.personId || (r.targetCharIds && r.targetCharIds[0]) || ''),
+    personName: r.personName || '',
+    role: r.role != null ? r.role : String(r.metadata?.roster?.role || ''),
+    broughtBy: r.broughtBy != null ? r.broughtBy : String(r.metadata?.roster?.broughtBy || ''),
+    kind: r.kind || String(r.metadata?.roster?.kind || 'join'),
+    _createdMs: r.createdAt ? new Date(r.createdAt).getTime() : i
+  }));
+  arr.sort(_cmpRosterAsc);
+  for (const r of arr) {
+    if (!r.personId) continue;
+    byId.set(r.personId, r); // 后写覆盖先写 ⇒ 保最新时间行
+  }
+  return [...byId.values()];
+}
+
+/** 结构化名册行读取（layered 专用·同时解析 Character 与 UserCharacter；不触碰 listRoster 原契约） */
+async function _loadLayeredRosterRows({ factionId, gameId = '', saveId = null }) {
+  const models = require('../models');
+  const q = {
+    ownerType: 'faction', ownerId: String(factionId), qianlong: true,
+    source: 'qianlong_framework', eventType: 'yaobian', layerType: 'era',
+    'targetCharIds.0': { $exists: true }
+  };
+  if (gameId) q.gameId = gameId;
+  if (saveId) q.saveId = saveId;
+  const beads = await models.ChronicleV2.find(q)
+    .select('entryId summary ageTag spacetime targetCharIds metadata.roster createdAt')
+    .sort({ 'spacetime.year': 1, 'spacetime.month': 1, 'spacetime.day': 1, createdAt: 1 })
+    .limit(300).lean();
+  const ids = [...new Set(beads.map(b => String((b.targetCharIds || [])[0] || '')).filter(Boolean))];
+  const nameOf = new Map();
+  if (ids.length) {
+    const [chars, ucs] = await Promise.all([
+      models.Character.find({ _id: { $in: ids } }).select('name').lean().catch(() => []),
+      (models.UserCharacter ? models.UserCharacter.find({ _id: { $in: ids } }).select('name').lean().catch(() => []) : Promise.resolve([]))
+    ]);
+    for (const c of (Array.isArray(chars) ? chars : [])) if (c && c.name) nameOf.set(String(c._id), c.name);
+    for (const u of (Array.isArray(ucs) ? ucs : [])) if (u && u.name) nameOf.set(String(u._id), u.name);
+  }
+  return beads.map(b => {
+    const pid = String((b.targetCharIds || [])[0] || '');
+    const r = b.metadata?.roster || {};
+    return {
+      entryId: String(b.entryId || ''), personId: pid,
+      personName: nameOf.get(pid) || '',   // 用名非 ID：解析不到留空，渲染前丢弃
+      origin: r.origin || '', broughtBy: r.broughtBy || '', role: r.role || '', kind: r.kind || 'join',
+      ageTag: b.ageTag || '', spacetime: b.spacetime || null, summary: b.summary || ''
+    };
+  });
+}
+
+async function planRosterLayeredFeed({
+  character = {}, gameId = '', saveId = null, playerMessage = '',
+  relevanceSignals = null, knownRelationPersonIds = [], vectorScoreFn = null, nowYear: nowYearArg = null
+} = {}) {
+  const kr = require('./knowledgeRelevance');
+  const emptyStats = { beads: 0, folded: 0, activeCount: 0, b0: 0, b1: 0, b2: 0, merged: 0, restCount: 0, capDropped: 0, vectorMode: vectorScoreFn ? 'ok' : 'off' };
+  const selfName = character?.name || character?.characterName || '';
+  const selfId = String(character?._id || character?.characterId || '');
+  const factionId = String(character?.factionId || '').trim();
+  if (!factionId) {
+    _probe('名册-判定', `角色=${selfName || selfId || '-'} 势力=无 给=否（非成员·layered）`);
+    return { segmentText: '', mergeNoteByPersonId: {}, stats: emptyStats };
+  }
+  try {
+    const models = require('../models');
+    const rows = await _loadLayeredRosterRows({ factionId, gameId, saveId });
+    const foldedAll = foldLatestByPerson(rows);
+    const knownSet = new Set((Array.isArray(knownRelationPersonIds) ? knownRelationPersonIds : [...(knownRelationPersonIds || [])]).map(String));
+
+    let nowYear = Number(nowYearArg) || null;
+    if (!nowYear && saveId && models.UserSave) {
+      try {
+        const sv = await models.UserSave.findById(saveId).select('data.worldState.gameTime').lean().catch(() => null);
+        nowYear = Number(sv?.data?.worldState?.gameTime?.year) || null;
+      } catch (_) { nowYear = null; }
+    }
+    const yearsAgoSuffix = (r) => {
+      const y = _rosterRowYear(r);
+      return (nowYear && y && nowYear > y) ? `（距今约 ${nowYear - y} 年）` : '';
+    };
+
+    const activeRows = foldedAll.filter(r => r.kind !== 'leave' && r.personName && String(r.summary || '').trim());
+    const activeCount = activeRows.length;
+    const activeById = new Map(activeRows.map(r => [r.personId, r]));
+
+    const msg = String(playerMessage || '');
+    const signals = relevanceSignals || kr.buildRelevanceSignals({ character, playerMessage: msg, recentTurns: [], personDirectory: foldedAll.filter(r => r.personName).map(r => ({ id: r.personId, name: r.personName })) });
+    const relTags = Array.isArray(character?.relationshipTags) ? character.relationshipTags : [];
+
+    const mergeNoteByPersonId = {};
+    let merged = 0;
+    const handledActive = new Set(); // 已在名册独立行或并轨尾注中提到的在册人
+
+    // ── B1 点名查册（最高优先，不受 MIN_PERSON_SCORE 限制；排除自己避免与自己总目重复）──
+    const b1Items = [];
+    for (const r of foldedAll) {
+      if (r.personId === selfId || !r.personName) continue;
+      const named = (signals.explicitPersonIds && typeof signals.explicitPersonIds.has === 'function' && signals.explicitPersonIds.has(r.personId))
+        || (r.personName.length >= 2 && msg.includes(r.personName));
+      if (!named) continue;
+      handledActive.add(r.personId);
+      if (knownSet.has(r.personId)) {
+        if (!mergeNoteByPersonId[r.personId]) { mergeNoteByPersonId[r.personId] = r.role || '在册'; merged++; }
+        continue;
+      }
+      b1Items.push({ prio: 4, disp: 1, seq: b1Items.length, text: `${r.summary}${yearsAgoSuffix(r)}`, pid: r.personId });
+    }
+
+    // ── B2 类别/归属软摘录（active 在册、未被 B1 处理者，score≥MIN_PERSON_SCORE 取前 ROSTER_EXCERPT_CAP）──
+    const scored = [];
+    let vectorMode = vectorScoreFn ? 'ok' : 'off';
+    for (const r of activeRows) {
+      if (r.personId === selfId || handledActive.has(r.personId)) continue;
+      let cos = 0;
+      if (vectorScoreFn) {
+        try { const v = await vectorScoreFn(r, signals); if (Number.isFinite(Number(v))) cos = Number(v); }
+        catch (_) { vectorMode = 'down'; }
+      }
+      const s = kr.scorePersonCandidate({
+        personId: r.personId, personName: r.personName, role: r.role, broughtBy: r.broughtBy,
+        selfId, selfName, relationshipTags: relTags, signals, cosineSim: cos
+      });
+      if (s.total >= MIN_PERSON_SCORE) scored.push({ r, score: s.total });
+    }
+    scored.sort((a, b) => (b.score - a.score) || (_rosterRowYear(b.r) - _rosterRowYear(a.r)));
+    const b2Picked = scored.slice(0, ROSTER_EXCERPT_CAP);
+    const b2Items = [];
+    for (const item of b2Picked) {
+      const r = item.r;
+      handledActive.add(r.personId);
+      if (knownSet.has(r.personId)) {
+        if (!mergeNoteByPersonId[r.personId]) { mergeNoteByPersonId[r.personId] = r.role || '在册'; merged++; }
+        continue;
+      }
+      b2Items.push({ prio: 2, disp: 2, seq: b2Items.length, text: `${r.summary}${yearsAgoSuffix(r)}`, pid: r.personId });
+    }
+
+    // ── B0 总目行（在册人数 >0 才出）与 self 行与余量计数行 ──
+    const b0Items = activeCount > 0
+      ? [{ prio: 3, disp: 0, seq: 0, text: `册籍总目：本宗在册名录 ${activeCount} 人（在籍≠熟识）` }] : [];
+
+    // self 行（她自己最新名册状态，仅在未被点名覆盖时补位，优先级低于 B1/B2）
+    const selfRep = foldedAll.find(r => r.personId === selfId && r.personName && String(r.summary || '').trim());
+    const selfItems = selfRep ? [{ prio: 1.5, disp: 3, seq: 0, text: `${selfRep.summary}${yearsAgoSuffix(selfRep)}` }] : [];
+
+    // 余量计数：完全未在 prompt 任何 A/B 行里出现过的在册他人（不含 knownSet 已覆盖的 A 熟人）
+    const restCount = activeRows.filter(r => r.personId !== selfId
+      && !knownSet.has(r.personId)
+      && !handledActive.has(r.personId)).length;
+    const hasTopicRoster = (signals.topicHints && (signals.topicHints.has('sect_roster') || signals.topicHints.has('mentorship_down')));
+    const extraItems = (restCount > 0 && (hasTopicRoster || b1Items.length > 0 || b2Items.length > 0 || merged > 0))
+      ? [{ prio: 1, disp: 4, seq: 0, text: `册上另有在册人员 ${restCount} 人（名录在册，未逐一唤起）` }] : [];
+
+    const allItems = [...b1Items, ...b0Items, ...b2Items, ...selfItems, ...extraItems];
+    const chosen = [...allItems].sort((a, b) => (b.prio - a.prio) || (a.seq - b.seq)).slice(0, ROSTER_CAP);
+    chosen.sort((a, b) => (a.disp - b.disp) || (a.seq - b.seq));
+    const capDropped = Math.max(0, allItems.length - chosen.length);
+
+    const lines = chosen.map(it => `${LINE}${it.text}`);
+    const segmentText = lines.length ? `\n${SEG_TITLE_LAYERED}\n${lines.join('\n')}` : '';
+    const stats = {
+      beads: rows.length, folded: foldedAll.length, activeCount,
+      b0: b0Items.length && chosen.some(c => c.disp === 0) ? 1 : 0,
+      b1: chosen.filter(c => c.disp === 1).length,
+      b2: chosen.filter(c => c.disp === 2).length,
+      merged, restCount: chosen.some(c => c.disp === 4) ? restCount : 0,
+      capDropped, vectorMode
+    };
+    _probe('名册-判定', `角色=${selfName || '-'} 势力=${factionId} 珠=${rows.length} 折叠人=${foldedAll.length} 在册=${activeCount} 模式=layered B1=${stats.b1} B2=${stats.b2} 并轨=${merged} 给=${segmentText ? '是' : '否'}`);
+    if (segmentText) _probe('名册-注入', `角色=${selfName || '-'} 行数=${lines.length} 关系并轨=${merged} 向量=${vectorMode}`);
+    return { segmentText, mergeNoteByPersonId, stats };
+  } catch (e) {
+    Logger.warn('[RosterFacts] layered 名册段构建失败（降级空段·不阻塞）:', e.message);
+    _probe('名册-判定', `角色=${selfName || '-'} 给=否（layered异常降级）因=${String(e.message).slice(0, 60)}`);
+    return { segmentText: '', mergeNoteByPersonId: {}, stats: emptyStats };
+  }
+}
+
+async function buildRosterSegment(options = {}) {
+  const p = options || {};
+  if (p.mode === 'layered') {
+    const plan = await planRosterLayeredFeed(p);
+    return p.returnPlan === true ? plan : plan.segmentText;
+  }
+  return buildLegacyRosterSegment(p);
+}
+
 module.exports = {
   buildRosterSegment,
+  planRosterLayeredFeed,
+  foldLatestByPerson,
   recordRosterEntry,
   listRoster,
   updateRosterEntry,
@@ -798,5 +1017,9 @@ module.exports = {
   syncFactionRosterTemplate,
   ROSTER_KINDS,
   SEG_TITLE,
-  ROSTER_CAP
+  SEG_TITLE_LAYERED,
+  ROSTER_CAP,
+  ROSTER_EXCERPT_CAP,
+  MIN_PERSON_SCORE,
+  ROSTER_NEGATIVE_LOOKUP
 };

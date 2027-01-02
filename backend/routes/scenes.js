@@ -437,6 +437,26 @@ router.get('/:gameId/world-map', async (req, res) => {
 });
 
 /**
+ * @GET /api/games/:gameId/world-map/characters
+ * TD-20261230-MAP-CHARACTER-LAYER-1：大地图角色层只读投影（仅可见角色 + 世界锚上溯）
+ * 只读 GET，不写库；鉴权沿用 app 层 optionalAuth（Q-M1-4 采用 A）。
+ * Query: saveId（可选；缺省回落 runtimeState.currentLocation）
+ */
+router.get('/:gameId/world-map/characters', async (req, res) => {
+  try {
+    const gameId = await resolveGameId(req.params.gameId);
+    if (!gameId) return ResponseUtil.error(res, '游戏不存在', 404);
+    const saveId = req.query.saveId ? String(req.query.saveId) : null;
+    const WorldMapCharacterLayerService = require('../services/worldMapCharacterLayerService');
+    const result = await WorldMapCharacterLayerService.getWorldMapCharacters({ gameId, saveId });
+    ResponseUtil.success(res, result);
+  } catch (error) {
+    Logger.error('查询世界地图角色层失败:', error);
+    ResponseUtil.error(res, '查询失败', 500);
+  }
+});
+
+/**
  * @GET /api/games/:gameId/scenes/:sceneId/adjacent-places
  * P2-β-1：相邻清单只读投影（cost 0/1，不读旧 adjacentScenes）
  * Query: limit（可选，默认 12，服务端再兜底）

@@ -3,31 +3,31 @@
  * Phase 2：接入真实后端 API（登录/存档/角色）
  */
 
-import { renderCharacters, renderDialogue, renderOpeningNarration, refreshOpeningNarration, clearStage } from './renderer.js?v=84';
-import { initCamera } from './camera.js?v=84';
-import { bindEvents } from './interactions.js?v=84';
-import { setState, state } from './state.js?v=84';
-import { parseUrlParams } from './state-bridge.js?v=84';
-import { authApi, saveApi, characterApi, sceneApi, gameApi, aiConfigApi, settingsApi, dialogueApi } from './api.js?v=84';
-import { setToken, getToken, setUserId, getUserId } from './auth-helpers.js?v=84';
-import { updateHUD, refreshCelestialData, startHUDAutoRefresh } from './hud.js?v=84';
-import { bindTimeAxisEvents } from './time-axis.js?v=84';
-import { bindTimeControls } from './time-control.js?v=84';
-import { refreshParticles } from './particle-background.js?v=84';
-import { getStoredUISettings, applyUISettings } from './ui-settings.js?v=84';
-import { init as initVoiceService } from './voice-service.js?v=84';
+import { renderCharacters, renderDialogue, renderOpeningNarration, refreshOpeningNarration, clearStage } from './renderer.js?v=91';
+import { initCamera } from './camera.js?v=91';
+import { bindEvents } from './interactions.js?v=91';
+import { setState, state } from './state.js?v=91';
+import { parseUrlParams } from './state-bridge.js?v=91';
+import { authApi, saveApi, characterApi, sceneApi, gameApi, aiConfigApi, settingsApi, dialogueApi } from './api.js?v=91';
+import { setToken, getToken, setUserId, getUserId } from './auth-helpers.js?v=91';
+import { updateHUD, refreshCelestialData, startHUDAutoRefresh } from './hud.js?v=91';
+import { bindTimeAxisEvents } from './time-axis.js?v=91';
+import { bindTimeControls } from './time-control.js?v=91';
+import { refreshParticles } from './particle-background.js?v=91';
+import { getStoredUISettings, applyUISettings } from './ui-settings.js?v=91';
+import { init as initVoiceService } from './voice-service.js?v=91';
 // ★T-10 / G3：对话表头「📜 同行路程」回看入口（只读弹层；不写对话历史）
-import { initJourneyIndex } from './journey-index.js?v=84';
+import { initJourneyIndex } from './journey-index.js?v=91';
 
-import { ingestVRC } from './vrc-adapter.js?v=84';
-import { loadDialogueHistory, fetchAndMergeDialogueHistory } from './dialogue-service.js?v=84';
-import { moveToScene, refreshStageCharacters } from './panels.js?v=84';
+import { ingestVRC } from './vrc-adapter.js?v=91';
+import { loadDialogueHistory, fetchAndMergeDialogueHistory } from './dialogue-service.js?v=91';
+import { moveToScene, refreshStageCharacters } from './panels.js?v=91';
 // ★S3：dev 调试面需直接驱动心跳处理器（见 init() 末 `window.__dhjqDebug`）；生产路径不使用本导入。
-import { handleHeartbeatEvents } from './heartbeat-handler.js?v=84';
-import { watchWorldSettling } from './world-settlement.js?v=84';
-import { getStoredStageSettings, DEFAULT_SETTINGS as DEFAULT_STAGE_SETTINGS } from './stage-settings.js?v=84';
-import { initRealmRail } from './realm-rail.js?v=84';
-import { restoreActiveRealmFromServer } from './realm-layer.js?v=84';
+import { handleHeartbeatEvents } from './heartbeat-handler.js?v=91';
+import { watchWorldSettling } from './world-settlement.js?v=91';
+import { getStoredStageSettings, DEFAULT_SETTINGS as DEFAULT_STAGE_SETTINGS } from './stage-settings.js?v=91';
+import { initRealmRail } from './realm-rail.js?v=91';
+import { restoreActiveRealmFromServer } from './realm-layer.js?v=91';
 
 function initDevMode() {
     const params = parseUrlParams();
@@ -144,7 +144,7 @@ async function loadInitialSave() {
             window.MapChannel.subscribe('navigate-request', (payload) => {
                 // realm/_realmLoading 下跨窗移动也 fail-closed；HUD 禁用不是跨窗写口的替代品。
                 if (state.layerMode === 'realm' || state._realmLoading) {
-                    import('./realm-layer.js?v=84').then(m => m.showRealmParentToast()).catch(() => {});
+                    import('./realm-layer.js?v=91').then(m => m.showRealmParentToast()).catch(() => {});
                     return;
                 }
                 if (payload && payload.targetSceneId) {
@@ -157,13 +157,13 @@ async function loadInitialSave() {
             //   地图窗只广播，不直接建珠/写库；主窗打开 movement-dialog 后仍走原 /invite 链路。
             window.MapChannel.subscribe('invite-request', async (payload) => {
                 if (state.layerMode === 'realm' || state._realmLoading) {
-                    import('./realm-layer.js?v=84').then(m => m.showRealmParentToast()).catch(() => {});
+                    import('./realm-layer.js?v=91').then(m => m.showRealmParentToast()).catch(() => {});
                     return;
                 }
                 if (!payload || !payload.targetSceneId) return;
                 try {
                     window.focus();
-                    const mod = await import('./movement-dialog.js?v=84');
+                    const mod = await import('./movement-dialog.js?v=91');
                     mod.openMovementInviteDialog({
                         targetSceneId: payload.targetSceneId,
                         targetSceneName: payload.targetSceneName || ''
@@ -303,7 +303,7 @@ async function loadInitialSave() {
         //   （★今天只有 1 条 ⇒ 行为与旧 `shouldPlayPrologue` **逐字同**）；
         //   companionRef 缺省 ⇒ 无立绘·不抛错；任意失败降级直接进入（开场永不该挡住进世界）。
         try {
-            const { resolveOpeningSequence, resolveLedgerInstance, playOpening } = await import('./prologue.js?v=84');
+            const { resolveOpeningSequence, resolveLedgerInstance, playOpening } = await import('./prologue.js?v=91');
             const openingInstance = resolveLedgerInstance(resolveOpeningSequence(state.game), state.save);
             if (openingInstance) {
                 await playOpening(openingInstance, { save: state.save, gameId: state.gameId, saveId: state.saveId });
@@ -581,7 +581,7 @@ async function init() {
 
     // ★2026-10-26（TD-20261026-VOICE-NAV · 雷定音「来信提示」）：传音角标轮询
     //   ★面板关了也跑（来信提示不该依赖"你开了传音窗"）——★同一 `POLL_MS`，不新增请求频率。
-    const { startBadgePolling } = await import('./message-window.js?v=84');
+    const { startBadgePolling } = await import('./message-window.js?v=91');
     startBadgePolling();
 
     // Phase 2：自动加载存档与角色

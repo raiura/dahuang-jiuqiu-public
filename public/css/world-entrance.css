@@ -5,10 +5,11 @@
 
 /* ========== 基础 ========== */
 .wg-container {
+    /* fixed 贴合 header(50px) 以下的视口：避免上方 LOGO 占位元素把 100vh 容器往下顶出屏幕底部 */
+    position: fixed;
+    top: 50px; left: 0; right: 0; bottom: 0;
     display: flex;
-    height: 100vh;
     overflow: hidden;
-    padding-top: 50px;
     background: var(--bg-dark, #1a1a2e);
     color: var(--text-primary, #e8e8e8);
     font-family: var(--font-primary, 'Microsoft YaHei', sans-serif);
@@ -78,14 +79,28 @@
 .wg-main {
     flex: 1;
     min-height: 0;
-    height: calc(100vh - 50px);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
     padding: 20px;
+    overflow: hidden;
+}
+.wg-main > .wg-tab-content {
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
+}
+/* 存档页：列表内部滚动，分页栏固定在底部不随列表滚走 */
+#tab-saves {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 
 /* ========== 行动区 ========== */
 .wg-actions {
-    display: flex; gap: 12px; margin-bottom: 24px;
+    flex-shrink: 0;
+    display: flex; gap: 12px; margin-bottom: 16px;
     padding: 16px;
     background: rgba(30, 30, 45, 0.6);
     border-radius: 12px;
@@ -207,7 +222,52 @@
 .wg-pickmap-actions { display: flex; gap: 8px; flex-shrink: 0; }
 
 /* ========== 存档卡片 ========== */
+.wg-save-list-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
 .wg-save-list { display: flex; flex-direction: column; gap: 12px; }
+
+/* 存档分页栏 */
+.wg-pagination {
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+    margin-top: 12px; padding: 10px 14px;
+    background: rgba(30, 30, 45, 0.6);
+    border: 1px solid var(--border-color, rgba(138, 109, 59, 0.2));
+    border-radius: 10px;
+    color: var(--text-secondary, #a0a0a0); font-size: 13px;
+}
+.wg-pagination-info { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.wg-pagination-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.wg-page-btn {
+    min-width: 34px; height: 34px; padding: 0 10px;
+    border: 1px solid var(--border-color, rgba(138, 109, 59, 0.3));
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-primary, #e8e8e8);
+    font-size: 13px; cursor: pointer; transition: all 0.2s;
+}
+.wg-page-btn:hover:not(:disabled):not(.active) {
+    border-color: var(--primary-light, #d4a574);
+    background: rgba(138, 109, 59, 0.2);
+}
+.wg-page-btn.active {
+    background: var(--primary, #8a6d3b);
+    border-color: var(--primary, #8a6d3b);
+    color: #fff; font-weight: 600;
+}
+.wg-page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.wg-page-ellipsis { padding: 0 4px; color: var(--text-secondary, #a0a0a0); user-select: none; }
+.wg-page-size-select { padding: 6px 10px; font-size: 13px; }
+.wg-page-jump {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-left: 6px; color: var(--text-secondary, #a0a0a0); font-size: 13px;
+}
+.wg-page-jump-input {
+    width: 54px; height: 32px; padding: 0 6px;
+    border: 1px solid var(--border-color, rgba(138, 109, 59, 0.3));
+    border-radius: 6px; background: rgba(0, 0, 0, 0.3);
+    color: var(--text-primary, #e8e8e8); font-size: 13px; text-align: center;
+}
 .wg-save-card {
     display: flex; align-items: center; gap: 16px;
     padding: 16px 20px;
@@ -372,9 +432,10 @@
 @media (max-width: 768px) {
     .wg-sidebar { width: 100%; position: fixed; bottom: 0; left: 0; right: 0; display: flex; overflow-x: auto; padding: 10px; border-right: none; border-top: 1px solid var(--border-color, rgba(138, 109, 59, 0.2)); z-index: 50; }
     .wg-sidebar button { white-space: nowrap; margin-bottom: 0; margin-right: 8px; }
-    .wg-container { flex-direction: column; padding-bottom: 60px; }
-    .wg-main { height: calc(100vh - 50px - 60px); }
+    .wg-container { flex-direction: column; bottom: 64px; }
+    .wg-main { height: auto; flex: 1; min-height: 0; padding: 12px; }
     .wg-actions { flex-wrap: wrap; }
+    .wg-pagination { justify-content: center; gap: 8px; padding: 8px; }
     .wg-save-card { flex-direction: column; align-items: flex-start; }
     .wg-save-actions { margin-top: 12px; }
     .wg-character-grid { grid-template-columns: 1fr; }

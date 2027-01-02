@@ -594,6 +594,65 @@
             word-break: break-all;
         }
 
+        /* 2026-12-30: 作者视图「查看档」下拉（只切换本面板读取的存档，不改游戏当前档） */
+        .ts-view-save-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: -8px 0 16px;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.18);
+            font-size: 12px;
+        }
+
+        .ts-view-save-label {
+            color: var(--text-primary);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .ts-view-save-select {
+            min-width: 220px;
+            max-width: 100%;
+            padding: 6px 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 12px;
+        }
+
+        .ts-view-save-hint {
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* 2026-12-30: 天下大势无档时显示书籍模板层只读总览的标识条 */
+        .ts-world-template-banner {
+            margin-bottom: 12px;
+            padding: 10px 14px;
+            border: 1px solid rgba(212, 165, 116, 0.55);
+            border-left: 4px solid #d4a574;
+            border-radius: 8px;
+            background: rgba(212, 165, 116, 0.10);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .ts-world-template-title {
+            color: #d4a574;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .ts-world-template-desc {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
         /* A1-3 (2026-12-26): dirty indicator */
         .ts-dirty-indicator {
             display: inline-block;
@@ -1521,3 +1580,544 @@ input[type="number"].form-input::-webkit-outer-spin-button {
     padding: 6px 12px;
     font-size: 12px;
 }
+
+/* ===== B1（2026-12-30）：时空体系只读卡 + 历法编辑器重排 ===== */
+.ts-readonly-overview {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.card.ts-readonly-card:hover,
+.card.ts-calendar-editor:hover {
+    transform: none;
+}
+
+.ts-readonly-card .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ts-card-hint {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.ts-anchor-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.ts-anchor-tile {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(138, 109, 59, 0.06);
+    min-width: 0;
+}
+
+.ts-anchor-name {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.ts-anchor-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ts-anchor-hint {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+    line-height: 1.4;
+}
+
+.ts-anchor-note {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.ts-tier-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+}
+
+.ts-tier-legend-live { color: #2ecc71; }
+.ts-tier-legend-carry { color: #f39c12; }
+.ts-tier-legend-plan { color: #95a5a6; }
+
+.ts-tier-ladder {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: stretch;
+}
+
+.ts-tier {
+    flex: 1 1 88px;
+    min-width: 88px;
+    text-align: center;
+    padding: 8px 6px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.ts-tier--live {
+    border-color: var(--primary);
+    background: rgba(138, 109, 59, 0.2);
+}
+
+.ts-tier--carry {
+    border-color: var(--primary);
+    background: rgba(138, 109, 59, 0.08);
+}
+
+.ts-tier-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--primary-light);
+}
+
+.ts-tier--plan .ts-tier-name { color: var(--text-secondary); }
+
+.ts-tier-desc {
+    font-size: 10px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+    line-height: 1.3;
+}
+
+.ts-tier-state {
+    font-size: 10px;
+    margin-top: 4px;
+    line-height: 1.3;
+}
+
+.ts-tier--live .ts-tier-state { color: #2ecc71; }
+.ts-tier--carry .ts-tier-state { color: #f39c12; }
+.ts-tier--plan .ts-tier-state { color: #95a5a6; }
+
+.ts-tier-footnote {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: center;
+    line-height: 1.5;
+}
+
+.card.ts-calendar-editor {
+    margin-bottom: 20px;
+    border-color: rgba(212, 165, 116, 0.4);
+    overflow: visible;
+}
+
+/* 时空页整页由文档滚动（.editor-area 高度随内容），放开其 overflow 让粘性保存条吸附视口顶部；仅时空页生效 */
+.editor-area:has(#page-time-space.active) {
+    overflow: visible;
+}
+
+.ts-sticky-save-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    background: #1e1e2e;
+    border-bottom: 1px solid var(--border);
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.ts-sticky-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ts-sticky-title {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.ts-sticky-preview {
+    flex: 1 1 180px;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ts-sticky-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.ts-editor-group {
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+}
+
+.ts-editor-group > summary {
+    cursor: pointer;
+    padding: 10px 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: rgba(138, 109, 59, 0.06);
+    user-select: none;
+}
+
+.ts-editor-group > summary:hover {
+    background: rgba(138, 109, 59, 0.12);
+}
+
+.ts-editor-group[open] > summary {
+    border-bottom: 1px solid var(--border);
+}
+
+.ts-editor-group > div,
+.ts-editor-group > .table-container {
+    padding: 12px 14px;
+}
+
+.ts-group-meta {
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-left: 6px;
+}
+
+.ts-group-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ts-group-hint,
+.ts-field-hint {
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.ts-field-hint {
+    display: block;
+    margin-top: 4px;
+}
+
+.ts-subheading {
+    margin: 16px 0 8px;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--primary-light);
+}
+
+.ts-preview-body {
+    min-height: 44px;
+}
+
+.ts-icon-btn {
+    min-width: 34px;
+    padding: 4px 8px;
+}
+
+.ts-invalid {
+    border-color: #e74c3c !important;
+    box-shadow: 0 0 0 1px rgba(231, 76, 60, 0.45) !important;
+}
+
+tr.ts-row-invalid {
+    background: rgba(231, 76, 60, 0.1);
+}
+
+@media (max-width: 960px) {
+    .ts-anchor-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ts-origin-grid,
+    .ts-start-grid,
+    .ts-form-row-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+/* ===== B2（2026-12-30）：角色日程编辑器重做（搜索 + 可扫列表 + 单保存粘性条） ===== */
+.schedule-character-picker {
+    margin-bottom: 20px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: rgba(138, 109, 59, 0.05);
+}
+
+.schedule-character-picker__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.schedule-character-count {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.schedule-character-picker__search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.schedule-character-picker__search-row .form-input {
+    flex: 1 1 220px;
+    min-width: 200px;
+}
+
+.schedule-character-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 8px;
+    max-height: 180px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.15);
+}
+
+.schedule-character-list__hint {
+    padding: 6px 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.schedule-character-item {
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.schedule-character-item:hover {
+    border-color: var(--primary);
+    background: rgba(138, 109, 59, 0.18);
+}
+
+.schedule-character-item.active {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #fff;
+    font-weight: 600;
+}
+
+.schedule-character-item:focus-visible {
+    outline: 2px solid var(--primary-light);
+    outline-offset: 2px;
+}
+
+.schedule-sticky-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    padding: 10px 16px;
+    background: #1e1e2e;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.schedule-sticky-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.schedule-sticky-title {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.schedule-current-character {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--primary-light);
+}
+
+.schedule-sticky-hint {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.schedule-sticky-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* ===== TD-20261230-SETTINGS-SCENE-PICKER：日程地点卡 + 选择地点按钮 ===== */
+.scene-location-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 170px;
+    max-width: 260px;
+}
+
+.scene-location-card {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(138, 109, 59, 0.08);
+}
+
+.scene-location-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.35;
+    word-break: break-all;
+}
+
+.scene-location-name.is-empty {
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+.scene-location-path {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.3;
+    word-break: break-all;
+}
+
+.scene-location-pick {
+    align-self: flex-start;
+    white-space: nowrap;
+}
+
+.scene-location-native {
+    display: none !important;
+}
+
+/* ==================== B3（2026-12-30）：场景管理入口卡 ==================== */
+.scene-entry-card {
+    max-width: 760px;
+}
+
+.scene-entry-card__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.scene-entry-card__icon {
+    font-size: 30px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.scene-entry-card__title {
+    margin: 0 0 4px;
+    font-size: 17px;
+    color: var(--text-primary, #e8e8e8);
+}
+
+.scene-entry-card__desc {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-secondary, #a0a0a0);
+    line-height: 1.6;
+}
+
+.scene-entry-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.scene-entry-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 10px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(138, 109, 59, 0.14);
+    border-radius: 8px;
+}
+
+.scene-entry-stat__num {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--primary-light, #d4a574);
+    line-height: 1.2;
+}
+
+.scene-entry-stat__label {
+    font-size: 12px;
+    color: var(--text-secondary, #a0a0a0);
+}
+
+.scene-entry-card__hint {
+    font-size: 12px;
+    color: var(--text-secondary, #a0a0a0);
+    line-height: 1.6;
+    margin-bottom: 16px;
+}
+
+.scene-entry-card__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+

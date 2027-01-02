@@ -478,6 +478,13 @@
       "degradation": "SILENT",
       "description": "叙事重要度（rank=职位两维分离·FACTION-T18；'auto'=合成推导落点/作者覆盖点。DEBT-20260827-REGISTRY 补登）"
     },
+    "core.worldConnection.showOnWorldMap": {
+      "type": "boolean",
+      "authority": "runtime",
+      "required": false,
+      "degradation": "INFO",
+      "description": "大地图角色层显示开关（三态：未设置/缺键=跟随 importance 规则；true 强制显示；false 强制隐藏；不设 default）"
+    },
     "core.goal": {
       "type": "string",
       "authority": "runtime",
